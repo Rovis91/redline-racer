@@ -13,6 +13,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     if (o) MAP_DEF = fu({ ...MAP_DEF }, JSON.parse(o));
   }
   const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const KMH = 3 / M.W; // speedometer: the speed the road's proportions suggest, a half-width of M.W m read as a real two-lane road (3 m per side)
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -1859,7 +1860,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         foot: (fm => fm === 'tourAll' ? EVENING.length + ' MANCHES · ' + tnLaps + ' TOURS' : two() ? "RIEN N'EST ENREGISTRE" : USING_AI.includes(fm) ? '' : 'SEUL EN PISTE')(mstep === 'setup' ? ml[mrow] : mode), // that of the mode shown
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else if (mstep === 'setup') uiSel(mrow, i, j => { mrow = j; }, () => mapsAct('ok')); else uiSel(mpick, i, pickTo, () => mapsAct('ok')); },
         back: () => mapsAct('back'), scroll: d => mapsAct(d > 0 ? 'down' : 'up') }; }
-    if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName, video: M.id,
+    if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName,
       click: i => uiSel(psel, i, j => { psel = j; }, () => P[i][1]()), back: () => { state = prev; }, scroll: d => { psel = (psel + (d > 0 ? 1 : P.length - 1)) % P.length; } }; }
     // end: the standings (or the Glisse score), then the two ways on
     const me = VIEWS[0].self, gl = ses.glEnd, m = { screen: s, sel: fsel, items: ['NOUVELLE CARTE', 'MENU PRINCIPAL'], sub: M.label + ' · ' + modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : ''),
@@ -1971,7 +1972,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     // vitesse
     panel(HW - 126, HH - 74, 120, 68); txt(HU.mph ? 'MPH' : 'KM/H', HW - 120, HH - 69, 8, C); if (HU.jp) txt(HU.jp[1], HW - 12, HH - 74, 16, C, 'right', 0, JP);
-    txt(String(sp * 3.6 * (M.kmh || 1) / (HU.mph ? 1.609 : 1) | 0), HW - 10, HH - 54, 32, Y, 'right', 1); // HU.mph: in miles, where the road uses them
+    txt(String(sp * 3.6 * KMH / (HU.mph ? 1.609 : 1) | 0), HW - 10, HH - 54, 32, Y, 'right', 1); // HU.mph: in miles, where the road uses them
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(car.gear + 1), 138, HH - 75, 16, car.shiftT > 0 ? '#ffffff' : Y, 'right', 1); // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
@@ -2287,6 +2288,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
   const [V0, V1] = (M.spd || [130, 200]).map(v => v / 3.6 / (M.kmh || 1)); // the map's speed-effects range, in true m/s
+  const VG = CARD.red / 60 * 2 * Math.PI * CARD.wheel / (CARD.ratios[CARD.ratios.length - 1] * CARD.final); // the car's peak at the limiter, on the last gear (as sim.js)
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
@@ -2299,7 +2301,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (shake, field, vignette, blur, aberration): from M.spd[0] to M.spd[1] km/h displayed
     const rv = vu.rv += (rv0 - vu.rv) * Math.min(1, dt * 5); // smoothed over ~0.2 s: an impact or a braking jolt no longer makes field, vignette and blur jump from one frame to the next
     const vib = () => Math.random() * 2 - 1; // vibration drawn each frame: sines faster than 30 Hz fold back on screen as a slow roll, and a position jolt is erased by the lookAt
-    const rs = clamp((rv - 0.4) / 0.6, 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: nothing over the bottom 40 % of the effects range (130 km/h → peak), full at the peak; impact: brief, sharp
+    const rs = rv * clamp((sp - 0.9 * VG) / (0.1 * VG), 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: only in the last 10 % before the car's peak (a map driven flat out at the top of its effects range stays playable); impact: brief, sharp
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)

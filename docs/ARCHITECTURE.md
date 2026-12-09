@@ -164,7 +164,7 @@ In `src/data/maps.js`, per map:
 | `grip` | lateral grip (m/s²): 44 on `ville` (arcade), 15–24 elsewhere |
 | `car` | gears, torque curve, mass, aero, traction, `look.type` (model in `src/render/shapes-cars.js`) |
 | `tun`, `hotList`, `sect`, `amb` | tunnel, sector where the music goes wild, split times, ambience-sound zones (point indices) |
-| `camH`, `spd`, `kmh`, `fallCam` | camera height, speed range of speed effects, speedometer factor; `fallCam: 1` (`lune`): in flight the chase camera keeps the car's vertical speed and looks down the trajectory, for a long fall |
+| `camH`, `spd`, `kmh`, `fallCam` | camera height, speed range of speed effects, unit of that range (the speedometer reads true speed × 3 / `W`, `KMH` in game.js; the camera shake only comes in the last 10 % before the car's peak); `fallCam: 1` (`lune`): in flight the chase camera keeps the car's vertical speed and looks down the trajectory, for a long fall |
 | `radio` | the stations (data in `RADIO` at the top of the file) |
 | `th` | theme: sky, fog, lights, road colours, `th.scenery` (which `SCENERY` function), engine options |
 | `th.hud` | HUD style, rev gauge (`gauge`), `mph`, Japanese labels (`jp`), title |

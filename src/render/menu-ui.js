@@ -44,7 +44,7 @@
     function frame(x, y, w, h) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 3, y + 3, w + 3, h + 3); const f = g.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, '#e8edf5'); f.addColorStop(0.5, '#5a6478'); f.addColorStop(1, '#c8d0de'); g.fillStyle = f; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = INK; g.fillRect(x - 1, y - 1, w + 2, h + 2); }
     function picture(src, x, y, w, h) { const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight; if (!sw || (src.readyState !== undefined && src.readyState < 2)) return false;
       const k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x, y, w, h); return true; }
-    const show = (id, x, y, w, h) => { if (!picture(vid(id), x, y, w, h)) picture(still(id), x, y, w, h); };
+    const show = (id, x, y, w, h) => { if (!picture(vid(id), x, y, w, h) && !picture(still(id), x, y, w, h)) picture(ART, x, y, w, h); }; // video, else its still, else the start line
     const stripes = (x, y, w, h) => [YEL, OR, RED, BLU].forEach((c, i) => { g.fillStyle = c; slant(x, y + i * h / 4, w, h / 4, h); g.fill(); }); // the livery's four bands
     function icon(mi, x, y, z, col) { // a line icon per mode: stopwatch, tyre marks, chequered flag, crash burst, arrow out
       g.save(); g.translate(x, y); g.scale(z / 32, z / 32); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.beginPath();
@@ -105,6 +105,7 @@
     }
     function drawMaps(m, t) { // the wheel on the left (then the mode, then the settings), the video and the card on the right
       const L = m.list, n = L.length, c = L[m.sel], setup = m.step !== 'pick', u0 = Math.min(1, (t - stepT) / 0.25), u = setup ? u0 : 1 - u0, e = u * u * (3 - 2 * u);
+      for (const r of L) if (!r.tour) still(r.id); for (const d of [1, n - 1]) { const r = L[(m.sel + d) % n]; if (!r.tour) vid(r.id); } // stills of every map and the neighbours' videos load ahead: the frame is never black while scrolling
       let dw = m.sel - wheel; if (dw > n / 2) dw -= n; if (dw < -n / 2) dw += n; wheel = ((wheel + dw * 0.25) % n + n) % n; // the wheel eases to the chosen row, round the shortest way
       if (e < 1) for (let d = -5; d <= 5; d++) { const i = ((Math.round(wheel) + d) % n + n) % n; let o = i - wheel; if (o > n / 2) o -= n; if (o < -n / 2) o += n; const a = Math.abs(o); if (a > 4.5) continue;
         const on = i === m.sel, x = 14 + a * a * 4 + (on ? 10 : 0) - e * 260 - slide(t, a) * 200, y = 135 + o * 30 - 13, r = L[i];
@@ -133,7 +134,7 @@
     }
     function raceBack(m, t, dim) { if (m.video) { show(m.video, 0, 0, W, H); playOnly([m.video]); } else playOnly([]); g.fillStyle = `rgba(5,8,18,${dim})`; g.fillRect(0, 0, W, H); }
     function drawPause(m, t) {
-      raceBack(m, t, 0.7); const x0 = W / 2 - 100;
+      raceBack(m, t, 0.45); const x0 = W / 2 - 100;
       big('PAUSE', W / 2, 52, 30, { align: 'center', fill: 'heat' }); body(m.sub, W / 2, 60, '#9ab4e0', 9, 'center', W - 40);
       m.items.forEach((l, i) => { const on = m.sel === i, x = x0 + (on ? 10 : 0), y = 80 + i * 28; plate(x, y, 200, 24, on, t);
         big(l, x + 100, y + 17, 11, { align: 'center', fill: on ? '#fff' : i === m.items.length - 1 ? 'heat' : 'chrome', max: 176 }); hit(x, y, 200, 24, i); });
@@ -169,6 +170,7 @@
       model = m; fit(); cv.hidden = false; const t = performance.now() / 1000;
       if (m.screen !== last) { last = m.screen; t0 = t; if (m.screen === 'maps') { wheel = m.sel; stepT = -9; lastStep = m.step; } }
       if (m.step && m.step !== lastStep) { if ((m.step === 'pick') !== (lastStep === 'pick')) stepT = t; lastStep = m.step; }
+      cv.style.backdropFilter = m.screen === 'pause' ? 'grayscale(1)' : ''; // pause: the frozen race shows through, in grey
       hits = []; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1;
       if (m.screen === 'title') drawTitle(m, t); else if (m.screen === 'pause') drawPause(m, t); else if (m.screen === 'end') drawEnd(m, t);
       else { backdrop(t); if (m.screen === 'main') drawMain(m, t); else drawMaps(m, t); }

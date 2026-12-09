@@ -36,11 +36,11 @@ assert(t100 > 3 && t100 < 4.5, '0 to 100 km/h outside realistic range: ' + t100)
 assert(Math.abs(shifts[0] - 68) < 8 && Math.abs(shifts[1] - 110) < 10, 'unrealistic gear change speeds: ' + shifts);
 assert(c.rpm >= CARD.idle && c.rpm <= CARD.red + 200, 'rpm out of limits: ' + c.rpm);
 
-// braking must pay off: the same driver, throttle always wide open, hits the walls and loses time
+// the walls are soft (sim.js WALL_*, cut 70 % at the author's request): flat out into them may come close to a braked lap, never beat it
 c = newCar(T); let tf = 0, fh = 0;
 while (c.dist < n && tf < 180) { step(c, { ...autopilot(c, T), gas: 1, brake: 0 }, T, H); tf += H; if (c.hit > 0) fh++; }
 
-assert(tf > t + 2, 'driving flat out into walls must stay slower than braking: ' + tf);
+assert(tf > t, 'driving flat out into walls must not beat braking: ' + tf + ' vs ' + t);
 // grazing the wall at an angle scrapes (sparks) but does not cut speed nor kill the engine
 for (const [deg, keep, steer] of [[6, 0.82, 0], [12, 0.72, 0], [6, 0.7, 1]]) { // last case: steering held hard toward the wall
   const c = newCar(T), v = () => Math.hypot(c.vx, c.vz); run(c, I(0, 1), 6);
