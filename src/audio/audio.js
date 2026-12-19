@@ -13,7 +13,7 @@
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
   const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
   const pv = (st, p) => (EC.solo ? EC.solo === p : !EC.mute[p]) ? (st.mx && st.mx[p] != null ? st.mx[p] : 1) : 0; // level of a part: st.mx, set in the editor
-  let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, gritDry, gritWet, hpF, rev, musSend, motorSend, nbuf, outG, vu;
+  let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
   const vol = { mus: 1, motorFam: 1, tire: 1, wind: 1, amb: 1, impact: 1, ui: 1, rainFx: 1 }, V = {}; // volume per family (listening bench) and their nodes
   // musical state driven by the race: mix = hot sector, inten = speed, driftL = skid, drums = drums, fin = last sector
@@ -21,10 +21,10 @@
   let tens = 0, glisse = false, acquired = false, acqSaid = false, boostPend = false, boostL = false; // skid: tension (0..1), in progress, boost earned, plateau already played, release to play, boost in progress
   let lastRoll = -9, voiceL = null; // voiceL: theme voice, kept to tie the next note // last bar of the rise: the drop follows it
   let djF, djL, fad, entering = false, musIn, mixDry, mixW, dk = null, mixDone = null; // DJ pass (see mix()): low cut, high cut and turntable fade; entering: the incoming turntable does not go to the chorus; mix bus and its compression; dk: the pass in progress; mixDone: the map where it led
-  let bigS = false, lastFill = -9, exitAt = -1, grit = 0, curRoot = 33, lap = 1, lapN = -1; let was = {}; // lap: 0 first lap (subdued), 1 normal, 2 last lap (the most intense); // chorus in progress; last restart; parts that were playing at the previous bar
+  let bigS = false, lastFill = -9, exitAt = -1, dip = 0, curRoot = 33, lap = 1, lapN = -1; let was = {}; // lap: 0 first lap (subdued), 1 normal, 2 last lap (the most intense); // chorus in progress; last restart; parts that were playing at the previous bar
   let W = {}, strip = {}; // custom waves; mix slices per part (b bass, d pad, c g chords, a arpeggio, l theme)
   let mix = 0, inten = 0, driftL = 0, drums = 0, ending = false, wasIn = false, wasNear = false, wasBoost = false;
-  let rubT = 0, satT = 0, turntable = 0; // brief friction between cars; saturation of the music after an impact; turntable slowdown (1 → 0)
+  let rubT = 0; // brief friction between cars
   const VX = [], UN = [], PANJ = 0.35; // engine + gearbox + tyre voices: VX[0] the solo one (centre, plugged in as always), VX[1] and VX[2] those of the split screen (player 1 on the left, player 2 on the right); UN: single-player list, reused when the game does not pass one
   let scrapeG, windG, windL, windF, nitroG, gbuf, acoustic, AU = [], rainFx, ambBed, ambT = 2, inZone = false, uiF, CH = null, ambZG = [], ambEvG = null, ambPos = 0, ambUnder = 0, ambCall = 0; // CH: the sounds specific to chapada (soundChapada)
   const initialStation = () => ST[0].raceTheme ? 0 : Math.random() * ST.length | 0;
@@ -787,9 +787,9 @@
   // A turntable = the chain from chain() and the sequencer state. The 'home' turntable lives in the module's variables; during a transition,
   // the second one is stored in dk.B and takes their place while its steps are written (stash / pose).
   const stash = () => ({ ST, station, S16, t0, nextT, stp, strip, was, drumF, drumG, kdrv, swF, busDry, busDrv, duckG, bsat, fuzz, acid, dly, dlyFb, echoIn, choIn, revIn, mrevG, drumRv,
-    eqL, eqM, eqH, hpF, djF, djL, fad, secG, gritDry, gritWet, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering });
+    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering });
   const pose = d => ({ ST, station, S16, t0, nextT, stp, strip, was, drumF, drumG, kdrv, swF, busDry, busDrv, duckG, bsat, fuzz, acid, dly, dlyFb, echoIn, choIn, revIn, mrevG, drumRv,
-    eqL, eqM, eqH, hpF, djF, djL, fad, secG, gritDry, gritWet, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering } = d);
+    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering } = d);
   // each map's station in MULTI-PISTE: club tracks with a steady kick drum, easy to line up with one another
   const DJS = { ville: 1, touge: 0, wangan: 0, paris: 0, canal: 1, stade: 2, givre: 1, terre: 2 }, djSt = m => Math.min(DJS[m.id] || 0, m.radio.length - 1);
   // mixer(M2, dur), SOUND.mix: the transition to map M2's station, finished after dur seconds. On the grid of the old track (A):
@@ -824,7 +824,7 @@
   }
   function advance(ah) { // writes the home turntable's steps up to ah seconds ahead of the clock (during a transition: at the shared tempo)
     while (nextT < AC.currentTime - 0.2) { nextT += S16; stp++; } // tab in the background: skip ahead instead of catching up
-    while (nextT < AC.currentTime + ah) { if (dk) S16 = 60 / bpmA(nextT) / 4; sched(stp++, nextT); nextT += S16 / (1 - 0.1 * turntable); }
+    while (nextT < AC.currentTime + ah) { if (dk) S16 = 60 / bpmA(nextT) / 4; sched(stp++, nextT); nextT += S16; }
   }
   function pump() { // advances the sequencer up to 0.25 s ahead of the audio clock (0.5 s during a DJ transition: the next map is being built): a frame that stalls (rain at the WAN-9 port, garbage collection, compiled shader) no longer leaves a gap; the music reacts to race events up to 0.25 s later
     if (EC.pause) { nextT = Math.max(nextT, AC.currentTime + 0.05); return; } // music editor stopped: the sequencer waits, the context stays open to try a note
@@ -973,7 +973,7 @@ registerProcessor('engine', Moteur);`;
   const hush = (v, t) => { setParam(v.vm.gain, 0, t, 0.05); setParam(v.vp.gain, 0, t, 0.05); };
   // a turntable's chain (station colour, filters, drums, pumped bus, saturations, reverb, echo, chorus, slices): one at the start, a second during a DJ transition
   function chain() {
-    fad = gain(1, musIn); eqH = filt('highshelf', 5000, 0.7, fad); eqM = filt('peaking', 1000, 0.9, eqH); eqL = filt('lowshelf', 130, 0.7, eqM); hpF = filt('highpass', 20, 0.9, eqL); djF = filt('highpass', 10, 0.7, hpF); djL = filt('lowpass', 20000, 0.7, djF); secG = gain(1, djL); gritDry = gain(1, secG); tuneG = gain(1, gritDry); gritWet = gain(0, secG); tuneG.connect(gain(2.5, shaper(6, gritWet))); // station colour; section level; saturated lane, dosed by proximity to the wall
+    fad = gain(1, musIn); eqH = filt('highshelf', 5000, 0.7, fad); eqM = filt('peaking', 1000, 0.9, eqH); eqL = filt('lowshelf', 130, 0.7, eqM); hpF = filt('highpass', 20, 0.9, eqL); djF = filt('highpass', 10, 0.7, hpF); djL = filt('lowpass', 20000, 0.7, djF); secG = gain(1, djL); dipG = gain(1, secG); tuneG = gain(1, dipG); // station colour; section level; slight dip on a wall impact
     drumF = gain(1, tuneG); drumG = gain(1, drumF); kdrv = shaper(3, gain(0.8, drumG)); // drumF: drum fades at entries and exits
     { const pn = AC.createStereoPanner(); pn.pan.value = 0.2; pn.connect(drumG); const pk = filt('peaking', 3800, 1, pn); pk.gain.value = -3; const hs = filt('highshelf', 8000, 0.7, pk); hs.gain.value = -6; hatG = gain(0.7, hs); } // hi-hats: their slice, lower, highs softened, a bit to the right (centred and bright, they covered everything)
     swF = filt('lowpass', 20000, 0.7, tuneG); busDry = gain(1, swF); busDrv = gain(0, swF);
@@ -1003,7 +1003,7 @@ registerProcessor('engine', Moteur);`;
     for (const k of ['createOscillator', 'createBufferSource', 'createConstantSource']) { const f = AC[k].bind(AC); AC[k] = () => { const n = f(); n.addEventListener('ended', () => n.disconnect()); return n; }; }
     masterComp = AC.createDynamicsCompressor(); outG = gain(OUT, AC.destination); masterComp.connect(outG);
     vu = AC.createAnalyser(); vu.fftSize = 2048; outG.connect(vu); // what actually comes out, for the listening bench's VU meter
-    lastHit = 0; lastMus = -9; ambT = 2; rubT = satT = turntable = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; grit = tens = 0; glisse = acquired = acqSaid = boostPend = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
+    lastHit = 0; lastMus = -9; ambT = 2; rubT = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; dip = tens = 0; glisse = acquired = acqSaid = boostPend = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
     master = gain(0.9, masterComp); ana = AC.createAnalyser(); ana.fftSize = 64; master.connect(ana);
     for (const k in vol) V[k] = gain(vol[k], master);
     nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
@@ -1082,12 +1082,6 @@ registerProcessor('engine', Moteur);`;
     const tt = t + 0.085, f = down ? 260 : 330;
     nz(tt, 0.025, LEV * 0.6, d, 'bandpass', 900, 1.5); osc('sine', 110, tt, 0.09, LEV * 0.35, d);
     for (const [k, v] of [[1, 0.12], [2.76, 0.04]]) osc('sine', f * k, tt, 0.07, LEV * v, d); // the metal locking in, lower when downshifting
-  }
-  function musicHit(v, t = AC.currentTime) { // an impact is also heard in the music: kick and bass hit on the bar's root, and everything dips for a moment
-    if (menu) return; const st = ST[station], P = PATCH[st.b.p];
-    const k = 0.5 * clamp(0.5 + v * 0.04, 0.6, 1), o = osc('sine', hz(curRoot + 12), t, 0.55, 0.7 * k, drumG); o && o.frequency.exponentialRampToValueAtTime(hz(curRoot - 12), t + 0.4); // chute de sub de deux octaves
-    dKick(t, k, KIT[st.kit] || KIT.k909); tone(st.b.p, hz(curRoot), t, 0.4, 0.25 * (P.lv || 1), strip.b.in);
-    duckG.gain.cancelScheduledValues(t); duckG.gain.setValueAtTime(0.85, t); // softened impact effect: half gain, light dip duckG.gain.linearRampToValueAtTime(1, t + 0.3);
   }
   function impact(hit, t = AC.currentTime) { // impact: dull thud of the body, sheet metal crumpling (saturated), a panel ringing, then debris and glass shards
     const v = Math.min(0.6, hit * 0.04), sat = shaper(6, gain(0.6, V.impact));
@@ -1168,7 +1162,7 @@ registerProcessor('engine', Moteur);`;
     rubT -= dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
     k(scrapeG.gain, rub || rubT > 0 ? 0.1 + 0.2 * r : 0, 0.05);
     if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) impact(hit, t); else contact(bump, t); // a wall: the impact; another car: its own contact
-      if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; musicHit(e.hit, t); satT = 0.2; if (e.hit > 14) turntable = 1; } } // softened: only a real wall impact touches the music (car-to-car contact not at all), at most every 4 s, turntable slowdown reserved for big impacts // at most once every 2 s: bouncing from wall to wall (rain), the music stayed sunk, slowed and saturated non-stop // the music takes it: bass hit, half a second of saturation, and on a big impact it slows like a turntable being braked
+      if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; dip = 1; } } // the music barely reacts: a 1 dB dip, on a wall impact only, at most every 4 s. Pitch, tempo, notes and timbre never change
     // drift (car.dd, car.driftT): the tension builds over 1.5 s, plateau at 0.6 s (the nitro gauge then fills at full rate); nitro triggered (car.boost): everything opens up at once and the chorus plays as long as it pushes
     const gl = racing && car.dd ? car.driftT || 0 : 0, aim = car.boost > 0 ? 0 : clamp(gl / 1.5, 0, 1);
     glisse = gl > 0.15; acquired = gl > 0.6; if (!glisse) acqSaid = false; boostL = racing && car.boost > 0;
@@ -1198,13 +1192,11 @@ registerProcessor('engine', Moteur);`;
     // over the laps of race mode (e.lapRun, e.lapCount): first lap sober, then the full arrangement, and the last lap a semitone higher; crossing the line is a race event, marked by the cymbal
     const nl = !e.lapCount ? 1 : e.lapRun <= 0 ? 0 : e.lapRun >= e.lapCount - 1 ? 2 : 1;
     if (racing && e.lapCount && e.lapRun !== lapN) { if (lapN >= 0 && e.lapRun > lapN) crash(t, 0.5); lapN = e.lapRun; } if (!racing) lapN = -1;
-    lap = racing ? nl : 1; turntable = Math.max(0, turntable - dt); TR = (lap === 2 ? 1 : 0) - turntable; // turntable slowdown: a semitone and 10% less tempo, caught up in 1 s
+    lap = racing ? nl : 1; TR = lap === 2 ? 1 : 0;
     drums = racing ? 1 : 0; ending = racing && !inside && car.idx >= T.h1 && car.dist > 0;
     mix += ((racing ? e.hot : 0) - mix) * Math.min(1, dt * 3);
     inten += (r - inten) * Math.min(1, dt * 2); driftL += ((car.drift ? 1 : 0) - driftL) * Math.min(1, dt * 6);
-    // only a real wall impact dirties the music a little, for a fifth of a second (the saturation near walls and while scraping was removed: on a narrow road it never stopped)
-    satT -= dt; if (satT > 0) grit = 1;
-    grit -= grit * Math.min(1, dt * 3); k(gritWet.gain, 0.05 * grit, 0.03); k(gritDry.gain, 1 - 0.25 * grit, 0.03); // dosed per bar: the timbre changes, the level barely does
+    dip -= dip * Math.min(1, dt * 3); k(dipG.gain, 1 - 0.12 * dip, 0.03); // the dip is recovered in about a second
     // the music opens up with speed; a big impact muffles it; in a tunnel it is muffled and reverberated, and the engine resonates
     // (the music is no longer muffled by an impact, and barely when slowing: low-pass from 5 to 18 kHz depending on speed; it fades behind the finish board)
     k(musF.frequency, e.finished ? 900 : Math.min(state === 'title' ? 7000 : 5000 * 3.6 ** Math.min(1, inten * 1.4 + mix), lerp(18000, 2500, tun)), 0.08);
@@ -1232,7 +1224,7 @@ registerProcessor('engine', Moteur);`;
   // Offline (listening bench), they stay immediate: rendering does not wait for the next task
   const FILE = [], MC = new MessageChannel(); MC.port1.onmessage = () => { for (const f of FILE.splice(0)) f(); };
   const defer = f => function () { const a = arguments; if (!live) return f.apply(null, a); FILE.push(() => f.apply(null, a)); if (FILE.length === 1) MC.port2.postMessage(0); };
-  impact = defer(impact); clack = defer(clack); lever = defer(lever); backfire = defer(backfire); hiss = defer(hiss); boostFx = defer(boostFx); landing = defer(landing); klaxon = defer(klaxon); musicHit = defer(musicHit);
+  impact = defer(impact); clack = defer(clack); lever = defer(lever); backfire = defer(backfire); hiss = defer(hiss); boostFx = defer(boostFx); landing = defer(landing); klaxon = defer(klaxon);
   document.addEventListener('visibilitychange', () => { if (AC && live) document.hidden ? AC.suspend() : AC.resume(); }); // no choppy music or frozen engine in the background
   window.SOUND = {
     spots, brief: spotHit, spotsState: () => SPOTS.map(l => [l.sound, l.g ? +(l.g.gain.vv || 0).toFixed(3) : null]), // scenery sources; spotsState: test tap (target level of each source)
