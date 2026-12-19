@@ -4,6 +4,9 @@
   // Everything that depends on the map (layout, width, grip, car) comes from mapDefs.js, passed to buildTrack and carried by the track: T.mapDef, T.car (car spec sheet), T.kt (driving settings, see KT0), T.trucks.
   // This file reads no global map: several tracks can live side by side (tests, map change).
   const TOP = 55; // reference speed (m/s) for the visual effects
+  // Speedometer reading (km/h) at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower;
+  // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
+  const dialKmh = (M, v) => { const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
   const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.21; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
@@ -661,5 +664,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

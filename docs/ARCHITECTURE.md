@@ -164,7 +164,7 @@ In `src/data/maps.js`, per map:
 | `grip` | lateral grip (m/s²): 44 on `ville` (arcade), 15–24 elsewhere |
 | `car` | gears, torque curve, mass, aero, traction, `look.type` (model in `src/render/shapes-cars.js`) |
 | `tun`, `hotList`, `sect`, `amb` | tunnel, sector where the music goes wild, split times, ambience-sound zones (point indices) |
-| `camH`, `spd`, `kmh`, `fallCam` | camera height, speed range of speed effects, unit of that range (the speedometer reads true speed × 3 / `W`, `KMH` in game.js; the camera shake only comes in the last 10 % before the car's peak); `fallCam: 1` (`lune`): in flight the chase camera keeps the car's vertical speed and looks down the trajectory, for a long fall |
+| `camH`, `spd`, `dial`, `fallCam` | camera height; speed range of speed effects, in true km/h; speedometer, `[shown, true]` at the car's peak: change the first number to re-index a map's displayed speeds to its scenery, without touching the physics (`dialKmh` in sim.js, peaks from `node tools/speed.js`, range checked by `tests/test-speedometer.js`); the camera shake only comes in the last 10 % before the car's peak); `fallCam: 1` (`lune`): in flight the chase camera keeps the car's vertical speed and looks down the trajectory, for a long fall |
 | `radio` | the stations (data in `RADIO` at the top of the file) |
 | `th` | theme: sky, fog, lights, road colours, `th.scenery` (which `SCENERY` function), engine options |
 | `th.hud` | HUD style, rev gauge (`gauge`), `mph`, Japanese labels (`jp`), title |
@@ -235,6 +235,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | `tests/test-menu-cards.js` | offline card metadata matches real tracks and every circuit has a local preview under 100 KB |
 | `tests/test-loading.js` | complete circuit script inventory and isolated catalogues, without eager loading other maps |
 | `tests/test-maps.js` | every map: valid layout, autopilot lap, plausible car, drift, traffic, gold trace on the road and under the gold time, lazy asset inventory, English title |
+| `tests/test-speedometer.js` | every map: the speedometer reading over a lap fits the scenery (declared peak, slow sections, lateral g in bends) |
 | `tests/test-session.js` | game flow without browser |
 | `tests/test-catalogs.js` | each shape and texture name is defined only once across the repo |
 | `tests/test-taunts.js` | rival taunts (`src/data/taunts.js`): enough lines per event, each with its English text |
