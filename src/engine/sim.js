@@ -4,7 +4,7 @@
   // Everything that depends on the map (layout, width, grip, car) comes from mapDefs.js, passed to buildTrack and carried by the track: T.mapDef, T.car (car spec sheet), T.kt (driving settings, see KT0), T.trucks.
   // This file reads no global map: several tracks can live side by side (tests, map change).
   const TOP = 55; // reference speed (m/s) for the visual effects
-  const WALL_RUB = 0.35, WALL_SOFT = 0.2, WALL_LOSS = 7, WALL_HARD = 0.45, WALL_MU = 10; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car)
+  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.21; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
   //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same for all cars and all maps: a single way of turning,
@@ -206,7 +206,7 @@
     c.th -= rel * Math.min(1, (into ? 25 : 4) * dt); // the wall straightens the car: wheel turned towards it, it slides along instead of planting itself in it
     if (vn > 0) {
       // the dry loss only falls at arrival on the wall: staying pressed against it, wheel turned, only rubs
-      const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, 0.7) : 1;
+      const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
       c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
       c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
       if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro = 0; c.stun = 0.8; } // a real impact empties the gauge and cuts the engine for 0.8 s

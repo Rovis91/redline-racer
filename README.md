@@ -6,7 +6,7 @@
 
 ## How to play
 
-Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.html` locally) in a modern browser. Pick a track, the number of players, a mode and a gearbox in the main menu (arrows to move, Enter to start), then drive.
+Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.html` locally) in a modern browser. Pick a track, the number of players and a mode in the main menu (arrows to move, Enter to confirm and start), then drive.
 
 | Control | Keyboard | Gamepad |
 |---|---|---|

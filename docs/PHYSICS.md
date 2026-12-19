@@ -49,7 +49,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 |---|---|
 | Steering/drift feel `KT0` (`w0 w1 vref lift tv brakeRear kIn kN kOut yr scrub sar angMax aIn aN aOut`) | l.18 |
 | Reference speed for visuals/nitro `TOP` = 55 m/s | l.6 |
-| Wall friction/loss `WALL_RUB WALL_SOFT WALL_LOSS WALL_HARD WALL_MU` | l.7 |
+| Wall friction/loss `WALL_RUB WALL_SOFT WALL_LOSS WALL_HARD WALL_MU WALL_MAX` | l.7 |
 | Air/landing `GRAV DROOP LAND0 LANDK LANDX`, wall climb cost `CLIMB` | l.78, l.81 |
 | Car body circles `CR=1.1`, `CO=1.2` (2 circles, 4.6 x 2.2 m) | l.400 |
 | Engine, gears, mass, grip per car | `src/data/maps.js`, `car:` of each map |
@@ -73,7 +73,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 
 - Pushback to the wall line, no bounce. Continuous rub brake `exp(-(WALL_RUB + WALL_MU*max(0, kw*v - 0.1))*dt)`: the outer wall of a corner costs speed proportional to how much it turns the car (`kw`, the wall curvature).
 - Heading is pulled along the wall (25/s if the nose points into it, else 4/s).
-- Impact only on arrival (`wallT` = 0.4 s debounce): speed loss `clamp((sin(angle) - WALL_SOFT)*WALL_LOSS, 0, 0.7)`; `c.hit = vn` (normal speed). Grazing below `WALL_SOFT` costs nothing.
+- Impact only on arrival (`wallT` = 0.4 s debounce): speed loss `clamp((sin(angle) - WALL_SOFT)*WALL_LOSS, 0, WALL_MAX)`; `c.hit = vn` (normal speed). Grazing below `WALL_SOFT` costs nothing.
 - A hard hit (`sin > WALL_HARD` and `vn > 5`) empties the nitro gauge and cuts the engine 0.8 s (`c.stun`; thrust x0.2).
 - `c.rub = 1` while touching; brushing a wall above 15 m/s fills nitro (`NI.intoWall`).
 - A loop is always valid: you cannot cut the track outside the square (walls everywhere). `?hitbox` (`src/engine/hitbox.js`) draws these limits and must be kept in line with this section.

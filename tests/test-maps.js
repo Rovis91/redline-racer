@@ -95,7 +95,8 @@ for (const M of MAPS) {
   const [tfull, , hfull] = lapRun(c => ({ ...autopilot(c, T), gas: 1, brake: 0 })), [tskid, boosts, hskid] = lapRun(driveSkid(T, 1, 1.2, 0.9, 0.3));
   assert(boosts > 1 && tskid < lap * (M.surf && M.surf.backdrop === 'snowSurf' ? 1.02 : 1), // on snow, the (gentle) slide does not necessarily pay any more: within 2%
      `${M.id} : slide lap (${tskid} s, ${boosts} coups de nitro, ${hskid} hits) not faster than the clean lap (${lap} s)`);
-  assert(hfull && tfull > lap * 1.005, `${M.id} : flat out into the walls (${tfull} s, ${hfull} hits) not slower than the clean lap (${lap} s)`);
+  // soft walls (sim.js WALL_*, cut 70 % at the author's request): riding them flat out is a tactic now (up to ~2 % faster than the clean lap, stade), so only check that it does hit them
+  assert(hfull, `${M.id} : flat out never touched a wall (${tfull} s against ${lap} s)`);
   // traffic: finite positions, on the road; a car stopped in a queue gets pushed without being crossed through
   if (M.traffic) {
     for (const tt of [0, 37.3, 400]) for (const k of traffic(T, tt)) assert(Number.isFinite(k.x) && Math.abs(k.d) < W - 1.4, `${M.id} : camion hors route`);

@@ -13,6 +13,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     if (o) MAP_DEF = fu({ ...MAP_DEF }, JSON.parse(o));
   }
   const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const KMH = 3 / M.W; // speedometer: the speed the road's proportions suggest, a half-width of M.W m read as a real two-lane road (3 m per side)
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -263,7 +264,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const [cols, rows] = grid(n);
     for (const vu of VIEWS) { // each view takes a cell of the grid (at 2: stacked strips; at 3 or 4: 2 × 2): its grid width follows that cell's aspect, within the solo bounds, the height multiplied by the cell's elongation (a strip is n times more elongated than the screen: capped at 960, it stretched as soon as the screen went past 16/9)
       vu.w = clamp(Math.round(HH * rows / cols * innerWidth / (innerHeight || 1)), 360, 960 * rows / cols); vu.rw = Math.round(vu.w * k);
-      vu.rt.setSize(vu.rw, RH); if (vu.rs) vu.rs.setSize(vu.rw, RH); if (vu.hb) vu.hb.setSize(vu.w, HH); vu.hudC.width = vu.w; vu.hudC.height = HH; vu.hg.f_ = null; vu.cam.aspect = vu.w / HH; vu.cam.updateProjectionMatrix();
+      vu.rt.setSize(vu.rw, RH); if (vu.rs) vu.rs.setSize(vu.rw, RH); if (vu.hb) vu.hb.setSize(vu.w, HH); if (vu.hudC.width !== vu.w) vu.hudT.dispose(); vu.hudC.width = vu.w; vu.hudC.height = HH; vu.hg.f_ = null; vu.cam.aspect = vu.w / HH; vu.cam.updateProjectionMatrix(); // three.js allocates the texture once at its first size: a wider or narrower HUD needs a new one, or the old image stays on the right
     }
     if (ST) { renderer.setSize(OW, OH, false); post.uniforms.scr.value.set(OW, OH); } else if (n) renderer.setSize(VIEWS[0].w * cols * KL, HH * rows * KL, false);
     renderer.setScissorTest(n > 1); // with two players, each view's final pass only touches its own strip (see viewFrame)
@@ -1605,11 +1606,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     else if (d.a) home = true;
   }
   // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device)
-  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => { manual = !manual; VIEWS[0].self.manual = manual; }]]),
-    ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => { toMenu(); choice = true; csel = two() ? 1 : 0; }]]; // QUITTER: back to Solo / Split screen / Online
-  function toMenu() { if (NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; }
-  // main menu: 0 map, 1 players, 2 mode, 3 difficulty, 4 gearbox, 5 start; d = -1 / +1 (left / right; Enter counts as +1)
-  let tnLaps = clamp(+pref('vpr8.tnTours', '3') || 3, 1, 5); // Tournée: laps per round, the TOURS line of the menu (6: shown and walked between BOX and DEMARRER)
+  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
+    ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the map wheel
+  function toMenu() { if (NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
+  // main menu: 0 map, 1 players, 2 mode, 3 difficulty, 5 start, 6 laps; d = -1 / +1 (left / right; Enter counts as +1)
+  let tnLaps = clamp(+pref('vpr8.tnTours', '3') || 3, 1, 5); // Tournée: laps per round, the TOURS line of the menu (6: shown and walked before DEMARRER)
   const cache = i => (i === 1 && !two()) || (i === 3 && !isRaceMode()) || (i === 6 && mode !== 'tourAll'); // in solo there is no JOUEURS line; DIFFICULTE only against BOTS
   let outTarget = null, aimT = 0, preparingRace = false; // selection is independent of the constructed scene
   function changeMap() {
@@ -1635,7 +1636,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const O = two() ? MODES2 : MODES; mode = O[(O.indexOf(mode) + d + O.length) % O.length]; setPref(cacheKey('mode'), JSON.stringify(mode)); }
     else if (msel === 3) { diff = (diff + d + DIFF.length) % DIFF.length; setPref(cacheKey('diff'), diff); } // DIFFICULTE line: only for modes with BOTS (see cache)
     else if (msel === 6) { tnLaps = (tnLaps - 1 + d + 5) % 5 + 1; setPref('vpr8.tnTours', tnLaps); }
-    else if (msel === 4) { manual = !manual; VIEWS[0].self.manual = manual; setPref('vpr.boite', manual ? 'm' : 'a'); }
     else start();
   }
   // gearbox and gears, assigned to the device that pressed (d: +1, -1, 0 = manual / automatic toggle): they go to the car of the view registered under this device, otherwise to player 1's
@@ -1676,10 +1676,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (e.code === 'Escape' && online() && state !== 'title') { if (guest()) quitsLounge(); else toMenu(); return; } // online, no pause: the guest leaves the lobby, the host goes back to the menu (the guests wait)
     if (endUI()) { // the finish screen: another map in the same mode, or the main menu; Enter only counts 1.5 s after the finish (a race is not left by crossing the line)
-      if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) fsel ^= 1; else if ((e.code === 'Enter' || e.code === 'Space') && performance.now() - tEnd > 1500) endGo(); else if (e.code === 'Escape') { fsel = 1; endGo(); } else if (key === 'r' && !two()) start();
+      if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) fsel ^= 1; else if ((e.code === 'Enter' || e.code === 'Space') && performance.now() - tEnd > 1500) endGo(); else if (e.code === 'Escape') { fsel = 0; endGo(); } else if (key === 'r' && !two()) start();
       return;
     }
-    if (e.code === 'Escape' && ses.raceEnd) { toMenu(); return; } // race over: direct return to the menu
+    if (e.code === 'Escape' && ses.raceEnd) { toMenu(); return; } // race over: direct return to the map wheel
     if ((e.code === 'Escape' || key === 'p') && (state === 'race' || state === 'count')) { prev = state; state = 'pause'; psel = 0; return; }
     if (state === 'title') { // the map menu: wheel, mode, settings (see mapsAct)
       const a = /^(ArrowUp|KeyW)$/.test(e.code) ? 'up' : /^(ArrowDown|KeyS)$/.test(e.code) ? 'down' : /^(ArrowLeft|KeyA)$/.test(e.code) ? 'left' : /^(ArrowRight|KeyD)$/.test(e.code) ? 'right' : e.code === 'Enter' || e.code === 'Space' ? 'ok' : e.code === 'Escape' ? 'back' : '';
@@ -1814,30 +1814,32 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const modeUI = m => { const u = MODE_UI[m]; return { key: m, name: m === 'glisse' && two() ? 'GLISSE EN DUEL' : u[0], lines: m === 'raceCase' && two() ? [['', '', '2 JOUEURS ET 2 RIVAUX', '3 JOUEURS ET 1 RIVAL', '4 JOUEURS, SANS IA'][VIEWS.length], u[2]] : [u[1], u[2]] }; };
   const modeTo = m => { mode = m; setPref(cacheKey('mode'), JSON.stringify(m)); };
   const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem('vpr8.' + (id === 'ville' ? '' : id + '.') + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
-  const OPT_ROWS = [[1, 'JOUEURS', () => '' + VIEWS.length], [3, 'DIFFICULTE', () => DIFF[diff].label], [4, () => two() ? 'BOITE J1' : 'BOITE', () => manual1() ? 'MANUELLE' : 'AUTO'], [6, 'TOURS', () => '' + tnLaps]];
+  const OPT_ROWS = [[1, 'JOUEURS', () => '' + VIEWS.length], [3, 'DIFFICULTE', () => DIFF[diff].label], [6, 'TOURS', () => '' + tnLaps]];
   const optRows = () => OPT_ROWS.filter(r => !cache(r[0])); // the lines of menuAct this mode has (see cache)
   const pickTo = i => { const L = wheelMaps(); mpick = (i + L.length) % L.length; const c = L[mpick]; if (c !== TOUR) { outTarget = c; window.__wanted = c.id; setPref('vpr.carte', c.id); } }; // the card changes at once; building belongs to START
   const menuEnter = () => { const L = wheelMaps(); mstep = 'pick'; mrow = 0; mpick = Math.max(0, mode === 'tourAll' && L.includes(TOUR) ? L.indexOf(TOUR) : L.indexOf(outTarget || M)); };
   const uiGo = () => { if (mode === 'tourAll') { const c = EVENING[tnOu().handle]; outTarget = c === M ? null : c; } msel = 5; menuAct(1); }; // La Tournée: straight to the map of its round
+  const toOpts = () => { mstep = 'opts'; mrow = optRows().length; }; // on START: pressing Enter over and over leads to a race
   function mapsAct(a) {
+    if (uiScreen !== 'maps') { menuEnter(); uiScreen = 'maps'; } // a press before the first drawn frame must not act on the previous visit's row
     const L = wheelMaps(), ml = modeList();
     if (mstep === 'pick') {
       if (a === 'up' || a === 'down') pickTo(mpick + (a === 'up' ? -1 : 1));
       else if (a === 'ok') { const tour = L[mpick] === TOUR; SOUND.beep(660);
-        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) modeTo(ml[0]);
+        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) { modeTo(ml[0]); quick = false; } // (leaving La Tournée for a map: its mode is still to choose)
         if (quick) { quick = false; uiGo(); return; } // after a finish: the same mode and settings, at once
-        if (tour || ml.length < 2) { mstep = 'opts'; mrow = 0; } else { mstep = 'setup'; mrow = ml.indexOf(mode); } }
+        if (tour || ml.length < 2) toOpts(); else { mstep = 'setup'; mrow = ml.indexOf(mode); } }
       else if (a === 'back') { quick = false; choice = true; csel = two() ? 1 : 0; if (online()) { csel = 2; enl = { sel: 0, typing: '' }; } }
     } else if (mstep === 'setup') {
       if (a === 'up' || a === 'down') mrow = (mrow + (a === 'up' ? ml.length - 1 : 1)) % ml.length;
-      else if (a === 'ok') { modeTo(ml[mrow]); mstep = 'opts'; mrow = 0; SOUND.beep(660); }
+      else if (a === 'ok') { modeTo(ml[mrow]); toOpts(); SOUND.beep(660); }
       else if (a === 'back') mstep = 'pick';
     } else {
       const R = optRows(), n = R.length + 1; // the settings, then START
       if (a === 'up' || a === 'down') mrow = (mrow + (a === 'up' ? n - 1 : 1)) % n;
       else if (a === 'back') { if (mode === 'tourAll' || ml.length < 2) mstep = 'pick'; else { mstep = 'setup'; mrow = ml.indexOf(mode); } }
+      else if (a === 'ok') uiGo(); // Enter always starts, whatever the line: left / right change a setting
       else if (mrow < R.length) { msel = R[mrow][0]; menuAct(a === 'left' ? -1 : 1); mrow = Math.min(mrow, optRows().length); } // (the players line changes the lines)
-      else if (a === 'ok') uiGo();
     }
   }
   const endUI = () => ses.raceEnd && state === 'race' && !ses.tnEnd && !online() && !demo && !AUTO; // the finishes menu-ui.js draws
@@ -1859,7 +1861,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         foot: (fm => fm === 'tourAll' ? EVENING.length + ' MANCHES · ' + tnLaps + ' TOURS' : two() ? "RIEN N'EST ENREGISTRE" : USING_AI.includes(fm) ? '' : 'SEUL EN PISTE')(mstep === 'setup' ? ml[mrow] : mode), // that of the mode shown
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else if (mstep === 'setup') uiSel(mrow, i, j => { mrow = j; }, () => mapsAct('ok')); else uiSel(mpick, i, pickTo, () => mapsAct('ok')); },
         back: () => mapsAct('back'), scroll: d => mapsAct(d > 0 ? 'down' : 'up') }; }
-    if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName, video: M.id,
+    if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName,
       click: i => uiSel(psel, i, j => { psel = j; }, () => P[i][1]()), back: () => { state = prev; }, scroll: d => { psel = (psel + (d > 0 ? 1 : P.length - 1)) % P.length; } }; }
     // end: the standings (or the Glisse score), then the two ways on
     const me = VIEWS[0].self, gl = ses.glEnd, m = { screen: s, sel: fsel, items: ['NOUVELLE CARTE', 'MENU PRINCIPAL'], sub: M.label + ' · ' + modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : ''),
@@ -1894,14 +1896,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (!ok) txt(q ? 'IL FAUT TOUTES LES PLACES POUR PARTIR' : 'IL FAUT LES DEUX PLACES POUR PARTIR', cx, 214, 8, C, 'center'); else if (blink) tag('ENTREE / B : ' + (pa ? 'CONTINUER' : 'PARTIR'), cx, 210, Y);
       return;
     }
-    if (state === 'title') { // main menu: the map turns behind, you choose map, mode and gearbox
+    if (state === 'title') { // main menu: the map turns behind, you choose map and mode
       const menuMap = outTarget || M, HU = menuMap.th.hud, Y = HU.y, C = HU.c, card = MENU_CARDS[menuMap.id] || { car: CARD.label, km: +(T.len / 1000).toFixed(1), points: M.pts };
       R(hg, 'rgba(8,8,12,.45)', 0, 0, HW, HH); const d2 = two(); // with two players, the menu says what is true with two players
       if (HU.over[0]) txt(HU.over[0], cx, 6, 16, C, 'center', 0, JP); txt(mode === 'tourAll' ? 'TOURNEE · ' + EVENING[0].hour + ' > ' + EVENING[EVENING.length - 1].hour : mode === 'raceCase' ? 'COURSE · 3 TOURS' : mode === 'broken' ? 'CASSE · 3 TOURS' : mode === 'elim' ? 'ELIMINATION · 4 TOURS' : mode === 'glisse' ? (d2 ? 'GLISSE EN DUEL' : 'GLISSE') + ' · 2 TOURS' : HU.over[1], cx, 27, 8, C, 'center');
       const ti = headingMap(menuMap.id, HU.heading, language); txt(ti[0], cx, 44, 24, Y, 'center', 2); txt(ti[1], cx, 70, 24, Y, 'center', 2);
       if (tFlash && performance.now() - tFlash < 400) R(hg, 'rgba(255,255,255,' + (1 - (performance.now() - tFlash) / 400).toFixed(2) + ')', 0, 0, HW, HH); // white flash on leaving the home screen
       panel(cx - 160, 100, 320, 140);
-      const L = [['CARTE', (outTarget || M).label + '  ' + (MAPS.indexOf(outTarget || M) + 1) + '/' + MAPS.length], ['JOUEURS', d2 ? VIEWS.length + ' : ECRAN PARTAGE' : 'SOLO'], ['MODE', mode === 'tourAll' ? 'TOURNEE' : mode === 'raceCase' ? 'COURSE' : mode === 'broken' ? 'CASSE' : mode === 'elim' ? 'ELIMINATION' : mode === 'glisse' ? d2 ? 'GLISSE EN DUEL' : 'GLISSE' : 'CONTRE-LA-MONTRE'], ['DIFFICULTE', DIFF[diff].label], [d2 ? 'BOITE J1' : 'BOITE', manual1() ? 'MANUELLE' : 'AUTO'], 0, ['TOURS', '' + tnLaps]].map((r, i) => r && [...r, i]).filter(r => r).filter(r => !cache(r[2]));
+      const L = [['CARTE', (outTarget || M).label + '  ' + (MAPS.indexOf(outTarget || M) + 1) + '/' + MAPS.length], ['JOUEURS', d2 ? VIEWS.length + ' : ECRAN PARTAGE' : 'SOLO'], ['MODE', mode === 'tourAll' ? 'TOURNEE' : mode === 'raceCase' ? 'COURSE' : mode === 'broken' ? 'CASSE' : mode === 'elim' ? 'ELIMINATION' : mode === 'glisse' ? d2 ? 'GLISSE EN DUEL' : 'GLISSE' : 'CONTRE-LA-MONTRE'], ['DIFFICULTE', DIFF[diff].label], 0, 0, ['TOURS', '' + tnLaps]].map((r, i) => r && [...r, i]).filter(r => r).filter(r => !cache(r[2]));
       const greenhouse = L.length > 4; // 5 lines (with two players, against BOTS): closer together, to leave DEMARRER above the track
       L.forEach(([l, v, i], k) => {
         const on = msel === i, y = (greenhouse ? 104 : 105) + k * (greenhouse ? 10 : 12);
@@ -1971,7 +1973,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     // vitesse
     panel(HW - 126, HH - 74, 120, 68); txt(HU.mph ? 'MPH' : 'KM/H', HW - 120, HH - 69, 8, C); if (HU.jp) txt(HU.jp[1], HW - 12, HH - 74, 16, C, 'right', 0, JP);
-    txt(String(sp * 3.6 * (M.kmh || 1) / (HU.mph ? 1.609 : 1) | 0), HW - 10, HH - 54, 32, Y, 'right', 1); // HU.mph: in miles, where the road uses them
+    txt(String(sp * 3.6 * KMH / (HU.mph ? 1.609 : 1) | 0), HW - 10, HH - 54, 32, Y, 'right', 1); // HU.mph: in miles, where the road uses them
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(car.gear + 1), 138, HH - 75, 16, car.shiftT > 0 ? '#ffffff' : Y, 'right', 1); // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
@@ -2001,11 +2003,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (race && !finished && state === 'race') { const taken = [...(warn ? [[cx, 62, 170]] : []), ]; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
       cam.updateMatrixWorld(); const lab = vu.lab || (vu.lab = new WeakMap()), now = performance.now(); // lab: notch of each label in this view, per car
-      race.cars.forEach(c => {
+      const far2 = c => (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2;
+      race.cars.slice().sort((a, b) => far2(a) - far2(b)).forEach(c => { // nearest first: it keeps its place, the farther one, higher on screen, moves up
         const dx = c.x - cam.position.x, dz = c.z - cam.position.z, f = dx * Math.cos(cth) + dz * Math.sin(cth);
         if (c === car || f < 3 || f > 400 || c.out) return; // its own car, behind the camera, too far, or out of the race
-        tmp.set(c.x, model(c).position.y + 2.4, c.z).project(cam);
-        const [name, col] = pierBuf(c), x = Math.round((tmp.x + 1) / 2 * HW), y = Math.round((1 - tmp.y) / 2 * HH), w = name.length * 8 + 4;
+        tmp.set(c.x, model(c).position.y + ENC.max.y, c.z).project(cam); // the roof: the gap above it is in pixels, the same at any distance
+        const [name, col] = pierBuf(c), x = Math.round((tmp.x + 1) / 2 * HW), y = Math.round((1 - tmp.y) / 2 * HH) - 5, w = name.length * 8 + 4; if (y > HH - 80) return; // alongside: the label would cover the bottom panels
         let ly = y - 14; while (taken.some(p => Math.abs(p[0] - x) < (p[2] + w) / 2 + 2 && Math.abs(p[1] - ly) < 12)) ly -= 12; // two labels in the same place: the second moves up a notch
         const L = lab.get(c) || {}, off = hold(L, y - 14 - ly, y - 14 - ly > (L.v || 0) ? 300 : 1500, now); // a notch up after 0.3 s of overlap, back down after 1.5 s clear: a brief overlap no longer leaves a gap
         lab.set(c, L); ly = y - 14 - off; taken.push([x, ly, w]);
@@ -2079,7 +2082,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 162, 8, '#e8e8e4', 'center');
       if (f.finished) { txt(f.tier <= 3 ? 'TROPHEE ' + MEDN[3 - f.tier] : 'PAS DE TROPHEE', cx, 178, 8, f.tier <= 3 ? MEDC[3 - f.tier] : RD, 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 192, 8, '#e8e8e4', 'center'); }
       else { txt('SUITE : ' + EVENING[f.handle + 1].hour + ' · ' + EVENING[f.handle + 1].label, cx, 178, 8, '#e8e8e4', 'center'); txt('DEPART ' + ord(f.grid[0] + 1) + ' SUR LA GRILLE', cx, 192, 8, '#e8e8e4', 'center'); }
-      if (a > 1.5) txt(f.finished ? 'ENTREE : MENU' : 'ENTREE : COURSE SUIVANTE   ECHAP : QUITTER', cx, 210, 8, C, 'center');
+      if (a > 1.5) txt(f.finished ? 'ENTREE : MENU' : 'ENTREE : COURSE SUIVANTE   ECHAP : CARTES', cx, 210, 8, C, 'center');
     }
     if (spike && state !== 'title' && (spike.T -= dt) > 0) { // a rival's line, radio-style: a line without background, black outline, name in its colour; fades out over the last half second
       hg.globalAlpha = Math.min(1, spike.T * 2); castiron('8px ' + PS); const n = tr(spike.n) + ' ', wn = hg.measureText(n).width, x = Math.round(cx - (wn + hg.measureText(tr(spike.s)).width) / 2);
@@ -2287,6 +2290,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
   const [V0, V1] = (M.spd || [130, 200]).map(v => v / 3.6 / (M.kmh || 1)); // the map's speed-effects range, in true m/s
+  const VG = CARD.red / 60 * 2 * Math.PI * CARD.wheel / (CARD.ratios[CARD.ratios.length - 1] * CARD.final); // the car's peak at the limiter, on the last gear (as sim.js)
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
@@ -2299,7 +2303,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (shake, field, vignette, blur, aberration): from M.spd[0] to M.spd[1] km/h displayed
     const rv = vu.rv += (rv0 - vu.rv) * Math.min(1, dt * 5); // smoothed over ~0.2 s: an impact or a braking jolt no longer makes field, vignette and blur jump from one frame to the next
     const vib = () => Math.random() * 2 - 1; // vibration drawn each frame: sines faster than 30 Hz fold back on screen as a slow roll, and a position jolt is erased by the lookAt
-    const rs = clamp((rv - 0.4) / 0.6, 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: nothing over the bottom 40 % of the effects range (130 km/h → peak), full at the peak; impact: brief, sharp
+    const rs = rv * clamp((sp - 0.9 * VG) / (0.1 * VG), 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: only in the last 10 % before the car's peak (a map driven flat out at the top of its effects range stays playable); impact: brief, sharp
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
