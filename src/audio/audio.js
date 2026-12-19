@@ -102,7 +102,7 @@
   const env = (dest, t, dur, vol, a = 0.005) => { const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(dest); return g; };
   function osc(type, f, t, dur, vol, dest, det = 0) {
     if (vol < 0.002) return;
-    const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(env(dest, t, dur, vol)); o.start(t); o.stop(t + dur + 0.05); return o;
+    const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(o.out = env(dest, t, dur, vol)); o.start(t); o.stop(t + dur + 0.05); return o;
   }
   // a burst of n noises (the i-th at volume vol(i), every step seconds, each like nz: attack a, then drop to -80 dB hard): written once into a buffer, when the map loads (buildAmb),
   // then played by a single source. 110 nz calls at once (the canal's helicopter) made 1,100 audio calls in one frame, 7 to 17 ms of waiting
@@ -124,7 +124,7 @@
   const burstN = (R, t, dest, type, f, q = 1) => { const s = AC.createBufferSource(); s.buffer = gustBuf(R); s.connect(filt(type, f, q, dest)); s.start(t); };
   function nz(t, dur, vol, dest, type, f, q = 1, buf = nbuf, a = 0.005) { // buf: white noise, or mbuf (cymbal metal)
     if (vol < 0.002) return;
-    const s = AC.createBufferSource(), fl = filt(type, f, q, env(dest, t, dur, vol, a)); s.buffer = buf; s.loop = true; s.connect(fl); s.start(t, Math.random()); s.stop(t + dur + 0.05); return fl;
+    const s = AC.createBufferSource(), fl = filt(type, f, q, s.out = env(dest, t, dur, vol, a)); s.buffer = buf; s.loop = true; s.connect(fl); s.start(t, Math.random()); s.stop(t + dur + 0.05); return fl;
   }
   // ---------- timbres ----------
   // custom waves (beyond sine, saw, square, triangle): harmonic amplitudes
@@ -306,6 +306,7 @@
       o.connect(gain(olv * lv, d)); o.start(t); o.stop(ending); os.push(o); srcs.push(o); fr.push([o, fo / f]);
     }
     if (P.vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = P.vib[0]; lg.gain.setValueAtTime(0, t + P.vib[2]); lg.gain.linearRampToValueAtTime(P.vib[1], t + P.vib[2] + 0.45); l.connect(lg); for (const o of os) lg.connect(o.detune); l.start(t); l.stop(ending); srcs.push(l); }
+    srcs[srcs.length - 1].out = g; // the last one pushed is never the first to end
     if (P.nz) nz(t, P.nz[4], vel * P.nz[3], dest, P.nz[0], P.nz[1], P.nz[2]);
     // tied note (leg timbres): the same voice glides to the next note without re-attacking or changing syllable; returns the voice, to tie again; a repeated same note marks a slight dip, like a new syllable
     os.ending = end; os.f = f; os.pn = pn; os.tieNext = (f2, t2, d2, v2) => { const gl = P.leg > 0 && P.leg !== 1 ? P.leg : 0.03, e2 = t2 + d2, same = Math.abs(f2 / os.f - 1) < 0.01; os.f = f2;
@@ -352,7 +353,7 @@
   function hitS(name, t, vol, dur = 0, rate = 1, dest = drumG) { // dur: cuts the sound with a fade (the 808 kick rings 1.5 s); rate: playback pitch
     const b = smp[name]; if (!b || vol < 0.002) return !!b;
     vol *= 0.6 * (/^(cp|clp)/.test(name) ? 0.6 : 1); // the recordings are louder than the synthesised sounds; the claps, even more present
-    const s = AC.createBufferSource(), gn = gain(vol, dest); s.buffer = b; s.playbackRate.value = rate; s.connect(gn); s.start(t);
+    const s = AC.createBufferSource(), gn = s.out = gain(vol, dest); s.buffer = b; s.playbackRate.value = rate; s.connect(gn); s.start(t);
     if (dur) { gn.gain.setValueAtTime(vol, t + dur * 0.6); gn.gain.linearRampToValueAtTime(0, t + dur); s.stop(t + dur + 0.02); }
     return true;
   }
@@ -377,7 +378,7 @@
     const rt = K.rate || 1;
     for (const f of K.sT) { const o = osc('triangle', f * rt, t, K.sTd, v * 0.5, dd(K)); o && o.frequency.exponentialRampToValueAtTime(f * rt * 0.7, t + K.sTd); }
     nz(t, K.sNd, v * 0.8, dd(K), K.sN[0], K.sN[1] * rt, K.sN[2]);
-    if (K.gate) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = nbuf; s.loop = true; s.connect(filt('bandpass', 1500, 0.6, g)); g.connect(drumG);
+    if (K.gate) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = nbuf; s.loop = true; s.connect(filt('bandpass', 1500, 0.6, g)); g.connect(drumG); s.out = g;
       g.gain.setValueAtTime(v * 0.4, t); g.gain.setValueAtTime(v * 0.4, t + 0.17); g.gain.linearRampToValueAtTime(0, t + 0.2); s.start(t, Math.random()); s.stop(t + 0.22); }
   }
   function dHat(t, v, K, c) { // x closed · X accent · o open · r ride cymbal · b ride bell
@@ -393,7 +394,7 @@
   }
   function dTom(t, v, f, d) { const o = osc('sine', f * 1.5, t, d, v, drumG); o && o.frequency.exponentialRampToValueAtTime(f, t + d * 0.4); nz(t, 0.02, v * 0.3, drumG, 'bandpass', 1200, 1); }
   function dPerc(t, v, K, c) { // c bell · v clave · h l congas · m shaker · t tambourine · 1 2 3 toms · k metal · y crowd "hey!"
-    if (c === 'c') { if (K.smp && hitS('cb', t, v * 0.18)) return; const b = filt('bandpass', 900, 1.5, env(drumG, t, 0.16, v * 0.14)); for (const f of [540, 800]) { const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(b); o.start(t); o.stop(t + 0.2); } }
+    if (c === 'c') { if (K.smp && hitS('cb', t, v * 0.18)) return; const e = env(drumG, t, 0.16, v * 0.14), b = filt('bandpass', 900, 1.5, e); for (const f of [540, 800]) { const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = f; o.out = e; o.connect(b); o.start(t); o.stop(t + 0.2); } }
     else if (c === 'v') osc('sine', 2500, t, 0.03, v * 0.2, drumG);
     else if (c === 'h' || c === 'l') { const f = c === 'h' ? 340 : 230, o = osc('sine', f, t, c === 'h' ? 0.12 : 0.18, v * 0.3, drumG); o && o.frequency.exponentialRampToValueAtTime(f * 0.85, t + 0.08); nz(t, 0.01, v * 0.15, drumG, 'bandpass', 2000, 1); }
     else if (c === 'm') nz(t, 0.06, v * 0.1, drumG, 'highpass', 6500, 0.7, nbuf, 0.02);
@@ -405,7 +406,7 @@
   function hey(t, v) { // crowd "hey!": five slightly detuned and staggered men's voices, vowel "é" gliding towards "i"
     for (let i = 0; i < 5; i++) { const t0 = t + Math.random() * 0.03, f = 140 + Math.random() * 90, src = AC.createGain(), e = env(drumG, t0, 0.22, v * 0.09, 0.012), fs = FORM.H.e;
       fs.forEach((fr, j) => { const b = filt('bandpass', fr, fr / 60, gain([1, 0.6, 0.3][j], e)); src.connect(b); if (j === 1) b.frequency.linearRampToValueAtTime(2100, t0 + 0.18); });
-      const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.15, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.2); o.connect(src); src.gain.value = 4; o.start(t0); o.stop(t0 + 0.3);
+      const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.15, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.2); o.connect(src); o.out = e; src.gain.value = 4; o.start(t0); o.stop(t0 + 0.3);
       nz(t0, 0.04, v * 0.05, src, 'highpass', 1200); }
   }
   function dFill(t, i, n, K) { // end-of-section restart: i = step in the restart (0..n-1)
@@ -998,9 +999,9 @@ registerProcessor('engine', Moteur);`;
   function initAudio(ctx, preparatory = false) { // Bootstrap prepares the suspended graph; gestures only resume it. Sampled radio notes wait for race preparation.
     if (AC && live && !ctx) { if (radioAssetsPending && !preparatory) { radioAssetsPending = false; readyMs = Promise.all([readyMs, loadRadios(ST)]); } return AC.resume(); }
     if (AC && live) AC.close();
-    AC = ctx || new (window.AudioContext || window.webkitAudioContext)(); live = !ctx;
-    // every source cuts itself loose when it ends: otherwise its chain (envelope, filters) stays wired to the buses until GC, and the audio thread keeps processing thousands of finished notes (piliers: 1,900 to 2,700 dropouts per race, 25 to 35 times fewer with this)
-    for (const k of ['createOscillator', 'createBufferSource', 'createConstantSource']) { const f = AC[k].bind(AC); AC[k] = () => { const n = f(); n.addEventListener('ended', () => n.disconnect()); return n; }; }
+    AC = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); live = !ctx; // playback: 20 ms blocks instead of 10, so a late audio thread has twice the margin; 8 ms more latency
+    // every source cuts itself loose when it ends, and so does its envelope (n.out, set by osc, nz, tone, hitS…). Envelopes of finished notes left on a bus until a major GC cost the audio thread 3 points of load per 1,000 nodes (volcan: 38 to 69 % in 90 s), up to dropouts
+    for (const k of ['createOscillator', 'createBufferSource', 'createConstantSource']) { const f = AC[k].bind(AC); AC[k] = () => { const n = f(); n.addEventListener('ended', () => { n.disconnect(); if (n.out) n.out.disconnect(); }); return n; }; }
     masterComp = AC.createDynamicsCompressor(); outG = gain(OUT, AC.destination); masterComp.connect(outG);
     vu = AC.createAnalyser(); vu.fftSize = 2048; outG.connect(vu); // what actually comes out, for the listening bench's VU meter
     lastHit = 0; lastMus = -9; ambT = 2; rubT = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; dip = tens = 0; glisse = acquired = acqSaid = boostPend = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
