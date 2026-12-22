@@ -1,7 +1,7 @@
 // Peripherals: keyboard, controllers (Gamepad API) and Joy-Cons (WebHID) behind a single interface. game.js creates one on each load (Peripherals({ ... })); node loads it with require for test-devices.js.
 // Each device has a name: 'keyboard' (whole keyboard, solo only), 'keyboardLeft', 'keyboardRight', 'controller' + n (Gamepad API), 'joycon' + n (WebHID, n = 0 or 1).
 // Per frame: poll() returns the controllers' menu commands, as { code, key, periph } (the same names as keyboard keys, so menus are not duplicated);
-// enroll() hands out the split-screen places; entering(id) reads the driving of a device, and of it alone.
+// enroll() hands out the split-screen places; entering(id, speed, dt) reads the driving of a device, and of it alone (once per frame: it advances the keyboard steering).
 (function () {
   // Keys of each keyboard in physical positions (e.code: KeyW/KeyA are Z/Q on AZERTY), in the order left, right, throttle, brake, handbrake, nitro. Right keyboard: right Shift = handbrake,
   // the key left of right Shift (Slash: "!" on AZERTY, "/" on QWERTY) or the numpad Enter = nitro. Not right Ctrl (Ctrl + arrows switches desktop on macOS) nor Enter (a controller menu command).
@@ -19,7 +19,7 @@
   // o: { nav (navigator), win (for the listeners), signal (AbortSignal that removes them), places (['', ''], kept by the caller), says (short on-screen message) }
   function Peripherals(o) {
     const nav = o.nav || {}, win = o.win, signal = o.signal, says = o.says || (() => { }), on = (outTarget, ev, f) => outTarget && outTarget.addEventListener(ev, f, { signal });
-    const keys = {}, viewed = [], presses = [], padWas = {}, padRest = {}, padPrev = {}, PLACES = o.places || ['', '']; // keys held down · keyboard presses since the last frame · presses this frame, all devices
+    const keys = {}, viewed = [], presses = [], padWas = {}, padRest = {}, padPrev = {}, turned = {}, PLACES = o.places || ['', '']; // keys held down · keyboard presses since the last frame · presses this frame, all devices · turned: keyboard steering reached, per keyboard
     let pads = [], pad = null, kept = ''; // in solo, the retained controller = the last one that had an input: the first in the list may be another device (wheel, headset, second Joy-Con)
     const padId = p => p.hid || 'controller' + p.index, branch = id => id in KBD || pads.some(p => padId(p) === id); // plug state: check after poll, to know that an enrolled device has left
 
@@ -97,12 +97,15 @@
     const forgets = () => { viewed.length = presses.length = 0; }; // the presses of the frame that opens enrolment do not take a place
     // Driving input of a device, and of it alone. Without a name: solo, the whole keyboard and the retained controller.
     // A named keyboard reads only its keys, and a named controller only itself: one player's controller must not drive the other's keyboard.
-    const entering = id => {
+    // v (m/s) and dt (s): keyboard steering builds up at 12 per second at standstill (the limit of sim.js), half that at 200 km/h, and returns to centre at once. Without them: full lock at once.
+    const entering = (id, v = 0, dt = 1) => {
       const p = id ? pads.find(p => padId(p) === id) : pad, K = KBD[id || 'keyboard'];
-      const k = i => K && K[i].some(c => keys[c]) ? 1 : 0, b = i => p && p.buttons[i] ? p.buttons[i].value : 0, sx = p && Math.abs(p.axes[0]) > 0.15 ? p.axes[0] : 0;
+      const k = i => K && K[i].some(c => keys[c]) ? 1 : 0, b = i => p && p.buttons[i] ? p.buttons[i].value : 0, trigger = i => b(i) > 0.1 ? b(i) : 0;
+      const x = p && p.axes[0] || 0, m = Math.max(0, Math.abs(x) - 0.15) / (1 - 0.15); // trigger: under 10 %, noise at rest · m: stick travel past its dead zone, 0 to 1; steer is m * (2 + m) / 3, finer around the centre
+      const q = id || 'keyboard', to = k(1) - k(0), was = turned[q] * to > 0 ? turned[q] : 0; turned[q] = clamp(was + to * 12 / (1 + v / 55) * dt, -1, 1);
       return {
-        steer: clamp(k(1) - k(0) + b(15) - b(14) + sx, -1, 1),
-        gas: k(2) || b(7) > 0.1 || b(0) || b(12) ? 1 : 0, brake: k(3) || b(6) > 0.1 || b(2) || b(13) ? 1 : 0, hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)),
+        steer: clamp(turned[q] + b(15) - b(14) + Math.sign(x) * m * (2 + m) / 3, -1, 1),
+        gas: k(2) || b(0) || b(12) ? 1 : trigger(7), brake: k(3) || b(2) || b(13) ? 1 : trigger(6), hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)),
       };
     };
     return { keys, places: PLACES, keyboard, poll, enroll, forgets, entering, branch, hidRequest, hidAuto, seek, KBD };
