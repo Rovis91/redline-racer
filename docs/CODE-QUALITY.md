@@ -9,7 +9,7 @@ Rules this repo actually follows. When in doubt, match the code around you. Arch
 - Every file starts with a comment that says what it does; tools also give their usage there (`tools/plan.js`, `tools/bench-quick.js`, …). Keep that header true when you change the file.
 - Comments explain why (a measured cost, a trap, a choice), not what the line does. Units and ranges go in the comment next to the value (`grip` in m/s², point indices, metres).
 - A shortcut with a known limit gets a comment in this form: `// shortcut: <the limit>, <when to upgrade>`. List them with `grep -rn "shortcut:" src tools tests pages`.
-- Files that run under Node as well as in the page (`sim.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
+- Files that run under Node as well as in the page (`sim.js`, `destruction.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
 
 ## Repo layout rules
 
@@ -37,7 +37,7 @@ Rules this repo actually follows. When in doubt, match the code around you. Arch
 
 ## Shared files need care
 
-All 18 maps run on the same engine. These files are shared: `src/engine/sim.js`, `src/engine/game.js`, `src/engine/session.js`, `src/audio/audio.js`, `src/data/maps.js`, `src/render/textures.js`, `src/render/shapes.js`, `src/render/scenery.js`, `vendor/three/`.
+All 18 maps run on the same engine. These files are shared: `src/engine/sim.js`, `src/engine/game.js`, `src/engine/session.js`, `src/engine/destruction.js`, `src/engine/damage-*.js`, `src/audio/audio.js`, `src/data/maps.js`, `src/render/textures.js`, `src/render/shapes.js`, `src/render/scenery.js`, `vendor/three/`.
 
 - Fix a map in its own folder (`src/maps/<map>/`) first. Touch the engine only when several maps need the same thing.
 - A new engine feature is an option **absent by default**, switched on by a field of the map entry (`th.smooth`, `th.layerSet`, `jumps`, `surf`, …). A map that does not set it must behave and render exactly as before: same shaders, geometries, textures and draw calls. See [methods/MAP-ENGINE-OPTIONS.md](methods/MAP-ENGINE-OPTIONS.md); try an option without editing data with `?opt=<JSON>` or `OPT='…' node tools/bench-quick.js <map>`.

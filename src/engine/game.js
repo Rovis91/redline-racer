@@ -1,5 +1,5 @@
 // Redline Racer — rendering, effects, HUD, controls and game loop. The track and physics are in sim.js.
-// File outline (search for "// ----------"): rendering and final pass · the three scenery entities (textures.js, shapes.js, placement) · track · city · horizon · car and effects ·
+// File outline (search for "// ----------"): rendering and final pass · the three scenery entities (textures.js, shapes.js, placement) · track · city · horizon · car and effects · damage (wiring of destruction.js and damage-*.js) ·
 // game state and controls · HUD · loopSec. See README.md to find where to tune whatLine.
 window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   // One instance per map, kept in memory (window.__maps): switching map shows an instance already built (sleeps / resumes), without rebuilding anything.
@@ -544,7 +544,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1;
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
   const barrier = mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
-  const WALL_SIDES = { '-1': [], 1: [] }; // the guardrails on each side (-1 and +1), bands { M, i0, n } that keep the shape of impacts (see "scenery that gets damaged"); h.guardM adds those of the scenery to them
+  const WALL_SIDES = { '-1': [], 1: [] }; // the guardrails on each side (-1 and +1), bands { M, i0, n } that keep the shape of impacts (see damage-walls.js); h.guardM adds those of the scenery to them
   const wallStrip = (sg, i0, n, ...r) => { const M = ribbon(i0, n, ...r); WALL_SIDES[sg].push({ M, i0, n }); return M; };
   if (!T.vert) { wallStrip(-1, T.t1, cO, -W, TH.wallH, -W, -2, barrier); wallStrip(1, T.t1, cO, W, TH.wallH, W, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
@@ -1007,7 +1007,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
         else if (q.rollAmt > 0.25 && !q.aq) for (let k = 0; k < 2; k++) dust(x + jit(0.6), c.y + 0.15, z + jit(0.6), c.vx * 0.7 + jit(2), 0.3 + Math.random() * 1.2, c.vz * 0.7 + jit(2));
         else if (FIRE && !q.aq && !(T.tun && (c.idx - T.t0 + N) % N <= T.t1 - T.t0)) for (let k = Math.max(1, Math.round((c.drift ? 3 : 1.5) * dt * 60)); k--;) FIRE.emit(x + jit(2), c.y + 0.12, z + jit(2), c.vx * 0.85 + jit(6), 1.5 + Math.random() * 4.5, c.vz * 0.85 + jit(6)); } // they leave at the car's speed then slow down, like the dust: the wake stays in the chase camera's view
       POUS.step(dt); if (GRAIN) GRAIN.step(dt); if (FIRE) FIRE.step(dt); if (BURST) { BURST.step(dt); BURST1.step(dt); FOAM.step(dt); } }
-    dmgFrame(dt); sceneryFrame(dt); SMOKE.step(dt); dEch.value = RH / 2;
+    dmgFrame(dt); SMOKE.step(dt); dEch.value = RH / 2;
     for (const p of STMS) { for (p.t += dt; p.t > 0.12; p.t -= 0.12) p.f.emit(p.x + jit(0.6), p.y, p.z + jit(0.6), 0.3 + jit(0.4), 1 + Math.random() * 0.6, jit(0.4)); p.f.step(dt); } // steam: always, even far away (40 points per manhole)
     for (let i = 0; i < VN; i++) { const j = i * 6, s = i * VK; if (vS[s + 3] <= 0) { vLayer.fill(0, j, j + 6); continue; }
       vS[s + 3] -= dt; vS[s + 1] -= vS[s + 5] * dt; const a = Math.max(0, vS[s + 3] / vS[s + 4]), k = vS[s + 6];
@@ -1064,151 +1064,19 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const wheelsInst = () => { for (const [g, m] of RI) if (g.visible) { for (let r = 1; r < 5; r++) { const st = g.children[r], w = st.children[0]; st.updateMatrix(); w.updateMatrix(); m.setMatrixAt(r - 1, mRI.multiplyMatrices(st.matrix, w.matrix)); } m.instanceMatrix.needsUpdate = true; } };
 
   backdrop && await whoosh();
-  // ---------- damage: purely visual and sound (driving and times know nothing of it: ghosts, medals and network untouched), reset at each start ----------
-  // The impact model is that of sim.js (wear, docs/PHYSICS.md): only the normal speed breaks things, caps of 0.4 per lap and 0.7 per zone.
-  // Per model (g.userData.dmgP): z = wear of the zones [front, rear, side z < 0, side z > 0]; z0 = the zones at the start of the lap; the body dents around each impact, all the more as the hit has worn it;
-  // parts hang, then fall at thresholds of their zone (only one hangs at a time, drawn separately on its hinge); ph / fe = headlight / light fallen on each side [z < 0, z > 0]: its dynamic light goes out (viewFrame);
-  // debris stays on the ground for the whole race (at most DEBRIS_MAX, the oldest disappears), pushed by passing cars; hood smoke; cracked window painted on the livery.
-  // Each model has its own copy of carG's geometries (shapes-cars.js): P0 = the intact shape, d = the accumulated dent.
-  const DMG_MAX = 0.38, DMGV = new Float32Array(32), DEBRIS = [], DEBRIS_MAX = 40, HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0;
-  // glass shards: small thick triangular prisms (real thickness, edges that catch the light), shiny and transparent; one burst = one InstancedMesh (one draw call); at most BURSTS bursts, the oldest disappears
-  const GLASS = [new THREE.MeshStandardMaterial({ color: 0xd8ecf6, emissive: 0x405868, roughness: 0.04, metalness: 0.7, envMap: CUBE.texture, envMapIntensity: 1.8, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), // window and headlight
-    new THREE.MeshStandardMaterial({ color: 0xff2a18, emissive: 0x400800, roughness: 0.15, metalness: 0.3, envMap: CUBE.texture, transparent: true, opacity: 0.85, side: THREE.DoubleSide })]; // tail light
-  const SHARD = (() => { const a = [0, 0], b = [1, 0.15], c = [0.35, 0.85], e = 0.12, h = 0.17, p = [], add = (...v) => v.forEach(q => p.push(q[0] * h, q[1], q[2] * h)); // triangle 17 cm, 2 cm thick: visible with the race camera (at 9 cm, less than a pixel)
-    const T0 = [a, b, c].map(([x, z]) => [x, 0, z]), T1 = [a, b, c].map(([x, z]) => [x, e * h, z]); add(T0[0], T0[2], T0[1]); add(T1[0], T1[1], T1[2]);
-    for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; add(T0[i], T0[j], T1[j]); add(T0[i], T1[j], T1[i]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.translate(-0.4 * h, -e * h / 2, -0.33 * h); g.computeVertexNormals(); return g; })();
-  const BURSTS = 16, GER = [], gm4 = new THREE.Matrix4(), gsc = new V3();
-  function shards(x, y, z, n, glassMat, vx, vz, ox, oz, y0) { // one burst of n shards from (x, y, z), thrown toward (ox, oz) and with the car; y0: the ground
-    const im = new THREE.InstancedMesh(SHARD, GLASS[glassMat], n); im.userData.dyn = 1; im.frustumCulled = false; im.castShadow = false; scene.add(im);
-    const G = { im, y0, e: Array.from({ length: n }, () => ({ p: new V3(x + jit(0.4), y + jit(0.2), z + jit(0.4)), v: new V3(vx * 0.6 + ox * (2 + Math.random() * 3) + jit(3), 1 + Math.random() * 3.5, vz * 0.6 + oz * (2 + Math.random() * 3) + jit(3)),
-      q: new THREE.Quaternion().setFromEuler(new THREE.Euler(jit(6), jit(6), jit(6))), w: new V3(jit(30), jit(30), jit(30)), s: 0.5 + Math.random() * 1.3, asleep: 0 })), asleep: 0 };
-    GER.push(G); while (GER.length > BURSTS) { const o = GER.shift(); scene.remove(o.im); o.im.dispose(); } burstPut(G); }
-  const burstPut = G => { G.e.forEach((e, i) => { im4(e); G.im.setMatrixAt(i, gm4); }); G.im.instanceMatrix.needsUpdate = true; };
-  const im4 = e => gm4.compose(e.p, e.q, gsc.setScalar(e.s));
-  const dq4 = new THREE.Quaternion(), ax4 = new V3();
-  function shardsStep(dt) { for (const G of GER) { if (G.asleep) continue; let sleeping = 0;
-    for (const e of G.e) { if (e.asleep) { sleeping++; continue; } e.v.y -= 15 * dt; e.p.addScaledVector(e.v, dt); const wl = e.w.length(); if (wl > 1e-3) { dq4.setFromAxisAngle(ax4.copy(e.w).divideScalar(wl), wl * dt); e.q.premultiply(dq4); }
-      if (e.p.y < G.y0 + 0.01) { e.p.y = G.y0 + 0.01; e.v.y *= -0.25; e.v.x *= 0.4; e.v.z *= 0.4; e.w.multiplyScalar(0.3); if (e.v.length() < 0.3) { e.asleep = 1; e.q.setFromEuler(new THREE.Euler(0, Math.random() * 6.28, 0)); } } } // lying flat: it glints on the ground
-    burstPut(G); if (sleeping === G.e.length) G.asleep = 1; } }
-  const nose = Math.max(...VO.plan.aboveBody.map(q => q[0])), tail = Math.min(...VO.plan.aboveBody.map(q => q[0])), cabin0 = VO.plan.cab[0][0], cabin3 = VO.plan.cab[3][0];
-  const profData = x => { const d = VO.plan.aboveBody; let y = 0; for (let i = 0; i < d.length - 1; i++) { const [x0, y0] = d[i], [x1, y1] = d[i + 1]; if (x0 !== x1 && (x - x0) * (x - x1) <= 0) y = Math.max(y, y0 + (y1 - y0) * (x - x0) / (x1 - x0)); } return y; }; // height of the body top at x
-  const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }; // same point, same noise: coincident vertices stay welded
-  const DMGM = [carG, ...opps].map(g => {
-    const D = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 0, ph: [0, 0], fe: [0, 0], m: [], p: [], t: -1, fis: null, liv: null, pend: null, c: null };
-    g.children[0].traverse(o => { const zn = Object.keys(VO.zones).find(k => VO.zones[k] === o.geometry); if (!zn) return;
-      const ge = o.geometry = o.geometry.clone(), P = ge.attributes.position.array; D.m.push({ o, zn, P0: P.slice(), d: new Float32Array(P.length) });
-      if (zn === 'carBody') D.liv = o.material; });
-    // parts: the triangles that pass their test, in one or several zones; { pend: threshold where it hangs (absent: falls at once), off: threshold where it falls, ch: hinge, glassMat: shards (0 headlight, 1 light), s: side, sg: where it leaves }
-    const me = zn => D.m.find(m => m.zn === zn), uvC = me('carBody').o.geometry.attributes.uv.array, unison = i => Math.abs(uvC[i / 3 * 2] - 124 / 128) < 1e-3 && Math.abs(uvC[i / 3 * 2 + 1] - 0.25) < 1e-3; // the flat tint of the livery (plan.tintMat)
-    const seek = (label, zi, specs, o) => { const parts = []; for (const [zn, test] of specs) { const m = me(zn); if (!m) continue; const P = m.P0, triIdx = [];
-        for (let i = 0; i < P.length; i += 9) { let ok = true; for (let k = 0; k < 9 && ok; k += 3) ok = test(P[i + k], P[i + k + 1], P[i + k + 2], i + k); if (ok) triIdx.push(i); }
-        if (triIdx.length) parts.push({ me: m, triIdx }); }
-      if (parts.length) D.p.push({ label, zi, parts, curState: 0, ...o }); };
-    for (const s of [-1, 1]) {
-      seek('retroRefl', s < 0 ? 2 : 3, [['carBody', (x, y, z, i) => unison(i) && z * s > VO.plan.wc / 2 && x > cabin0 - 0.5 && x < cabin0 + 0.3]], { off: 0.25, sg: [0, s], s });
-      seek('headlight', 0, [['headlight', (x, y, z) => z * s > 0]], { off: 0.25, sg: [1, s * 0.5], s, glassMat: 0 });
-      seek('fire', 1, [['fire', (x, y, z) => z * s > 0]], { off: 0.25, sg: [-1, s * 0.5], s, glassMat: 1 });
-    }
-    seek('bumpers', 0, [['blackM', (x, y) => x > nose - 0.3 && y < 0.5]], { pend: 0.3, off: 0.45, ch: 'tip', sg: [1, 0] });
-    seek('bumpers', 1, [['blackM', (x, y) => x < tail + 0.3 && y < 0.5]], { pend: 0.3, off: 0.45, ch: 'tip', sg: [-1, 0] });
-    const wng = (x, y) => x < cabin3 - 0.1 && y > profData(x) + 0.05; seek('tailFin', 1, [['carBody', wng], ['blackM', wng]], { pend: 0.35, off: 0.55, ch: 'tip', sg: [-1, 0] });
-    if (D.liv) { const im = D.liv.map.image; D.fis0 = im.getContext('2d').getImageData(0, 0, im.width, im.height); } // the intact livery, read at load: reading it again at the first impact (crack) blocked until the GPU returned the canvas, from 50 ms to nearly a second
-    return g.userData.dmgP = D;
-  });
-  const dmgWritten = (D, me) => { const ge = me.o.geometry, P = ge.attributes.position.array; for (let i = 0; i < P.length; i++) P[i] = me.P0[i] + me.d[i];
-    for (const p of D.p) if (p.curState) for (const q of p.parts) if (q.me === me) for (const i of q.triIdx) P.fill(0, i, i + 9); // part that hangs (drawn separately) or fallen: its triangles reduced to a point
-    ge.attributes.position.needsUpdate = true; ge.computeVertexNormals(); };
-  function dmgReset() { // start of a race: all cars intact, debris cleared, marks erased
-    for (const D of DMGM) { if (D.pend) { D.pend.piv.parent.remove(D.pend.piv); D.pend = null; }
-      D.z.fill(0); D.z0.fill(0); D.lap = 0; D.ph.fill(0); D.fe.fill(0); D.t = -1;
-      for (const p of D.p) p.curState = 0;
-      for (const me of D.m) { me.d.fill(0); dmgWritten(D, me); }
-      if (D.fis) { D.liv.map.image.getContext('2d').putImageData(D.fis, 0, 0); D.liv.map.needsUpdate = true; D.fis = null; } }
-    for (const d of DEBRIS) { scene.remove(d.m); d.m.geometry.dispose(); } DEBRIS.length = 0;
-    for (const G of GER) { scene.remove(G.im); G.im.dispose(); } GER.length = 0; for (const D of DMGM) D.panes = {};
-    for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0;
-    sceneryReset(); oilReset();
-  }
-  // an impact on model g: (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed, kept by falling parts
-  function dmgImpact(g, lx, lz, f, vx = 0, vz = 0, type = 'intoWall', zs = null) { // zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap
-    const D = g.userData.dmgP, z0 = D.z[0] + D.z[1] + D.z[2] + D.z[3], du = zs ? (zs.forEach((v, i) => { D.z[i] = v; }), D.z[0] + D.z[1] + D.z[2] + D.z[3] - z0) : wear(D.z, D.z0, lx, lz, f, type);
-    const t = Math.min(ENCt.x / 2 / (Math.abs(lx) + 1e-6), ENCt.z / 2 / (Math.abs(lz) + 1e-6)), px = ENCc.x + lx * t, pz = ENCc.z + lz * t;
-    if (du > 0.002) { // the dent follows the added wear (nothing more once the cap is reached); a face that lost its bumper bends 1.5 times more
-      const nu = lx * lx > 0.5 && D.p.some(p => p.label === 'bumpers' && p.curState === 2 && p.zi === (lx > 0 ? 0 : 1)), R = 0.6 + 1.2 * Math.sqrt(du), pr = (0.06 + 0.6 * du) * (nu ? 1.5 : 1);
-      for (const me of D.m) { const P = me.P0, d = me.d;
-        for (let i = 0; i < P.length; i += 3) { const r = Math.hypot(P[i] + d[i] - px, (P[i + 1] + d[i + 1] - 0.55) * 1.4, P[i + 2] + d[i + 2] - pz); if (r >= R) continue;
-          const w = (1 - r / R) ** 2 * pr * (0.6 + 0.8 * hash(P[i], P[i + 1], P[i + 2])); d[i] -= lx * w; d[i + 1] -= w * 0.3 * hash(P[i + 2], P[i], P[i + 1]); d[i + 2] -= lz * w; // crumpled: each point a bit more or a bit less
-          const l = Math.hypot(d[i], d[i + 1], d[i + 2]); if (l > DMG_MAX) for (let c = 0; c < 3; c++) d[i + c] *= DMG_MAX / l; } } }
-    for (const p of D.p) { if (p.curState === 2) continue; const z = D.z[p.zi], sideOf = !p.s || pz * p.s > -0.2 || z > 0.6; // mirrors and optics: on the impact side
-      if (!zs && p.label === 'headlight' && D.p.some(q => q !== p && q.label === 'headlight' && q.curState)) continue; // outside CASSE, one headlight always stays: at night, otherwise the road can no longer be seen
-      if (z >= p.off && sideOf) { if (D.pend && D.pend.p === p) letGo(g, D, vx, vz); else { p.curState = 2; falls(g, p, chunks(p), p.parts[0].me.o.parent, vx, vz); } }
-      else if (!p.curState && p.pend != null && z >= p.pend) pend(g, D, p, vx, vz); }
-    for (const p of D.p) if (p.curState === 2 && p.glassMat !== undefined) D[p.glassMat ? 'fe' : 'ph'][p.s < 0 ? 0 : 1] = 1;
-    for (const me of D.m) dmgWritten(D, me);
-    if (f > 14 && lx * lx > 0.4) pane(g, lx > 0 ? 'av' : 'ar', vx, vz); // head-on hit (windshield) or from behind (rear window)
-    if (f > 12 && lz * lz > 0.4) pane(g, lz < 0 ? -1 : 1, vx, vz); // side impact: the side window shatters
-  }
-  const chunks = p => p.parts.map(({ me, triIdx }) => { const A = new Float32Array(triIdx.length * 9), U = new Float32Array(triIdx.length * 6), uv = me.o.geometry.attributes.uv.array, ge = new THREE.BufferGeometry(); // the part as dented, in the model's frame
-    triIdx.forEach((i, k) => { for (let j = 0; j < 9; j++) A[k * 9 + j] = me.P0[i + j] + me.d[i + j]; U.set(uv.subarray(i / 3 * 2, i / 3 * 2 + 6), k * 6); });
-    ge.setAttribute('position', new THREE.BufferAttribute(A, 3)); ge.setAttribute('uv', new THREE.BufferAttribute(U, 2)); ge.computeVertexNormals(); ge.computeBoundingBox();
-    const m = new THREE.Mesh(ge, me.o.material); m.castShadow = true; m.layers.mask = me.o.layers.mask; return m; });
-  function debris(m, v) { m.userData.dyn = 1; m.layers.set(SHDD); shdM.push(m); m.castShadow = true; scene.add(m); DEBRIS.push({ m, v, w: new V3(jit(10), jit(10), jit(10)), y0: m.position.y - 1, asleep: 0 });
-    while (DEBRIS.length > DEBRIS_MAX) { const o = DEBRIS.shift(); scene.remove(o.m); o.m.geometry.dispose(); } }
-  function falls(g, p, ms, parent, vx, vz) { // a part that detaches, thrown outward; an optic also leaves shards
-    g.updateMatrixWorld(true); const q = parent.getWorldQuaternion(new THREE.Quaternion()), c = new V3(), y0 = g.position.y;
-    const fx = Math.cos(g.rotation.y), fz = -Math.sin(g.rotation.y), ox = fx * p.sg[0] - fz * p.sg[1], oz = fz * p.sg[0] + fx * p.sg[1]; // g.rotation.y = -cap
-    for (const m of ms) { m.geometry.computeBoundingBox(); m.geometry.boundingBox.getCenter(c); m.geometry.translate(-c.x, -c.y, -c.z); m.position.copy(c).applyMatrix4(parent.matrixWorld); m.quaternion.copy(q);
-      debris(m, new V3(vx * 0.8 + ox * 3, 2 + Math.random() * 2, vz * 0.8 + oz * 3)); DEBRIS[DEBRIS.length - 1].y0 = y0; }
-    if (p.glassMat !== undefined) { const q0 = ms[0].position; shards(q0.x, q0.y, q0.z, 18, p.glassMat, vx, vz, ox, oz, y0); } // the optic bursts into glass (clear) or plastic (red) pieces
-  }
-  function pend(g, D, p, vx, vz) { // the part comes loose on one side: it holds on the less damaged side, the other end falls (and drags on the ground)
-    if (D.pend) letGo(g, D, vx, vz);
-    const ms = chunks(p), bb = new THREE.Box3(); for (const m of ms) bb.union(m.geometry.boundingBox);
-    const c = bb.getCenter(new V3()), s = D.z[2] < D.z[3] ? -1 : 1, h = new V3(c.x, bb.max.y, s < 0 ? bb.min.z : bb.max.z), piv = new THREE.Group();
-    piv.position.copy(h); for (const m of ms) { m.geometry.translate(-h.x, -h.y, -h.z); piv.add(m); } p.parts[0].me.o.parent.add(piv);
-    p.curState = 1; D.pend = { p, piv, a: -s * 0.22, t: 0, tip: new V3(0, -0.15, (s < 0 ? bb.max.z : bb.min.z) - h.z) }; piv.rotation.x = D.pend.a;
-  }
-  function letGo(g, D, vx, vz) { const { p, piv } = D.pend; D.pend = null; p.curState = 2; piv.updateMatrix(); const ms = [...piv.children]; // the part that was hanging falls, as it was hanging
-    for (const m of ms) { m.geometry.applyMatrix4(piv.matrix); piv.remove(m); } const parent = piv.parent; parent.remove(piv); falls(g, p, ms, parent, vx, vz); }
-  function pane(g, w, vx, vz) { // a window that bursts: w = 'av' (windshield), 'ar' (rear window), -1 or 1 (side window on that side); once per window and per race
-    const D = g.userData.dmgP; D.panes = D.panes || {}; if (D.panes[w]) return; D.panes[w] = 1;
-    const p = VO.plan, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p.cab, l = typeof w === 'string' ? (w === 'av' ? [(x0 + x1) / 2, (y0 + y1) / 2, 0, 1, 0] : [(x2 + x3) / 2, (y2 + y3) / 2, 0, -1, 0]) : [(x0 + x3) / 2, (y0 + y1) / 2 + 0.05, w * p.wc / 2, 0, w];
-    g.updateMatrixWorld(true); const q = new V3(l[0], l[1], l[2]).applyMatrix4(g.children[0].matrixWorld), fx = Math.cos(g.rotation.y), fz = -Math.sin(g.rotation.y), ox = fx * l[3] - fz * l[4], oz = fz * l[3] + fx * l[4];
-    shards(q.x, q.y, q.z, typeof w === 'string' ? 40 : 26, 0, vx, vz, ox, oz, g.position.y); paintedPane(D, w); }
-  function paintedPane(D, w) { // the broken window, painted on the livery: a dark hole sprinkled with starred glass (one pixel in three), and a few cracks; dmgReset restores the original image
-    if (!D.liv) return; const lv = D.liv.map, g = lv.image.getContext('2d'), p = VO.plan, [[x0, y0], [x1], [x2], [x3, y3]] = p.cab, hw = p.wc / 2 - 0.11, belt = y0, beltR = y3; if (!D.fis) D.fis = D.fis0;
-    const zones = w === 'av' ? [[p.above, [[x0, -hw], [x0, hw], [x1 + 0.06, hw], [x1 + 0.06, -hw]]], [p.av, [[-hw, belt], [hw, belt], [hw, 1.5], [-hw, 1.5]]]]
-      : w === 'ar' ? [[p.above, [[x2 - 0.06, -hw], [x2 - 0.06, hw], [x3, hw], [x3, -hw]]], [p.ar, [[-hw, beltR], [hw, beltR], [hw, 1.5], [-hw, 1.5]]]]
-      : [[p.sideOf, p.cab.map(([x, y], i) => [x + (i < 2 ? -0.1 : 0.1), y + (i === 0 || i === 3 ? 0.06 : -0.08)])]]; // shortcut: both sides share the same side view (plan.sideOf): a broken side window is broken on both sides
-    for (const [view, pts] of zones) { const P = pts.map(([a, b]) => view(a, b)), xs = P.map(q => q[0]), ys = P.map(q => q[1]);
-      g.save(); g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.clip(); g.fillStyle = '#05070a'; g.fill();
-      g.fillStyle = '#c4dbe6'; for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) if (Math.random() < 0.33) g.fillRect(x, y, 1, 1);
-      g.strokeStyle = 'rgba(235,245,255,0.9)'; g.lineWidth = 1; g.beginPath(); const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      for (let i = 0; i < 7; i++) { const an = Math.random() * 6.28, l = 3 + Math.random() * 8; g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * l, cy + Math.sin(an) * l); } g.stroke(); g.restore(); }
-    lv.needsUpdate = true; }
-  const dmgStep = (c, vx0, vz0) => { // after a simulation step: a head-on hit (wall, truck, other car) damages its model; it comes from the opposite of what it did to the speed
-    const g = model(c), D = g.userData.dmgP, lap = Math.floor(c.dist / T.n); D.c = c; if (lap !== D.lap) { D.lap = lap; D.z0 = D.z.slice(); } // new lap: each zone may take 0.4 again
-    wallImpact(c); const f = Math.max(c.hit, c.bump || 0); if (f <= 3 || dmgT - D.t < 0.15) return; D.t = dmgT; // a contact that lasts counts only once
-    let dx = vx0 - c.vx, dz = vz0 - c.vz, l = Math.hypot(dx, dz); if (l < 0.5) { dx = c.vx; dz = c.vz; l = Math.hypot(dx, dz) || 1; }
-    const fx = Math.cos(c.th), fz = Math.sin(c.th); dmgImpact(g, (dx * fx + dz * fz) / l, (dz * fx - dx * fz) / l, f, c.vx, c.vz, (c.bump || 0) > c.hit ? 'vehicle' : 'intoWall', c.ca ? c.ca.z : null);
-  };
-  const dmgLvl = c => { const z = model(c).userData.dmgP.z; return Math.min(1, z[0] * 0.6 + (z[1] + z[2] + z[3]) * 0.2); }; // for the sound: the front (the engine) counts the most
-  function dmgFrame(dt) { shardsStep(dt); // debris (which fall, then sleep on the ground until a car chases them away), a hanging part, smoke from a very damaged hood
-    const cars = race ? race.cars : VIEWS.map(v => v.car);
-    for (const d of DEBRIS) { const p = d.m.position;
-      for (const c of cars) { const sp = Math.hypot(c.vx, c.vz), dx = p.x - c.x, dz = p.z - c.z, l = Math.hypot(dx, dz); if (l > 2.2 || sp < 3 || p.y > d.y0 + 1.2) continue; // a car drives over it: the debris moves off ahead of it
-        d.v.set(c.vx * 0.8 + dx / (l || 1) * 2, 1 + Math.random() * 2 + sp * 0.05, c.vz * 0.8 + dz / (l || 1) * 2); d.w.set(jit(16), jit(16), jit(16)); if (d.asleep) { d.asleep = 0; d.m.castShadow = true; } }
-      if (d.asleep) continue;
-      d.v.y -= 15 * dt; p.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt;
-      if (p.y < d.y0 + 0.06) { p.y = d.y0 + 0.06; d.v.y *= -0.3; d.v.x *= 0.5; d.v.z *= 0.5; d.w.multiplyScalar(0.5); if (d.v.length() < 0.4) { d.asleep = 1; d.m.castShadow = false; } } } // resting: it no longer casts a shadow (one draw call less)
-    // shortcut: a piece of debris sleeps at the height of the car it fell from; chased far down a slope, it may float or sink a little; later, a single mesh for the resting debris (docs/PHYSICS.md)
-    for (const D of DMGM) { const P = D.pend; if (!P || !D.c) continue; const c = D.c, sp = Math.hypot(c.vx, c.vz); P.t += dt; // the hanging part sways with the speed; a dragging end throws sparks
-      P.piv.rotation.x = P.a * (1 + Math.min(1, sp / 15) * 0.3 * Math.sin(P.t * (4 + sp * 0.25)));
-      if (sp > 6 && P.piv.parent && Math.random() < dt * 20) { const w = P.piv.localToWorld(P.tip.clone()); emit(w.x, Math.max(w.y, model(c).position.y + 0.05), w.z, c.vx * 0.5 + jit(2), Math.random() * 2, c.vz * 0.5 + jit(2), 0.4, 1, 0.7, 0.3, 22); } }
-    for (const g of [carG, ...opps]) { const D = g.userData.dmgP, c = D.c, z = D.z[0]; if (!c || !g.visible || z < 0.6 || c.air || Math.random() > dt * 10 * (z - 0.5)) continue; // grey steam comes out of the front from 0.6 wear, denser after that
-      const fx = Math.cos(c.th), fz = Math.sin(c.th), a = ENC.max.x - 0.9; pix(0, c.x + fx * a + jit(0.5), g.position.y + 0.9, c.z + fz * a + jit(0.5), c.vx * 0.55 + jit(0.6), 0.8 + Math.random() * 0.8, c.vz * 0.55 + jit(0.6), 0.9 + Math.random() * 0.6); }
-  }
+  // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
+  // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
+  const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
+  const DK = { THREE, scene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, VO, carG, opps, ENC, ENCt, ENCc, SHDD, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
+    OFF: s => T.vert ? s.w : W, // half-width where the wall is
+    ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
+    get race() { return race; }, get time() { return dmgT; } }; // time: seconds of simulation; DK.fragments: the pool, added below once the scenery is lit
+  const damage = { walls: DESTRUCTION.walls(DK), scenery: DESTRUCTION.scenery(DK), car: DESTRUCTION.car(DK) }, DMGS = Object.values(damage);
+  function dmgReset() { for (const D of DMGS) D.reset(); DK.fragments.reset(); dirtyReset(); for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0; }
+  function dmgFrame(dt) { const cars = race ? race.cars : VIEWS.map(v => v.car); DK.fragments.frame(dt); for (const D of DMGS) D.frame(dt, cars); for (const c of cars) if (!c.out) dirtyFrame(c, dt);
+    if (race && race.broken) { // CASSE: takedown messages
+      for (let i = race.tdVu || 0; i < race.td.length; i++) { const e = race.td[i]; for (const vu of VIEWS) if (e.via === vu.self) vu.brokenMsg = { t: 'TAKEDOWN ! ' + pierBuf(e.vic)[0], T: 2.5, c: Y }; else if (e.vic === vu.self) vu.brokenMsg = { t: 'TAKEDOWN PAR ' + pierBuf(e.via)[0], T: 2.5, c: RD }; }
+      race.tdVu = race.td.length; } }
   // tail lights of opponents and trucks: two red points outside the fog (beyond 60 m the body is only a few pixels and nothing lights it);
   // their size follows the distance (a light about 0.5 m): from afar, never larger than the vehicle, and never under 1 pixel (WebGL's minimum), so always visible;
   // within 40 m, no point: the body's lights are visible, and a 0.5 m point would make a red block there
@@ -1219,106 +1087,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 51; m.userData.dyn = 1; m.visible = false; scene.add(m); return m; })() : null; // renderOrder 51: after the bank's veil (50)
 
-  // ---------- scenery that gets damaged (docs/PHYSICS.md, prototype 2): purely visual, like the damage; reset at each start (sceneryReset) ----------
-  // Guardrails: each side (WALL_SIDES) keeps the shape of the impacts, dz[i] = setback of sample i (m). sim.js's collision does not move: a dented rail leaves a hollow behind the car, not aheadSec.
-  // Paint: a ring of MN segments on the walls (band in the car's tint + light stripe), re-aligned to the guardrail when it steps back.
-  // Cones and bins: placed at the edge of bends, they fly off on contact with a car (which knows nothing of it) and stay where they fall.
-  const DS = T.len / N, OFF = s => T.vert ? s.w : W, MDZ = { '-1': new Float32Array(N), 1: new Float32Array(N) }; // OFF: where the wall is
-  for (const sg in WALL_SIDES) for (const B of WALL_SIDES[sg]) { B.M.userData.dyn = 1; B.P0 = B.M.geometry.attributes.position.array.slice(); }
-  const murK = i => (i - T.t1 + N) % N; // the rank of sample i in a ribbon starting at T.t1 (beyond cO: in the tunnel, no guardrail)
-  function wallWritten(sg, a, b) { const d = MDZ[sg];
-    for (const { M, i0, n, P0 } of WALL_SIDES[sg]) { const P = M.geometry.attributes.position.array;
-      for (let j = a; j <= b; j++) { const i = (j + N) % N, k = (i - i0 + N) % N; if (k > n) continue; const s = S[i], nx = -s.tz * sg, nz = s.tx * sg; // beyond n: out of the band (tunnel, structure)
-        for (const kk of k === 0 && n >= N ? [0, N] : [k]) for (let v = 0; v < 2; v++) { const q = (kk * 2 + v) * 3; P[q] = P0[q] + nx * d[i]; P[q + 2] = P0[q + 2] + nz * d[i]; } } // a band that loops around: the last sample is the first
-      M.geometry.attributes.position.needsUpdate = true; } }
-  function wallTwists(i, sg, vn) { if (vn <= 6) return; const d = Math.min(0.3, 0.03 * (vn - 6)), R = Math.max(1, Math.round((1.5 + 0.12 * vn) / DS)), D = MDZ[sg];
-    for (let j = -R; j <= R; j++) { const u = 1 - Math.abs(j) / (R + 1), i2 = (i + j + N) % N; D[i2] = Math.min(0.45, D[i2] + d * u * u * (3 - 2 * u)); }
-    wallWritten(sg, i - R, i + R); marksFollow(sg); }
-  const MN = 2000, mP = new Float32Array(MN * 24), mB = new Float32Array(MN * 24), mC = new Float32Array(MN * 32), mI = new Uint32Array(MN * 12), mK = new Int32Array(MN * 2), mS = new Int8Array(MN), mGeo = new THREE.BufferGeometry(); let mi = 0;
-  for (let k = 0; k < MN * 2; k++) mI.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 1, k * 4 + 3, k * 4 + 2], k * 6);
-  mGeo.setAttribute('position', new THREE.BufferAttribute(mP, 3)); mGeo.setAttribute('color', new THREE.BufferAttribute(mC, 4)); mGeo.setIndex(new THREE.BufferAttribute(mI, 1));
-  const mMesh = new THREE.Mesh(mGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); mMesh.frustumCulled = false; mMesh.userData.dyn = 1; scene.add(mMesh);
-  const mPut = n => { for (let v = 0; v < 8; v++) { const e = mK[n * 2 + (v & 2 ? 1 : 0)], s = S[e], sg = mS[n], dz = MDZ[sg][e], q = n * 24 + v * 3; // vertices 0-1 and 4-5 at end a, 2-3 and 6-7 at end b
-    mP[q] = mB[q] - s.tz * sg * dz; mP[q + 1] = mB[q + 1]; mP[q + 2] = mB[q + 2] + s.tx * sg * dz; } };
-  const mSend = () => { mGeo.attributes.position.needsUpdate = mGeo.attributes.color.needsUpdate = true; };
-  function marksFollow(sg) { for (let n = 0; n < MN; n++) if (mS[n] == sg) mPut(n); mSend(); } // the guardrail has stepped back: the paint steps back with it
-  function mark(c, sg, vn) { // contact of car c with the wall on side sg (+1: z > 0 of the track, to the left of the normal); vn = normal speed, higher band if strong
-    const s = S[c.idx], nx = -s.tz, nz = s.tx, o = sg * (OFF(s) - 0.05) - c.d, x = c.x + nx * o, z = c.z + nz * o, L = MK.get(c), t = dmgT;
-    let a, b, ia, ib; if (L && L.sg === sg && t - L.t < 0.3 && Math.hypot(x - L.x, z - L.z) < 3) { if (Math.hypot(x - L.x, z - L.z) < 0.5) return; a = [L.x, L.z]; b = [x, z]; ia = L.i; ib = c.idx; }
-    else { const w = 0.25 + Math.min(0.5, vn * 0.03); a = [x - s.tx * w, z - s.tz * w]; b = [x + s.tx * w, z + s.tz * w]; ia = ib = c.idx; } // a single impact: a spot; a rubbing: a streak
-    MK.set(c, { x, z, i: c.idx, sg, t });
-    const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), col = model(c).userData.col || BLACKP, n = mi;
-    [[y0, y0 + h, [col.r, col.g, col.b], 0.85], [y0 + h + 0.03, y0 + h + 0.05, [0.82, 0.82, 0.8], 0.9]].forEach(([ya, yb, cc, al], k) => {
-      mB.set([a[0], ya, a[1], a[0], yb, a[1], b[0], ya, b[1], b[0], yb, b[1]], n * 24 + k * 12); for (let v = 0; v < 4; v++) mC.set([...cc, al], n * 32 + k * 16 + v * 4); });
-    mK[n * 2] = ia; mK[n * 2 + 1] = ib; mS[n] = sg; mPut(n); mSend(); mi = (mi + 1) % MN;
-  }
-  const BLACKP = new THREE.Color(0.3, 0.3, 0.32), MK = new WeakMap(); // MK: the last paint point of each car (outside sim.js's object)
-  // cones and bins: on the outer edge of bends (where you run wide on exit), one InstancedMesh per kind; bins only in town
-  // th.objects: [[colour, top radius, bottom radius, height], …] replaces cones and bins with the map's objects (Persian: jars and baskets), the second one in three; th.withoutObjects: [[i0, i1], …]: no objects at the bends that start within these intervals
-  let objSound = 0; // the sound of the object hit during the frame (th.objects, seventh element): read by the sound, then reset
-  const urban = ['ville', 'paris', 'canal', 'perse'].includes(M.id), OBJ = [], KINDS = TH.objects ? TH.objects.map(([c, r0, r1, ht, z, shard, sound], i) => ({ label: 'item' + i, geo: new THREE.CylinderGeometry(r0, r1, ht, 8), mat: new THREE.MeshLambertMaterial({ color: c }), r: Math.max(r0, r1), h: ht, z, shard, sound })) : [
-    { label: 'cone', geo: new THREE.ConeGeometry(0.22, 0.7, 8), mat: new THREE.MeshLambertMaterial({ color: 0xff6a10 }), r: 0.22, h: 0.7 },
-    { label: 'trashcan', geo: new THREE.CylinderGeometry(0.3, 0.26, 0.9, 8), mat: new THREE.MeshLambertMaterial({ color: 0x2c5a34 }), r: 0.3, h: 0.9 }];
-  { let a = 12345; const rand = () => (a = (a * 16807) % 2147483647) / 2147483647, places = []; // fixed draw: the same ones each race
-    for (let i = 0; i < N; i += 3) { const k = S[i].k || 0, kp = S[(i + N - 6) % N].k || 0; if (Math.abs(k) > 0.012 && Math.abs(kp) <= 0.012 && (murK(i) <= cO || TH.objectsTun) && !(TH.withoutObjects || []).some(([a, b]) => i >= a && i < b)) places.push(i); } // the entry of each marked bend
-    if (TH.withoutCones) places.length = 0; // th.withoutCones: no cones or bins at the edge of bends (beach: roadwork cones make no sense on a pontoon or in a cenote)
-    for (const i of places.slice(0, TH.cones === 0 ? 0 : TH.nObjects || 14)) { const sg = -Math.sign(S[i].k); for (let j = 0; j < 3; j++) { const ii = (i + j * 3) % N, s = S[ii], o = sg * (OFF(s) - 0.7 - rand() * 0.4), here = KINDS.some(q => q.z) ? [...KINDS.filter(q => q.z && (q.z[0] <= q.z[1] ? ii >= q.z[0] && ii < q.z[1] : ii >= q.z[0] || ii < q.z[1])), ...KINDS.filter(q => !q.z)] : KINDS, kind = here[urban && here.length > 1 && rand() < 0.35 ? 1 : 0]; // th.objects, optional elements: [i0, i1] = the kind is reserved for this stretch (it goes in front of the others there), [r, v, b] = shards on impact, sound on impact
-      OBJ.push({ S: kind, x0: s.x - s.tz * o, z0: s.z + s.tx * o, y0: s.y + (T.vert ? wallFace(s, Math.abs(o)) : 0), p: new V3(), v: new V3(), q: new THREE.Quaternion(), w: new V3(), asleep: 1 }); } } }
-  for (const [i, o, k] of TH.objectsEn || []) { const s = S[i]; OBJ.push({ S: KINDS[k], x0: s.x - s.tz * o, z0: s.z + s.tx * o, y0: s.y, p: new V3(), v: new V3(), q: new THREE.Quaternion(), w: new V3(), asleep: 1 }); } // th.objectsEn: [[sample, offset from the axis (positive to the right), kind of th.objects], …], placed by the map in addition to those at bend entries
-  // h.breakable(parts, x, y, z, radius, height, shards): a scenery object (stall, jar, cart) that can be knocked over like cones; parts = [[InstancedMesh, instance], …], which leave as one block
-  for (const [pieces, x, y, z, r, ht, shard] of BREAKABLES) OBJ.push({ S: { r, h: ht, shard }, pieces: pieces.map(([im, k]) => { const m = new THREE.Matrix4(); im.getMatrixAt(k, m); im.userData.dyn = im.userData.broken = 1; return [im, k, m]; }), x0: x, z0: z, y0: y, p: new V3(), v: new V3(), q: new THREE.Quaternion(), w: new V3(), asleep: 1 });
-  for (const So of KINDS) { const l = OBJ.filter(o => o.S === So); So.im = new THREE.InstancedMesh(So.geo, So.mat, Math.max(1, l.length)); So.im.count = l.length; So.im.castShadow = true; So.im.userData.dyn = 1; scene.add(So.im); l.forEach((o, k) => { o.k = k; }); }
-  // shortcut: the bend's direction (sign of S.k) gives the outside; if a map defines k backwards, the objects would end up inside: to check map by map on the first pass
-  const objWritten = o => { const m = new THREE.Matrix4().compose(o.p, o.q, new V3(1, 1, 1)); if (!o.pieces) { o.S.im.setMatrixAt(o.k, m); o.S.im.instanceMatrix.needsUpdate = true; return; }
-    m.multiply(new THREE.Matrix4().makeTranslation(-o.x0, -o.y0 - o.S.h / 2, -o.z0)); for (const [im, k, m0] of o.pieces) { im.setMatrixAt(k, new THREE.Matrix4().multiplyMatrices(m, m0)); im.instanceMatrix.needsUpdate = true; } }; // scenery parts: the displacement from the starting pose, applied to each
-  function sceneryReset() { for (const sg in MDZ) { MDZ[sg].fill(0); for (const B of WALL_SIDES[sg]) { B.M.geometry.attributes.position.array.set(B.P0); B.M.geometry.attributes.position.needsUpdate = true; } }
-    mB.fill(0); mP.fill(0); mSend();
-    for (const o of OBJ) { o.p.set(o.x0, o.y0 + o.S.h / 2, o.z0); o.v.set(0, 0, 0); o.w.set(0, 0, 0); o.q.identity(); o.asleep = 1; objWritten(o); } }
-  sceneryReset();
-  function wallImpact(c) { const s = S[c.idx]; if (c.hit <= 3 || OFF(s) - Math.abs(c.d) > 1.6) return; const sg = Math.sign(c.d) || 1; mark(c, sg, c.hit); if (WALL_SIDES[sg].length) wallTwists(c.idx, sg, c.hit); } // a head-on hit on the wall (not a truck: away from the edge)
-  // pixel particles from damaged engines: crisp squares (like the rest of the game), one colour and one size per age level, no gradient
-  //   smokePuff: the grey steam from the front from 0.6 wear; black: smoke from an engine on fire; fire (CASSE mode): it smoulders at 0.7, flares at 0.85, sets the car alight when out of use
-  const PXN = 900, pxP = new Float32Array(PXN * 3).fill(-1e4), pxV = new Float32Array(PXN * 3), pxC = new Float32Array(PXN * 3), pxA = new Float32Array(PXN), pxS = new Float32Array(PXN), pxL = new Float32Array(PXN), pxL0 = new Float32Array(PXN), pxK = new Uint8Array(PXN), pxGeo = new THREE.BufferGeometry(); let pxi = 0;
-  pxGeo.setAttribute('position', new THREE.BufferAttribute(pxP, 3)); pxGeo.setAttribute('col', new THREE.BufferAttribute(pxC, 3)); pxGeo.setAttribute('al', new THREE.BufferAttribute(pxA, 1)); pxGeo.setAttribute('sz', new THREE.BufferAttribute(pxS, 1));
-  const pxMesh = new THREE.Points(pxGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ech: dEch },
-    vertexShader: 'attribute vec3 col; attribute float al, sz; varying vec3 c; varying float a; uniform float ech; void main() { c = col; a = al; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = al > 0.0 ? max(1.0, floor(sz * ech * projectionMatrix[1][1] / -p.z)) : 0.0; }',
-    fragmentShader: 'varying vec3 c; varying float a; void main() { gl_FragColor = vec4(c, a); }' })); // no disc, no blur: a solid square, in whole pixels
-  pxMesh.frustumCulled = false; pxMesh.userData.dyn = 1; scene.add(pxMesh);
-  const PXH = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-  const PXPAL = [ // per kind: 4 levels [colour, opacity, imgSize (m)], rise (m/s²), braking
-    { p: [[0xe2e2e0, 0.8, 0.28], [0xb0b0b4, 0.7, 0.42], [0x7a7a80, 0.5, 0.6], [0x4c4c52, 0.28, 0.8]].map(([c, a, t]) => [PXH(c), a, t]), g: 0.6, fr: 1.5 }, // fumee
-    { p: [[0x58585c, 0.9, 0.4], [0x3a3a3e, 0.8, 0.6], [0x26262a, 0.6, 0.85], [0x18181b, 0.35, 1.1]].map(([c, a, t]) => [PXH(c), a, t]), g: 1.2, fr: 1.2 }, // noire
-    { p: [[0xfff4a8, 1, 0.3], [0xffc23a, 1, 0.28], [0xff6a14, 1, 0.24], [0xa61e0a, 0.9, 0.18]].map(([c, a, t]) => [PXH(c), a, t]), g: 3, fr: 2 }]; // feu
-  const pix = (k, x, y, z, vx, vy, vz, vitality) => { const i = pxi++ % PXN; pxP.set([x, y, z], i * 3); pxV.set([vx, vy, vz], i * 3); pxL[i] = pxL0[i] = vitality; pxK[i] = k; };
-  function pixStep(dt) { for (let i = 0; i < PXN; i++) { if (pxL[i] <= 0) { if (pxA[i]) pxA[i] = 0; continue; } const j = i * 3, P = PXPAL[pxK[i]]; pxL[i] -= dt;
-      const st = P.p[Math.min(3, Math.floor((1 - pxL[i] / pxL0[i]) * 4))], fr = Math.exp(-P.fr * dt); pxV[j] *= fr; pxV[j + 2] *= fr; pxV[j + 1] += P.g * dt;
-      for (let q = 0; q < 3; q++) pxP[j + q] += pxV[j + q] * dt; pxC.set(st[0], j); pxA[i] = pxL[i] > 0 ? st[1] : 0; pxS[i] = st[2]; }
-    for (const a of ['position', 'col', 'al', 'sz']) pxGeo.attributes[a].needsUpdate = true; }
-  function sceneryFrame(dt) {
-    pixStep(dt);
-    const cars = race ? race.cars : VIEWS.map(v => v.car), up = new V3(), dq = new THREE.Quaternion();
-    if (race && race.broken) { // CASSE: takedown messages, smoke from engines at their limit (black and thick when out of use), sparks from the rims
-      for (let i = race.tdVu || 0; i < race.td.length; i++) { const e = race.td[i]; for (const vu of VIEWS) if (e.via === vu.self) vu.brokenMsg = { t: 'TAKEDOWN ! ' + pierBuf(e.vic)[0], T: 2.5, c: Y }; else if (e.vic === vu.self) vu.brokenMsg = { t: 'TAKEDOWN PAR ' + pierBuf(e.via)[0], T: 2.5, c: RD }; }
-      race.tdVu = race.td.length;
-      for (const c of cars) { const K = c.ca, sp = Math.hypot(c.vx, c.vz), fx = Math.cos(c.th), fz = Math.sin(c.th); if (portion(c)) continue;
-        if (K.dead || K.z[0] >= 0.7) { const hx = c.x + fx * (ENC.max.x - 1.1), hz = c.z + fz * (ENC.max.x - 1.1), strong = K.dead ? 1.8 : K.z[0] >= 0.85 ? 1.1 : 0.6; // the fire comes out of the hood: it smoulders at 0.7, flares at 0.85, sets the car alight when out of use
-          for (let n = Math.floor(dt * (K.dead ? 90 : 20 + 50 * (strong - 0.6)) + Math.random()); n-- > 0;) pix(2, hx + jit(0.7) * strong, c.y + 0.8 + Math.random() * 0.2, hz + jit(0.7) * strong, c.vx * 0.85 + jit(0.5), 0.8 + Math.random() * strong, c.vz * 0.85 + jit(0.5), 0.35 + Math.random() * 0.3 * strong);
-          if (Math.random() < dt * (K.dead ? 22 : 8)) pix(1, hx + jit(0.4), c.y + 1.4, hz + jit(0.4), c.vx * 0.3 + jit(0.8), 1 + Math.random(), c.vz * 0.3 + jit(0.8), 1.6 + Math.random()); } // black smoke above the flames
-        if (sp > 4 && !c.air) K.pops.forEach((v, i) => { if (!v || Math.random() > dt * 30) return; const x = i >= 2 ? xf : xr, zs = (i & 1 ? 1 : -1) * (i >= 2 ? zf : zr); emit(c.x + fx * x - fz * zs, c.y + 0.05, c.z + fz * x + fx * zs, c.vx * 0.4 + jit(2), Math.random() * 2, c.vz * 0.4 + jit(2), 0.35, 1, 0.75, 0.35, 22); }); } }
-    for (const c of cars) { if (!c.out) { dirtyFrame(c, dt); oilFrame(c, dt); } const sp = Math.hypot(c.vx, c.vz); if (c.out || sp < 3) continue;
-      if (c.rub) mark(c, Math.sign(c.d) || 1, 0); // along a wall: a paint trail (head-on hits go through wallImpact, at each step)
-      const fx = Math.cos(c.th), fz = Math.sin(c.th);
-      for (const o of OBJ) for (const off of [1.3, -1.3]) { const dx = o.p.x - (c.x + fx * off), dz = o.p.z - (c.z + fz * off), d = Math.hypot(dx, dz); if (d > 1 + o.S.r || o.p.y > c.y + 1.4 || !(o.asleep || o.v.length() < sp * 0.8)) continue;
-        const sideOf = Math.sign(dx * -fz + dz * fx) || 1, lat = 3 + sp * 0.2; o.v.set(c.vx * 1.1 - fz * sideOf * lat, 1.5 + sp * 0.07 + Math.random(), c.vz * 1.1 + fx * sideOf * lat); o.w.set(jit(20), jit(10), jit(20)).multiplyScalar(0.3 + sp / 30); if (o.asleep && o.S.shard) for (let q = 0; q < 12; q++) emit(o.p.x, o.p.y + 0.3, o.p.z, c.vx * 0.25 + jit(5), 1.5 + Math.random() * 3.5, c.vz * 0.25 + jit(5), 0.9, ...o.S.shard, 7); if (o.asleep && o.S.sound) objSound = o.S.sound; o.asleep = 0; } } // it leaves forward and to the side: it gets out of the way
-    for (const o of OBJ) { if (o.asleep) continue;
-      o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); const wl = o.w.length(); if (wl > 1e-3) { dq.setFromAxisAngle(up.copy(o.w).divideScalar(wl), wl * dt); o.q.premultiply(dq); }
-      up.set(0, 1, 0).applyQuaternion(o.q); const ground = o.y0 + Math.abs(up.y) * o.S.h / 2 + (1 - Math.abs(up.y)) * o.S.r; // standing on its base, lying on its side
-      if (o.p.y < ground) { o.p.y = ground; if (o.v.y < 0) o.v.y *= -0.35; const f = Math.exp(-dt * 9); o.v.x *= f; o.v.z *= f; o.w.multiplyScalar(Math.exp(-dt * 5)); if (o.v.length() < 0.3 && o.w.length() < 0.5) o.asleep = 1; }
-      objWritten(o); }
-    // shortcut: an object sleeps at the height of its starting spot and may pass through the wall; thrown far down a slope, it floats or sinks a little
-  }
-
-  // ---------- dirt and oil (docs/PHYSICS.md, prototype 3): visual ----------
+  // ---------- dirt (docs/PHYSICS.md, prototype 3): visual ----------
   // Dirt: each car has its level (0 to 1) and its colour, mixed in as it goes over surfaces (earth: mud, snow: snow, dry asphalt: slow dust); rain, wet and the ford wash it off.
   // In the livery (dirtyPainted, after illuminates): each cell of the body has its threshold, fine splashes then patches, faster at the bottom than at the roof; matte and without reflection under the dirt.
   const DIRTIES = { terre: [0.42, 0.28, 0.15, 0.025], snowSurf: [0.92, 0.94, 0.97, 0.02], sec: [0.45, 0.43, 0.4, 0.002] }, TMP = new THREE.Color();
@@ -1338,20 +1107,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       sh.fragmentShader = 'varying vec3 vSaleP;\nuniform float uSale, uSaleH;\nuniform vec3 uSaleC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + DIRTY_F)
         .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength *= 1.0 - saleM;'); }; // the body's reflection (envMap) goes through specularStrength
     m.customProgramCacheKey = () => (k ? k() : '') + 'dirty'; m.needsUpdate = true; }
-  // oil: beyond 0.6 wear at the front, the engine drips; round, dark, shiny drops, more and more closely spaced; a ring of HN, one mesh
-  const HN = 1200, hP = new Float32Array(HN * 12), hI = new Uint32Array(HN * 6), hGeo = new THREE.BufferGeometry(), hD = new WeakMap(); let hi = 0;
-  for (let k = 0; k < HN; k++) hI.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 1, k * 4 + 3, k * 4 + 2], k * 6);
-  hGeo.setAttribute('position', new THREE.BufferAttribute(hP, 3)); hGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(HN * 12).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
-  hGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(HN * 8).map((_, i) => [0, 0, 0, 1, 1, 0, 1, 1][i % 8]), 2)); hGeo.setIndex(new THREE.BufferAttribute(hI, 1));
-  const droplet = tex(32, 32, g => { const d = g.createRadialGradient(16, 16, 2, 16, 16, 15); d.addColorStop(0, '#fff'); d.addColorStop(0.6, '#fff'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, 32, 32); });
-  const hMesh = new THREE.Mesh(hGeo, gloss(new THREE.MeshPhongMaterial({ color: 0x060504, shininess: 90, transparent: true, opacity: 0.85, alphaMap: droplet, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 1));
-  hMesh.frustumCulled = false; hMesh.userData.dyn = 1; scene.add(hMesh);
-  function oilFrame(c, dt) { const z = model(c).userData.dmgP.z[0]; if (z < 0.6 || c.air) return; const sp = Math.hypot(c.vx, c.vz), dd = (hD.get(c) || 0) + sp * dt + dt * 0.4, stepSec = Math.max(0.35, 1.6 - (z - 0.6) * 4); // also when stopped, more slowly
-    if (dd < stepSec) { hD.set(c, dd); return; } hD.set(c, 0);
-    const fx = Math.cos(c.th), fz = Math.sin(c.th), xm = VO.wheels[1] * 0.6, x = c.x + fx * xm - fz * jit(0.4), zz = c.z + fz * xm + fx * jit(0.4), y = c.y + 0.02, w = 0.06 + Math.random() * 0.08 + (z - 0.6) * 0.15, a = Math.random() * 3.14, ca = Math.cos(a) * w, sa = Math.sin(a) * w, l = 1 + Math.random() * 0.8;
-    hP.set([x - ca * l - sa, y, zz - sa * l + ca, x - ca * l + sa, y, zz - sa * l - ca, x + ca * l - sa, y, zz + sa * l + ca, x + ca * l + sa, y, zz + sa * l - ca], hi * 12);
-    hGeo.attributes.position.addUpdateRange(hi * 12, 12); hGeo.attributes.position.needsUpdate = true; hi = (hi + 1) % HN; }
-  const oilReset = () => { hP.fill(0); hGeo.attributes.position.clearUpdateRanges(); hGeo.attributes.position.needsUpdate = true; for (const g of [carG, ...opps]) { const sl = dirtyDe(g); sl.n = 0; sl.u.uDirty.value = 0; } };
+  const dirtyReset = () => { for (const g of [carG, ...opps]) { const sl = dirtyDe(g); sl.n = 0; sl.u.uDirty.value = 0; } };
 
   backdrop && await whoosh();
   // ---------- merging of the fixed scenery: one draw call per material, instead of one per object ----------
@@ -1443,6 +1199,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const moves = o => { for (let p = o; p; p = p.parent) if (p.userData.dyn) return true; return false; };
   scene.traverse(o => { if (o.isInstancedMesh) { if (moves(o) && !o.userData.broken) o.frustumCulled = false; else { o.computeBoundingSphere(); if (o.userData.broken) o.boundingSphere.radius += 30; } } if (o.material) illuminates(o.material); }); for (const sc of [scene, fallbackScene]) sc.traverse(o => { for (const m of [].concat(o.material || [])) m.forceSinglePass = true; }); // r149+: a double-sided transparent drew in two passes (glint doubled as additive); the scenery placed in number is culled off-screen over the extent of its instances (sphere computed once)  ; what moves always stays drawn, except the breakable scenery (h.breakable), culled over the extent of its placement plus 30 m (shortcut: a copy projected farther out can disappear with its off-screen batch; revisit if a map launches them farther)
   for (const g of [carG, ...opps]) dirtyPainted(g); // the dirt is grafted onto the illuminates shader of each livery
+  DK.fragments = DESTRUCTION.fragments(DK); // after the pass above: the glass keeps its own reflections, without the dynamic light
 
   // ---------- audio: see audio.js (window.SOUND); here only what the game and the HUD read ----------
   let radioT = 0;
@@ -2162,8 +1919,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   if (!backdrop) { GAME_LOADER.progress(0.88, "PREPARATION DE L'IMAGE", 3); await whoosh(); }
   // Background maps warm the full scene; first boot can display its visible materials while off-screen programs finish compiling.
   if (backdrop) await renderer.compileAsync(scene, VIEWS[0].cam); else renderer.compile(scene, VIEWS[0].cam);
-  // the glass shards (MeshStandardMaterial + envMap) make their PMREM and their shader at the first break: one shard of each glass rendered once into an 8 px target, during loading
-  { const rt = new THREE.WebGLRenderTarget(8, 8), ts = GLASS.map(mv => { const t = new THREE.InstancedMesh(SHARD, mv, 1); t.frustumCulled = false; scene.add(t); return t; }), r0 = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(scene, VIEWS[0].cam); renderer.setRenderTarget(r0); ts.forEach(t => { scene.remove(t); t.dispose(); }); rt.dispose(); }
+  // the fragments (glass: MeshStandardMaterial + envMap) make their PMREM and their shader at the first break: one of each rendered once into an 8 px target, during loading
+  { const rt = new THREE.WebGLRenderTarget(8, 8), r0 = renderer.getRenderTarget(); for (const k in DESTRUCTION.MATERIALS) DK.fragments.burst(k, { x: 0, y: 0, z: 0, idx: -1, y0: 0, n: 1 });
+    renderer.setRenderTarget(rt); renderer.render(scene, VIEWS[0].cam); renderer.setRenderTarget(r0); DK.fragments.reset(); rt.dispose(); }
   // One or two players: as many views. With two, each has their device and the common full-screen layer is placed on the game's canvas. Set in the menu: called during a race, we come back to it.
   // Each one's device comes from the sign-up screen (PLACES); the mode and difficulty are re-read from the preferences for this number of players. The comparison styles (?style=) stay with one view.
   const players = n => {
@@ -2202,7 +1960,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
     for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
-      const k = PER.entering(vu.periph); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
+      const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, M.traffic && !race ? traffic(T, tTraffic) : []) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
       vu.gas = state === 'count' ? k.gas : vu.inp.gas; vu.hit = vu.bump = vu.land = 0;
     }
@@ -2212,8 +1970,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const dmgL = race && state === 'race' ? race.cars : [car]; dmgL.forEach((c, i) => { DMGV[i * 2] = c.vx; DMGV[i * 2 + 1] = c.vz; }); // damage: the speed before the step, to know where an impact comes from
       // in a race, sim.js moves everyone forward, with one input per human; null input: the BOTS drive this player's car (?auto, or once arrived)
       if (race && state === 'race') { if (online()) NET.step(race, AUTO || VIEWS[0].finished ? null : VIEWS[0].inp, H); else { for (let i = 0; i < race.h; i++) INS[i] = AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
-      dmgT += H; if (state === 'race') dmgL.forEach((c, i) => dmgStep(c, DMGV[i * 2], DMGV[i * 2 + 1]));
-      for (const vu of VIEWS) { const c = vu.car; vu.land = Math.max(vu.land, c.land); vu.bump = Math.max(vu.bump, c.bump || 0); vu.hit = Math.max(vu.hit, c.hit, vu.bump); } // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
+      dmgT += H; dmgL.forEach((c, i) => { if (state === 'race') damage.car.follow(c); // the impact messages of sim.js: the damage (in a race only), then the shake and the sound of the views that follow the car
+        for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race') for (const D of DMGS) if (D.impact) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
+      for (const vu of VIEWS) vu.land = Math.max(vu.land, vu.car.land); // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
       if (state === 'race' && !ses.raceEnd) { // end of race, lap completed, Drift over: the session decides, we show and play it
         tTraffic += H; const ev = ses.stepSec(car, H);
         for (const i of ev.arrived) if (VIEWS[i]) { VIEWS[i].finished = true; SOUND.arrival(race.cars[i].pos); } // online, the other humans have no view here
@@ -2275,7 +2034,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     fxFrame(dt, now);
     // sound: engine, gearbox and tyres per player (SE.cars, one entry per view; silent if the view looks at a car other than its player's, or at the car the first view already makes audible: after an elimination, in the two-player menu); the radio, the tunnel, the rain and the ambience follow the best-placed human still racing (alone, out of race, or everyone finished: player 1). Objects stay attached to the views: nothing is allocated per frame
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
-    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = dmgLvl(c); SE.cars.push(o); }
+    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
     const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.item = objSound; objSound = 0; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd; // finished: the radio fades behind the finish board
     { const s = S[cm.idx], L = s.w - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
     { const fx = Math.cos(cm.th), fz = Math.sin(cm.th), veh = race ? race.cars.filter(c => c !== cm && !portion(c)) : M.traffic && state !== 'title' ? traffic(T, tTraffic) : []; // the two other nearest vehicles, which we hear
@@ -2515,7 +2274,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     return E[c.id];
   };
-  const api = { get scenery() { return { dz: MDZ, obj: OBJ, showMarks: mi, beg: DEBRIS.length, twists: wallTwists, mark, pane: w => pane(carG, w, 0, 0), oil: hi, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) dmgImpact(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
+  const api = { get scenery() { return { dz: damage.walls.dz, obj: damage.scenery.objects, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, pane: w => damage.car.pane(carG, w, 0, 0), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
   if (/[?&]hitbox\b/.test(location.search)) import('./hitbox.js').then(h => h.watch(THREE, T, scene)); // debug: collision limits in transparent red
   if (backdrop) { // Upload every resource once, but rasterize only 8 × 8 pixels instead of the full menu with all culling disabled.
     await whoosh(); const vu = VIEWS[0], caches = [], triIdx = [];
