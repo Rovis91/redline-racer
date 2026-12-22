@@ -44,14 +44,37 @@ const MENU = { menu: true, home: false, two: false };
     press(b, 1, 0); press(b, 0); P.poll(MENU); assert.strictEqual(P.enroll(), 'part', 'B starts, both seats taken');
     press(b, 0, 0); P.keyboard({ code: 'ArrowUp' }); P.forgets(); P.poll(MENU); P.enroll(); assert.deepStrictEqual(P.places, ['keyboardLeft', 'controller1'], 'forgets: presses already made do not take a seat');
   }
+  // triggers: their real value; the 10 % of a worn trigger at rest does not count; full travel = a key
+  { const { P, pads } = rises(), a = controller(0); pads.push(a);
+    const pedals = (r, l) => { press(a, 7, r); press(a, 6, l); P.poll({ menu: false }); const k = P.entering('controller0'); return [k.gas, k.brake]; };
+    assert.deepStrictEqual(pedals(0.5, 0.25), [0.5, 0.25], 'half trigger'); assert.deepStrictEqual(pedals(0.1, 0.06), [0, 0], 'noise at rest'); assert.deepStrictEqual(pedals(1, 1), [1, 1], 'full triggers');
+    press(a, 0); press(a, 2); assert.deepStrictEqual(pedals(0.5, 0.5), [1, 1], 'a button wins over a half trigger');
+  }
+  // stick: no jump at the edge of the dead zone, finer around the centre, full travel unchanged
+  { const { P, pads } = rises(), a = controller(0); pads.push(a);
+    const steer = x => { a.axes[0] = x; P.poll({ menu: false }); return P.entering('controller0').steer; };
+    a.axes[0] = 0; P.poll({ menu: false }); assert.strictEqual(steer(0.15), 0); assert(steer(0.16) > 0 && steer(0.16) < 0.01, 'starts from 0 after the dead zone');
+    assert(steer(0.5) > 0.3 && steer(0.5) < 0.4, 'half stick: finer than its travel, still enough to start a drift'); assert.strictEqual(steer(-0.5), -steer(0.5));
+    assert.deepStrictEqual([steer(1), steer(-1)], [1, -1], 'full travel');
+    a.axes = []; assert.strictEqual(P.entering('controller0').steer, 0, 'a device without a stick');
+  }
+  // keyboard: at speed the steering builds up over a few frames, and drops at once on release or reversal; unchanged at standstill, where sim.js already limits it to 12 per second
+  { const { P, win } = rises(), tape = code => P.keyboard({ code }), letGo = code => win.emits('keyup', { code }), DT = 1 / 60;
+    const steer = (v, n = 1, id = '') => { let s; while (n--) s = P.entering(id, v, DT).steer; return s; };
+    tape('ArrowRight'); const tap = steer(55, 5); assert(tap > 0.3 && tap < 0.6, 'an 80 ms tap at 200 km/h does not reach full lock'); assert.strictEqual(steer(55, 7), 1, 'full lock in 0.2 s');
+    letGo('ArrowRight'); assert.strictEqual(steer(55), 0, 'release: straight back to centre');
+    tape('ArrowRight'); steer(55, 12); letGo('ArrowRight'); tape('ArrowLeft'); const s = steer(55); assert(s < 0 && s > -0.2, 'reversal: starts again from the centre');
+    win.emits('blur'); steer(0); tape('ArrowRight'); assert.strictEqual(steer(0, 5), 1, 'standstill: full lock in 5 frames, like sim.js');
+    tape('KeyD'); steer(55, 12, 'keyboardRight'); assert(steer(55, 1, 'keyboardLeft') < 0.2, 'each keyboard builds up its own steering');
+  }
   // second gamepad, in two-player: its buttons count as a command under its own name (not only those of the lead), its driving reads only it; then it leaves
   { const { P, pads, win, said } = rises(), a = controller(0), b = controller(1); pads.push(a, b); P.places[0] = 'controller0'; P.places[1] = 'controller1';
     const TWO = { menu: false, two: true };
     press(a, 7, 1); P.poll(TWO); // gamepad 0 becomes the lead
-    press(b, 5); press(b, 0); a.axes[0] = 0.8;
+    press(b, 5); press(b, 0); a.axes[0] = 1;
     const l = codes(P.poll(TWO)); // the lead is always 0 (it still has one input): 1 goes through the presses
     assert.deepStrictEqual(l.sort(), ['Enter@controller1', 'KeyE@controller1']);
-    assert.deepStrictEqual(P.entering('controller0'), { steer: 0.8, gas: 1, brake: 0, hand: false, nitro: false });
+    assert.deepStrictEqual(P.entering('controller0'), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false });
     assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false });
     assert.deepStrictEqual(said, [], "in two-player, no lead gamepad announcement");
     const c = controller(2); pads.push(c); press(c, 5); assert.deepStrictEqual(codes(P.poll(TWO)), [], "a gamepad with no seat sends nothing");

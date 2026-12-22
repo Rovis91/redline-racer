@@ -1950,7 +1950,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
     for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
-      const k = PER.entering(vu.periph); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
+      const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, M.traffic && !race ? traffic(T, tTraffic) : []) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
       vu.gas = state === 'count' ? k.gas : vu.inp.gas; vu.hit = vu.bump = vu.land = 0;
     }
