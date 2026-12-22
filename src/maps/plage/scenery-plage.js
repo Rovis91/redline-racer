@@ -34,13 +34,13 @@
 
       // materials of the large masses (non-directional grain)
       const mSand = grain('#cdbb8e', ['#c2ae80', '#d8c89e', '#b8a476']), mCircuit = grain('#a8946c', ['#9c8860', '#b4a078', '#8e7c58'], OFF, 0.3), mGround = grain('#bdb48e', ['#a9a078', '#cfc8a6', '#8f9462']);
-      const mSlab = h.mat('pavingQuinta'), mRock = grain('#ddd2b2', ['#c8bc98', '#ece2c6', '#b4a884'], { side: D }), mRockS = grain('#8e8a78', ['#7c7868', '#a09c88', '#5e6654'], { side: D });
+      const mSlab = h.mat('pavingQuinta'), mRock = grain('#ddd2b2', ['#c8bc98', '#ece2c6', '#b4a884'], { side: D }), mRockS = grain('#3e3628', ['#342e22', '#4c4432', '#2c3026'], { side: D });
       const mSascab = grain('#d2c8ae', ['#c4baa0', '#ddd4bc'], OFF, 0.3), mRiprap = grain('#a8a294', ['#8e887a', '#c0baac', '#787266'], { side: D }), mWood = h.mat('boards', { side: D }), mBoards = h.mat('boardsQuay');
       const mSeaB = grain('#9fe3d2', ['#b4ecde', '#8ad8c8'], { smooth: 1 }), mSea = grain('#4fcbc3', ['#62d4cc', '#42bfb8'], { smooth: 1 }), mSeaL = grain('#146a8c', ['#1a7496', '#105e80'], { smooth: 1 });
       const mLagoon = grain('#5d9480', ['#689e8a', '#528874', '#7a9a6a'], { smooth: 1 }), mCenote = grain('#2fb3d0', ['#49c4dc', '#27a6c4'], { smooth: 1, transparent: true, opacity: 0.5, depthWrite: false });
       const mBg = h.mat('paint', { c: 0x0b3f63 }), mHigh = grain('#d8d2b8', ['#c4c0a4', '#e6e2cc']);
 
-      mRockS.emissive = new THREE.Color(0x1c2224);
+      mRockS.emissive = new THREE.Color(0x0c0e0e);
       // ---------- track landmarks (cenote v9, author's drawing): a small covered cave. Entrance gallery, S-shaped plank walkway over the water
       // (against the left wall, then a bridge between two basins), beach in line with the walkway, exit gallery at exitAt. The shapes come out of a fixed chance, in blocks ----------
       const tT = T.t0, t1 = T.t1, i25 = P(25), WATER = -7, YT = 7.5;   // WATER: water level, 1 m below the walkway; YT: top of the rock mound covering the hall
@@ -132,7 +132,7 @@
       const L = { poles: [], cocos: [], boxwood: [], crownList: [], trunks: [], lamp: [], polesE: [], palapas: [], stalls: [], benches: [], mangroves: [], flamingos: [], boats: [], cubes: [], pennants: [], pickups: [], motorbikes: [], deckchairs: [], pools: [] };
       // life: LIFE = the functions (dt, car) of the tick; what moves carries userData.dyn (outside the engine's merge, outside the final re-cut). The lists below are filled by the fixed scenery and animated further down
       const LIFE = [], PEOPLE = [], PINE = [], PIER = [], D0 = new THREE.Object3D(), dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; return o; }; D0.rotation.order = 'YXZ';
-      let VAULT = null, WELL = [];
+      let VAULT = null, WATERTOP = null, WELL = [];
       const coco = (x, z, y = -0.05, t = 1) => L.cocos.push([x, y, z, rnd() * 6.28, t * (0.85 + rnd() * 0.35)]);
       const GREENS = [0x66763f, 0x58703a, 0x7a8048, 0x4e6a34, 0x8c8a4e];
       const bush = (x, z, w, ht, y = -0.2, c = GREENS[rnd() * 5 | 0]) => L.boxwood.push([x, y, z, rnd() * 6.28, w, ht, w * (0.8 + rnd() * 0.4), c]);
@@ -263,11 +263,11 @@
         sheet([off(i41 - 20, -70), off(i41 - 10, -3.2 - s.w), off(i41 + 2, -3.2 - s.w), off(i41 + 14, -70)], -0.985, grain('#5fc4c0', ['#74d0ca', '#4fb8b4'], { smooth: 1 }), 12); sheet([off(i41 - 14, 60), off(i41 - 8, 3.2 + s.w), off(i41, 3.2 + s.w), off(i41 + 8, 60)], -0.985, grain('#5fc4c0', ['#74d0ca', '#4fb8b4'], { smooth: 1 }), 12); }
 
       // ---------- cenote v9 (author's drawing): a covered cave. Limestone walls in broken strata, faceted rock vault pierced by four round light wells,
-      // plank walkway with a handrail on piles, clear water over a pale bottom strewn with rocks, a large rock in the middle, a sand beach and three coconut palms at the end of the walkway, lanterns on poles.
+      // plank walkway with a handrail on piles, clear water over a deep teal bottom strewn with paler rocks, a large rock in the middle, a sand beach and three coconut palms at the end of the walkway, lanterns on poles.
       // Rule: nothing visible inside the drivable limit below 6.5 m; walls, water and handrail start flush with this limit. Daylight comes from the real sun through the wells (cast shadows of the vault).
       { const C3 = new THREE.Color(), C4 = new THREE.Color(), PALC = [0xe2d3ae, 0xcbb585, 0xb39768, 0xd9c79c, 0xa88c62, 0xc9b890], PALG = [0xd8d2b8, 0xc4baa0, 0xb4ae98, 0xa8b09a], GROUND = 0xb4ad86;
         const mRocV = grain('#f2eee2', ['#dcd6c4', '#fffaf0', '#c2bcaa'], { side: D }); mRocV.vertexColors = true;
-        const under = i => i >= tT && i <= t1, hall = i => i >= iA && i <= iB, K = 1.05;   // K: the cave rock, darker than that of the trenches
+        const under = i => i >= tT && i <= t1, hall = i => i >= iA && i <= iB, K = 0.5;   // K: the cave rock, half as light as that of the trenches: the lanterns and the wells do the rest
         const tintMat = (j, n, k = 1) => C3.set(PALC[(j + (blk(n, 77, 9) * 3 | 0)) % 6]).lerp(C4.set(PALG[(j + (blk(n, 78, 7) * 2 | 0)) % 4]), 0.4).multiplyScalar((0.82 + 0.3 * blk(n, j + 30, 2)) * k).getHex();
         const p3 = (i, o, y) => { const [x, z] = off(i, o); return [x, y, z]; };
         // skin: a surface stretched between successive cutouts (cutout = list of points [x, y, z, tint of the facet that follows]); flat facets
@@ -297,7 +297,7 @@
         { const vu = (c, i) => { if (i < 0) return; const s = S[i]; for (const p of c) { const o = (p[0] - s.x) * -s.tz + (p[2] - s.z) * s.tx; if (Math.abs(o) < s.w - 0.01 && p[1] > s.y - 1 && p[1] < s.y + 6.5) return console.error('plage : roche dans la route à', i, o.toFixed(1), (p[1] - s.y).toFixed(1)); } };
           G.forEach((c, k) => vu(c, jz - 2 + k)); DD.forEach((c, k) => vu(c, iD(k))); for (let i = tT; i <= t1; i++) if (i <= iA + 2 || i >= iB - 2) vu(arch(i), i); }
         // rock floor of the trenches and galleries, from the roadway to the foot of the walls (and under their setbacks); a rock quay closes each gallery on the hall side
-        for (const [a, b] of [[jz, iA - 1], [iB + 1, jx]]) for (const sg of [-1, 1]) h.ribbon(a, b - a, s => sg * (s.w - 0.15), 0.015, s => sg * (s.w + 4.2), 0.015, mRock, 6);
+        for (const [a, b, m] of [[jz, tT, mRock], [tT, iA - 1, mRockS], [iB + 1, t1, mRockS], [t1, jx, mRock]]) for (const sg of [-1, 1]) h.ribbon(a, b - a, s => sg * (s.w - 0.15), 0.015, s => sg * (s.w + 4.2), 0.015, m, 6);
         for (const i of [iA - 1, iB + 1]) intoWall([off(i, -(S[i].w + 4.5)), off(i, S[i].w + 4.5)], -12, S[i].y, mRockS);
 
         // the hall vault: a field of facets, low along the walls (8 m above the walkway), high in the middle (over 12 m); the light wells are left open in it
@@ -321,14 +321,14 @@
         { const xs = HALL.map(p => p[0]), zs = HALL.map(p => p[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, mz = (Math.min(...zs) + Math.max(...zs)) / 2, ax = (Math.max(...xs) - Math.min(...xs)) / 2, az = (Math.max(...zs) - Math.min(...zs)) / 2;
           const f = Math.max(...HALL.map(p => Math.hypot((p[0] - mx) / ax, (p[1] - mz) / az))) * 1.06, E = (k, d = 0) => { const a = k / 32 * 6.2832, j = 1 + 0.06 * (hz(k % 32, 91) - 0.5); return [mx + Math.cos(a) * (ax * f * j + 5 + d), mz + Math.sin(a) * (az * f * j + 5 + d)]; };
           sheet(Array.from({ length: 32 }, (_, k) => E(k)), YT, mGround, 12, PU.map(([x, z, r]) => Array.from({ length: 14 }, (_, k) => [x + Math.cos(k / 14 * 6.2832) * (r + 0.6), z + Math.sin(k / 14 * 6.2832) * (r + 0.6)])));
-          skin(Array.from({ length: 33 }, (_, k) => { const a = E(k), b = E(k, 6), c = E(k, 14); return [[a[0], YT, a[1], GROUND], [b[0], YT * 0.55, b[1], 0x9aa070], [c[0], -0.3, c[1], GROUND]]; }));
+          skin(Array.from({ length: 33 }, (_, k) => { const a = E(k), b = E(k, 6), c = E(k, 14); return [[a[0], YT, a[1], GROUND], [b[0], YT * 0.55, b[1], 0x9aa070], [c[0], gap(c[0], c[1]) < 10 ? YT * 0.5 : -0.3, c[1], GROUND]]; }));   // over a gallery the slope stops on its spine: lower, it came through the vault
           for (let k = 0; k < 70; k++) { const a = rnd() * 6.2832, u = Math.sqrt(rnd()), x = mx + Math.cos(a) * (ax * f + 12) * u, z = mz + Math.sin(a) * (az * f + 12) * u, d = Math.hypot((x - mx) / (ax * f + 5), (z - mz) / (az * f + 5));
             if (PU.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 12)) continue; tree(x, z, 12 + rnd() * 5, 9 + rnd() * 3, 0x3a5e2a, d < 1 ? YT : YT * Math.max(0, 1 - (d - 1) * 6)); } }
 
-        // the water: a clear transparent sheet over a pale bottom (the rocks placed on it are visible); the vault keeps it in shade, it does not reflect the sky
+        // the water: a clear transparent sheet over a deep teal bottom (the paler rocks placed on it are visible); the vault keeps it in shade, it does not reflect the sky
         const BASIN = [...Array.from({ length: iB - iA + 3 }, (_, k) => off(iA - 1 + k, -(S[iA - 1 + k].w + E0(iA) + basinG(iA - 1 + k) + 3))), ...SHORE.map((p, k) => [p[0] - DR[kR + k][0] * 3, p[1] - DR[kR + k][1] * 3]).reverse()];
         const backdrop = (poly, y, c) => { const me = sheet(poly, y, mRocV, 6), n = me.geometry.attributes.position.count, kbdEl = new Float32Array(n * 3); C3.set(c); for (let k = 0; k < n; k++) kbdEl.set([C3.r, C3.g, C3.b], k * 3); me.geometry.setAttribute('color', new THREE.Float32BufferAttribute(kbdEl, 3)); return me; };
-        sheet(BASIN, -9.3, col(0x4fc8c0, { emis: 1 }), 10);   /* the bottom reflects the daylight: a light turquoise that carries its light, against which the rocks stand out */ sheet(BASIN, WATER, grain('#2fc0c8', ['#3ccdd2', '#27b2bc'], { smooth: 1, transparent: true, opacity: 0.55, depthWrite: false }), 10);
+        backdrop(BASIN, -9.3, 0x1a5c50);   /* a deep teal bottom, lit by the sun of the wells and their lamps: the pale rocks stand out against it */ WATERTOP = sheet(BASIN, WATER, grain('#0c8078', ['#129086', '#0a726c'], { smooth: 1, transparent: true, opacity: 0.4, depthWrite: false }), 10); WATERTOP.renderOrder = -1;   // before the smoke and the rays, after its light patterns (-2)
 
         // the beach: in the back pocket, in line with the last straight of the walkway; sand 70 cm above the water, which slopes gently down under the water
         const kS = SHORE.findIndex(p => p[0] < 229), iF = P(32) - 4, [fx, fz] = off(iF, S[iF].w + 5);
@@ -341,10 +341,10 @@
         for (const [x, z, r] of [[207, 423.5, 0.6], [203.5, 421.5, 2.2], [209.5, 420.5, 4]]) PEOPLE.push([x, ySable(x, z), z, r, 0, 0]);   // two or three bathers on the cenote beach (CN-6)
 
         // rocks: the large central rock and two smaller ones, light blocks set on the bottom (some break the surface or emerge), others at the foot of the beach
-        const ROCK = [], RT = [0xe6dcc0, 0xd2c29c, 0xbca67a, 0xc8c0a8], crag = (x, y, z, sc) => ROCK.push([x, y, z, rnd() * 6.28, sc * (0.8 + rnd() * 0.5), sc * (0.7 + rnd() * 0.6), sc * (0.8 + rnd() * 0.5), RT[rnd() * 4 | 0]]);
+        const ROCK = [], RT = [0xa89c80, 0x948668, 0x7c6e54, 0x8c8672], RW = [0x8cd8b8, 0x68b89a, 0x529c84, 0xa0dcb6] /* under the water: turquoise light on the stone */, crag = (x, y, z, sc) => ROCK.push([x, y, z, rnd() * 6.28, sc * (0.8 + rnd() * 0.5), sc * (0.7 + rnd() * 0.6), sc * (0.8 + rnd() * 0.5), (y + sc * 0.9 > WATER ? RT : RW)[rnd() * 4 | 0]]);
         for (const [x, z, k] of [[262, 449, 1.15], [236, 441, 0.9], [277, 440, 0.45]]) [[-9, 5.2], [-7.4, 4.4], [-5.8, 3.4], [-4.9, 2.2]].forEach(([y, sc], j) => ROCK.push([x + (hz(j, x) - 0.5) * 2.4 * k, WATER + (y - WATER) * k - (1 - k) * 1.2, z + (hz(j, z) - 0.5) * 2.4 * k, hz(j, x + z) * 6, sc * k, sc * k * 0.8, sc * k * (0.8 + 0.3 * hz(j, 3)), RT[j % 4]]));
         { const xs = HALL.map(p => p[0]), zs = HALL.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), dx = Math.max(...xs) - x0, dz = Math.max(...zs) - z0;
-          for (let k = 0; k < 420; k++) { const x = x0 + rnd() * dx, z = z0 + rnd() * dz; if (!within(HALL, x, z) || within(PLG, x, z) || gap(x, z) < 1.5) continue; const sc = 0.7 + rnd() * rnd() * 2.2; crag(x, -9.1 + sc * 0.5 + rnd() * 0.9, z, sc); } }
+          for (let k = 0; k < 420; k++) { const x = x0 + rnd() * dx, z = z0 + rnd() * dz; if (!within(HALL, x, z) || within(PLG, x, z) || gap(x, z) < 1.5) continue; const sc = Math.min(1 + rnd() * rnd() * 2.2, 0.5 + 0.6 * gap(x, z)); /* near the walkway, smaller rocks: none comes through the deck */ crag(x, -9.1 + sc * 0.5 + rnd() * 0.9, z, sc); } }
         for (let k = 0; k < FRONT.length; k += 2) crag(FRONT[k][0] + (rnd() - 0.5) * 3, -7.3 + rnd() * 0.5, FRONT[k][1] + (rnd() - 0.5) * 3, 0.6 + rnd() * 0.9);
         tinted(inst(h, h.geo('boulderPlage'), SKIN.leafKey, ROCK), ROCK);
 
@@ -355,17 +355,17 @@
           tinted(inst(h, new THREE.ConeGeometry(1, 1, 5).rotateX(Math.PI).translate(0, -0.5, 0), grain('#f2eee2', ['#dcd6c4', '#fffaf0', '#c2bcaa']), stall), stall); }
 
         // the walkway: planks over the whole covered crossing, edges and piles above the water, handrails on both sides, lanterns on posts (objects: an amber glass, with no halo)
-        { const mPl = h.mat('boardsQuay', { side: D, c: 0xd6b48a, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), a = tT + 1, n = t1 - tT - 2, POT = [], glassMat = [];
+        { const mPl = h.mat('boardsQuay', { side: D, c: 0xa88862, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), a = tT + 1, n = t1 - tT - 2, POT = [], glassMat = [];
           h.ribbon(a, n, s => -(s.w + 0.9), 0.035, s => s.w + 0.9, 0.035, mPl, 8);
           for (const sg of [-1, 1]) { h.ribbon(iA - 1, iB - iA + 2, s => sg * (s.w + 0.9), 0.035, s => sg * (s.w + 0.9), -0.55, mWood, 6);
-            for (const y of [1.05, 0.58]) h.ribbon(a, n, s => sg * (s.w + 0.5), y, s => sg * (s.w + 0.5), y - 0.16, mWood, 6);
-            for (let i = a; i <= a + n; i += 2) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1.5, 1.2, 1.5]); if (hall(i) && i % 6 === 0) { const [px, pz] = off(i, sg * (s.w + 0.6)); POT.push([px, WATER - 2, pz, 0, 2.6, s.y - WATER + 2, 2.6]); } } }
-          for (let i = tT + 5; i < t1 - 3; i += 9) for (const sg of hall(i) ? [-1] : [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1.9, 3.7, 1.9]); glassMat.push([x, s.y + 3.9, z, face(s, sg), 0.5, 0.62, 0.5]); cube(x, s.y + 4.3, z, face(s, sg), 0.78, 0.14, 0.78, 0x2a2622); cube(x, s.y + 3.56, z, face(s, sg), 0.6, 0.1, 0.6, 0x2a2622); h.emis(i, x - sg * s.tz * -0.8, s.y + 3.6, z + sg * s.tx * -0.8, 0xffb45a, 20, 1.25); }
+            for (const y of [1.05, 0.58]) h.ribbon(a, n, s => sg * (s.w + 0.5), y, s => sg * (s.w + 0.5), y - 0.09, mWood, 6);   /* thin rails: the pool shows through */
+            for (let i = a; i <= a + n; i += 2) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1, 1.2, 1]); if (hall(i) && i % 6 === 0) { const [px, pz] = off(i, sg * (s.w + 0.6)); POT.push([px, WATER - 2, pz, 0, 2.6, s.y - WATER + 2, 2.6]); } } }
+          for (let i = tT + 5; i < t1 - 3; i += 9) for (const sg of hall(i) ? [-1] : [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1.9, 3.7, 1.9]); glassMat.push([x, s.y + 3.9, z, face(s, sg), 0.5, 0.62, 0.5]); cube(x, s.y + 4.3, z, face(s, sg), 0.78, 0.14, 0.78, 0x2a2622); cube(x, s.y + 3.56, z, face(s, sg), 0.6, 0.1, 0.6, 0x2a2622); h.emis(i, x - sg * s.tz * -0.8, s.y + 3.6, z + sg * s.tx * -0.8, 0xff9a3c, 14, 2); }
           inst(h, h.geo('boxMesh', 1, 1, 1), col(0xffc266, { emis: 1 }), glassMat).castShadow = false; POT.forEach(p => L.poles.push(p)); }
 
-        // rays: a very faint column of daylight under each well, in the true direction of the sun; no halo nor patch on the ground (the patch is the real sun's)
-        { const SD = new THREE.Vector3(...h.TH.orb.dir).normalize(), mR = h.addMat(h.tx('gradient', '#fff0c4', 1), { opacity: 0.06, polygonOffset: false }), Lr = (YT - WATER) / SD.y;   /* three nested columns: the edge of the ray blends instead of cutting out */
-          for (const [x, z, r] of PU) for (const f of [0.85, 0.6, 0.35]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * f, r * f * 1.12, Lr, 14, 1, true), mR); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), SD.clone().negate()); m.position.set(x, YT, z).addScaledVector(SD, -Lr / 2); m.scale.y = -1; h.scene.add(m); } }
+        // rays: a streaked column of daylight under each well, in the true direction of the sun; no halo nor patch on the ground (the patch is the real sun's). Two nested columns, clear of the driving view (the widest passes over the road's edge only above 7 m)
+        { const SD = new THREE.Vector3(...h.TH.orb.dir).normalize(), mR = h.addMat(h.tx('rayCone'), { opacity: 0.3, polygonOffset: false }), Lr = (YT - WATER) / SD.y;
+          for (const [x, z, r] of PU) for (const f of [0.6, 0.35]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * f, r * f * 1.12, Lr, 14, 1, true), mR); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), SD); m.position.set(x, YT, z).addScaledVector(SD, -Lr / 2); h.scene.add(m); } }
 
         // the forest above the trenches and galleries
         for (let i = jz + 4; i < jx - 2; i += 3) if (!hall(i)) for (const sg of [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 6 + rnd() * 5)); tree(x, z, 13 + rnd() * 6, 10 + rnd() * 3, 0x3a5e2a, under(i) ? s.y + 8 : 0.3); }
@@ -458,9 +458,9 @@
       }
 
       // ---------- light ----------
-      // water reflections on the hall vault (CN-2): two layers of light meshes, additive, on the vault geometry
-      if (VAULT) for (const [rep, u, v, op] of [[0.5, 0.008, 0.014, 0.13], [0.31, -0.011, 0.006, 0.1]]) { const m = flows(h.addMat(h.tx('caustic'), { opacity: op }), u, v); m.map.repeat.set(rep, rep); h.scene.add(new THREE.Mesh(VAULT, m)); }
-      { const water = WELL.map(([x, z, r]) => h.emis(near(h, x, z), x, WATER + 3, z, 0x7fe8dc, 14 + r, 1.6)), c0 = water.map(l => l.c.clone());   // the light the water sends back under each well: a breathing turquoise lamp
+      // water reflections (CN-2): two layers of light meshes, additive, on the vault geometry, and one 80 cm under the pool's surface
+      if (VAULT) for (const [g, y, rep, u, v, op] of [[VAULT, 0, 0.5, 0.008, 0.014, 0.045], [VAULT, 0, 0.31, -0.011, 0.006, 0.035], [WATERTOP.geometry, -0.8, 0.9, 0.012, 0.009, 0.2]]) { const m = flows(h.addMat(h.tx('caustic'), { opacity: op }), u, v), me = new THREE.Mesh(g, m); m.map.repeat.set(rep, rep); me.position.y = y; me.renderOrder = -2; h.scene.add(me); }
+      { const water = WELL.map(([x, z, r]) => h.emis(near(h, x, z), x, WATER + 3, z, 0x7fe8c8, 20 + r, 2)), c0 = water.map(l => l.c.clone());   // the light the water sends back under each well: a breathing turquoise lamp
         LIFE.push(() => water.forEach((l, k) => l.c.copy(c0[k]).multiplyScalar(0.75 + 0.25 * Math.sin(TV * 1.3 + k * 1.7)))); }
 
       // ---------- mechanical movement ----------

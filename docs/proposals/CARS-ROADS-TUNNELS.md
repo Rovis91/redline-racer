@@ -21,7 +21,6 @@ Status: **to validate by the author. Nothing is built.** Written against `main` 
 - **Gearing rule found with `rpm.js` on all six layouts:** these layouts are wide and fast, so any car whose top speed is above about 200 km/h spends over 95 % of the lap in top gear whatever the ratios (the touge car does on every one of them). What a car changes here is the speed band and the number of brakings, and the lever is the car's own `grip` multiplier (0.85 to 1), not the gears. Only `autoroute` (slow street layout) really uses several gears. The map-level `grip` field has no effect on the simulation (`sim.js` reads only `car.grip`), so it is not changed here.
 - **`kmh` is gone:** the built maps use `dial` and a `spd` in true km/h (`docs/ARCHITECTURE.md`); the `kmh` and `spd` values of this file are the old units.
 - **`kmh` rule used:** `kmh` = (top speed the real car would show) / (top speed `rpm.js` reaches), then lowered a little on very wide roads. Values below are taste values.
-- **Engine vocabulary warning (blocks any tunnel work, not part of this proposal):** `docs/methods/MAP-ENGINE-OPTIONS.md` and `plage`/`chapada` in `src/data/maps.js` write `th.tun.without` as `'portals' | 'fixtures' | 'lightSet' | 'faces'`, but `src/engine/game.js` on `main` still tests `'gates' | 'lamps' | 'lights' | 'walls'` (lines 522, 523, 536 to 538, 552; checked with `git grep`). The branches use the code strings. Until one side is renamed, the English names do nothing, which also means `volcan`'s blockout `without: ['portals']` is currently ignored. This document writes the **code strings** and gives the doc name in brackets.
 - The `surf` field names in the header of `src/data/maps.js` (`fond`, `large`) are also stale: the code reads `backdrop`, `zones`, `wide`.
 
 ### How `th.road` is read (`roadway` / `roadwayFine`, `src/render/textures.js`)
@@ -235,17 +234,17 @@ The runway, apron and hall floor are other surfaces: see "Road sections" (area51
 ```js
 tun: [33, 60],
 th: { tun: {
-  without: ['faces', 'gates'],            // [faces, portals]: the scenery builds walls, vault, rock cap and portals; the engine keeps floor, lights, darkness, echo
+  without: ['walls', 'gates'],            // the scenery builds walls, vault, rock cap and portals; the engine keeps floor, lights, darkness, echo
   ground: ['#2a313a', '#353d47', '#9fd8e8', '#f2c37b', '#2a313a', '#2a313a'],   // dark concrete floor, cold edge line, amber dash
   neons: [0xbfe8f0, 0x7fd6dc],            // cold lamps inside (the sheet: warm outside, cold inside)
-  wallMeshes: ['#bfe8f0', '#bfe8f0'], wallFace: ['#757a68', '#282f39', '#c5bca8', '#101418'], ceiling: ['#282f39', '#bfe8f0', '#bfe8f0', '#101418'],  // unused with 'faces', kept valid
+  wallMeshes: ['#bfe8f0', '#bfe8f0'], wallFace: ['#757a68', '#282f39', '#c5bca8', '#101418'], ceiling: ['#282f39', '#bfe8f0', '#bfe8f0', '#101418'],  // unused with 'walls', kept valid
   fog: 0x10151c, portal: 0x708071, hull: 0,
   h: 12,                                  // lamp height: set after checking ROOMS in scenery-area51.js (rooms run 12 to 32 m); 12 = the lowest room
   ambient: 0.35, day: 0, gloss: 0.15 },
   eye: { tun: 0.5, blackM: 0.5, clair: 0.3 } },
 ```
 
-Keep the engine shell off: `faces` removed means no engine walls, vault or hull. H1 has no engine darkness or echo; its light is the scenery's own strip lights (`h.emis`). Today's blockout has `tun: null`, so B1 has neither darkness nor echo.
+Keep the engine shell off: `walls` removed means no engine walls, vault or hull. H1 has no engine darkness or echo; its light is the scenery's own strip lights (`h.emis`). Today's blockout has `tun: null`, so B1 has neither darkness nor echo.
 
 ### 2.4 Open choices
 
@@ -303,7 +302,7 @@ No `surf`, no wet option: the sheet forbids water on the road and mist at road l
 tun: [60, 62],                               // unchanged: PK 2395 to 2475
 th: { tun: { ...G.MAPS.find(m => m.id === 'barrage').th.tun,   // as the blockout: base palette, replaced below
   tex: ['tunnelPiliers', 'tunnelPiliers'],
-  without: ['gates'],                         // [portals]: the scenery's stone portals stand at the mouths
+  without: ['gates'],                         // the scenery's stone portals stand at the mouths
   h: 7.5, vault: 2.5,                         // 14 m wide x 7.5 m: a shallow arch
   fog: 0x1c2622, neons: [0xffc878, 0xffc878], // sparse warm sodium lamps (the car is lit from them)
   ambient: 0.45, day: 0, skyDay: 1,           // skyDay: daylight shows through the exit mouth
@@ -311,7 +310,7 @@ th: { tun: { ...G.MAPS.find(m => m.id === 'barrage').th.tun,   // as the blockou
   eye: { tun: 0.5, blackM: 0.5, clair: 0.25 } },   // moderate dark on entry, the exit dot recovers in 0.25 s
 ```
 
-The engine builds walls and vault here (the scenery supplies the texture), so no `faces` removal. The blockout already fits `tex` and `without: ['gates']`; `h`, `vault`, `ambient`, `eye` are new.
+The engine builds walls and vault here (the scenery supplies the texture), so no `walls` removal. The blockout already fits `tex` and `without: ['gates']`; `h`, `vault`, `ambient`, `eye` are new.
 
 ### 3.4 Open choices
 
@@ -372,14 +371,14 @@ th: { tun: {
   ground: ['#2c2f34', '#3a3d42', '#e8d9ac', '#e8d9ac', '#2c2f34', '#2c2f34'],
   wallMeshes: ['#e8d9ac', '#e8d9ac'], wallFace: ['#555a60', '#6a7078', '#80868e', '#23292d'], ceiling: ['#34373d', '#e8d9ac', '#e8d9ac', '#555a60'],
   tex: ['galerieVolcan', 'galerieVolcan'],                 // the scenery's basalt texture
-  without: ['gates'],                                      // [portals]: the blockout writes 'portals', which the engine ignores today; plain mouths = no engine portal
+  without: ['gates'],                                      // plain mouths = no engine portal
   h: 6, vault: 1.5,                                        // low, almost flat roof: a cut gallery, not a dome
   neons: [0xffc878, 0xffc878], fog: 0x23292d, hull: 80,
   ambient: 0.3, day: 0, gloss: 0.1 },
   eye: { tun: 0.4, blackM: 0.5, clair: 0.3 } },
 ```
 
-The engine shell is wanted here (the scenery supplies only the texture, so no `faces` removal). The sheet's "crater floor in shade lit by its own lava lake" is outside the tunnel.
+The engine shell is wanted here (the scenery supplies only the texture, so no `walls` removal). The sheet's "crater floor in shade lit by its own lava lake" is outside the tunnel.
 
 ### 4.4 Open choices
 
@@ -437,7 +436,7 @@ Optional, the arena only: `surf: { zones: [[78, 90, 'terre', 0.4]] }`, loose reg
 ```js
 tun: [91, 99],                                            // unchanged: PK 3620 to 3941
 th: { tun: {
-  without: ['gates'],                                     // [portals]: the scenery's ivory frame is the mouth
+  without: ['gates'],                                     // the scenery's ivory frame is the mouth
   ground: ['#23262d', '#2c3038', '#e8e2d0', '#d78a40', '#23262d', '#23262d'],
   wallMeshes: ['#6fabc6', '#6fabc6'], wallFace: ['#b8b2a2', '#efe6d4', '#df8c40', '#3b3e4b'], ceiling: ['#3b3e4b', '#6fabc6', '#6fabc6', '#efe6d4'],   // as the blockout: ivory panels, orange band
   neons: [0x6fabc6, 0xdf8c40],
@@ -447,7 +446,7 @@ th: { tun: {
   eye: { tun: 0.6, blackM: 0.4, clair: 0.3 } },
 ```
 
-The blockout has `without: ['gates', 'lamps']`; this proposal drops `'lamps'` ([fixtures]) so the engine places its lamp housings: they give a tube a readable repeating rhythm.
+The blockout has `without: ['gates', 'lamps']`; this proposal drops `'lamps'` so the engine places its lamp housings: they give a tube a readable repeating rhythm.
 
 ### 5.4 Open choices
 
@@ -503,7 +502,7 @@ No `surf` zone: the sheet says water at the kerb, never on the driven road.
 ```js
 tun: [113, 144],                                          // unchanged: PK 1873 to 2337
 th: { tun: {
-  without: ['walls', 'gates', 'lamps'],                   // [faces, portals, fixtures]: the scenery makes walls, ceiling, stairs, portal; the engine keeps floor and lights
+  without: ['walls', 'gates', 'lamps'],                   // the scenery makes walls, ceiling, stairs, portal; the engine keeps floor and lights
   ground: ['#33383a', '#33383a', '#33383a', '#33383a', '#33383a', '#33383a'],
   wallMeshes: ['#2c2a24', '#2c2a24'], wallFace: ['#2c3a34', '#3a4a40', '#4a5a4c', '#141a16'], ceiling: ['#1c1a16', '#2a2620', '#2a2620', '#2a2620'],   // unused with 'walls', kept valid
   neons: [0xa8ffc0, 0xa8ffc0],                            // the sheet's emergency green-white
@@ -553,4 +552,4 @@ The other five use the same form (`MAP` copies the blockout's `W`, `wide`, `grav
 - **`rpm.js` is an autopilot lap**, not a human one; the braking counts include short lifts. It does not model the jump of `lune` (landing distance not checked) and it does not cover the tunnels' darkness, the bridge deck or the surface zones.
 - **Real car specs and ratios are from memory** (marked "approximate"); the `tq` curves are shaped for the game, not copied. Several peak above what the real car makes (egee, volcan, lune, autoroute are deliberately tuned versions).
 - **The tunnel options** follow `docs/methods/MAP-ENGINE-OPTIONS.md`, the engine code on `main`, and the branch scenery; none was tried in the game. The `h` of the area51 B1 lamps and the `chevExcept` indices for the piliers bridge and the egee village still need one look with `plan.js`.
-- **Pre-rename vocabulary (`without`, `surf`)** as described in "What is shared" must be settled before any of the tunnel blocks is pasted.
+- **Pre-rename vocabulary (`surf`)** as described in "What is shared" must be settled before any of the tunnel blocks is pasted.
