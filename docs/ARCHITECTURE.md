@@ -29,6 +29,8 @@ src/
   engine/           engine
     sim.js            track + physics, no rendering; shared by the game, the tests and the tools
     game.js           three.js rendering, effects, HUD, inputs, split-screen views, game loop
+    destruction.js    what breaks: materials, solver for loose pieces, pool of fragments
+    damage-car.js     dents, falling parts, windows, engine smoke, oil · damage-scenery.js: knocked-over objects · damage-walls.js: dented guardrails, paint marks
     session.js        game flow without rendering: start, finish, points, records, medals, ghost choice, Tour rounds
     devices.js  keyboard, gamepads (Gamepad API) and Joy-Cons (WebHID) behind one interface
     network.js         online play (WebRTC through PeerJS)
@@ -73,7 +75,19 @@ Loaded on demand, not by `index.html`: `src/audio/instruments-notes.js` (sampled
 
 - **`src/engine/sim.js`** is pure: no three.js scene, no DOM, no random numbers. `buildTrack(THREE, map)` turns a map entry into a track `T` (samples `T.S`, count `T.n`, half-width `T.W`, the map `T.map`, the car `T.car`, driving tuning `T.kt`, surfaces, rain zones, relief). It reads no global map, so several tracks can live side by side. It holds the car (`newCar`, `step`), walls and relief (`ground`, `wallFace`, `slope`), the autopilot (`autopilot`, `driveSkid`), races (`newRace`, `stepRace`, `raceOrder`), Tour scoring (`tourAll`), traffic (`traffic`), medal reference lap (`lapRef`, `stretch`), challenge links (`challengeCode`, `challengeRead`) and damage wear (`wear`, `brokenImpact`). Everything it exports is listed in the `Object.assign(G, { … })` at the end of the file.
 - **`src/engine/session.js`** is the game flow on top of the sim (records, medals, ghosts, Tour rounds), with storage passed in as plain `{ get, set }` objects so Node can test it.
-- **`src/engine/game.js`** draws, plays sound, reads inputs and calls the sim and the session. It is one closure, `window.launchGame(map, backdrop)`, split into sections you find by searching `// ----------`: rendering and final pass, the three scenery entities, dynamic lighting, track geometry, map scenery, car and effects, damage, destructible scenery, merge of static scenery, audio glue, game state, online, HUD, loop.
+- **`src/engine/game.js`** draws, plays sound, reads inputs and calls the sim and the session. It is one closure, `window.launchGame(map, backdrop)`, split into sections you find by searching `// ----------`: rendering and final pass, the three scenery entities, dynamic lighting, track geometry, map scenery, car and effects, damage (wiring only), dirt, merge of static scenery, audio glue, game state, online, HUD, loop.
+
+### Destruction
+
+Visual only: the simulation reads nothing from it. `src/engine/destruction.js` holds what is shared, and each `damage-*.js` adds one factory `DESTRUCTION.<name>(K)`, called once per map with the context `K` built in `game.js` ("damage"). A module returns `{ impact(m)?, frame(dt, cars), reset(), … }`; `reset` runs at every start.
+
+- `DESTRUCTION.MATERIALS`: per material, `strength` (m/s of normal speed that breaks it), `fragment`, `dust` and `sound`.
+- `DESTRUCTION.fall(b, dt, K.ground)`: the one solver for loose pieces (gravity, bounce, friction, real ground, sleep); `FALL` holds the three behaviours (`shard`, `part`, `object`).
+- `K.fragments.burst(material, { x, y, z, vx, vz, ox, oz, idx, y0, n })`: throws fragments from the pool, drawn as three meshes (glass, taillights, everything opaque: five draw calls per view), at most `MOVING` (64) in flight; the oldest on the ground are reused.
+- `K.sound(material)`: plays the sound of a material, one per frame.
+- `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)); a car against an object is detected in `damage-scenery.js`, which builds the same message.
+
+`node tools/plan.js <map> impacts` replays fixed impacts, for looks and cost before and after.
 
 ### Game loop
 
@@ -211,6 +225,7 @@ All in `tools/`; each file starts with its usage in a comment.
 | `node tools/build-menu-cards.js` | regenerate circuit names, distances and outlines after track edits |
 | `node tools/build-menu-previews.js [map ...]` | capture small circuit stills after scenery changes |
 | `node tools/load.js [map]` | load time as on GitHub Pages: gzip, cache headers, 10 Mbit/s, 100 ms, CPU ×2, cold then warm. `--all`, `--detail`, `--profile` |
+| `node tools/plan.js <map> impacts` | destruction bench: fixed impacts on fixed objects, contact sheets, ms and draw calls (`--before`, `--players=2`) |
 | `node tools/impacts.js [map]` | impacts in real races, no screen, replayed through the damage model |
 | `node tools/build-gold-laps.js [map]` | regenerates gold ghost traces; rerun when physics or a layout changes |
 | `node tools/rpm.js <maps>` | time spent near the rev limiter on an autopilot lap |

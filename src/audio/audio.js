@@ -1174,7 +1174,7 @@ registerProcessor('engine', Moteur);`;
     const amb = state === 'title' ? 0 : (e.amb || 0) * (1 - tun);
     const ambE = AMBZ[M.id] && state !== 'title' ? e.amb || 0 : amb; ambPos = car ? car.idx / N : 0; ambUnder = tun; // zoned map: the events continue under the vault
     for (const { z, g } of ambZG) k(g.gain, state === 'title' ? 0 : (z.tun ? tun : ambPos >= z.de && ambPos < z.a ? 1 - tun : 0) * (e.amb || 0), 0.5);
-    if (e.item === 'metal' && ambEvG) for (const f of [1320, 1985, 2710]) osc('triangle', f * (0.97 + Math.random() * 0.06), t, 0.6, 0.05, ambEvG); // a struck copper item (th.objects, sound 'metal')
+    if (e.item) { const { tones: [wave, fs, dur, vol] = [0, []], noise } = DESTRUCTION.MATERIALS[e.item].sound, D = ambEvG || V.amb; for (const f of fs) osc(wave, f * (0.97 + Math.random() * 0.06), t, dur, vol, D); if (noise) nz(t, noise[3], noise[4], D, ...noise.slice(0, 3)); } // something struck or broken: the sound of its material (destruction.js)
     k(ambBed.gain, 0.6 * amb, 0.4); if (ambE > 0.5) { if (!inZone) ambT = Math.min(ambT, 1.2); if ((ambT -= dt) < 0) ambT = ambEvent(t + 0.05); } inZone = ambE > 0.5;
     spotsFrame(t, car, state, tun); // the sources placed by the scenery
     if (CH && T.S && car.x != null) chapadaFrame(dt, e, t, k, tun, r); // the listening bench and the editor have neither track nor position: nothing to place
