@@ -199,6 +199,46 @@ assert(arr[3].ending - arr[0].ending < 8, 'race too spread out: ' + arr.map(c =>
 R = newRace(T, 1); while (!R.cars.slice(1).every(c => c.ending) && R.t < 100) stepRace(R, I(0, 0), H);
 assert(R.cars[0].pos === 4 && !R.cars[0].ending && !R.done && R.t < 60, '1-lap race with idle player');
 
+// ---------- rivals' styles (STYLES, DIFF): defender, attacker, steady ----------
+let styleTxt = '';
+{
+  const K = 1 / 150, wrapS = i => (i + n) % n, bendAt = S.findIndex((s, i) => i > 200 && Math.abs(s.k) > K && Array.from({ length: 90 }, (_, j) => S[i - 1 - j]).every(q => Math.abs(q.k) < K)), side = Math.sign(S[bendAt].k); // a bend after 180 m without one
+  assert(bendAt > 0, 'styles: no bend after a straight on this map');
+  // rival k (1 to 3) alone on track with the player, launched 120 m before that bend at v m/s for sec seconds. pin(c) = where to hold the player: [samples ahead of the rival, offset from the axis], at the rival's speed; see(c) at each step, false stops
+  const nobody = () => [n >> 1, 0];
+  const scene = (k, diff, v, sec, pin, see) => { const R = newRace(T, 3, AI_LVL, 0, { diff: DIFF[diff], elim: true }), c = R.cars[k], p = R.cars[0], i0 = bendAt - 60;
+    for (const o of R.cars) if (o !== c && o !== p) o.out = 1; at(c, i0, S[i0].dl, v); c.file = 3; // (c.file: as on the grid)
+    for (let i = 0; i < sec / H; i++) { const [g, d] = pin(c); at(p, wrapS(c.idx + g), d, Math.hypot(c.vx, c.vz)); p.dist = c.dist + g; stepRace(R, I(0, 0), H); if (see(c) === false) break; } };
+  const follows = c => [-6, c.d];
+  // a car behind it: the defender goes inside before the bend, in one move; not in Détente, and nobody else does it
+  const inside = (k, diff, pin) => { let most = -1e9, moves = 0, way = 0; // moves: times it crosses the road at more than 5 m/s, one way or the other (settling into the bend stays under that)
+    scene(k, diff, 45, 3, pin, c => { if (Math.abs(S[c.idx].k) > K) return false; const s = S[c.idx], v = (c.vz * s.tx - c.vx * s.tz) * side, w = Math.abs(v) > 5 ? Math.sign(v) : 0; most = Math.max(most, (c.d - s.dl) * side); if (w && w !== way) { moves++; way = w; } }); return { most, moves }; };
+  const gain = (k, diff) => inside(k, diff, follows).most - inside(k, diff, nobody).most, cov = [0, 1, 2].map(d => gain(1, d));
+  assert(Math.abs(cov[0]) < 0.3 && cov[1] > 1.5 && cov[2] > cov[1] + 0.5, 'defender: metres moved inside, by difficulty: ' + cov);
+  for (const d of [1, 2]) assert(inside(1, d, follows).moves === 1, 'defender: one change of line before the bend, no more');
+  assert(Math.abs(gain(2, 2)) < 0.3 && Math.abs(gain(3, 2)) < 0.3, 'only the defender covers the inside');
+  // pressure: seconds with a car 8 m behind before the first bend taken at least 1 m wider than the same rival alone does (0: none in 60 s)
+  const outBy = c => (S[c.idx].dl - c.d) * Math.sign(S[c.idx].k); // metres outside the ideal line
+  const err = [1, 2, 3].map(k => { const alone = new Float64Array(n).fill(-1e9); scene(k, 1, 45, 60, nobody, c => { alone[c.idx] = Math.max(alone[c.idx], outBy(c)); });
+    let t = 0, wide = 0; scene(k, 1, 45, 60, c => [-4, c.d], c => { t += H; if (Math.abs(S[c.idx].k) > K && outBy(c) > alone[c.idx] + 1) wide = t; return !wide; }); return wide; });
+  assert(err[1] > 3 && err[0] > err[1] && err[2] > err[0], 'mistakes under pressure: the attacker first, the steady one last: ' + err);
+  // behind a car, the attacker brakes later as the difficulty rises: the most it exceeds the plain braking speed, in m/s; the steady one never does
+  const over = (k, diff) => { let m = 0; scene(k, diff, 60, 40, () => [12, 6], c => { m = Math.max(m, Math.hypot(c.vx, c.vz) - vAllowed(T, c.idx)); }); return m; };
+  const late = [0, 1, 2].map(d => over(2, d));
+  assert(late[1] > late[0] + 1 && late[2] > late[1] + 0.5 && over(3, 2) < late[0] + 1, 'attacker: speed above the plain braking curve, by difficulty: ' + late);
+  // a car held alongside, 3 m off the axis on either side, wherever the ideal line goes: never touched in Détente, only brushed above
+  const brush = [0, 1, 2].map(diff => { let hard = 0;
+    for (const k of [1, 2, 3]) for (const d of [-3, 3]) { let there = false; scene(k, diff, 40, 40, c => (there = there || Math.abs(c.d - d) > 4) ? [0, d] : [-30, d], c => { hard = Math.max(hard, c.bump); }); assert(there, 'styles: the player never got alongside'); } return hard; });
+  assert(brush[0] < 0.3 && brush[1] < 3 && brush[2] < 6, 'styles: a car held alongside is hit, in m/s by difficulty: ' + brush);
+  // the same race twice gives the same cars, and a race with styles leaves the plain lap on the same track untouched
+  const race = () => { const R = newRace(T, 1, AI_LVL, 0.015, { diff: DIFF[2] }); while (!R.done && R.t < 100) stepRace(R, null, H); return R.cars.map(c => [c.ending, c.x, c.z, c.nitro]); }, first = race();
+  assert(first.every(c => c[0]), 'race with styles not finished'); assert.deepStrictEqual(race(), first, 'styles: two identical races differ');
+  const solo = T => { const c = newCar(T); let t = 0; while (c.dist < n && t < 100) { step(c, autopilot(c, T), T, H); t += H; } return [t, c.x, c.z]; };
+  assert.deepStrictEqual(solo(T), solo(buildTrack(THREE, T.mapDef)), 'the plain lap changed after a race with styles');
+  const f1 = a => a.map(x => x.toFixed(1)).join(' / ');
+  styleTxt = `OK  styles: defender ${f1(cov)} m inside before a bend, attacker ${f1(late)} m/s above the plain braking curve, car alongside hit at ${f1(brush)} m/s at most (Détente / Normal / Chaud); first mistake under pressure after ${f1(err)} s (defender / attacker / steady)`;
+}
+
 // ---------- Tournée: scoring 10 / 6 / 3 / 1 per round, grid in reverse order of the overall standings (cars designated by their index: 0 = player, 1 to 3 = map rivals) ----------
 {
   // before the first round: everyone at 0, the grid is that of an ordinary race (player last)
@@ -410,6 +450,7 @@ let duoTxt;
   console.log(`OK  terrain (stade): jumps at 108 / 162 / 216 km/h = ${s30.d.toFixed(0)} / ${s45.d.toFixed(0)} / ${s60.d.toFixed(0)} m (${s60.t.toFixed(2)} s, ${s60.hmax.toFixed(1)} m de haut, impact ${s60.land.toFixed(1)} m/s), fosse franchie en ${ok.t.toFixed(1)} s, missed in ${rate.t.toFixed(1)} s; banked bend: clean ${clean.t.toFixed(2)} s (mini ${(clean.vmin * 3.6) | 0} km/h), via the wall ${byWall.t.toFixed(2)} s (mini ${(byWall.vmin * 3.6) | 0} km/h, ${byWall.ymax.toFixed(1)} m de haut)`);
 }
 console.log(`OK  course : IA seules ${laps.map(l => l.toFixed(2)).join(' / ')} s per lap (levels ${AI_LVL.join(' / ')}), overtake in ${tpass.toFixed(1)} s, 3 laps with 4 bots: ${arr.map(c => R0(c) + ' ' + c.ending.toFixed(2)).join(', ')} (${walls} chocs mur, ${bumps} car impacts)`);
+console.log(styleTxt);
 console.log(`OK  elimination: ${elimTxt}`);
 console.log(`OK  glisse : ${skiddingTxt}`);
 console.log(`OK  deux humains : ${duoTxt}`);

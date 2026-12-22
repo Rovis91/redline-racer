@@ -189,7 +189,7 @@ In `src/data/maps.js`, per map:
 | `traffic`, `rivals`, `med` | trucks on the road, rival names, medal ratios |
 | `th.objects`, `th.isFar` | knock-over objects, minimum camera far distance |
 
-In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties), `AI_LVL` (rival levels), `SURF`, `CHALLENGE_V`.
+In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties and rivals' aggression), `AI_LVL` (rival levels), `STYLES` (rival driving styles), `SURF`, `CHALLENGE_V`.
 
 In `src/engine/game.js` (search for it):
 
