@@ -11,6 +11,8 @@
 //   --burst=6     6 frames in a row at the same spot (1/30 s apart), on a board: what ripples or flickers is only visible in motion; --step=15: 15 game frames (1/2 s) between two views, for what moves slowly (the car keeps driving)
 //   --style=game    the game's real rendering (270 lines, with the interface) instead of the net rendering      --size=1920x1080   image size (960x540 by default)
 //   --hud          keeps the game interface on the image (removed by default: it hides the corners of the scenery)
+//   node tools/plan.js perse impacts [--before]  → the destruction bench: fixed impacts on fixed objects (walls, rival, pile-up, objects, 64 fragments), always the same draw of chance; one board of three instants per impact,
+//                  and the cost of each in the console: ms per frame (GPU drained), worst frame, draw calls. --before only names the files: run it on the old code (this file copied into an export of it, its own PORT). --players=2: split screen (game rendering)
 //   --name=porte    saves this shot (sample and view) under this name in tools/plans.json
 // Variables: CHROME, PORT (derived from the path; a port already serving another copy of the game is skipped), DBG (9400). Close the kept Chrome: node tools/bench-quick.js --close
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
@@ -41,6 +43,27 @@ const PAGE = `(() => {
       for (let k = 0; k < 300 && c.idx !== i && (i - c.idx + n) % n < 60; k++) g.frame(t += 100);
       for (let k = 0; k < (burstN || 1); k++) { for (let j = 1; k && j < (stepSec || 1); j++) g.frame(t += 33); grab(burstN ? fileName + ' +' + k : fileName); }
       return { idx: c.idx, kmh: Math.round(Math.hypot(c.vx, c.vz) * 3.6) };
+    },
+    // the destruction bench: each impact starts from a new race and the same random draw, and only goes through the car's position and speed, so the same scenes run on any version of the code
+    async impacts() {
+      const V = 1000 / 60, gl = R.getContext(), px = new Uint8Array(4), out = [], rnd0 = Math.random, two = g.views.length > 1, i0 = 30, obj = g.scenery.obj;
+      const place = (c, i, d, th, vx, vz) => { const s = T.S[(i + n) % n]; Object.assign(c, { x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, th, vx, vz, idx: (i + n) % n, dist: (i + n) % n, d, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, bump: 0, stun: 0, wallT: 0 }); };
+      const wall = (turn, vn, vt) => cars => { const s = T.S[i0], a = Math.atan2(s.tz, s.tx), vx = s.tx * vt + s.tz * vn, vz = s.tz * vt - s.tx * vn; place(cars[0], i0, 1.1 + vn * 0.05 - s.w, turn === null ? a : Math.atan2(vz, vx) + turn, vx, vz); };
+      const toward = o => cars => { let b = 0, bd = 1e18; T.S.forEach((s, i) => { const d = (s.x - o.x0) ** 2 + (s.z - o.z0) ** 2; if (d < bd) { bd = d; b = i; } });
+        const s = T.S[b], c = cars[0], l = Math.max(-s.w + 1.2, Math.min(s.w - 1.2, (o.z0 - s.z) * s.tx - (o.x0 - s.x) * s.tz)); place(c, b, l, 0, 0, 0); c.x -= s.tx * 8; c.z -= s.tz * 8; const h = Math.hypot(o.x0 - c.x, o.z0 - c.z); c.vx = (o.x0 - c.x) / h * 25; c.vz = (o.z0 - c.z) / h * 25; c.th = Math.atan2(c.vz, c.vx); };
+      const crash = k => cars => { const s = T.S[i0], a = Math.atan2(s.tz, s.tx); place(cars[0], i0, 0, a, s.tx * 34, s.tz * 34); for (let j = 1; j <= k; j++) place(cars[j], i0 + 2 + j, (j - 2) * (k > 1 ? 1.6 : 0) , a + Math.PI / 2 * (j - 1), 0, 0); };
+      const scenes = { 'wall front': wall(0, 24, 6), 'wall corner': wall(0, 18, 18), 'wall side': wall(null, 16, 14), 'wall rear': wall(Math.PI, 22, 4), 'rival': crash(1), 'pile-up': crash(3), 'nothing': wall(null, 0, 20) };
+      const loose = obj.find(o => !o.pieces), heap = obj.find(o => o.pieces); if (loose) scenes.object = toward(loose); if (heap) scenes['scenery object'] = toward(heap);
+      for (const m of g.scenery.materials || []) scenes['64 ' + m] = cars => { wall(null, 0, 0)(cars); const c = cars[0], s = T.S[i0]; g.scenery.burst(m, { x: c.x + s.tx * 4, y: c.y + 1.5, z: c.z + s.tz * 4, idx: c.idx, y0: c.y, n: 64 }); };
+      for (const label in scenes) {
+        let a = 1; Math.random = () => (a = (a * 16807) % 2147483647) / 2147483647;
+        g.start(); while (g.state !== 'race') g.frame(t += 100);
+        const cars = g.race ? g.race.cars : [g.car]; if (cars.length < 4 && /rival|pile/.test(label)) continue;
+        if (g.race) cars.forEach((c, j) => { if (j) place(c, i0 + n / 2 + j * 8 | 0, 0, 0, 0, 0); }); scenes[label](cars); g.view = two ? null : [label === 'wall rear' ? -40 : 140, 8, 2.6]; const ms = []; let calls = 0;
+        for (let k = 0; k < 90; k++) { R.info.reset(); const t0 = performance.now(); g.frame(t += V); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t0); calls = Math.max(calls, R.info.render.calls);
+          if (k === 8 || k === 25 || k === 85) { const cv = R.domElement, c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); views.push({ c, fileName: label + ' +' + (k / 60).toFixed(1) + ' s' }); } }
+        const c = cars[0], q = [...ms].sort((x, y) => x - y); out.push({ impact: label, ms: +(ms.reduce((x, y) => x + y) / 90).toFixed(2), p95: +q[85].toFixed(1), worst: +q[89].toFixed(1), calls, end: [c.x, c.z, Math.hypot(c.vx, c.vz)].map(v => +v.toFixed(3)).join(' ') }); await new Promise(r => setTimeout(r)); }
+      Math.random = rnd0; return out;
     },
     onlyMap: () => image(views[0].c),
     board(de, cols) {
@@ -87,20 +110,22 @@ const PAGE = `(() => {
     if (r.timedOut) throw new Error('timeout'); const x = r.result; if (x.exceptionDetails) throw new Error((x.exceptionDetails.exception || {}).description || x.exceptionDetails.text); return x.result.value; };
   const closes = async code => { ws.close(); await req('http://127.0.0.1:' + DBG + '/json/close/' + tab.id).catch(() => { }); process.exit(code); };
   await cmd('Runtime.enable'); await cmd('Page.enable');
-  const [lw, lh] = (val('size') || '960x540').split('x').map(Number), style = val('style') || 'net';
+  const [lw, lh] = (val('size') || '960x540').split('x').map(Number), TWO = opt('players=2'), IMPACTS = requested[0] === 'impacts', style = val('style') || (TWO ? 'game' : 'net');
+  if (IMPACTS) await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('vpr7.mode${TWO ? 2 : ''}', '"raceCase"'); } catch (e) { }` }); // a race: the impacts need rivals
   await cmd('Emulation.setDeviceMetricsOverride', { width: lw, height: lh, deviceScaleFactor: 1, mobile: false });
   // loads the map and starts the race; a second attempt if a script was lost (the small local server sometimes drops one)
   const opens = async c => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      errors.length = 0; await cmd('Page.navigate', { url: BASE + 'index.html?auto&map=' + c + (style === 'game' ? '' : '&style=' + style) + '&v=' + Date.now() });
+      errors.length = 0; await cmd('Page.navigate', { url: BASE + 'index.html?auto&map=' + c + (TWO ? '&players=2' : '') + (style === 'game' ? '' : '&style=' + style) + '&v=' + Date.now() });
       for (let i = 0; i < 240; i++) { await asleep(250); if (await evalExpr('!!(window.__g && __g.M && __g.M.id === ' + JSON.stringify(c) + ')', 5000).catch(() => false)) return evalExpr('window.__planHud = ' + (opt('hud') || style === 'game') + '; ' + PAGE); if (errors.length && i > 8) break; }
     }
     throw new Error('the map does not load: ' + (errors[0] || 'délai'));
   };
   try {
-    const t0 = Date.now(), n = await opens(mapDef), view = val('view') ? val('view').split(',').map(Number) : null, burstN = +val('burst') || 0, lapRun = requested[0] === 'lapRun';
+    const t0 = Date.now(), n = await opens(mapDef), view = val('view') ? val('view').split(',').map(Number) : null, burstN = +val('burst') || 0, lapRun = requested[0] === 'lapRun', impacts = requested[0] === 'impacts';
     // a shot: its number (1 to 20), @sample, or a name from plans.json
-    const plans = (lapRun ? Array.from({ length: 20 }, (_, k) => String(k + 1)) : requested).map(p => {
+    if (impacts) for (const { impact, ...r } of await evalExpr('__plan.impacts()', 600000)) console.log(impact.padEnd(16), Object.entries(r).map(([k, v]) => k + ' ' + v).join('  ')); // end: position and speed of the car after 1.5 s, identical before and after when the driving has not changed
+    const plans = (impacts ? [] : lapRun ? Array.from({ length: 20 }, (_, k) => String(k + 1)) : requested).map(p => {
       const named = (labels[mapDef] || {})[p];
       if (named) return { label: p, idx: named.idx, view: view || named.view || null };
       if (/^@\d+$/.test(p)) return { label: p.slice(1), idx: +p.slice(1) % n, view };
@@ -112,7 +137,7 @@ const PAGE = `(() => {
       console.log(('plan ' + p.label).padEnd(14), ('sample ' + r.idx + '/' + n).padEnd(22), r.kmh + ' km/h');
     }
     const folder = path.join(REPO_ROOT, 'captures', 'plans', mapDef), suf = opt('before') ? '.before' : '', written = (label, b64) => { fs.mkdirSync(folder, { recursive: true }); const f = path.join(folder, label + '.jpg'); fs.writeFileSync(f, Buffer.from(b64, 'base64')); console.log(path.relative(REPO_ROOT, f).replace(/\\/g, '/')); };
-    const total = await evalExpr('__plan.views()'), base = lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');
+    const total = await evalExpr('__plan.views()'), base = impacts ? 'impacts' + (TWO ? '2' : '') : lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');
     if (total === 1) {
       written(base + suf, await evalExpr('__plan.onlyMap()'));
       const before = path.join(folder, base + '.avant.jpg'); if (!suf && fs.existsSync(before)) written(base + '.duo', await evalExpr('__plan.duo(' + JSON.stringify(fs.readFileSync(before).toString('base64')) + ')'));

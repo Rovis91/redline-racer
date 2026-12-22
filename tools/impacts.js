@@ -1,6 +1,6 @@
 // Measures impacts in a real race, without screen: node tools/impacts.js [map]
 // Each map: a 3-lap race (3 bots) per player profile, and the wangan time trial with its trucks (traffic).
-// Each impact is logged as the game sees it (c.hit: wall or truck, c.bump: car; same reading as dmgStep in game.js), and the damage model is replayed on it
+// Each impact is logged as the game sees it (c.hit: wall or truck, c.bump: car; same reading as impacts() of sim.js and impact() of damage-car.js), and the damage model is replayed on it
 // of docs/PHYSICS.md ("Impact mechanics"): wear per zone [front, rear, left, right], capped outside CASSE mode (wear and WEAR of sim.js).
 const THREE = require('../vendor/three/three.module.js'); require('../src/data/maps.js'); require('../src/engine/sim.js');
 const H = 1 / 120;
@@ -8,10 +8,10 @@ const BINS = [4, 6, 10, 15, 20, 30, 1e9], binOf = v => BINS.findIndex(b => v < b
 const impact = (Z, lx, lz, vn, type, Z0) => wear(Z, Z0, lx, lz, vn, type); // the game's model (sim.js), outside CASSE mode
 const stage = z => z < 0.1 ? 'perfect' : z < 0.25 ? 'hollow' : z < 0.45 ? 'rétro/optique' : z < 0.6 ? 'pare-chocs parti' : 'hood/door flapping';
 function tracker(c) { return { c, Z: [0, 0, 0, 0], Z0: [0, 0, 0, 0], lap: 1, n: Array(BINS.length).fill(0), nbr: Array(BINS.length).fill(0), t: -1, lapRun: [], vx: 0, vz: 0, fric: 0 }; }
-function note(o, t, truck) { // after a step: a hard impact (same reading as dmgStep: direction = change of speed, in the car's frame)
+function note(o, t, truck) { // after a step: a hard impact (same reading as damage-car.js: direction = change of speed, in the car's frame)
   const c = o.c; if ((c.lap || 1) !== o.lap) { o.lap = c.lap || 1; o.Z0 = o.Z.slice(); } const intoWall = c.hit || 0, vo = c.bump || 0; if (c.rub) o.fric += H;
   if (intoWall > 0) o.n[binOf(intoWall)]++; if (vo > 0) o.nbr[binOf(vo)]++;
-  const f = Math.max(intoWall, vo); if (f > 3 && t - o.t >= 0.15) { o.t = t; // (like dmgStep; against a wall, sim.js only reports a fresh impact every 0.4 s: wallT)
+  const f = Math.max(intoWall, vo); if (f > 3 && t - o.t >= 0.15) { o.t = t; // (like damage-car.js; against a wall, sim.js only reports a fresh impact every 0.4 s: wallT)
     let dx = o.vx - c.vx, dz = o.vz - c.vz, l = Math.hypot(dx, dz); if (l < 0.5) { dx = c.vx; dz = c.vz; l = Math.hypot(dx, dz) || 1; }
     const fx = Math.cos(c.th), fz = Math.sin(c.th); impact(o.Z, (dx * fx + dz * fz) / l, (dz * fx - dx * fz) / l, f, vo > intoWall ? 'vehicle' : truck ? 'lorry' : 'intoWall', o.Z0); }
   o.vx = c.vx; o.vz = c.vz;

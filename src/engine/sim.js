@@ -548,14 +548,26 @@
   // Computed in stepRace at each step, like the rest of the race: deterministic, the host and guests see the same thing.
   const brokenFresh = () => ({ z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1, misalign: 0, pops: [0, 0, 0, 0], dead: 0, lst: null, lstT: -9, td: 0, p: 1, vf: 1, grip: 1, dir: 0 });
   const takedown = (R, via, vic) => { if (!via || !via.ca || via === vic) return; via.ca.td++; R.td.push({ via, vic, t: R.t }); vic.ca.lst = null; };
+  // where a blow comes from: horizontal vector [x, z, its length], the opposite of what it did to the speed (vx0, vz0: the speed before)
+  const blowFrom = (c, vx0, vz0) => { let dx = vx0 - c.vx, dz = vz0 - c.vz, l = Math.hypot(dx, dz); if (l < 0.5) { dx = c.vx; dz = c.vz; l = Math.hypot(dx, dz) || 1; } return [dx, dz, l]; };
+  // The impact messages of car c after a step: what the damage, the shake and the sound react to. Read from the state, so they also work for an online guest; the driving never reads them.
+  // Strongest first, at most two (a wall and a car in the same step): { car, x, y, z (place), dx, dz (where it comes from, unit vector), force (normal speed, m/s, no threshold),
+  //   source: 'wall' (edge of the road), 'obstacle' (truck, pier, solid object), 'vehicle' (another car), idx (track sample), side (+1: z > 0 of the track) }
+  // The speed only tells where the strongest blow comes from; the second one points to the wall, or to the car it met.
+  const NO_IMPACT = [];
+  function impacts(c, T, vx0, vz0) { const hit = c.hit || 0, bump = c.bump || 0; if (!(hit > 0 || bump > 0)) return NO_IMPACT;
+    const blow = blowFrom(c, vx0, vz0), s = T.S[c.idx], side = Math.sign(c.d) || 1, out = [], solid = (T.vert ? s.w : T.W) - Math.abs(c.d) > 1.6 ? 'obstacle' : 'wall';
+    const add = (force, source, [bx, bz, l]) => { const dx = bx / l, dz = bz / l; out.push({ car: c, x: c.x + dx * CR, y: c.y, z: c.z + dz * CR, dx, dz, force, source, idx: c.idx, side }); };
+    const toCar = () => { const o = c.who, x = o ? o.x - c.x : 0, z = o ? o.z - c.z : 0, l = Math.hypot(x, z); return l ? [x, z, l] : blow; }, toWall = () => solid === 'wall' ? [-s.tz * side, s.tx * side, 1] : blow;
+    if (bump > hit) { add(bump, 'vehicle', blow); if (hit > 0) add(hit, solid, toWall()); } else { add(hit, solid, blow); if (bump > 0) add(bump, 'vehicle', toCar()); }
+    return out; }
   function brokenImpact(R, c, vx0, vz0) {
     const K = c.ca; if (K.dead) return;
     if (c.lap !== K.lap) { K.lap = c.lap; K.z0 = K.z.slice(); }
     const vo = c.bump || 0; if (vo > 2 && c.who) { K.lst = c.who; K.lstT = R.t; }
     const f = Math.max(c.hit, vo);
-    if (f > 3 && R.t - K.t >= 0.15) { K.t = R.t; // a lasting contact only counts once (same reading as dmgStep of game.js)
-      let dx = vx0 - c.vx, dz = vz0 - c.vz, l = Math.hypot(dx, dz); if (l < 0.5) { dx = c.vx; dz = c.vz; l = Math.hypot(dx, dz) || 1; }
-      const fx = Math.cos(c.th), fz = Math.sin(c.th), lx = (dx * fx + dz * fz) / l, lz = (dz * fx - dx * fz) / l, type = vo > c.hit ? 'vehicle' : 'intoWall';
+    if (f > 3 && R.t - K.t >= 0.15) { K.t = R.t; // a lasting contact only counts once (same reading as impact() of damage-car.js)
+      const [dx, dz, l] = blowFrom(c, vx0, vz0), fx = Math.cos(c.th), fz = Math.sin(c.th), lx = (dx * fx + dz * fz) / l, lz = (dz * fx - dx * fz) / l, type = vo > c.hit ? 'vehicle' : 'intoWall';
       wear(K.z, K.z0, lx, lz, f, type, true);
       if (lx > 0 && lz * lz > 0.2 && f > 12) K.misalign = clamp(K.misalign + 0.02 * Math.sign(lz), -0.08, 0.08); // the front taken from the side: the car pulls to the side hit
       const ri = (lx > 0 ? 2 : 0) + (lz < 0 ? 0 : 1); if (lx * lx > 0.2 && lz * lz > 0.2 && f > 15 && K.z[lx > 0 ? 0 : 1] >= 0.5) K.pops[ri] = 1; // a big hit on an already damaged corner blows its tyre
@@ -664,5 +676,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);
