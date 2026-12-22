@@ -1496,18 +1496,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   };
   // ---------- En ligne (network.js) ----------
   // Lobby by 4-letter code, or by the ?room=CODE link. The host picks the map in the main menu and starts: everyone races in Race (3 laps), each on their own screen, their car as J1.
-  // The host runs stepRace (its input and the ones received, NET.ins) and broadcasts the state; the guest simulates nothing, it applies the received state (NET.applySetting). No pause online: Esc quits.
+  // NET.step advances the race, host or guest alike, and the host may change mid-race. No pause online: Esc quits.
   // enl = the lobby screen: { sel: 0 create / 1 join, typing: typed code, waiting: guest connected }; null elsewhere. NET.role says whether we are in a lobby (it survives a map change, not this file).
   let enl = null;
   const online = () => !!NET.role, guest = () => NET.role === 'guest';
   const waiting = () => { choice = true; csel = 2; enl = { sel: 1, typing: NET.code, waiting: true }; };
-  const quitsLounge = () => { NET.closeBrowser(); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
+  // address of the map shown. The number of players follows the preference; forced by the address (?players=), it stays from one map to the next. The room: reloading the page mid-race leads back to it
+  const address = c => { try { history.replaceState(null, '', location.pathname + '?map=' + c.id + (Q.has('players') ? '&players=' + VIEWS.length : '') + (online() ? '&room=' + NET.code : '')); } catch (e) { } };
+  const quitsLounge = () => { NET.closeBrowser(); address(M); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
   const onNet = m => {
     if (m.t === 'errorMsg') { padSaid(m.msg); quitsLounge(); }
-    else if (m.t === 'started') padSaid('JOUEUR ' + (m.i + 1) + ' PARTI');
+    else if (m.t === 'left') padSaid('JOUEUR ' + (m.i + 1) + ' PARTI'); else if (m.t === 'away') padSaid('JOUEUR ' + (m.i + 1) + ' DECONNECTE'); else if (m.t === 'back') padSaid('JOUEUR ' + (m.i + 1) + ' DE RETOUR');
+    else if (m.t === 'found') padSaid('CONNEXION RETABLIE'); else if (m.t === 'host') padSaid("VOUS ETES MAINTENANT L'HOTE"); else if (m.t === 'guest') { if (state === 'title') waiting(); }
     else if (m.t === 'stop' && state !== 'title') toMenu(); // the host went back to the menu: the guest waits for the next race
-    else if (m.t === 'go') { if (m.mapDef === M.id) { enl = null; choice = false; start(true); } else if ((outTarget = MAPS.find(c => c.id === m.mapDef))) { try { sessionStorage.setItem('vpr.netgo', 1); } catch (e) { } changeMap(); } } // other map: it loads, the race starts on arrival (end of file)
+    else if (m.t === 'go') { const c = MAPS.find(c => c.id === m.mapDef); if (!c) { padSaid('CHARGEMENT IMPOSSIBLE'); quitsLounge(); return; } // for the host too, from its own NET.go
+      if (c !== M && state !== 'title') toMenu(true); enl = null; choice = false; outTarget = c === M ? null : c; address(c); const busy = GAME_LOADER.raceLoading;
+      if (outTarget && (AUTO || ST || busy)) { netgo(); return; }
+      if (busy) { window.__wanted = M.id; preparingRace = false; try { sessionStorage.removeItem('vpr.netgo'); } catch (e) { } } // the host changed its mind while another map was being built here: it will not be shown
+      start(true); if (busy) GAME_LOADER.hide(); }
   };
+  const netgo = () => { try { sessionStorage.setItem('vpr.netgo', 1); } catch (e) { } changeMap(); }; // other map: it loads, the race starts on arrival (end of file)
   const joins = code => { players(1); NET.joinLounge(code, onNet); enl = { sel: 1, typing: NET.code, waiting: true }; };
   const loungeAct = (code, key) => {
     if (code === 'Escape') { quitsLounge(); enl = null; return; }
@@ -1569,14 +1577,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const tn = () => ses.tn(diff), tnOu = () => ses.tnOu(diff), trophy = () => ses.trophy(diff);
   const summary = vu => { const c = vu.car, l = vu.lap0, b = [c.nDrift - l[0], c.nBoost - l[1], c.nWall - l[2]]; vu.lap0 = [c.nDrift, c.nBoost, c.nWall]; return b; }; // slides, nitro boosts and walls of the lap completed by this view's player
 
-  function start(go) { // go: start requested by the host (online guest)
+  function start(go) { // go: start of an online race, decided by the host
     SOUND.init(); home = false;
-    if (online()) { if (guest() && !go) return; mode = 'raceCase'; if (!guest()) { if (NET.n < 2) { padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } NET.go(M.id); } } // online: Race only; the host starts for everyone
+    if (online()) { mode = 'raceCase'; if (!go) { if (!guest() && !NET.go((outTarget || M).id, diff)) padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } if (!NET.racing) { if (guest()) waiting(); return; } } // online: Race only; the host starts for everyone, and comes back here with go like the others
     if (two() && !AUTO && !PLACES.every(p => p && branch(p))) { enrolled(); return; } // with two players, only the two taken seats start; they are kept: a rematch asks nothing again
     if (state === 'title' && !AUTO && !ST && !GAME_LOADER.raceLoading) {
       preparingRace = true; GAME_LOADER.menuHide(); const selected = outTarget || M;
       GAME_LOADER.beginRace(selected).then(() => {
-        if (selected !== M) { sessionStorage.setItem('vpr.go', 2); changeMap(); }
+        if (online() && selected !== (outTarget || M)) return; // the host has launched another map since
+        if (selected !== M) { if (online()) netgo(); else { sessionStorage.setItem('vpr.go', 2); changeMap(); } }
         else { outTarget = null; preparingRace = false; start(go); GAME_LOADER.hide(); }
       }); return;
     }
@@ -1584,8 +1593,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mode === 'tourAll' && EVENING[tnOu().handle] !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
       if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } changeMap(); } return; } // (tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
-    race = ses.start({ mode, diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
-    if (race && guest()) { const g = race.glob = race.cars.slice(), h = [NET.self, ...g.slice(0, nj).map((_, i) => i).filter(i => i !== NET.self)]; race.cars = [...h.map(i => g[i]), ...g.slice(nj)]; } // guest: its car at the top of the list, like a player 1 (R.glob keeps the host's order, that of the received states)
+    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
+    if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1
     if (race) race.cars.forEach((c, i) => { c.k = i < nj ? (i ? 2 + i : -1) : i - nj; c.rl = c.rlT = c.bl = 0; }); // and its laps: last lap counted, its time, best lap (see frame) // rank of each car in OPP and opps: player 2 takes the last model, the rivals the first ones
     const onlyMap = race ? null : newCar(T); VIEWS.forEach((vu, i) => { follows(vu, race ? race.cars[i] : onlyMap); vu.gear = 0; vu.splitMsg = null; }); VIEWS[0].self.manual = manual1(); // (outside a race, a mode without rivals started with two players: both views follow the single car)
     state = 'count'; count = 3; shown = 0; tTraffic = 0; acc = 0; dmgReset();
@@ -1607,7 +1616,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device)
   const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
     ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the map wheel
-  function toMenu() { if (NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
+  function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
   // main menu: 0 map, 1 players, 2 mode, 3 difficulty, 5 start, 6 laps; d = -1 / +1 (left / right; Enter counts as +1)
   let tnLaps = clamp(+pref('vpr8.tnTours', '3') || 3, 1, 5); // Tournée: laps per round, the TOURS line of the menu (6: shown and walked before DEMARRER)
   const cache = i => (i === 1 && !two()) || (i === 3 && !isRaceMode()) || (i === 6 && mode !== 'tourAll'); // in solo there is no JOUEURS line; DIFFICULTE only against BOTS
@@ -1619,9 +1628,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     Promise.all([preview, assets]).then(() => window.__wanted === c.id ? built(c) : null).then(api => {
       if (!api) return;
       if (window.__wanted !== c.id || window.__g === api) return;
-      setPref('vpr.carte', c.id); try { sessionStorage.setItem('vpr.menu', 1); history.replaceState(null, '', location.pathname + '?map=' + c.id + (Q.has('players') ? '&players=' + VIEWS.length : '')); } catch (e) { } // the number of players follows the preference; forced by the address (?players=), it stays from one map to the next
+      setPref('vpr.carte', c.id); try { sessionStorage.setItem('vpr.menu', 1); } catch (e) { } address(c);
       SOUND.mapDef(c); api.resumes(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide();
-    }).catch(e => { if (window.__wanted === c.id) { preparingRace = false; outTarget = null; padSaid('CHARGEMENT IMPOSSIBLE'); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide(); } console.error(e); });
+    }).catch(e => { if (window.__wanted === c.id) { preparingRace = false; outTarget = null; padSaid('CHARGEMENT IMPOSSIBLE'); if (online()) quitsLounge(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide(); } console.error(e); });
   }
   function menuAct(d) {
     if (outTarget && msel === 5) { if (outTarget === M) outTarget = null; start(); return; }
@@ -1777,9 +1786,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     R(hg, 'rgba(6,6,14,.8)', 0, 0, HW, HH); txt('EN LIGNE', cx, 20, 24, Y, 'center', 2);
     if (h || enl.waiting) {
       txt(h ? 'CODE DU SALON' : 'SALON', cx, 66, 8, C, 'center'); txt(NET.code, cx, 80, 32, Y, 'center', 2);
-      txt(h || NET.self ? NET.n + ' / ' + NET.MAXJ + ' JOUEURS' + (h ? '' : '   VOUS ETES J' + (NET.self + 1)) : 'CONNEXION...', cx, 128, 8, '#e8e8e4', 'center');
+      txt(h || NET.self >= 0 && !NET.lost ? NET.n + ' / ' + NET.MAXJ + ' JOUEURS' + (h ? '' : '   VOUS ETES J' + (NET.self + 1)) : 'CONNEXION...', cx, 128, 8, '#e8e8e4', 'center');
       if (h) { if (blink) tag('ENTREE : CHOISIR LA CARTE', cx, 160, Y); } else txt("L'HOTE CHOISIT LA CARTE ET LANCE", cx, 160, 8, C, 'center');
-      txt('ECHAP : ' + (h ? 'FERMER LE SALON' : 'QUITTER LE SALON'), cx, 246, 8, '#c8c8d0', 'center'); return;
+      txt('ECHAP : QUITTER LE SALON', cx, 246, 8, '#c8c8d0', 'center'); return;
     }
     [['CREER UN SALON', 'UN CODE A DONNER AUX AUTRES'], ['REJOINDRE UN SALON', enl.typing.padEnd(4, '_').split('').join(' ')]].forEach(([l, s], i) => { const on = enl.sel === i, x = cx - 150, y = 78 + i * 44;
       R(hg, on ? 'rgba(18,18,36,.95)' : 'rgba(8,8,16,.8)', x, y, 300, 38); rackFrame(on ? Y : '#3a3a4a', x, y, 300, 38); if (on) rackFrame(Y, x + 1, y + 1, 298, 36);
@@ -2039,6 +2048,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     // screens
     if (mode === 'tourAll' && state === 'count') tag('MANCHE ' + (tnOu().handle + 1) + '/' + EVENING.length + ' · ' + M.hour, cx, 88, C); // the time of night at which the round is run
+    if (online() && (NET.lost || state === 'count' && !NET.started)) tag(NET.lost ? 'CONNEXION PERDUE : REPRISE EN COURS' : 'EN ATTENTE DES AUTRES JOUEURS', cx, 104, Y);
     if (state === 'count' && shown || goT > 0) { const s = goT > 0 ? 'GO' : String(shown); R(hg, HU.backdrop, cx - 20 - s.length * 30, 66, 40 + s.length * 60, 78); txt(s, cx + 4, 74, 64, Y, 'center', 3); } // on a backdrop, at the top: neither the gantry nor the cars pass behind
     if (result && state !== 'title' && !(race && finished) && (result.T -= dt) > 0) { // result of the lap just completed, without stopping the race
       tag('TOUR ' + result.n + '  ' + fmt(result.t), cx, 28, Y); if (result.pos) tag('PLACE ' + result.pos + '/' + result.of, cx, 44, C); else tag(result.first ? 'PREMIER TEMPS' : result.rec ? 'NOUVEAU RECORD' : '+' + result.diff.toFixed(2) + ' S', cx, 44, result.rec ? C : RD);
@@ -2183,9 +2193,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   function frame(now) {
     const dt = state === 'pause' ? 0 : clamp((now - last) / 1000 || 0, 0, 0.1); last = Math.max(last, now); // paused, time stops, the image stays
     if (state === 'count') {
-      count -= dt; const k = Math.ceil(count); // one second per digit
+      count = online() ? NET.countdown() : count - dt; const k = Math.ceil(count); // one second per digit; online, shared, and 4 while waiting for someone
       if (count <= 0) { state = 'race'; goT = 0.8; SOUND.beep(880); SOUND.crash(); }
-      else if (k !== shown) { shown = k; SOUND.beep(440); }
+      else if (k !== shown && k < 4) { shown = k; SOUND.beep(440); }
     }
     if (goT > 0) goT -= dt;
     if (demo) { if (!outTarget && (demo.t += dt) > DEMO_DUR) demoNext(); } else if (demoPossible() && (inactive += dt) > DEMO_WAITING) demoLaunch(); else if (state !== 'title') inactive = 0;
@@ -2201,7 +2211,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     for (acc += dt; acc >= H; acc -= H) {
       const dmgL = race && state === 'race' ? race.cars : [car]; dmgL.forEach((c, i) => { DMGV[i * 2] = c.vx; DMGV[i * 2 + 1] = c.vz; }); // damage: the speed before the step, to know where an impact comes from
       // in a race, sim.js moves everyone forward, with one input per human; null input: the BOTS drive this player's car (?auto, or once arrived)
-      if (race && state === 'race') { if (guest()) { NET.applySetting(race); dry(race, H); } else { for (let i = 0; i < race.h; i++) INS[i] = online() && i ? NET.ins[i] : AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
+      if (race && state === 'race') { if (online()) NET.step(race, AUTO || VIEWS[0].finished ? null : VIEWS[0].inp, H); else { for (let i = 0; i < race.h; i++) INS[i] = AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
       dmgT += H; if (state === 'race') dmgL.forEach((c, i) => dmgStep(c, DMGV[i * 2], DMGV[i * 2 + 1]));
       for (const vu of VIEWS) { const c = vu.car; vu.land = Math.max(vu.land, c.land); vu.bump = Math.max(vu.bump, c.bump || 0); vu.hit = Math.max(vu.hit, c.hit, vu.bump); } // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
       if (state === 'race' && !ses.raceEnd) { // end of race, lap completed, Drift over: the session decides, we show and play it
@@ -2212,10 +2222,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         if (ev.glisse) SOUND.stinger(ses.glEnd.rec);
       }
     }
-    if (race && state === 'race' && online()) { if (guest()) NET.entering(VIEWS[0].inp); else NET.diffuse(race); }
     // the image shows each car at the frame's instant and not at the last 1/120 s step: the remainder (acc) is advanced at its speed, rendered at the next step (poster / renders, at the end of the frame).
     // Without it the motion judders whenever the screen does not refresh at a divisor of 120 Hz (144 Hz: one frame in six does not advance; 60 Hz hesitating: 1 or 3 steps) — regularity() of tools/perf.js
-    const SHOWN = poster(race ? race.cars : VIEWS.map(v => v.self), state === 'race' ? acc : 0, !ses.raceEnd);
+    const SHOWN = poster(race ? race.cars : VIEWS.map(v => v.self), state === 'race' && !(online() && NET.still) ? acc : 0, !ses.raceEnd);
     if (COM && race && race.elim && state === 'race') for (const vu of VIEWS) { const self = vu.self; // two players, eliminated player for 3 s: their view switches to the leader, and follows if the leader changes
       if (self.out && race.t - self.out > 3) { const m = race.cars.find(c => c.pos === 1); if (vu.car !== m) { vu.car = m; vu.cth = m.th; vu.carY = m.y; vu.spec = true; } } }
     const beat = SOUND.beat, pulse = SOUND.pulse; // beat synced to the kick
@@ -2485,7 +2494,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const resumes = () => {
     const av = window.__g; if (av && av !== api) (av.wakeup || av.ending)();
     active = true; preparingRace = false; window.__g = api; window.MAP_DEF = M; PER.seek(); // Joy-Con allowed since this map was built (home screen window, opened by another instance): without this, it would never see it
-    if (state !== 'title') toMenu(); home = true; aMenu = false; choice = false; msel = 5; outTarget = null; demo = null; enl = null; ins = false; inactive = 0; // like a brand-new map
+    if (state !== 'title') toMenu(true); home = true; aMenu = false; choice = false; msel = 5; outTarget = null; demo = null; enl = null; ins = false; inactive = 0; // like a brand-new map
     language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en'; applyLanguage(); manual = pref('vpr.boite', 'a') === 'm'; VIEWS[0].self.manual = manual; // the settings may have changed on another map
     { const n = +(Q.get('players') || pref('vpr7.joueurs', '1')); players(n > 1 && !CHALLENGE_DEF && !NET.role ? n : 1); }
     if (COM) COM.c.style.display = '';
