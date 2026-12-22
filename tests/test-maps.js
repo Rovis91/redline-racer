@@ -103,12 +103,13 @@ for (const M of MAPS) {
     const k0 = traffic(T, 0)[0], s = S[(k0.idx + 20) % n]; c = newCar(T); Object.assign(c, { x: s.x - s.tz * k0.lane, z: s.z + s.tx * k0.lane, idx: (k0.idx + 20) % n, th: Math.atan2(s.tz, s.tx) });
     let hit = 0; for (let i = 0; i < 4 / H; i++) { step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, i * H); hit = Math.max(hit, c.hit); }
     assert(hit > 5 && Math.hypot(c.vx, c.vz) > 5, `${M.id} : the truck does not push the car (${hit})`);
-    // overtaking a truck close in, without touching it, fills the gauge; overtaking it wide, no; hitting it empties it
-    const double = lat => { const k = traffic(T, 0)[0], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T); let h = 0;
-      Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, idx: i, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, nitro: lat ? 0 : 1 });
-      for (let j = 0; j < 1 / H; j++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, j * H, H); h = Math.max(h, c.hit); } return [c.nitro, h]; };
-    const ras = double(3.4), wdth = double(5.5), inner = double(0);
-    assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
+    // overtaking a truck close in, without touching it, fills the gauge; overtaking it wide, no; hitting it costs half of it, once per contact
+    const double = (lat, gauge = 0, turn = 0, steer = 0) => { const k = traffic(T, 0)[0], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T), th = Math.atan2(s.tz, s.tx) + turn; let h = 0, hard = 0, low = 1;
+      Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, idx: i, th, vx: Math.cos(th) * v, vz: Math.sin(th) * v, nitro: gauge });
+      for (let j = 0; j < 1 / H; j++) { step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, j * H, H); h = Math.max(h, c.hit); if (c.hit > 3) hard++; low = Math.min(low, c.nitro); } return [c.nitro, h, hard, low]; };
+    const ras = double(3.4), wdth = double(5.5), inner = double(0, 1), scrape = double(0, 1, 0.1, -0.3); // scrape: steers back into the truck, hard hits more than 0.4 s apart in one contact
+    assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0.5, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
+    assert(scrape[2] > 1 && scrape[3] === 0.5, `${M.id} : a prolonged truck contact must halve the gauge once (gauge down to ${scrape[3]}, ${scrape[2]} hard steps)`);
   }
   // rain: drizzle (strength 1, the shiny asphalt of the city) slides a little; a downpour slows the autopilot by up to 16% without sending it into the walls, and lengthens the braking
   // with no surface declared, the road is dry everywhere (T.surf[i] === SURF.sec), except under a downpour
