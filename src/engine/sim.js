@@ -59,7 +59,7 @@
   // Nitro: one gauge per car (c.nitro, 0 to 1) that the input inp.nitro spends, throttle open and wheels on the ground. c.boost = 1 while it pushes.
   //   dur = seconds of thrust from a full gauge; acc = thrust (m/s²) at TOP and beyond, up to (1 + rep) times more at standstill: it also serves to restart after a mistake
   //   filling, in gauge per second: gl = held drift (at TOP, full rate after 0.6 s of drift); intoWall = rubbing a wall without hitting it; plucked = driving within a metre of the wall without touching it, where the map says so (M.racingLine); cam = overtaking a truck close; asp = in the slipstream of a rival
-  //   a solid impact (wall or truck) empties it
+  //   a solid impact (wall or truck) halves it, once per contact
   // Slipstream (race): behind a car, from 3 to ad m, in a cone that opens by ac per metre: up to acx less drag, when very close
   const NI = { dur: 3, sec: 0.1, acc: 6, rep: 1, gl: 0.3, intoWall: 0.5, racingLine: 0.5, cam: 0.6, asp: 0.12, ad: 30, ac: 0.08, acx: 0.5 };
   const gains = (c, x) => { c.nitro = Math.min(1, c.nitro + x); };
@@ -202,7 +202,7 @@
   function intoWall(c, Nx, Nz, o, Tx, Tz, sgT, kw, dt) {
     const vn = c.vx * Nx + c.vz * Nz;
     c.x -= Nx * o; c.z -= Nz * o; c.rub = 1;
-    if (Math.hypot(c.vx, c.vz) > 15) gains(c, NI.intoWall * dt); // grazing the wall fills the gauge (a solid impact, lower, empties it)
+    if (Math.hypot(c.vx, c.vz) > 15) gains(c, NI.intoWall * dt); // grazing the wall fills the gauge (a solid impact, lower, halves it)
     // rubbing the wall brakes continuously; and the outside wall of a bend does not replace the tyres: leaning on it to turn costs speed, in proportion to what it turns (nothing along a straight wall)
     const v = Math.hypot(c.vx, c.vz), sc = Math.exp(-(WALL_RUB + WALL_MU * Math.max(0, kw * v - 0.1)) * dt); c.vx *= sc; c.vz *= sc;
     const rel = wrap(c.th - Math.atan2(Tz, Tx)), into = rel * sgT > 0 && Math.abs(rel) < 1.5; // nose turned towards the wall
@@ -212,7 +212,7 @@
       const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
       c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
       c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
-      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro = 0; c.stun = 0.8; } // a real impact empties the gauge and cuts the engine for 0.8 s
+      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro /= 2; c.stun = 0.8; } // a real impact halves the gauge and cuts the engine for 0.8 s
     }
     c.wallT = 0.4;
   }
@@ -304,7 +304,7 @@
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
     c.idx = b;
     const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1;
-    c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt;
+    c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
     const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
     if (o > 0 && (pr > 0 || tube)) { // off the road and off the plaza: the nearest wall
@@ -593,10 +593,10 @@
       const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0;
       for (const i of [-4, 0, 4]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
-        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1;
+        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
         c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
-        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; c.hit = Math.max(c.hit, vn); if (vn > 3) { c.driftT = 0; c.nitro = 0; c.stun = 0.8; } }
+        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; c.hit = Math.max(c.hit, vn); if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
       const dx = c.x - k.x, dz = c.z - k.z; if (!keyPress && Math.abs(dx * kx + dz * kz) < 7 && Math.abs(dz * kx - dx * kz) < 3.7 && c.vx * kx + c.vz * kz > Math.hypot(k.vx, k.vz) + 8) gains(c, NI.cam * dt);

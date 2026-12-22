@@ -27,7 +27,7 @@ All of it lives in `src/engine/sim.js` (about 600 lines, no rendering). It runs 
 
 ## Car model
 
-Per car (`newCar`, l.155): `x z th vx vz` (world velocity), `vf vl` (forward/lateral in the car frame), `steer yaw`, `idx dist d` (nearest sample, progress, lateral offset), `hit rub wallT`, `nitro boost sec`, `gear rpm shiftT manual`, `y vy air airT land` (relief), `dd sa drift slide` (drift), `score ongoing mult` (Glisse mode), `asp stun`, counters `nDrift nBoost nWall`.
+Per car (`newCar`, l.155): `x z th vx vz` (world velocity), `vf vl` (forward/lateral in the car frame), `steer yaw`, `idx dist d` (nearest sample, progress, lateral offset), `hit rub wallT truckT`, `nitro boost sec`, `gear rpm shiftT manual`, `y vy air airT land` (relief), `dd sa drift slide` (drift), `score ongoing mult` (Glisse mode), `asp stun`, counters `nDrift nBoost nWall`.
 
 The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): `ratios[] final wheel(m) mass eff idle red cd area tq[9] up down trac rwd grip`. `tq` is torque (N.m) every 1000 rpm, linearly interpolated (`torque`, l.8). `trac` is max tyre acceleration (m/s^2, about 1.1 g with 4WD = 11). `up/down` are auto-gearbox shift rpm. Other fields (`label sound engine turbo look`) are audio/render only.
 
@@ -74,7 +74,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 - Pushback to the wall line, no bounce. Continuous rub brake `exp(-(WALL_RUB + WALL_MU*max(0, kw*v - 0.1))*dt)`: the outer wall of a corner costs speed proportional to how much it turns the car (`kw`, the wall curvature).
 - Heading is pulled along the wall (25/s if the nose points into it, else 4/s).
 - Impact only on arrival (`wallT` = 0.4 s debounce): speed loss `clamp((sin(angle) - WALL_SOFT)*WALL_LOSS, 0, WALL_MAX)`; `c.hit = vn` (normal speed). Grazing below `WALL_SOFT` costs nothing.
-- A hard hit (`sin > WALL_HARD` and `vn > 5`) empties the nitro gauge and cuts the engine 0.8 s (`c.stun`; thrust x0.2).
+- A hard hit (`sin > WALL_HARD` and `vn > 5`) halves the nitro gauge and cuts the engine 0.8 s (`c.stun`; thrust x0.2).
 - `c.rub = 1` while touching; brushing a wall above 15 m/s fills nitro (`NI.intoWall`).
 - A loop is always valid: you cannot cut the track outside the square (walls everywhere). `?hitbox` (`src/engine/hitbox.js`) draws these limits and must be kept in line with this section.
 
@@ -94,7 +94,7 @@ Order in `stepRace`: car-car collisions first, then `step()` (walls have the las
 
 Gauge `c.nitro` 0..1 per car, `inp.nitro` spends it with gas open and wheels on the ground; `c.boost = 1` while pushing. `NI` (l.61): `dur` 3 s for a full gauge, `acc` 6 m/s^2 at `TOP` and above, up to `(1 + rep)` x more at standstill (`rep` 1, also helps restart), `sec` 0.1 (after running dry the gauge must reach 0.1 before pushing again: `c.sec`, avoids endless push at an empty gauge).
 
-Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoWall` 0.5 (rubbing a wall), `racingLine` 0.5 (within 1 m of the wall without touching, in `T.racingLine`), `cam` 0.6 (overtaking a truck closely, less than 1.2 m between flanks, 8 m/s faster), `asp` 0.12 (slipstream). A hard wall/truck hit empties it. At the rev limiter nitro only adds base thrust; in top gear it also overrides the limiter. No nitro in the air.
+Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoWall` 0.5 (rubbing a wall), `racingLine` 0.5 (within 1 m of the wall without touching, in `T.racingLine`), `cam` 0.6 (overtaking a truck closely, less than 1.2 m between flanks, 8 m/s faster), `asp` 0.12 (slipstream). A hard wall/truck hit halves it, once per contact. At the rev limiter nitro only adds base thrust; in top gear it also overrides the limiter. No nitro in the air.
 
 **Slipstream** (`stepRace` l.474): behind a car doing more than 20 m/s, 3 to `NI.ad` (30) m, inside a cone opening `NI.ac` per metre, same height: `c.asp = 1 - lon/30`, drag cut by up to `NI.acx` (0.5), gauge filling.
 
@@ -128,7 +128,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Traffic
 
-`traffic(T, t)` (l.526): trucks on 3 lanes at constant speed; position depends only on elapsed time `t` (same traffic every attempt), computed from `T.tau` when a `jam` slows part of the road. `hitTraffic(c, T, t)` (l.538): truck = 3 circles of 1.4 m, car 2 of 1.1 m; truck does not move, car is pushed out (x1.2), hit reported in `c.hit`; `vn > 3` empties nitro and stuns 0.8 s. Used by the solo/time-trial mode in `game.js`, not by `stepRace`.
+`traffic(T, t)` (l.526): trucks on 3 lanes at constant speed; position depends only on elapsed time `t` (same traffic every attempt), computed from `T.tau` when a `jam` slows part of the road. `hitTraffic(c, T, t)` (l.538): truck = 3 circles of 1.4 m, car 2 of 1.1 m; truck does not move, car is pushed out (x1.2), hit reported in `c.hit`; `vn > 3` halves nitro and stuns 0.8 s. One contact halves the gauge once, however long it lasts: it ends after 0.4 s without touching a truck (`truckT`). Used by the solo/time-trial mode in `game.js`, not by `stepRace`.
 
 ## Damage and wear
 
@@ -180,7 +180,7 @@ Run with `sh tools/check.sh`. On the default map ('ville'):
 - Geometry: min curvature radius > 25 m; the track never comes within `2W + 8` m of itself; drizzle wets the road a little but not the tunnel; no jump/wall relief on a flat map (`!T.vert`, car always on `ground`).
 - Autopilot lap: valid between 30 and 120 s, less than 1 s of drift, exact solo lap time pinned (42.66 s, `Math.abs(t - 42.66) < 0.01`). A change that moves it is a physics change: update the pin and bump the physics version.
 - Powertrain: 0-100 km/h between 3 and 4.5 s, shift speeds near 68 and 110 km/h, rpm within `idle..red+200`, 1st-gear limiter near 62-76 km/h, manual box, nitro in 1st does not break the limiter.
-- Walls: full gas into walls is slower than braking; grazing at shallow angles costs little and fills nitro; a hard hit empties the gauge and stuns.
+- Walls: full gas into walls is slower than braking; grazing at shallow angles costs little and fills nitro; a hard hit halves the gauge and stuns.
 - Steering and drift: lifting or braking tightens the turn; no drift without input; slip angle 3-60 degrees; steering does not reverse a drift; held drift fills nitro slowly; leaving a drift does not push.
 - Nitro: full gauge does nothing until triggered, empty gauge has no effect, gauge drains gradually, gains ground, helps recovery more at low speed, no effect in the air.
 - Glisse scoring: banked on exit, faster and longer drifts pay more, chain multiplier, decay after 3 s, zigzags score nothing, a wall breaks the chain.
