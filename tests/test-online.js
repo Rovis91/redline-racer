@@ -5,8 +5,8 @@ const THREE = require('../vendor/three/three.module.js'); require('../src/engine
 const T = buildTrack(THREE, MAP_DEF), H = 1 / 120;
 
 // a room of n players on one network. Each: { m: its browser, NET, R: its race, on: racing, inp: its driving (null = autopilot), log: messages for the player }
-function room(n) {
-  const net = fakeNet({ seed: +process.env.SEED || 1 }), P = [];
+function room(n, seed = +process.env.SEED || 1) {
+  const net = fakeNet({ seed }), P = [];
   const player = tok => { const p = { m: net.machine(), log: [], R: null, on: false, inp: null, hidden: false, slow: 0, laps: 3 };
     p.NET = freshNet({ now: () => net.t, peer: id => p.m.peer(id), hidden: () => p.hidden, tok, load: f => f(), wake() { } });
     p.ev = e => { p.log.push({ ...e, at: net.t }); // what game.js does
@@ -29,11 +29,12 @@ const race = (w, t = 0) => { const h = w.P.find(p => p.NET.role === 'hostRole');
 const hosts = w => w.P.filter(p => !p.m.dead && p.NET.role === 'hostRole'), order = R => raceOrder(R).map(c => R.glob.indexOf(c)).join(''), drives = c => autopilot(c, T);
 
 { // shared start: nobody leaves before the slowest has loaded; then everyone within the length of a trip
-  const w = room(3); assert.deepStrictEqual(w.P.map(p => p.NET.n), [3, 3, 3]); w.P[2].slow = 4; const t0 = w.net.t, begun = new Map(); w.each = () => w.P.forEach(p => { if (p.on && !begun.has(p)) begun.set(p, w.net.t); });
+  for (const seed of [undefined, 34]) { const w = room(3, seed); assert.deepStrictEqual(w.P.map(p => p.NET.n), [3, 3, 3]); w.P[2].slow = 4; const t0 = w.net.t, begun = new Map(); w.each = () => w.P.forEach(p => { if (p.on && !begun.has(p)) begun.set(p, w.net.t); });
   race(w); const ts = [...begun.values()]; assert(Math.min(...ts) > t0 + 7 && Math.max(...ts) - Math.min(...ts) < 0.7, 'start: ' + ts.map(t => (t - t0).toFixed(2)));
   // the host does not wait forever: 20 s, then the late one joins the running race
   w.P[2].slow = 25; w.P[0].NET.go('ville', 1); w.until(() => w.P[0].on && w.P[1].on && w.P[0].R.t > 0, 26, 'start without the late one'); w.until(() => w.P[2].on && w.P[2].R.t > 1, 12, 'late one joins');
   w.wait(2); assert(Math.abs(w.P[2].R.t - w.P[0].R.t) < 0.7, 'the late one is in the same race');
+  } // (34: a state of the first race still unread when the second is launched)
   console.log('OK  online: start when everyone is ready, a late player joins the running race');
 }
 
@@ -81,6 +82,27 @@ for (const how of ['close', 'crash']) {
   // a silent player (frozen page) does not keep its foot down: autopilot after 0.5 s
   const i = w.P[2].NET.self; w.P[2].inp = { steer: 1, gas: 1, brake: 0, hand: false }; w.wait(0.7); w.P[2].hidden = true; const c = w.P[1].R.glob[i], d = c.dist; w.wait(12); assert(c.dist > d + 100, 'the autopilot drives the car of a frozen page');
   console.log('OK  online: host tab hidden, another player takes over; frozen guest on the autopilot');
+}
+
+{ // the next player in line has not finished loading when the host leaves: a player who has goes first, and without one the race waits, then resumes where it was
+  const gone = a => { a.NET.leaves(); a.m.close(); }, one = w => w.until(() => hosts(w).length === 1 && w.P.every(p => p.m.dead || !p.NET.lost), 6, 'takeover');
+  const slow = (w, k) => { w.P[k].slow = 40; w.P.forEach(p => { p.inp = drives; }); w.P[0].NET.go('ville', 1); w.until(() => w.P[0].R && w.P[0].R.t > 6, 40, 'start without the late one'); };
+  { const w = room(3), [a, b, c] = w.P; slow(w, 1); const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === c, 'the player who has loaded takes over'); w.wait(1); assert(c.R.t > t, 'and the race goes on');
+    w.until(() => b.on, 30, 'the late one joins'); w.wait(2); assert(Math.abs(b.R.t - c.R.t) < 0.7 && c.R.t > t + 5, `the same race: ${b.R.t}, ${c.R.t}`); }
+  { const w = room(2), [a, b] = w.P; slow(w, 1); const t = a.R.t, d = a.R.glob.map(c => c.dist); gone(a); w.until(() => b.on, 30, 'the slow heir has loaded'); w.wait(0.5); assert(b.R.t > t - 1 && b.R.glob.every((c, i) => c.dist > d[i] - 45), `slow heir: race time ${t} then ${b.R.t}`); }
+  for (const seed of [undefined, 32]) { const w = room(3, seed), [a, b, c] = w.P; c.slow = 30; slow(w, 1); const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === b); w.until(() => c.on, 20, 'c has loaded'); w.wait(1); assert(c.NET.still, 'c waits for b'); b.hidden = true; w.until(() => hosts(w)[0] === c, 6, 'the heir hides its tab while loading'); w.wait(1); assert(c.R.t > t && c.R.t < t + 4, `race time ${t} then ${c.R.t}`); }
+  // the same with a player who reloads the page; laps already timed come back with it
+  for (const n of [2, 3]) { const w = room(n), [a, b, c] = w.P; w.P.forEach(p => { p.inp = drives; }); race(w, 8); w.P.forEach(p => p.R.glob.forEach((c, i) => { c.rl = 1; c.rlT = 5 + i; c.bl = 4 + i; })); w.wait(3);
+    b.m.close(); w.wait(0.2); w.P.splice(1, 1); const z = w.add('joueur01'); z.slow = 12; z.inp = drives; z.NET.joinLounge(a.NET.code, z.ev); w.until(() => z.build, 6, 'the reloaded page is back'); w.wait(3);
+    const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === (c || z), 'heir'); if (c) { w.wait(1); assert(c.R.t > t); }
+    w.until(() => z.on, 20, 'loaded'); w.wait(0.5); assert(z.R.t > t - 1, `reloading heir: race time ${t} then ${z.R.t}`); assert.deepStrictEqual(z.R.glob.map(c => [c.rl, c.rlT, c.bl]), z.R.glob.map((c, i) => [1, 5 + i, 4 + i]), 'laps'); }
+  console.log('OK  online: heir still loading or reloading its page: the race resumes where it was');
+}
+
+{ // a page that comes back at once, before the host has noticed that it left; and a player gone for good is not looked for without end
+  const w = room(2), [a, b] = w.P; race(w, 3); b.m.crash(); const z = w.add('joueur01'); z.NET.joinLounge(a.NET.code, z.ev); w.until(() => z.on, 7, 'quick return'); assert.strictEqual(z.NET.self, 1);
+  z.m.crash(); w.wait(60); const n = a.m.peers.length; w.wait(40); assert.strictEqual(a.m.peers.length, n, 'still searching');
+  console.log('OK  online: immediate return; the search for a lost player ends');
 }
 
 { // before the race: host lost while maps are loading, then in the room; refusals; a cut of more than 30 s
