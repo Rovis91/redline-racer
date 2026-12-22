@@ -552,4 +552,4 @@ The other five use the same form (`MAP` copies the blockout's `W`, `wide`, `grav
 - **`rpm.js` is an autopilot lap**, not a human one; the braking counts include short lifts. It does not model the jump of `lune` (landing distance not checked) and it does not cover the tunnels' darkness, the bridge deck or the surface zones.
 - **Real car specs and ratios are from memory** (marked "approximate"); the `tq` curves are shaped for the game, not copied. Several peak above what the real car makes (egee, volcan, lune, autoroute are deliberately tuned versions).
 - **The tunnel options** follow `docs/methods/MAP-ENGINE-OPTIONS.md`, the engine code on `main`, and the branch scenery; none was tried in the game. The `h` of the area51 B1 lamps and the `chevExcept` indices for the piliers bridge and the egee village still need one look with `plan.js`.
-- **Pre-rename vocabulary (`surf`)** as described in "What is shared" must be settled before any of the tunnel blocks is pasted.
+- **The `surf` zones** use the field names the code reads (`backdrop`, `zones`, `wide`), not the stale ones in the header of `src/data/maps.js` (see "What is shared"); none was tried in the game.
