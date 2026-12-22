@@ -9,7 +9,7 @@ Rules this repo actually follows. When in doubt, match the code around you. Arch
 - Every file starts with a comment that says what it does; tools also give their usage there (`tools/plan.js`, `tools/bench-quick.js`, …). Keep that header true when you change the file.
 - Comments explain why (a measured cost, a trap, a choice), not what the line does. Units and ranges go in the comment next to the value (`grip` in m/s², point indices, metres).
 - A shortcut with a known limit gets a comment in this form: `// shortcut: <the limit>, <when to upgrade>`. List them with `grep -rn "shortcut:" src tools tests pages`.
-- Files that run under Node as well as in the page (`sim.js`, `destruction.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
+- Files that run under Node as well as in the page (`sim.js`, `destruction.js`, `damage-body.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
 
 ## Repo layout rules
 
