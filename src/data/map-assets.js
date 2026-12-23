@@ -219,6 +219,8 @@
       "autoroute": [
         "src/maps/autoroute/textures-autoroute.js",
         "src/maps/autoroute/textures-autoroute-route.js",
+        "src/maps/autoroute/shapes-autoroute-blender.js",
+        "src/maps/autoroute/shapes-autoroute-sculpt.js",
         "src/maps/autoroute/shapes-autoroute-batiments.js",
         "src/maps/autoroute/shapes-autoroute-vehicules.js",
         "src/maps/autoroute/shapes-autoroute-rue.js",
