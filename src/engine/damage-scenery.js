@@ -66,7 +66,7 @@ window.DESTRUCTION.scenery = K => {
     if (info.keep || ALIVE.test(name)) why = 'kept whole by its map: people, animals, a post of a fence or a bridge in one piece'; else if (own) why = null; else if (!WHOLE.test(name) && h < 0.1 && (w > WIDE || box[4] < s.y - 0.3)) why = FLAT;
     else if (inRoad && box[1] > s.y + 1.4) why = 'hangs over the road: it would fall in front of the cars'; else if (inRoad && w < 30) why = 'stands on or spans the roadway: part of the track, or solid for the cars'; else if (w > wide || h > tall) why = 'building, ground or large structure'; else if (!light && !WHOLE.test(name) && volume(o.geometry, info.v0, info.n) * Math.abs(o.matrixWorld.determinant()) > (mat === 'stone' || mat === 'concrete' ? MASS : MASS * 4)) { why = 'too massive to move: takes marks'; if (info.key) heavy.add(info.key); }
     else if (T.obst && T.obst[i].some(b => Math.hypot(b.x - cx, b.z - cz) < Math.max(b.hx, b.hz) + 0.5)) why = 'solid for the cars (M.obst)';
-    if (why && !info.keep && !own && box[1] > s.y + 0.7 && w < (box[1] > s.y + 1.5 ? 70 : 12) && wire(o, info, w)) { stays(name, 'cable: goes with its poles'); const p = { o, box, name, mat, v0: info.v0 || 0, n: info.n, at: null, cut: false }; CABLES.push(p); return p; }
+    if (why && !info.keep && !own && (box[1] > s.y + 0.7 || h < w * 0.35 && box[1] + box[4] > 2 * s.y + 3.4 /* a cable that climbs with the road */) && w < (box[1] > s.y + 1.5 ? 70 : 12) && wire(o, info, w)) { stays(name, 'cable: goes with its poles'); const p = { o, box, name, mat, v0: info.v0 || 0, n: info.n, at: null, cut: false }; CABLES.push(p); return p; }
     if (why) { stays(name, why); if (!info.keep && why !== FLAT && mat !== 'plants' && w < 40 && !wire(o, info, w)) FIXED.push({ box, key: info.key }); if (h > 1.5 && !info.keep) SOLID.push({ o, box, name, mat, info }); return; }
     const p = { o, box, name, mat, key: info.key, w, h, i, d, gap, x: cx, z: cz, small: info.small ? 1 : 0, near: [], c: info.c, v0: info.v0 || 0, n: info.n, at: null, gone: false, thin: h < 0.1 && !own }; P.push(p); byRoad[i].push(p); return p; // thin: only goes with what it is fixed to (the lights of a car); lying alone, it is a decal
   }
@@ -220,7 +220,9 @@ window.DESTRUCTION.scenery = K => {
     const pole = p.h > 1.8 && p.h > p.w * 1.6, with_ = pole ? falls.filter(q => q.w < 4.5 || q.mat === 'plants') : [], alone = falls.filter(q => !with_.includes(q));
     if (pole) { const b = [...p.box]; for (const q of with_) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q.box[k]); b[k + 3] = Math.max(b[k + 3], q.box[k + 3]); } const t = 1.2 + Math.min(2, sp * 0.06); // it tips over in one piece, away from the blow
       const lit = with_.filter(q => q.mat === 'glass' && Math.max(q.w, q.h) < 3.5); for (const q of lit) { hides(q); smash(q, d, 5); } // its lamp or its flame does not outlive the fall
-      const f = body([p, ...with_.filter(q => !lit.includes(q))].map(q => [q, null]), [p.box[0], b[1], p.box[2], p.box[3], b[4], p.box[5]], s, d.vx * 0.25 + d.x, 0.8, d.vz * 0.25 + d.z, d.z * t, jit(0.8), -d.x * t); if (p.h > 5) { f.foot = p.box[1]; f.hinge = new V3(f.p.x, f.foot, f.p.z); f.wide = Math.min(p.box[3] - p.box[0], p.box[5] - p.box[2]) / 2; f.v.y = 0; } smash(p, d, 4); }
+      let X = d.x, Z = d.z; if (p.h > 5) { const free = (x, z) => { const a = ahead(p.x, p.box[1] + 2, p.z, x, z, p.h); return a ? a.h.distance : p.h; }, { tx, tz } = S[p.i], k = d.vx * tx + d.vz * tz < 0 ? -1 : 1; let m = free(X, Z); // a cliff or a facade behind the tree: it falls along the road
+        if (m < p.h) for (const e of [k, -k]) { const l = free(tx * e, tz * e); if (l > m) { m = l; X = tx * e; Z = tz * e; } } }
+      const f = body([p, ...with_.filter(q => !lit.includes(q))].map(q => [q, null]), [p.box[0], b[1], p.box[2], p.box[3], b[4], p.box[5]], s, d.vx * 0.25 + X, 0.8, d.vz * 0.25 + Z, Z * t, jit(0.8), -X * t); if (p.h > 5) { f.foot = p.box[1]; f.hinge = new V3(f.p.x, f.foot, f.p.z); f.wide = Math.min(p.box[3] - p.box[0], p.box[5] - p.box[2]) / 2; f.v.y = 0; } smash(p, d, 4); }
     else thrown(p, 1, s, d, small);
     for (const q of p.whole ? [] : more) thrown(q, 0.7, s, d, Math.max(q.w, q.h) < 1.4);
     alone.forEach((q, k) => k < 24 ? 0 : hides(q)); for (const q of alone.slice(0, 24)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4);
@@ -247,9 +249,12 @@ window.DESTRUCTION.scenery = K => {
   const mG = new THREE.BufferGeometry(); mG.setAttribute('position', new THREE.BufferAttribute(mP, 3)); mG.setAttribute('uv', new THREE.BufferAttribute(mUV, 2)); mG.setIndex(mI);
   const mM = new THREE.Mesh(mG, new THREE.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); mM.frustumCulled = false; mM.userData.dyn = 1; mM.visible = false; scene.add(mM);
   const ray = new THREE.Raycaster(), probe = new THREE.Mesh(), dirR = new V3(), e1 = new V3(), e2 = new V3();
-  function marks(x, y, z, dx, dz, force) { let best = null; ray.set(v.set(x, y, z).clone(), dirR.set(dx, 0, dz)); ray.far = 1.5 + REACH * 0.6;
-    for (const q of SOLID) { const b = q.box; if (x < b[0] - 6 || x > b[3] + 6 || z < b[2] - 6 || z > b[5] + 6 || y < b[1] || y > b[4]) continue; const g = q.o.geometry, n = q.info.n; if (n > 60000) continue; // shortcut: a terrain or cliff of more than 60,000 vertices takes no mark, index its triangles near the road the day it shows
+  // what stays standing straight ahead of a point, up to `far` metres: { h: the hit, q } or null
+  function ahead(x, y, z, dx, dz, far) { let best = null; ray.set(v.set(x, y, z).clone(), dirR.set(dx, 0, dz)); ray.far = far;
+    for (const q of SOLID) { const b = q.box; if (x < b[0] - far || x > b[3] + far || z < b[2] - far || z > b[5] + far || y < b[1] || y > b[4]) continue; const g = q.o.geometry, n = q.info.n; if (n > 60000) continue; // shortcut: a terrain or cliff of more than 60,000 vertices takes no mark and stops no tree, index its triangles near the road the day it shows
       probe.geometry = g; probe.matrixWorld.copy(q.o.matrixWorld); probe.material = mM.material; g.setDrawRange(q.info.v0 || 0, q.info.v0 === undefined ? Infinity : n); const h = ray.intersectObject(probe, false)[0]; g.setDrawRange(0, Infinity); if (h && h.face && (!best || h.distance < best.h.distance)) best = { h, q }; }
+    return best; }
+  function marks(x, y, z, dx, dz, force) { const best = ahead(x, y, z, dx, dz, 1.5 + REACH * 0.6);
     if (!best || Math.abs(best.h.face.normal.y) > 0.8) return; const { h, q } = best, nr = n3.copy(h.face.normal).transformDirection(q.o.matrixWorld); if (nr.x * dx + nr.z * dz > 0) nr.negate();
     e1.set(-nr.z, 0, nr.x).normalize(); e2.crossVectors(nr, e1).normalize(); const c = h.point.addScaledVector(nr, 0.03), out = nr.clone().negate();
     // the whole mark must lie on the surface: smaller near an edge, none on a thing too narrow for it
