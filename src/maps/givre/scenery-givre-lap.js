@@ -57,7 +57,7 @@
     // the road-keeper's hut between the two hairpins, facing the racks
     { const G = set('chaletGivre', 722, -1, 14, { a: [8, 8, 1, 0], ry: 0.35, dy: 1.4, r: 9 }); smoke(G, -1.44, 9.1, 1.28); lamp(722, -1, 8, 4.4, 0xffb060, 24, 1.3); set('villagerGivre', 716, -1, 6.4, { a: [0, 0], ry: -0.5 }); set('logstackGivre', 712, -1, 8, { a: [3.6, 4], s: 0.8, ry: P2, r: 4 }); }
     // avalanche warning before each row, its lamp on
-    for (const [i, sd] of [[538, -1], [666, 1]]) { const G = spot('warning', i, sd, 2.4, { ry: sd < 0 ? P2 : -P2 }); h.pose('signBlackIce', { pole: h.mat('steelMat'), plate: h.mat('written', { emis: 1 }, 128, 48, '#f0c020', '#1a1a1a', '▲ AVALANCHES', 20), fire: h.mat('blinker', { emis: 1 }) }, G, [0, 0.6, 0]); lamp(i, sd, 2, 4, 0xff9a30, 16, 1); }
+    for (const [i, sd] of [[538, -1], [666, 1]]) { const G = spot('warning', i, sd, 2.4, { ry: sd < 0 ? -P2 : P2 }); h.pose('signBlackIce', { pole: h.mat('steelMat'), plate: h.mat('written', { emis: 1 }, 128, 48, '#f0c020', '#1a1a1a', '▲ AVALANCHES', 20), fire: h.mat('blinker', { emis: 1 }) }, G, [0, 0.6, 0]); lamp(i, sd, 2, 4, 0xff9a30, 16, 1); }
     for (const i of [622, 758]) lamp(i, i < 700 ? 1 : -1, 4, 5, 0x9fb8ff, 34, 1); // the headlights of the bend catch the rock
   };
   // ---------- the pass: the refuge lit on the left, the sleigh in front of it, the weather mast; then the open snowfield ----------
