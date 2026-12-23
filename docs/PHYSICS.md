@@ -135,7 +135,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Damage and wear
 
-After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
+After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
 
 ### `wear(Z, Z0, lx, lz, vn, type, broken)` (l.605)
 
@@ -161,7 +161,7 @@ Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead 
 - **Out of service** (`dead`): front >= 0.97 or the four zones sum >= 3.4: the car leaves the race (`c.out = R.t`, goes to `range`).
 - The AI hunts contact (`seek`, l.516): a car within -4..18 m ahead and +-8 m laterally (humans weighted first), steer toward it by `0.25*lat*aggr`, gas on if it is behind; `aggr` 0.8, 1.4 for the second rival ("hothead", also uses nitro within 10 m).
 - Scoring is in `game.js` (`BROKEN_PTS`, l.1333: place 10/6/4/2, 3 per takedown).
-- Rendering of damage (dents, hanging parts, debris) is out of the simulation, in `src/engine/damage-*.js` (see [ARCHITECTURE.md](ARCHITECTURE.md), "Destruction").
+- Rendering of damage (bent body, loose and falling parts, crooked wheels, the roll of a wreck) is out of the simulation, in `src/engine/damage-*.js` (see [ARCHITECTURE.md](ARCHITECTURE.md), "Destruction").
 
 ## Ghosts, medals and challenge links
 

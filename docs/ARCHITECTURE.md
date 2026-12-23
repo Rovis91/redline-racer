@@ -30,7 +30,8 @@ src/
     sim.js            track + physics, no rendering; shared by the game, the tests and the tools
     game.js           three.js rendering, effects, HUD, inputs, split-screen views, game loop
     destruction.js    what breaks: materials, solver for loose pieces, pool of fragments
-    damage-car.js     dents, falling parts, windows, engine smoke, oil · damage-scenery.js: knocked-over objects · damage-walls.js: dented guardrails, paint marks
+    damage-body.js    the breakable body of a car: panels cut in the model, parts and fixings, frame that bends (runs in Node)
+    damage-car.js     bent body, loose and falling parts, paint, windows, wheels, smoke, oil, wrecks · damage-scenery.js: knocked-over objects · damage-walls.js: dented guardrails, paint marks
     session.js        game flow without rendering: start, finish, points, records, medals, ghost choice, Tour rounds
     devices.js  keyboard, gamepads (Gamepad API) and Joy-Cons (WebHID) behind one interface
     network.js         online play (WebRTC through PeerJS)
@@ -85,6 +86,11 @@ Visual only: the simulation reads nothing from it. `src/engine/destruction.js` h
 - `DESTRUCTION.fall(b, dt, K.ground)`: the one solver for loose pieces (gravity, bounce, friction, real ground, sleep); `FALL` holds the three behaviours (`shard`, `part`, `object`).
 - `K.fragments.burst(material, { x, y, z, vx, vz, ox, oz, idx, y0, n })`: throws fragments from the pool, drawn as three meshes (glass, taillights, everything opaque: five draw calls per view), at most `MOVING` (64) in flight; the oldest on the ground are reused.
 - `K.sound(material)`: plays the sound of a material, one per frame.
+- **Cars**: `DESTRUCTION.breakable(THREE, VO)` (`damage-body.js`) cuts any model of `shapes-cars.js` into parts found from its shape, nothing is declared per car (`LACKS` lists the few exceptions). Every car shares that one geometry; what differs is in uniforms: the 30 nodes of the frame, the pose of each part, the windows, the wear texture. A part that hangs or lies on the road is a pose in the vertex shader, so it costs no draw call and is not counted in the 64 fragments. Fixings give way one by one; the last two of a part carry it, and it falls once both are gone.
+- **Frame**: `cage.push` throws the nodes that face the blow, springs and beams run for 0.6 s, what goes past `YIELD` stays bent (`REACH`, 0.42 m, at most). `weight()` holds the body back near the wheels, so it never crosses a tyre, and near the roof, so the car stays readable.
+- **Shadow of a car**: its body casts it through doubles on the layer `SHDC`, drawn with their own depth material: the common one of the moving shadows does not know the pose of the parts.
+- **Slow motion**: `slows()` in `game.js`, on a takedown given or taken, for a lone player only, never with `prefers-reduced-motion`. It scales `dt`, not the simulation step.
+- **What to tune**: strength of each fixing `str` and opening angle `max` (end of `breakable`), stiffness `HOLD`, `BEAM`, `YIELD` (`frame`), violence `e` and glass (`hit` in `damage-car.js`), metal and primer thresholds (`SKIN`).
 - `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)); a car against an object is detected in `damage-scenery.js`, which builds the same message.
 
 `node tools/plan.js <map> impacts` replays fixed impacts, for looks and cost before and after.
@@ -253,6 +259,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | Test | Covers |
 |---|---|
 | `tests/test.js` | `ville` physics in depth: track geometry, autopilot lap, car performance, drift, nitro, slipstream, races, drift scoring, elimination, Tour, 2 humans, ghosts, challenge links. Its reference times are frozen |
+| `tests/test-damage-car.js` | the breakable body of every car: same skin while intact, parts, bottom behind each panel, no point in a wheel at the worst bending, nor from an open part, by any fixing that can hold it, on a body bent at random; the frame bends more with force and repetition, then sleeps; fixings give way one by one, one headlight stays |
 | `tests/test-online.js` | online play over a simulated network (`tests/fake-peers.js`: 150 ms, jitter, loss, cuts): shared start, same ranking everywhere, steering at once, reconnection, host takeover (also by a player still loading), a single host. `SEED=n` changes the draw |
 | `tests/test-nearest.js` | spatial proximity results against exhaustive searches on all circuits, ties and distant/negative cells |
 | `tests/test-menu-cards.js` | offline card metadata matches real tracks and every circuit has a local preview under 100 KB |
