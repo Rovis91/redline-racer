@@ -1,0 +1,129 @@
+// Online play over a simulated network (fake-peers.js): 150 ms one way, 50 ms jitter, 5 % loss, cuts. Each player is a real network.js + a real race; only the page and PeerJS are replaced.
+// SEED=7 node test-online.js: another draw of delays and losses.
+const assert = require('assert'), { fakeNet } = require('./fake-peers.js');
+const THREE = require('../vendor/three/three.module.js'); require('../src/engine/sim.js'); require('../src/engine/network.js');
+const T = buildTrack(THREE, MAP_DEF), H = 1 / 120;
+
+// a room of n players on one network. Each: { m: its browser, NET, R: its race, on: racing, inp: its driving (null = autopilot), log: messages for the player }
+function room(n, seed = +process.env.SEED || 1) {
+  const net = fakeNet({ seed }), P = [];
+  const player = tok => { const p = { m: net.machine(), log: [], R: null, on: false, inp: null, hidden: false, slow: 0, laps: 3 };
+    p.NET = freshNet({ now: () => net.t, peer: id => p.m.peer(id), hidden: () => p.hidden, tok, load: f => f(), wake() { } });
+    p.ev = e => { p.log.push({ ...e, at: net.t }); // what game.js does
+      if (e.t === 'go') { p.R = null; p.on = false; p.build = { t: net.t + p.slow, n: e.n }; }
+      if (e.t === 'stop') { p.R = null; p.on = false; p.build = null; } };
+    return p; };
+  let k = 0;
+  const frame = () => { k++; for (const p of P) { if (p.m.dead) continue; if (k % 6 === 0) p.NET.tick(); if (p.hidden) continue;
+    if (p.build && net.t >= p.build.t) { p.R = newRace(T, p.laps, AI_LVL.slice(0, 4 - p.build.n), 0, { humans: p.build.n }); p.build = null; p.NET.ready(p.R); }
+    if (p.R && !p.NET.countdown()) { p.on = true; for (let i = 0; i < 2; i++) p.NET.step(p.R, typeof p.inp === 'function' ? p.inp(p.R.cars[0]) : p.inp, H); } }
+    if (w.each) w.each(); };
+  const w = { net, P, wait: s => net.run(net.t + s, frame), until: (f, max, what) => { const t0 = net.t; while (!f()) { if (net.t - t0 > max) assert.fail(`${what}: not after ${max} s (${JSON.stringify(P.map(p => [p.NET.role, p.NET.self, !!p.NET.lost, p.R && +p.R.t.toFixed(1), p.log.slice(-3)]))})`); w.wait(1 / 60); } return net.t - t0; },
+    add: tok => { const p = player(tok); P.push(p); return p; }, seen: (p, t) => p.log.filter(e => e.t === t).length };
+  const a = w.add('joueur00'); a.NET.hosting(a.ev); w.wait(1.5);
+  for (let i = 1; i < n; i++) { const p = w.add('joueur0' + i); p.NET.joinLounge(a.NET.code, p.ev); w.until(() => p.NET.self === i, 6, 'joining'); }
+  w.wait(1);
+  return w;
+}
+const race = (w, t = 0) => { const h = w.P.find(p => p.NET.role === 'hostRole'); assert(h.NET.go('ville', 1)); w.until(() => w.P.every(p => p.m.dead || !p.NET.role || p.on), 30, 'start'); if (t) w.wait(t); return h; };
+const hosts = w => w.P.filter(p => !p.m.dead && p.NET.role === 'hostRole'), order = R => raceOrder(R).map(c => R.glob.indexOf(c)).join(''), drives = c => autopilot(c, T);
+
+{ // shared start: nobody leaves before the slowest has loaded; then everyone within the length of a trip
+  for (const seed of [undefined, 34]) { const w = room(3, seed); assert.deepStrictEqual(w.P.map(p => p.NET.n), [3, 3, 3]); w.P[2].slow = 4; const t0 = w.net.t, begun = new Map(); w.each = () => w.P.forEach(p => { if (p.on && !begun.has(p)) begun.set(p, w.net.t); });
+  race(w); const ts = [...begun.values()]; assert(Math.min(...ts) > t0 + 7 && Math.max(...ts) - Math.min(...ts) < 0.7, 'start: ' + ts.map(t => (t - t0).toFixed(2)));
+  // the host does not wait forever: 20 s, then the late one joins the running race
+  w.P[2].slow = 25; w.P[0].NET.go('ville', 1); w.until(() => w.P[0].on && w.P[1].on && w.P[0].R.t > 0, 26, 'start without the late one'); w.until(() => w.P[2].on && w.P[2].R.t > 1, 12, 'late one joins');
+  w.wait(2); assert(Math.abs(w.P[2].R.t - w.P[0].R.t) < 0.7, 'the late one is in the same race');
+  } // (34: a state of the first race still unread when the second is launched)
+  console.log('OK  online: start when everyone is ready, a late player joins the running race');
+}
+
+{ // a whole race on a bad network, one guest cut off for 5 s: same ranking everywhere; the steering answers at once
+  const w = room(3), [a, b, c] = w.P; w.P.forEach(p => { p.laps = 1; p.inp = drives; }); race(w, 8);
+  // steering: on the next step, although the host is 150 ms away
+  { const th = b.R.cars[0].th, st = b.R.cars[0].steer; b.inp = { steer: 1, gas: 1, brake: 0, hand: false }; w.wait(1 / 60); const s1 = b.R.cars[0].steer; assert(s1 > st + 0.01, `steering on the next frame: ${st} then ${s1}`); w.wait(0.1); assert(Math.abs(b.R.cars[0].th - th) > 0.002, 'the car turns'); b.inp = drives; }
+  // smooth: the displayed car never jumps, and stays close to where the host has it
+  { let jump = 0, prev = null; w.each = () => { const c = b.R.cars[0]; if (prev) jump = Math.max(jump, Math.hypot(c.x - prev[0], c.z - prev[1]) - Math.hypot(c.vx, c.vz) / 60); prev = [c.x, c.z]; }; w.wait(6); w.each = null; assert(jump < 0.6, 'displayed car jumps by ' + jump.toFixed(2) + ' m'); }
+  const at = c.NET.self, dist = c.R.cars[0].dist; c.m.cutUntil = w.net.t + 5; w.wait(3);
+  assert(c.NET.lost && w.seen(c, 'lost') === 1, 'the guest is told its link is down'); assert(w.seen(a, 'away') === 1 && w.seen(b, 'away') === 1, 'the others too'); assert(a.R.glob[at].dist > dist + 40, 'its car goes on, on the autopilot');
+  w.wait(2); const back = w.until(() => !c.NET.lost, 6, 'reconnection'); assert.strictEqual(c.NET.self, at, 'same seat'); w.wait(1); assert(!hosts(w)[1] && a.NET.role === 'hostRole', 'a single host');
+  const gas = a.R.glob[at].dist; w.wait(1); assert(Math.abs(c.R.cars[0].dist - a.R.glob[at].dist) < 40 && a.R.glob[at].dist > gas, 'back in its car');
+  w.until(() => a.R.done, 120, 'finish'); w.wait(1); assert.deepStrictEqual(w.P.map(p => p.R.done && order(p.R)), Array(3).fill(order(a.R)), 'ranking');
+  for (const p of w.P) assert.deepStrictEqual(p.R.glob.map(c => c.ending.toFixed(3)), a.R.glob.map(c => c.ending.toFixed(3)), 'finish times');
+  a.NET.stop(); w.wait(2); assert([b, c].every(p => !p.NET.racing && !p.R), 'back to the room');
+  console.log(`OK  online: race at 150 ms, 50 ms jitter, 5 % loss, 5 s cut (back ${back.toFixed(1)} s after it); same ranking everywhere, steering at once`);
+}
+
+// the host leaves mid-race with three guests: resumed in under 5 s, positions and laps kept, one host. Tab closed, then vanished without a word
+for (const how of ['close', 'crash']) {
+  const w = room(4), a = w.P[0]; w.P.forEach(p => { p.inp = drives; }); race(w, 12); const before = a.R.glob.map(c => c.dist), t = a.R.t, left = w.net.t;
+  if (how === 'close') a.NET.leaves(); a.m[how]();
+  const rest = w.P.slice(1); w.wait(0.3); const s = 0.3 + w.until(() => hosts(w).length === 1 && rest.every(p => !p.NET.lost && !p.NET.still), 6, 'takeover'); assert(s < 5, how + ': resumed after ' + s);
+  const h = hosts(w)[0]; assert.strictEqual(h, w.P[1], 'the next one in the order'); assert(h.R.t > t - 1 && h.R.t < t + s + 0.5, 'race time kept');
+  h.R.glob.forEach((c, i) => assert(c.dist > before[i] - 45 && c.dist < before[i] + 60 * (s + 1) && c.lap === Math.max(1, Math.floor(c.dist / T.n) + 1), 'position kept, car ' + i));
+  w.wait(3); assert.strictEqual(hosts(w).length, 1); const d = h.R.glob.map(c => c.dist); w.wait(1); h.R.glob.forEach((c, i) => assert(c.dist > d[i] + 5, 'every car drives on, car ' + i)); rest.forEach(p => assert(Math.abs(p.R.t - h.R.t) < 0.7, 'same race'));
+  if (how === 'close') { // and the new one leaves in turn; then the first comes back with its token, in its own car
+    h.NET.leaves(); h.m.close(); w.wait(0.3); w.until(() => hosts(w)[0] === w.P[2] && !w.P[3].NET.lost, 5, 'second takeover');
+    const z = w.add('joueur00'); z.inp = drives; z.NET.joinLounge(a.NET.code, z.ev); w.until(() => z.on && z.R && z.R.t > t, 8, 'the first host is back'); assert.strictEqual(z.NET.self, 0); w.wait(1); assert(Math.abs(z.R.cars[0].dist - hosts(w)[0].R.glob[0].dist) < 40, 'in its car'); }
+  console.log(`OK  online: host gone (${how}), race resumed after ${s.toFixed(1)} s by the next player`);
+}
+
+{ // the host's own network is cut for 8 s: the others go on without it; when it returns there is one host, and it drives its car again
+  for (const n of [2, 3]) { const w = room(n), a = w.P[0]; w.P.forEach(p => { p.inp = drives; }); race(w, 6); a.m.cutUntil = w.net.t + 8; w.wait(7); assert.strictEqual(w.P[1].NET.role, 'hostRole');
+    w.until(() => hosts(w).length === 1 && w.P.every(p => !p.NET.lost && !p.NET.still), 12, 'one host again'); w.wait(8); assert.deepStrictEqual(w.P.map(p => p.NET.role), ['guest', 'hostRole', 'guest'].slice(0, n)); assert.strictEqual(a.NET.self, 0); w.P.forEach(p => assert(Math.abs(p.R.t - w.P[1].R.t) < 0.7)); }
+  console.log('OK  online: host cut off, then back: a single host');
+}
+
+{ // the host hides its tab: another takes over. It shows it again: back in its car
+  const w = room(3), a = w.P[0]; w.P.forEach(p => { p.inp = drives; }); race(w, 6); a.hidden = true; w.until(() => hosts(w)[0] === w.P[1] && w.P.every(p => !p.NET.lost), 6, 'handover'); const t = w.P[1].R.t;
+  w.wait(2); assert(w.P[1].R.t > t + 1.5); assert.deepStrictEqual(hosts(w), [w.P[1]]); a.hidden = false; w.wait(2); assert(Math.abs(a.R.t - w.P[1].R.t) < 0.7, 'the old host follows');
+  // handed over again and again, the race never goes back in time: 1 hides, 0 and 2 vanish, 1 shows its tab and takes over a second time
+  { w.wait(10); const b = w.P[1], t = b.R.t; b.hidden = true; w.until(() => hosts(w)[0] === a && w.P.every(p => !p.NET.lost), 6, 'handed back'); const v = a.R.t; b.hidden = false; w.wait(1); a.hidden = true; w.until(() => hosts(w)[0] === b, 8, 'third handover'); assert(b.R.t > t - 1 && b.R.t > v - 1, `race time ${t} then ${b.R.t}`); w.wait(3); a.hidden = false; w.wait(1); }
+  // a silent player (frozen page) does not keep its foot down: autopilot after 0.5 s
+  const i = w.P[2].NET.self; w.P[2].inp = { steer: 1, gas: 1, brake: 0, hand: false }; w.wait(0.7); w.P[2].hidden = true; const c = w.P[1].R.glob[i], d = c.dist; w.wait(12); assert(c.dist > d + 100, 'the autopilot drives the car of a frozen page');
+  console.log('OK  online: host tab hidden, another player takes over; frozen guest on the autopilot');
+}
+
+{ // the next player in line has not finished loading when the host leaves: a player who has goes first, and without one the race waits, then resumes where it was
+  const gone = a => { a.NET.leaves(); a.m.close(); }, one = w => w.until(() => hosts(w).length === 1 && w.P.every(p => p.m.dead || !p.NET.lost), 6, 'takeover');
+  const slow = (w, k) => { w.P[k].slow = 40; w.P.forEach(p => { p.inp = drives; }); w.P[0].NET.go('ville', 1); w.until(() => w.P[0].R && w.P[0].R.t > 6, 40, 'start without the late one'); };
+  { const w = room(3), [a, b, c] = w.P; slow(w, 1); const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === c, 'the player who has loaded takes over'); w.wait(1); assert(c.R.t > t, 'and the race goes on');
+    w.until(() => b.on, 30, 'the late one joins'); w.wait(2); assert(Math.abs(b.R.t - c.R.t) < 0.7 && c.R.t > t + 5, `the same race: ${b.R.t}, ${c.R.t}`); }
+  { const w = room(2), [a, b] = w.P; slow(w, 1); const t = a.R.t, d = a.R.glob.map(c => c.dist); gone(a); w.until(() => b.on, 30, 'the slow heir has loaded'); w.wait(0.5); assert(b.R.t > t - 1 && b.R.glob.every((c, i) => c.dist > d[i] - 45), `slow heir: race time ${t} then ${b.R.t}`); }
+  for (const seed of [undefined, 32]) { const w = room(3, seed), [a, b, c] = w.P; c.slow = 30; slow(w, 1); const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === b); w.until(() => c.on, 20, 'c has loaded'); w.wait(1); assert(c.NET.still, 'c waits for b'); b.hidden = true; w.until(() => hosts(w)[0] === c, 6, 'the heir hides its tab while loading'); w.wait(1); assert(c.R.t > t && c.R.t < t + 4, `race time ${t} then ${c.R.t}`); }
+  // the same with a player who reloads the page; laps already timed come back with it
+  for (const n of [2, 3]) { const w = room(n), [a, b, c] = w.P; w.P.forEach(p => { p.inp = drives; }); race(w, 8); w.P.forEach(p => p.R.glob.forEach((c, i) => { c.rl = 1; c.rlT = 5 + i; c.bl = 4 + i; })); w.wait(3);
+    b.m.close(); w.wait(0.2); w.P.splice(1, 1); const z = w.add('joueur01'); z.slow = 12; z.inp = drives; z.NET.joinLounge(a.NET.code, z.ev); w.until(() => z.build, 6, 'the reloaded page is back'); w.wait(3);
+    const t = a.R.t; gone(a); w.wait(0.3); one(w); assert(hosts(w)[0] === (c || z), 'heir'); if (c) { w.wait(1); assert(c.R.t > t); }
+    w.until(() => z.on, 20, 'loaded'); w.wait(0.5); assert(z.R.t > t - 1, `reloading heir: race time ${t} then ${z.R.t}`); assert.deepStrictEqual(z.R.glob.map(c => [c.rl, c.rlT, c.bl]), z.R.glob.map((c, i) => [1, 5 + i, 4 + i]), 'laps'); }
+  console.log('OK  online: heir still loading or reloading its page: the race resumes where it was');
+}
+
+{ // a page that comes back at once, before the host has noticed that it left; and a player gone for good is not looked for without end
+  const w = room(2), [a, b] = w.P; race(w, 3); b.m.crash(); const z = w.add('joueur01'); z.NET.joinLounge(a.NET.code, z.ev); w.until(() => z.on, 7, 'quick return'); assert.strictEqual(z.NET.self, 1);
+  z.m.crash(); w.wait(60); const n = a.m.peers.length; w.wait(40); assert.strictEqual(a.m.peers.length, n, 'still searching');
+  console.log('OK  online: immediate return; the search for a lost player ends');
+}
+
+{ // before the race: host lost while maps are loading, then in the room; refusals; a cut of more than 30 s
+  let w = room(3); w.P[1].slow = w.P[2].slow = 3; w.P[0].NET.go('ville', 1); w.wait(1); w.P[0].NET.leaves(); w.P[0].m.close(); w.until(() => w.P[1].on && w.P[2].on && w.P[2].R.t > 1, 20, 'start under the new host'); assert.strictEqual(hosts(w).length, 1);
+  w = room(3); w.P[0].slow = 1e9; w.P[0].NET.go('ville', 1); w.wait(1); w.P[0].hidden = true; w.until(() => w.P[1].on && w.P[2].on, 20, 'start although the host hid its tab while loading'); assert.deepStrictEqual(hosts(w), [w.P[1]]);
+  w = room(3); w.P[0].NET.closeBrowser(); w.wait(3); assert.deepStrictEqual(w.P.map(p => [p.NET.role, p.NET.n]), [[null, 1], ['hostRole', 2], ['guest', 2]], 'the room survives its host');
+  const late = w.add('joueur09'); late.NET.joinLounge(w.P[1].NET.code, late.ev); w.until(() => late.NET.self === 2, 6, 'the code still works'); late.NET.closeBrowser(); w.wait(1); assert.strictEqual(w.P[1].NET.n, 2);
+  race(w, 1); const z = w.add('joueur08'); z.NET.joinLounge(w.P[1].NET.code, z.ev); w.wait(3); assert.strictEqual(z.log.at(-1).msg, 'COURSE EN COURS');
+  const y = w.add('joueur07'); y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'SALON INTROUVABLE'); y.m.cutUntil = w.net.t + 99; y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'RESEAU INDISPONIBLE');
+  w.P[2].m.cutUntil = w.net.t + 45; w.wait(40); assert.strictEqual(w.P[2].NET.role, null, 'gives up after 30 s'); assert.deepStrictEqual(hosts(w), [w.P[1]]); assert(w.P[1].R.t > 40, 'the others finish their race');
+  w = room(3); race(w, 2); w.P[0].m.unplug(); w.wait(5); w.P[2].m.cutUntil = w.net.t + 4; w.wait(4); w.until(() => !w.P[2].NET.lost, 8, 'a guest returns to a host that had lost the signalling server'); w.wait(1); assert.deepStrictEqual(hosts(w), [w.P[0]]); assert.strictEqual(w.P[2].NET.self, 2);
+  console.log('OK  online: host lost before the start and in the room, refusals, cut of more than 30 s');
+}
+
+{ // what strangers send never breaks the race
+  const w = room(2), [a, b] = w.P; race(w, 2); const R = b.R, bad = { t: 'curState', rt: 9, cars: [{ idx: 1e9, gear: -5, x: 'a', mo: 3, T: 1, th: null }, null], ins: [], at: [] };
+  NET.apply(R, { ...bad, cars: [bad.cars[0]] }); assert(R.glob[0].idx === T.n - 1 && R.glob[0].gear === 0 && typeof R.glob[0].x === 'number' && typeof R.glob[0].th === 'number');
+  NET.apply(R, { ...bad, cars: [{ vx: 1e15, vz: -1e308, x: 1e300 }] }); assert(Math.hypot(R.glob[0].vx, R.glob[0].vz) < 300 && R.glob[0].x <= 1e6, 'speeds bounded');
+  const s = w.net.machine().peer(); w.wait(1); const k = s.connect('vpr-salon-' + a.NET.code); k.on('open', () => { for (const m of [null, 5, { t: 'in', n: 1e308, i: {} }, { t: 'hello' }, { t: 'hello', v: 'x', tok: {} }, { t: 'cede', to: 9 }, { t: 'go' }]) k.open && k.send(m); });
+  // squatting the next address does not take the room away from a host that has lost someone
+  { const q = w.net.machine().peer('vpr-salon-' + a.NET.code + '-1'); q.on('connection', k => k.on('data', m => k.send({ t: 'lounge', v: m.v, term: 1, g: 0, n: 1, i: 0, toks: ['x'], live: [true], host: 0 }))); b.m.crash(); w.wait(12); assert.strictEqual(a.NET.role, 'hostRole', 'a stranger does not become the host'); }
+  assert.strictEqual(a.NET.n, 2);
+  console.log('OK  online: malformed messages ignored');
+}
