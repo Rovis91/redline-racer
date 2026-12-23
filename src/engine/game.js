@@ -272,12 +272,12 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   };
   addEventListener('resize', resize); addEventListener('orientationchange', resize); // the second for a half turn: same size, the notch on the other side
   // Touch (devices.js): where the controls are, solo view. Between the minimap and the speed panel, on the right: NITRO above GLISSE, close enough for one thumb to hold both, FREIN apart on their left;
-  // RESET (back on track, held 0.5 s) above FREIN, smaller, too far for one thumb to hold both. PAUSE beside the minimap, under it on a 4:3 screen. TL: HUD units from the notch's edge, to draw them; TZ: the same in CSS pixels, for devices.js.
+  // RESET (back on track, held 0.5 s) above FREIN, smaller. PAUSE beside the minimap, under it on a 4:3 screen, where the buttons shrink to stay clear of it. TL: HUD units from the notch's edge, to draw them; TZ: the same in CSS pixels, for devices.js.
   const SAFE = [0, 0], TL = [], TZ = { half: 0, buttons: [] }, TZP = { half: 0, buttons: [] }; // SAFE: notch, left and right, in CSS pixels · TZP: PAUSE alone, once the player has finished
   const touchLayout = vu => {
     const css = getComputedStyle(document.documentElement), kx = innerWidth / vu.w, k = innerHeight / HH; ['--safe-l', '--safe-r'].forEach((p, i) => { SAFE[i] = parseFloat(css.getPropertyValue(p)) || 0; });
     vu.ox = Math.round(SAFE[0] / kx); vu.hw = vu.w - vu.ox - Math.round(SAFE[1] / kx);
-    const HW = vu.hw, d = Math.min(44, 72 / k), x = HW - 6 - d / 2, y = 173 - d / 2, wide = HW >= 440; // 44 units: 52 to 70 px on a phone; no larger than a thumb on a tablet
+    const HW = vu.hw, wide = HW >= 440, d = Math.min(wide ? 44 : 26, 72 / k), x = HW - 6 - d / 2, y = 173 - d / 2; // 44 units: 52 to 70 px on a phone; no larger than a thumb on a tablet
     TL.length = 0; TL.push({ k: 'nitro', s: 'NITRO', x, y: y - d - 6, r: d / 2 }, { k: 'hand', s: 'GLISSE', x, y, r: d / 2 }, { k: 'brake', s: 'FREIN', x: x - d - 18, y, r: d / 2 }, { k: 'back', s: 'RESET', x: x - d - 18, y: y - d - 6 - d * 0.09, r: d * 0.41 }, { k: 'pause', s: '', x: wide ? HW - 122 : HW - 88, y: wide ? 20 : 92, r: 14 });
     TZ.buttons = TL.map(b => ({ k: b.k, x: (vu.ox + b.x) * kx, y: b.y * k, r: b.r * k })); TZ.half = TZP.half = (vu.ox + HW / 2) * kx; TZP.buttons = TZ.buttons.filter(b => b.k === 'pause');
   };
@@ -1395,10 +1395,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const touchPause = () => { if (PER.touch && !two() && !online() && !ses.raceEnd && (state === 'race' || state === 'count') && (document.hidden || innerHeight > innerWidth)) { prev = state; state = 'pause'; psel = 0; } };
   addEventListener('resize', touchPause); document.addEventListener('visibilitychange', () => { if (active) touchPause(); }, { signal: halt.signal });
   // tappable boxes of the screens drawn here (menu-ui.js has its own): drawn by tapBox each frame, [x, y, w, h, action] in HUD units. A tap starts and ends on the same box: the thumb that was steering at the finish does not press what appears under it
-  const TAPS = []; let tapped = null;
+  const TAPS = [], tapped = {}; // tapped: finger -> its box, two thumbs typing the room code overlap
   const tapAt = e => { const t = e.changedTouches[0], x = t.clientX / innerWidth * (COM ? COM.c.width : VIEWS[0].w), y = t.clientY / innerHeight * HH; return TAPS.find(b => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]); };
-  addEventListener('touchstart', e => { tapped = tapAt(e); });
-  addEventListener('touchend', e => { const b = tapAt(e); if (!b || !tapped || b[0] !== tapped[0] || b[1] !== tapped[1]) return; tapped = null; e.preventDefault(); b[4](); }); // (preventDefault: no click on the screen that comes next)
+  addEventListener('touchstart', e => { tapped[e.changedTouches[0].identifier] = ROTATE.hidden ? tapAt(e) : null; });
+  addEventListener('touchend', e => { const b = tapAt(e), a = tapped[e.changedTouches[0].identifier]; if (!b || !a || b[0] !== a[0] || b[1] !== a[1]) return; e.preventDefault(); b[4](); }); // (preventDefault: no click on the screen that comes next)
   function tapBox(s, x, y, w, h, act, on = true, size = 8) {
     x = Math.round(x); w = Math.round(w); R(hg, on ? Y : 'rgba(8,8,16,.85)', x, y, w, h); if (!on) rackFrame(C, x, y, w, h);
     txt(s, x + w / 2, y + (h - size >> 1) + 1, size, on ? '#08080c' : '#e8e8e4', 'center', 0, PS, w - 4); TAPS.push([x + hg.getTransform().e, y, w, h, act]);
@@ -1847,7 +1847,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)
       const v = alive(), o = race.cars.find(c => c.out && race.t - c.out < 3);
       if (o) tag(pierBuf(o)[0] + ' SORT' + (v.length === 2 ? ' · DUEL FINAL' : ''), cx, 118, C);
-      if (race.headEl && car.pos === v.length && blink) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, lost ? 60 : 102, RD); // above the way back on track
+      if (race.headEl && car.pos === v.length && blink && !lost) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD); // same place as the way back on track, which comes first
     }
     if (COM && race && self.out && !ses.raceEnd && state === 'race') { // with two players, eliminated player: the announcement for 3 s, then its view follows the leader (see frame) under a simple reminder
       if (vu.spec) tag((race.broken ? "HORS D'USAGE" : 'ELIMINE') + ' · CAMERA SUR ' + pierBuf(car)[0], cx, 28, RD);

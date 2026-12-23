@@ -3,7 +3,7 @@ const assert = require('assert'), Peripherals = require('../src/engine/devices.j
 const buttonEl = () => ({ pressed: false, value: 0 });
 const controller = index => ({ index, connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, buttonEl) });
 const press = (p, i, v = 1) => { p.buttons[i].pressed = !!v; p.buttons[i].value = v; };
-const casement = () => { const ec = {}; return { ec, addEventListener: (ev, f) => (ec[ev] = ec[ev] || []).push(f), emits: (ev, e) => (ec[ev] || []).forEach(f => f(e)) }; };
+const casement = () => { const ec = {}, opts = {}; return { ec, opts, addEventListener: (ev, f, o) => { (ec[ev] = ec[ev] || []).push(f); opts[ev] = o; }, emits: (ev, e) => (ec[ev] || []).forEach(f => f(e)) }; };
 const rises = (o = {}) => { const pads = [], win = casement(), said = []; const P = Peripherals({ nav: { getGamepads: () => pads, hid: o.hid }, win, places: ['', ''], says: s => said.push(s) }); return { P, pads, win, said }; };
 const codes = l => l.map(c => (c.code || c.key) + '@' + c.periph);
 const MENU = { menu: true, home: false, two: false };
@@ -116,6 +116,8 @@ const MENU = { menu: true, home: false, two: false };
     P.poll(DRIVE); grab(); assert.strictEqual(read().brake, 1); F.up(1, 'touchcancel'); F.up(2, 'touchcancel'); assert.deepStrictEqual(read(), FREE, 'cancelled by the system');
     grab(); F.lost(1); F.lost(2); F.down(3, 500, 300); assert.deepStrictEqual(read(), FREE, 'an end that never came: the next touch clears it'); F.up(3);
     grab(); win.emits('blur'); assert.deepStrictEqual(read(), FREE, 'window left'); F.up(1); F.up(2);
+    grab(); P.forgets(); assert.deepStrictEqual(read(), FREE, 'map put on standby'); F.up(1); F.up(2);
+    for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) assert.strictEqual(win.opts[ev].passive, false, 'or the browser ignores preventDefault');
     P.poll(MENU); F.down(8, 694, 206); assert.deepStrictEqual(read(), FREE, 'a tap in a menu is not a pedal'); F.up(8);
     F.down(1, 120, 250); const n = F.kept; assert(n > 0, 'driving: the browser keeps its gestures to itself'); F.up(1); P.poll(MENU); assert.strictEqual(P.entering('').gas, 0, 'outside driving nothing accelerates'); const m = F.kept; F.down(1, 120, 250); assert.strictEqual(F.kept, m, 'menus: a tap stays a click'); }
   // touch gives way to a key or a gamepad, and comes back with the next finger
@@ -134,6 +136,9 @@ const MENU = { menu: true, home: false, two: false };
     let t = 1000; const realNow = Date.now, tap = (bit, ms) => { sendMsg(0, bit, 8); const l = codes(P.poll(MENU)); t += ms; sendMsg(0, 0, 8); return [l, codes(P.poll(MENU)), codes(P.poll(MENU))]; }; Date.now = () => t;
     sendMsg(0, 16, 8); P.poll(MENU); assert(P.entering('joycon0').back, 'Home held: back on track'); t += 600; sendMsg(0, 0, 8); assert.deepStrictEqual(P.poll(MENU), [], 'a hold is not the radio'); assert(!P.entering('joycon0').back);
     assert.deepStrictEqual(tap(16, 100), [[], ['c@joycon0'], []], 'a short press on Home = radio, on release, once'); assert.deepStrictEqual(tap(32, 100), [[], ['c@joycon0'], []], 'Capture = radio'); assert.deepStrictEqual(tap(32, 600), [[], [], []], 'Capture held');
+    sendMsg(0, 16, 8); t += 100; sendMsg(0, 0, 8); t += 600; assert.deepStrictEqual(P.poll(MENU), [], 'pressed while this map was on standby: too old');
+    const duo = rises({ hid: { ...hid, addEventListener: () => { } } }), a = controller(0), TWO = { menu: false, two: true }, short = () => { sendMsg(0, 16, 8); duo.P.poll(TWO); t += 100; sendMsg(0, 0, 8); return codes(duo.P.poll(TWO)); }; await duo.P.seek(); duo.pads.push(a); press(a, 7); duo.P.poll(TWO); // the first player holds the throttle
+    assert.deepStrictEqual(short(), [], 'split screen: a Joy-Con without a seat commands nothing'); duo.P.places[1] = 'joycon0'; assert.deepStrictEqual(short(), ['c@joycon0'], "the second player's Joy-Con has the radio too");
     Date.now = realNow;
     sendMsg(0, 0, 2); P.poll({ menu: false }); assert.strictEqual(P.entering('joycon0').steer, 1, 'stick to the right');
     const sends = []; dev.sendReport = async (id, b) => sends.push([id, b[9], b[10]]);
