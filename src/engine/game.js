@@ -1639,7 +1639,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         rows: o.map((c, i) => [!two() && c === me ? 'VOUS' : pierBuf(c)[0], race.broken ? brokenPts(c) + ' PTS' : c.ending ? (i ? '+' + (c.ending - t1).toFixed(2) : fmt(c.ending)) : c.out ? 'SORT A ' + fmt(c.out) : 'EN PISTE', human(c)]),
         foot: two() ? null : [['MEILLEUR TOUR ' + fmt(me.bl), '#e8ecf4'], [race.broken ? 'TAKEDOWNS ' + me.ca.td : 'GLISSES ' + me.nDrift + '  MURS ' + me.nWall, '#9ab4e0']] }; }
     const md = gl && gl.valid ? medG(gl.score) : 0;
-    return { ...m, title: 'GLISSE : ' + (gl ? gl.score : 0) + ' PTS', stats: [['TEMPS', fmt(ses.tRace)], ['RECORD', !gl || !gl.valid ? 'HORS DELAI' : gl.rec ? 'NOUVEAU RECORD' : ses.bestG + ' PTS'], ['DELAI', fmt(GLT)]],
+    return { ...m, title: 'GLISSE : ' + (gl ? gl.score : 0) + ' PTS', stats: [['TEMPS', fmt(ses.tRace)], ['RECORD', gl && gl.void ? 'NON COMPTE' : !gl || !gl.valid ? 'HORS DELAI' : gl.rec ? 'NOUVEAU RECORD' : ses.bestG + ' PTS'], ['DELAI', fmt(GLT)]],
       foot: [md ? ['MEDAILLE ' + MEDN[md - 1], MEDC[md - 1]] : ['PAS DE MEDAILLE', '#9ab4e0'], md < 3 ? ['VISE ' + MEDN[md] + ' ' + GLM[md] + ' PTS', MEDC[md]] : ['', '#fff']] };
   }
   function uiFrame() { // draws the menu-ui.js screen of the moment; false: none (the race, or a screen of the old kit)
@@ -1733,7 +1733,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const nv = Math.max(pos, alive().length), dev = raceOrder(race)[car.pos - 2], pc = pos === 1 ? Y : pos === nv ? RD : '#e8e8e4'; // the position in large next to the timer; below it, the gap in seconds to the car in front (distance / speed: approximate)
       panel(6, 60, 62, 50); txt(String(pos), 14, 68, 32, pc, 'left', 2); txt(pos === 1 ? 'ER' : 'E', 46, 68, 8, pc); txt('/' + nv, 46, 94, 8, C); // under the timer: top centre, the end-of-lap banners covered it in 4:3
       if (dev && !finished) { const g = (dev.dist - car.dist) * 2 / Math.max(sp, 15); txt('+' + g.toFixed(1) + ' ' + pierBuf(dev)[0], 12, 44, 8, g < 1 ? Y : '#e8e8e4'); } else txt(finished ? '' : 'EN TETE', 12, 44, 8, Y); }
-    else txt(gl ? 'DELAI ' + fmt(GLT) : ses.best ? 'REC ' + fmt(ses.best) : 'REC --', 12, 44, 8, gl && ses.tRace > GLT ? RD : C); // red: only when the time limit is exceeded
+    else if (car.helped && !race) txt(gl ? 'NON COMPTE' : 'TOUR NON COMPTE', 12, 44, 8, RD); else txt(gl ? 'DELAI ' + fmt(GLT) : ses.best ? 'REC ' + fmt(ses.best) : 'REC --', 12, 44, 8, gl && ses.tRace > GLT ? RD : C); // red: only when the time limit is exceeded
     if (gl && !finished) { const pointAt = race && race.cars[1 - vu.n]; // in duel: the other player's score under their own (frozen if they have finished)
       panel(144, 6, 110, pointAt ? 55 : 41); txt('SCORE', 150, 11, 8, C); if (pointAt) { txt(pierBuf(pointAt)[0], 150, 48, 8, pierBuf(pointAt)[1]); txt(String(Math.round(pointAt.ending ? pointAt.pts : pointAt.score)), 248, 48, 8, pierBuf(pointAt)[1], 'right'); } txt('x' + car.mult, 248, 11, 8, car.mult > 1 ? Y : '#e8e8e4', 'right'); txt(String(Math.round(car.score)), 248, 25, 16, Y, 'right', 1);
       if (car.ongoing > 0) tag('GLISSE +' + Math.round(car.ongoing) + (car.mult > 1 ? '  x' + car.mult : ''), cx, 66, car.glD >= GL.min ? Y : '#e8e8e4'); // white while it is too short to count
@@ -1792,7 +1792,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
-    if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
+    const wrong = car.wrongT > 1; if ((wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out) { // driving against the track, or pushing without moving: the way out, on this player's device
+      if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
+      const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
+    } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
       const d = warn.iceSurf || Math.abs(warn), m = ' ' + (TIERS.find(p => p <= d) || 10) + ' M ';
       if (blink || d < 30) tag(warn.iceSurf ? '! GLACE' + m + '!' : warn > 0 ? '! VIRAGE DROITE' + m + '>>' : '<<' + m + 'VIRAGE GAUCHE !', cx, 62, warn.iceSurf ? C : Y); // under 30 m it no longer blinks: it is now
     }
@@ -1810,18 +1813,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (online() && (NET.lost || state === 'race' && NET.still || state === 'count' && !NET.started)) tag(NET.lost ? 'CONNEXION PERDUE : REPRISE EN COURS' : 'EN ATTENTE DES AUTRES JOUEURS', cx, 104, Y);
     if (state === 'count' && shown || goT > 0) { const s = goT > 0 ? 'GO' : String(shown); R(hg, HU.backdrop, cx - 20 - s.length * 30, 66, 40 + s.length * 60, 78); txt(s, cx + 4, 74, 64, Y, 'center', 3); } // on a backdrop, at the top: neither the gantry nor the cars pass behind
     if (result && state !== 'title' && !(race && finished) && (result.T -= dt) > 0) { // result of the lap just completed, without stopping the race
-      tag('TOUR ' + result.n + '  ' + fmt(result.t), cx, 28, Y); if (result.pos) tag('PLACE ' + result.pos + '/' + result.of, cx, 44, C); else tag(result.first ? 'PREMIER TEMPS' : result.rec ? 'NOUVEAU RECORD' : '+' + result.diff.toFixed(2) + ' S', cx, 44, result.rec ? C : RD);
+      tag('TOUR ' + result.n + '  ' + fmt(result.t), cx, 28, Y); if (result.pos) tag('PLACE ' + result.pos + '/' + result.of, cx, 44, C); else tag(result.void ? 'NON COMPTE' : result.first ? 'PREMIER TEMPS' : result.rec ? 'NOUVEAU RECORD' : '+' + result.diff.toFixed(2) + ' S', cx, 44, result.rec ? C : RD);
       const b = result.b, m = medal(result.t), L = [];
-      if (!race) L.push(m < 3 ? [MEDN[m] + ' A -' + (result.t - REF * MED[m]).toFixed(2), MEDC[m]] : ['TOUR EN OR', MEDC[2]]); // what this lap was missing for the next medal
-      if (result.challenge != null) L.push(result.challenge < 0 ? ['DEFI BATTU ' + result.challenge.toFixed(2), GHOSTC[5]] : ['DEFI A -' + result.challenge.toFixed(2), RD]); // against the lap received by link
-      if (!race) L.push(['L : LIEN DEFI', '#e8e8e4']);
+      if (!race && !result.void) L.push(m < 3 ? [MEDN[m] + ' A -' + (result.t - REF * MED[m]).toFixed(2), MEDC[m]] : ['TOUR EN OR', MEDC[2]]); // what this lap was missing for the next medal
+      if (result.challenge != null && !result.void) L.push(result.challenge < 0 ? ['DEFI BATTU ' + result.challenge.toFixed(2), GHOSTC[5]] : ['DEFI A -' + result.challenge.toFixed(2), RD]); // against the lap received by link
+      if (!race && !result.void) L.push(['L : LIEN DEFI', '#e8e8e4']);
       if (b) L.push(['GLISSES ' + b[0], '#e8e8e4'], ['NITRO ' + b[1], C], ['MURS ' + b[2], b[2] ? RD : '#e8e8e4']);
       const ly = race && !gl ? 114 : 60; panel(6, ly, 132, 8 + L.length * 11); L.forEach(([s, c], i) => txt(s, 12, ly + 5 + i * 11, 8, c)); // in a race, under the position panel
     }
     const glEnd = ses.glEnd; if (glEnd && state === 'race' && !endUI()) { // Glisse mode, both laps completed: the score, if it counts, the record and the medal
       const m = medG(glEnd.score);
       panel(cx - 150, 52, 300, 150); txt('GLISSE : ' + glEnd.score, cx, 60, 16, Y, 'center', 1);
-      [[glEnd.valid ? glEnd.rec ? 'NOUVEAU RECORD' : 'RECORD ' + ses.bestG + ' PTS' : 'HORS DELAI : SCORE NON COMPTE', glEnd.valid && glEnd.rec ? C : RD], ['TEMPS ' + fmt(ses.tRace) + '   DELAI ' + fmt(GLT), '#e8e8e4'],
+      [[glEnd.valid ? glEnd.rec ? 'NOUVEAU RECORD' : 'RECORD ' + ses.bestG + ' PTS' : glEnd.void ? 'SCORE NON COMPTE' : 'HORS DELAI : SCORE NON COMPTE', glEnd.valid && glEnd.rec ? C : RD], ['TEMPS ' + fmt(ses.tRace) + '   DELAI ' + fmt(GLT), '#e8e8e4'],
         !glEnd.valid ? ['', C] : m ? ['MEDAILLE ' + MEDN[m - 1], MEDC[m - 1]] : ['BRONZE A ' + GLM[0] + ' PTS', MEDC[0]], ['GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, '#e8e8e4']].forEach(([s, c], i) => txt(s, cx, 90 + i * 16, 8, c, 'center'));
       txt('ENTREE : REJOUER   ECHAP : MENU', cx, 182, 8, C, 'center');
     }
@@ -1962,7 +1965,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
     for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
-      const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
+      const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.back || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, M.traffic && !race ? traffic(T, tTraffic) : []) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
       vu.gas = state === 'count' ? k.gas : vu.inp.gas; vu.hit = vu.bump = vu.land = 0;
     }
@@ -1971,7 +1974,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     for (acc += dt; acc >= H; acc -= H) {
       const dmgL = race && state === 'race' ? race.cars : [car]; dmgL.forEach((c, i) => { DMGV[i * 2] = c.vx; DMGV[i * 2 + 1] = c.vz; }); // damage: the speed before the step, to know where an impact comes from
       // in a race, sim.js moves everyone forward, with one input per human; null input: the BOTS drive this player's car (?auto, or once arrived)
-      if (race && state === 'race') { if (online()) NET.step(race, AUTO || VIEWS[0].finished ? null : VIEWS[0].inp, H); else { for (let i = 0; i < race.h; i++) INS[i] = AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
+      if (race && state === 'race') { if (online()) NET.step(race, AUTO || VIEWS[0].finished ? null : VIEWS[0].inp, H); else { for (let i = 0; i < race.h; i++) INS[i] = AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { if (state === 'race') backOnTrack(car, inp, T, M.traffic ? traffic(T, tTraffic) : [], H); step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
       dmgT += H; dmgL.forEach((c, i) => { if (state === 'race') damage.car.follow(c); // the impact messages of sim.js: the damage (in a race only), then the shake and the sound of the views that follow the car
         for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race') for (const D of DMGS) if (D.impact) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
       for (const vu of VIEWS) vu.land = Math.max(vu.land, vu.car.land); // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
@@ -2004,13 +2007,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
 
     // the scene, once for all views: the cars (they follow the terrain), the effects, the ghost, the sound
     opps.forEach((g, i) => {
-      const c = race && race.cars.find(c => c.k === i); g.visible = !!c && !portion(c) && !(c.out && race.t - c.out > 3 && now / 120 & 1); if (!c) return; // an eliminated car pulls over, blinks, then disappears
+      const c = race && race.cars.find(c => c.k === i); g.visible = !!c && !portion(c) && !((c.shield > 0 || c.out && race.t - c.out > 3) && now / 120 & 1); if (!c) return; // an eliminated car pulls over, blinks, then disappears; one just put back on the track blinks while protected
       const [t, ro] = attitude(c); g.userData.y += (c.y - g.userData.y) * Math.min(1, dt * 18);
       g.rotation.order = 'YZX'; g.position.set(c.x, g.userData.y, c.z); g.rotation.set(ro, -c.th, t);
       if (i < 3) { const u = g.userData, v = c.vf || 0; u.dec = (u.dec || 0) + ((u.vf === undefined ? 0 : (u.vf - v) / Math.max(dt, 1e-3)) - (u.dec || 0)) * Math.min(1, dt * 6); u.vf = v; brakeParts(g, u.dec > 5 ? 1 : 0, v, dt); } // rivals do not expose their controls: the brake is read from the deceleration (engine braking and air drag make less than 5 m/s²)
       if (i < 3) for (let r = 1; r < 5; r++) { const st = g.children[r]; st.children[0].rotation.z -= (c.vf || 0) * dt / rr; if (r > 2) st.rotation.y = -(c.steer || 0) * 0.45; } // the rivals; the models of players 2 to 4 turn their wheels in fxCar
     });
-    for (const vu of VIEWS) { const on = !vu.spec && (!vu.n || vu.car !== car); vu.hu.tr.visible = on; if (!vu.n) carG.visible = !vu.spec; if (on) fxCar(vu, dt); } // (a view switched to the leader no longer places its player's car: player 2's stays a parked rival, player 1's is hidden) // each human car, with the smoothed state of its view (player 2's model has just been placed as a rival: it is placed again). Two views on the same car, in the menu: only once
+    for (const vu of VIEWS) { const on = !vu.spec && (!vu.n || vu.car !== car); vu.hu.tr.visible = on; if (!vu.n) carG.visible = !vu.spec && !(vu.self.shield > 0 && now / 120 & 1); if (on) fxCar(vu, dt); } // (a view switched to the leader no longer places its player's car: player 2's stays a parked rival, player 1's is hidden) // each human car, with the smoothed state of its view (player 2's model has just been placed as a rival: it is placed again). Two views on the same car, in the menu: only once
     if (TH.alarm) { carMat.emissive.setRGB(0.3 * lm, 0.01 * lm, 0.03 * lm); for (const m of tunMats) m.color.setScalar((m.userData.amb || 1) * (0.75 + 0.5 * pulse)); }
     if (state === 'race' && race) for (let i = 0; i < race.cars.length; i++) { // race: the completed lap of each car, and its best (finish board); for a player, the same "lap + time" banner as in time attack, with the place (the last lap is covered by the finish ranking)
       const c = race.cars[i], vu = VIEWS.find(v => v.self === c), ln = Math.floor(c.dist / N); if (c.out || ln <= c.rl || ln > race.laps) continue;
