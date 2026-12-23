@@ -1386,19 +1386,22 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     else if (d.a) home = true;
   }
   // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device); nor by touch, which has no gear buttons
-  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() || PER.touch ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
+  let touchPaused = false; // touch in use when the pause opened (touchFrame): the lines do not move under the first finger, nor at the first key
+  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() || touchPaused ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
     ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the map wheel
   function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
   // touch: where a finger drives (null: it taps, as in the menus). Nothing accelerates in portrait, where the page asks to turn the screen
   const touchZones = () => two() || AUTO || demo || ses.raceEnd || (state !== 'race' && state !== 'count') || innerHeight > innerWidth ? null : VIEWS[0].finished ? TZP : TZ;
   // the throttle being automatic, the race would go on alone in portrait or as soon as the page is shown again: it pauses (online there is no pause)
   const touchPause = () => { if (PER.touch && !two() && !online() && !ses.raceEnd && (state === 'race' || state === 'count') && (document.hidden || innerHeight > innerWidth)) { prev = state; state = 'pause'; psel = 0; } };
-  addEventListener('resize', touchPause); document.addEventListener('visibilitychange', () => { if (active) touchPause(); }, { signal: halt.signal });
+  document.addEventListener('visibilitychange', () => { if (active) touchPause(); }, { signal: halt.signal });
   // tappable boxes of the screens drawn here (menu-ui.js has its own): drawn by tapBox each frame, [x, y, w, h, action] in HUD units. A tap starts and ends on the same box: the thumb that was steering at the finish does not press what appears under it
   const TAPS = [], tapped = {}; // tapped: finger -> its box, two thumbs typing the room code overlap
-  const tapAt = e => { const t = e.changedTouches[0], x = t.clientX / innerWidth * (COM ? COM.c.width : VIEWS[0].w), y = t.clientY / innerHeight * HH; return TAPS.find(b => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]); };
-  addEventListener('touchstart', e => { tapped[e.changedTouches[0].identifier] = ROTATE.hidden ? tapAt(e) : null; });
-  addEventListener('touchend', e => { const b = tapAt(e), a = tapped[e.changedTouches[0].identifier]; if (!b || !a || b[0] !== a[0] || b[1] !== a[1]) return; e.preventDefault(); b[4](); }); // (preventDefault: no click on the screen that comes next)
+  const tapAt = t => { const x = t.clientX / innerWidth * (COM ? COM.c.width : VIEWS[0].w), y = t.clientY / innerHeight * HH; return TAPS.find(b => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]); };
+  addEventListener('touchstart', e => { for (const t of e.changedTouches) tapped[t.identifier] = ROTATE.hidden ? tapAt(t) : null; }); // (one event can report several fingers)
+  addEventListener('touchend', e => { for (const t of e.changedTouches) { const b = tapAt(t), a = tapped[t.identifier]; if (!b || !a || b[0] !== a[0] || b[1] !== a[1]) continue; e.preventDefault(); b[4](); } }); // (preventDefault: no click on the screen that comes next)
+  // start of each frame. The pause is asked here, not on resize: the first touch can come when the screen is already in portrait
+  const touchFrame = () => { TAPS.length = 0; if (state !== 'pause') touchPaused = PER.touch; ROTATE.hidden = !(PER.touch && innerHeight > innerWidth); touchPause(); };
   function tapBox(s, x, y, w, h, act, on = true, size = 8) {
     x = Math.round(x); w = Math.round(w); R(hg, on ? Y : 'rgba(8,8,16,.85)', x, y, w, h); if (!on) rackFrame(C, x, y, w, h);
     txt(s, x + w / 2, y + (h - size >> 1) + 1, size, on ? '#08080c' : '#e8e8e4', 'center', 0, PS, w - 4); TAPS.push([x + hg.getTransform().e, y, w, h, act]);
@@ -2271,7 +2274,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   let previewAt = 0;
   const menuSound = { state: 'title', T, car: null, r: 0, sp: 0, gas: 0, rpm: 0.3, load: 0, spool: 0, hit: 0, bump: 0, tun: 0, amb: 0, otherCars: [] };
   const loop = now => {
-    raf = requestAnimationFrame(loop); TAPS.length = 0; ROTATE.hidden = !(PER.touch && innerHeight > innerWidth);
+    raf = requestAnimationFrame(loop); touchFrame();
     if (preparingRace && state === 'title') { GAME_LOADER.menuHide(); UI.hide(); return; }
     if ((state === 'title' || state === 'pause') && !AUTO && !ST) {
       last = Math.max(last, now);
