@@ -11,6 +11,7 @@
       "src/engine/destruction.js",
       "src/engine/damage-walls.js",
       "src/engine/damage-scenery.js",
+      "src/engine/damage-body.js",
       "src/engine/damage-car.js",
       "src/engine/session.js",
       "src/audio/samples.js",

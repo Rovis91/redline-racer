@@ -9,7 +9,7 @@ Rules this repo actually follows. When in doubt, match the code around you. Arch
 - Every file starts with a comment that says what it does; tools also give their usage there (`tools/plan.js`, `tools/bench-quick.js`, …). Keep that header true when you change the file.
 - Comments explain why (a measured cost, a trap, a choice), not what the line does. Units and ranges go in the comment next to the value (`grip` in m/s², point indices, metres).
 - A shortcut with a known limit gets a comment in this form: `// shortcut: <the limit>, <when to upgrade>`. List them with `grep -rn "shortcut:" src tools tests pages`.
-- Files that run under Node as well as in the page (`sim.js`, `destruction.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
+- Files that run under Node as well as in the page (`sim.js`, `destruction.js`, `damage-body.js`, `session.js`, `lang.js`, `devices.js`) use the `(function (G) { … Object.assign(G, { … }) })(typeof window !== 'undefined' ? window : globalThis)` pattern and touch no DOM.
 
 ## Repo layout rules
 
@@ -60,7 +60,7 @@ Budgets and how to measure are in [ARCHITECTURE.md](ARCHITECTURE.md#performance-
 - **Static scenery is merged** into one mesh per material. Anything that moves, animates or toggles visibility must carry `userData.dyn = 1` (itself or a parent), including a moving `InstancedMesh`; `(await import('./tools/perf.js')).movables()` lists the ones you missed. A static object must not carry `dyn`.
 - One material per tint makes one draw call per tint: share materials with the same settings (but still call `h.mat`, see Determinism). An emissive material is not shared between a small and a large object.
 - Fewer vertices: no detail smaller than a pixel at 270 lines; far copies of a shape get their own lighter version (piliers' far needles: 27 m beds instead of 9 m, a third of the triangles); low segment counts; remove what is far or hidden by terrain; faces hidden by a neighbour or the ground go.
-- `castShadow` only where it shows. Moving shadow casters go on the `SHDD` / `SHDI` layers; static shadows are redrawn only when the light steps.
+- `castShadow` only where it shows. Moving shadow casters go on the `SHDD` / `SHDI` (instanced) layers, drawn with one common material; one whose vertex shader moves it needs its own depth material on `SHDC` (car bodies, `damage-car.js`); static shadows are redrawn only when the light steps.
 - Everything is compiled and uploaded at load (`renderer.compileAsync`, 8 × 8 warm-up frame): no material or texture should appear for the first time mid-race.
 - No arrays or objects allocated per frame in per-particle or per-drop loops (garbage-collector hitches). Empty particle clouds are hidden.
 - Sound: one-shot sounds create their nodes after the frame (`defer`), bursts of short hits go into a buffer, and an audio parameter is sent only when it changed (`setParam`). Never create hundreds of nodes in one frame. Every source disconnects itself when it ends, and its envelope with it (set on the context in `initAudio`; a new kind of note puts its last node in `source.out`): finished envelopes left on a bus load the audio thread until GC. Nodes are only freed by a major GC, thousands at once, which itself causes dropouts: fewer nodes per note is the next lever (a unity gain is not a node to create).
