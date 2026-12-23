@@ -112,7 +112,7 @@ A map is an entry of `MAPS` in `src/data/maps.js` (layout, width, grip, car, rad
 - `shapes-<map>.js` adds to the shape catalogue (geometry, or assemblies of boxes with named zones),
 - `scenery-<map>.js` adds its scenery function with `Object.assign(SCENERY, { <map>(h) { … } })`: where to put which shape with which texture, through the helper object `h` (`h.pose`, `h.geo`, `h.mat`, `h.emis`, and `PLACERS`: `inst`, `insts`, `boxMesh`, `edgePt`, `marker`, `weld`, `near`, `pt`, `terrain`).
 
-Six maps (`egee`, `area51`, `piliers`, `volcan`, `lune`, `autoroute`) are written after the `MAPS` array as `if (id === '<id>') { G.MAP_DEF = … }` blocks; a loop around the blocks runs them once per id and pushes each into `MAPS`, with its French label, title, rivals and subtitle from the `NEW` table above the loop (these replace what the block says). They borrow the car and radio of `touge`. After a layout or car change on any of them: `node tools/build-gold-laps.js egee area51 piliers volcan lune autoroute`, then `sh tools/check.sh`. `lune` and `autoroute` only get the short run of `tests/test-maps.js` (the `BLOCKOUT` list there says why).
+Six maps (`egee`, `area51`, `piliers`, `volcan`, `lune`, `autoroute`) are written after the `MAPS` array as `if (id === '<id>') { G.MAP_DEF = … }` blocks; a loop around the blocks runs them once per id and pushes each into `MAPS`, with its French label, title, rivals and subtitle from the `NEW` table above the loop (these replace what the block says). They borrow the car and radio of `touge`. After a layout or car change on any of them: `node tools/build-gold-laps.js egee area51 piliers volcan lune autoroute`, then `sh tools/check.sh`. In `tests/test-maps.js`, `lune` and `autoroute` only get the race with styled rivals and the short run (the `BLOCKOUT` list there says why).
 
 A map also needs a place in `EVENING` (Tour order and time of night), a gold trace in `src/data/gold-laps.js` (`node tools/build-gold-laps.js <map>`), and an English title (`HEADING_EN` in `lang.js`, or `th.hud.heading`). Each new circuit file belongs in its ordered list in `src/data/map-assets.js`; `tests/test-loading.js` checks the complete file inventory and isolated catalogue registration, and `tests/test-maps.js` checks scenery, traces and titles.
 
@@ -202,7 +202,7 @@ In `src/data/maps.js`, per map:
 | `traffic`, `rivals`, `med` | trucks on the road, rival names, medal ratios |
 | `th.objects`, `th.isFar` | knock-over objects, minimum camera far distance |
 
-In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties), `AI_LVL` (rival levels), `SURF`, `CHALLENGE_V`.
+In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties and rivals' aggression), `AI_LVL` (rival levels), `STYLES` (rival driving styles), `SURF`, `CHALLENGE_V`.
 
 In `src/engine/game.js` (search for it):
 
