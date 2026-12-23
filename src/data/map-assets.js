@@ -41,6 +41,9 @@
       "canal": [
         "src/maps/canal/textures-canal.js",
         "src/maps/canal/shapes-canal.js",
+        "src/maps/canal/shapes-canal-blender.js",
+        "src/maps/canal/shapes-canal-sculpt.js",
+        "src/maps/canal/scenery-canal-places.js",
         "src/maps/canal/scenery-canal.js"
       ],
       "stade": [
