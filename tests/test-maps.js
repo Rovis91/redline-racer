@@ -16,6 +16,9 @@ require('../src/data/map-assets.js');
   assert.deepStrictEqual(EVENING.map(M => M.id).sort(), MAPS.map(M => M.id).sort(), 'NIGHT : each map once in the Tour');
   assert(EVENING.every((M, i) => /^\d\d:\d\d$/.test(M.hour) && (!i || (M.hour < '12' ? '24' + M.hour : M.hour) > (EVENING[i - 1].hour < '12' ? '24' + EVENING[i - 1].hour : EVENING[i - 1].hour))), 'NIGHT : the hours advance, from evening to morning');
   console.log('OK  inventory : scenery, gold trace and title of ' + MAPS.length + ' maps'); }
+// th.tun.without: the engine ignores a name it does not know, and draws its own tunnel over the map's scenery; the known names are the ones game.js asks for
+{ const known = new Set([...require('fs').readFileSync(require('path').join(__dirname, '../src/engine/game.js'), 'utf8').matchAll(/WITHOUT\.has\('(\w+)'\)/g)].map(m => m[1])); assert(known.size, 'tun.without: no name found in game.js');
+  for (const M of MAPS) for (const k of M.th.tun?.without || []) assert(known.has(k), `${M.id} : th.tun.without: unknown name '${k}' (known: ${[...known].join(', ')})`); }
 // the Ocres ford quickly washes the car (game.js, dirtyFrame: aq threshold > 0.08): the wettest road on the map must cross it
 { const q = buildTrack(THREE, MAPS.find(M => M.id === 'terre')).surf; assert(Math.max(...q.map(s => s.aq)) > 0.08, 'terre: the ford does not reach the wash threshold (0.08)'); }
 const H = 1 / 120, deg = r => r * 180 / Math.PI; let surfTxt = '', surfMap = '', linkMax = [0], goldTxt = [];
