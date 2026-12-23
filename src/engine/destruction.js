@@ -66,17 +66,17 @@
       im.userData.dyn = 1; im.frustumCulled = false; im.visible = false; im.count = 0; scene.add(im); sets[name] = { im, list: [], next: 0 }; }
     const put = e => { const { im } = e.set; im.setMatrixAt(e.k, m4.compose(e.p, e.q, sc.fromArray(e.size || ONE).multiplyScalar(e.s))); im.instanceMatrix.needsUpdate = true; };
     const lies = e => { e.asleep = true; e.q.setFromEuler(eu.set(0, Math.random() * 6.28, 0)); }; // lying flat: glass glints on the ground
-    // a burst from (x, y, z), thrown toward (ox, oz), a horizontal unit vector, and with what carries it (vx, vz); idx, y0: track sample and ground height there; color: another tint than the material's (opaque ones)
-    function burst(material, { x, y, z, vx = 0, vz = 0, ox = 0, oz = 0, idx, y0, n = MATERIALS[material].fragment.n, color }) {
+    // a burst from (x, y, z), thrown toward (ox, oz), a horizontal unit vector, and with what carries it (vx, vz); idx, y0: track sample and ground height there; color: another tint than the material's (opaque ones); ground(e): height under a fragment, for who knows more than the road
+    function burst(material, { x, y, z, vx = 0, vz = 0, ox = 0, oz = 0, idx, y0, n = MATERIALS[material].fragment.n, color, ground = K.ground }) {
       const f = MATERIALS[material].fragment, set = sets[material] || sets.opaque, { im, list } = set;
       while (n--) { const k = set.next, e = list[k] || (list[k] = { set, k, p: new V3(), v: new V3(), q: new THREE.Quaternion(), w: new V3(), kind: FALL.shard }); set.next = (k + 1) % KEPT; e.h = e.r = f.lie; e.size = f.size; im.count = Math.max(im.count, k + 1);
         e.p.set(x + jit(0.4), y + jit(0.2), z + jit(0.4)); e.v.set(vx * 0.6 + ox * (2 + Math.random() * 3) + jit(3), 1 + Math.random() * 3.5, vz * 0.6 + oz * (2 + Math.random() * 3) + jit(3));
-        e.q.setFromEuler(eu.set(jit(6), jit(6), jit(6))); e.w.set(jit(30), jit(30), jit(30)); e.s = 0.5 + Math.random() * 1.3; e.idx = idx; e.y0 = y0; e.asleep = false; live.push(e); put(e);
+        e.q.setFromEuler(eu.set(jit(6), jit(6), jit(6))); e.w.set(jit(30), jit(30), jit(30)); e.s = 0.5 + Math.random() * 1.3; e.idx = idx; e.y0 = e.last = y0; e.ground = ground; e.asleep = false; live.push(e); put(e);
         if (im.instanceColor) { im.setColorAt(k, col.set(color ?? f.color).multiplyScalar(0.7 + Math.random() * 0.5)); im.instanceColor.needsUpdate = true; } }
       im.visible = true;
-      while (live.length > Math.max(16, (K.views.length > 1 ? MOVING / 2 : MOVING) - K.busy())) { const e = live.shift(), g = e.kind.g, t = (e.v.y + Math.sqrt(e.v.y ** 2 + 2 * g * Math.max(0, e.p.y - K.ground(e)))) / g; e.p.x += e.v.x * t; e.p.z += e.v.z * t; e.p.y = K.ground(e) + e.h; lies(e); put(e); }
+      while (live.length > Math.max(16, (K.views.length > 1 ? MOVING / 2 : MOVING) - K.busy())) { const e = live.shift(), g = e.kind.g, t = (e.v.y + Math.sqrt(e.v.y ** 2 + 2 * g * Math.max(0, e.p.y - e.ground(e)))) / g; e.p.x += e.v.x * t; e.p.z += e.v.z * t; e.p.y = e.ground(e) + e.h; lies(e); put(e); }
     }
-    function frame(dt) { let n = 0; for (const e of live) { if (fall(e, dt, K.ground)) lies(e); else live[n++] = e; put(e); } live.length = n; }
+    function frame(dt) { let n = 0; for (const e of live) { if (fall(e, dt, e.ground)) lies(e); else live[n++] = e; put(e); } live.length = n; }
     const reset = () => { live.length = 0; for (const k in sets) { const s = sets[k]; s.next = s.im.count = 0; s.im.visible = false; } };
     return { burst, frame, reset, get moving() { return live.length; } };
   }
