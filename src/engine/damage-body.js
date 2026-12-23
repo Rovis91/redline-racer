@@ -1,8 +1,8 @@
 // The breakable body of a car, for damage-car.js: the hull cut along its panels, its parts with their fixings, and the frame of beams that bends. No DOM and no scene: tests/test-damage-car.js runs it under Node.
-// DESTRUCTION.breakable(THREE, VO), VO = SHAPES.vehicle(type), returns { zones, parts, cage, weight, pose }:
+// DESTRUCTION.breakable(THREE, VO), VO = SHAPES.vehicle(type), returns { zones, parts, cage, weight, pose, limit }:
 //   zones: the geometries of VO.zones, same picture, sliced finely enough to bend, plus what only shows once a part opens; attribute dmg = [part (0: the body), share of the bending it follows, kind (KIND)]
 //   parts: found from the shape, none is declared per car; a car lacks those it does not have. Fields: see "the parts"
-//   pose(s, a, n, hold, q, at): rotation q and position at of part s, open by a rad, n fixings lost, held at the point hold
+//   pose(s, a, n, hold, q, at): rotation q and position at of part s, open by a rad, n fixings lost, held at the point hold; limit(): the widest it opens without entering a tyre
 //   cage: the frame, 30 nodes; push() an impact, step() for a moment, at() = the displacement of a point (GLSL: the same in the vertex shader)
 // Metres, in the car's frame: x forward, y up, z to the right.
 (function (G) {
@@ -15,7 +15,8 @@
     const p = VO.plan, [xr, xf, zr, zf, r, tw] = VO.wheels, W = p.w / 2, low = p.low, ra = p.ra, cab = p.cab, xs = p.aboveBody.map(q => q[0]), nose = Math.max(...xs), tail = Math.min(...xs), roofY = Math.max(...cab.map(q => q[1])), belt = Math.min(cab[0][1], cab[3][1]);
     const top = x => { const d = p.aboveBody; let y = 0; for (let i = 0; i < d.length - 1; i++) { const [x0, y0] = d[i], [x1, y1] = d[i + 1]; if (x0 !== x1 && (x - x0) * (x - x1) <= 0) y = Math.max(y, y0 + (y1 - y0) * (x - x0) / (x1 - x0)); } return y; }; // height of the hull at x
     // share of the bending a point follows: nothing against a tyre, all of it 0.45 m away. As REACH < 0.45, no point can reach a wheel
-    const weight = (x, y, z) => { let d = 1; for (const [wx, wz] of [[xr, zr], [xf, zf]]) d = Math.min(d, Math.hypot(Math.max(0, Math.hypot(x - wx, y - r) - r), Math.max(0, Math.abs(Math.abs(z) - wz) - tw / 2))); return Math.max(0, Math.min(1, (d - 0.03) / 0.45)) * (1 - 0.65 * Math.max(0, Math.min(1, (y - belt) / (roofY - belt)))); }; // the roof holds better than the panels: the cabin stays readable
+    const away = (x, y, z, wx, wz) => Math.hypot(Math.max(0, Math.hypot(x - wx, y - r) - r), Math.max(0, Math.abs(Math.abs(z) - wz) - tw / 2)); // distance to the tyres of an axle
+    const weight = (x, y, z) => { const d = Math.min(1, away(x, y, z, xr, zr), away(x, y, z, xf, zf)); return Math.max(0, Math.min(1, (d - 0.03) / 0.45)) * (1 - 0.65 * Math.max(0, Math.min(1, (y - belt) / (roofY - belt)))); }; // the roof holds better than the panels: the cabin stays readable
 
     // ---------- the pieces of the model: triangles that share a point, zone by zone ----------
     const key = (P, i) => Math.round(P[i] * 5e3) + ',' + Math.round(P[i + 1] * 5e3) + ',' + Math.round(P[i + 2] * 5e3), islands = [];
@@ -89,35 +90,47 @@
       for (const t of cut_[k]) { const [a, b, c] = pts(t); add('carBody', plain(a, c, b), q.i, KIND.back); add('carBody', plain(sink(a), sink(b), sink(c)), q.i, KIND.tray); // the inner face of the panel, and the bottom behind it
         for (const [m, n] of [[a, b], [b, c], [c, a]]) edges.set(key(m, 0) + '|' + key(n, 0), [m, n]); }
       for (const [e, [a, b]] of edges) if (!edges.has(e.split('|').reverse().join('|'))) { add('carBody', plain(a, b, sink(b)), q.i, KIND.tray); add('carBody', plain(a, sink(b), sink(a)), q.i, KIND.tray); } }); // the rim: closes the bottom, no hole at the edge
+    // a face can cross a tyre although its three corners stay clear: its corners then follow the bending less. A face that already crosses one on the intact model is left as it is
+    { const share = new Map(), near = []; for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 9) { const k = [0, 3, 6].map(j => key(P, i + j)), at = [0, 3, 6].map(j => P.slice(i + j, i + j + 3)), l = [], M = 8; k.forEach((q, j) => share.set(q, D[i + j * 3 + 1])); if (D[i + 2] === KIND.tray) continue;
+        for (let a = 0; a <= M; a++) for (let b = 0; b <= M - a; b++) { const m = [a / M, b / M, 1 - (a + b) / M], [x, y, z] = [0, 1, 2].map(n => at[0][n] * m[0] + at[1][n] * m[1] + at[2][n] * m[2]); l.push([m, Math.min(away(x, y, z, xr, zr), away(x, y, z, xf, zf))]); }
+        if (l.every(([, d]) => d > 0) && l.some(([, d]) => d < REACH)) near.push([k, l]); } }
+      for (let turn = 0; turn < 2; turn++) for (const [k, l] of near) for (const [m, d] of l) { const w = k.reduce((s, q, j) => s + share.get(q) * m[j], 0) * REACH; if (w > d + 0.003) for (const q of k) share.set(q, share.get(q) * (d + 0.003) / w); }
+      for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 3) D[i + 1] = share.get(key(P, i)); } }
     const zones = {}; for (const zn in out) { const g = zones[zn] = new THREE.BufferGeometry(); for (const [n, sz] of [['position', 3], ['normal', 3], ['uv', 2], ['dmg', 3]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(out[zn][n]), sz)); g.computeBoundingSphere(); }
 
     // ---------- the parts ----------
     // { i: its number, name, side (-1, 1 or 0), c, h: centre and half-size, fix: its fixings, str: the load each one bears, how: what it does before it falls:
-    //   'flap' (fix 0 = its latch, then its two hinges: opens around axis, up to max rad), 'hang' (fix 0 in the middle, then its two ends: hangs by the last one, down to max), 'pop' (goes in one go) }
+    //   'flap' (fix 0 = its latch, then its two hinges: opens around axis, up to max rad), 'hang' (hangs by one end, down to max; fix 0 in the middle, then its two ends; mirrors and lights only have the last two) }
+    //   the last two fixings carry the part: once both are gone, it falls, whatever is left of the first
     const parts = []; NAMES.forEach((name, i) => { const [a, b] = box[i]; if (!i || a[0] > b[0]) return; const c = a.map((v, k) => (v + b[k]) / 2), h = a.map((v, k) => (b[k] - v) / 2), s = Math.sign(c[2]) * (Math.abs(c[2]) > 0.05), [x0, y0, z0] = a, [x1, y1, z1] = b;
       const P = { i, name, side: s, c, h, max: 1.1 }, set = (how, fix, str, axis) => parts.push(Object.assign(P, { how, fix, str, axis }));
       if (name === 'bonnet') set('flap', [[x1, c[1], 0], [x0, y1, z0], [x0, y1, z1]], [0.34, 0.75, 0.75], [0, 0, 1]);
       else if (name === 'boot') set('flap', [[x0, c[1], 0], [x1, c[1], z0], [x1, c[1], z1]], [0.34, 0.75, 0.75], [0, 0, -1]);
       else if (/^(door|wing)/.test(name)) { const z = s * Math.min(Math.abs(z0), Math.abs(z1)); if (name[0] === 'w') P.max = name[4] === 'R' ? 0.22 : 0.45; /* a rear wing open wider hides its wheel */ set('flap', [[x0, c[1], z], [x1, y0, z], [x1, y1, z]], [0.36, 0.7, 0.8], [0, s, 0]); }
       else if (/^bumper|spoiler|roof/.test(name)) { const x = c[0], L = 2 * h[2]; P.max = name[0] === 'b' ? Math.asin(Math.min(0.9, Math.max(0.05, (y0 - 0.03) / L))) : 0.16; set('hang', [[x, c[1], 0], [x, c[1], z0], [x, c[1], z1]], name === 'roof' ? [0.3, 0.45, 0.5] : [0.4, 0.62, 0.62], [1, 0, 0]); }
-      else set('pop', [c], [/^m/.test(name) ? 0.26 : 0.38], null); });
-    // a part that would sweep through a tyre opens less: tried on its own points, held by its two last fixings then by the very last one
-    const pose = poses(THREE), q = new THREE.Quaternion(), at = new THREE.Vector3(), v = new THREE.Vector3(), inTyre = (x, y, z) => [[xr, zr], [xf, zf]].some(([wx, wz]) => Math.hypot(x - wx, y - r) < r - 0.01 && Math.abs(Math.abs(z) - wz) < tw / 2 - 0.01), pts = NAMES.map(() => []);
-    for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 3) if (D[i] && D[i + 2] !== KIND.tray && !inTyre(P[i], P[i + 1], P[i + 2])) pts[D[i]].push(P[i], P[i + 1], P[i + 2]); }
-    const cuts = (s, a) => [[1, 1], [2, 1], [2, 2]].some(([n, h]) => { pose(s, a, n, new THREE.Vector3(...s.fix[h]), q, at); for (let i = 0; i < pts[s.i].length; i += 3) { v.fromArray(pts[s.i], i).applyQuaternion(q).add(at); if (inTyre(v.x, v.y, v.z)) return true; } return false; });
-    for (const s of parts) if (s.how !== 'pop') while (s.max > 0.03 && [0.25, 0.5, 0.75, 1].some(k => cuts(s, s.max * k))) s.max *= 0.8;
-    return { zones, parts, pose, cage: frame(tail, nose, low, Math.max(...p.aboveBody.map(q => q[1])), W), weight };
+      else { const arm = name[0] === 'm', z = c[2] - s * 0.01; P.max = arm ? 1.8 : 0.4; set('hang', arm ? [[c[0], y1, z], [c[0], y0 - 0.16, z]] : [[c[0], c[1], z0], [c[0], c[1], z1]], arm ? [0.16, 0.26] : [0.26, 0.38], [1, 0, 0]); } }); // a mirror hangs outside the door by its cable; a light tilts in its housing
+    // how far part s opens on a body bent as S, n fixings lost, held at the point hold (bent too), before one of its points enters a tyre
+    const pose = poses(THREE), cage = frame(tail, nose, low, Math.max(...p.aboveBody.map(q => q[1])), W), q = new THREE.Quaternion(), at = new THREE.Vector3(), v = new THREE.Vector3(), o = [0, 0, 0], inAxle = (x, y, z, wx, wz) => Math.abs(Math.abs(z) - wz) <= tw / 2 && (x - wx) * (x - wx) + (y - r) * (y - r) <= r * r, inTyre = (x, y, z) => y <= 2 * r && (inAxle(x, y, z, xr, zr) || inAxle(x, y, z, xf, zf)), own = NAMES.map(() => new Map()), sides = NAMES.map(() => new Set());
+    for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 3) if (D[i] && D[i + 2] !== KIND.tray && !inTyre(P[i], P[i + 1], P[i + 2])) own[D[i]].set(key(P, i), [P[i], P[i + 1], P[i + 2], D[i + 1]]); }
+    const rank = own.map(m => new Map([...m.keys()].map((k, i) => [k, i * 4])));
+    for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 9) if (D[i] && D[i + 2] !== KIND.tray) { const n = [0, 3, 6].map(j => rank[D[i]].get(key(P, i + j))); n.forEach((a, j) => { const b = n[(j + 1) % 3]; if (a !== undefined && a < (b ?? -1) && Math.hypot(P[i + j * 3] - P[i + (j + 1) % 3 * 3], P[i + j * 3 + 1] - P[i + (j + 1) % 3 * 3 + 1], P[i + j * 3 + 2] - P[i + (j + 1) % 3 * 3 + 2]) > 0.1) sides[D[i]].add(a * 1e4 + b); }); } } // the long sides of its faces: their two ends, in pts
+    const long = sides.map(l => Uint16Array.from([...l].flatMap(v => [Math.floor(v / 1e4), v % 1e4]))), pts = own.map(m => Float32Array.from([...m.values()].flat())), bent = new Float32Array(Math.max(...pts.map(l => l.length))), posed = new Float32Array(bent.length), TRIES = 10;
+    const limit = (s, S, n, hold) => { const l = pts[s.i]; for (let i = 0; i < l.length; i += 4) { cage.at(S, l[i], l[i + 1], l[i + 2], l[i + 3], o); bent[i] = l[i] + o[0]; bent[i + 1] = l[i + 1] + o[1]; bent[i + 2] = l[i + 2] + o[2]; }
+      for (let k = 1; k <= TRIES; k++) { pose(s, s.max * k / TRIES, n, hold, q, at); for (let i = 0; i < l.length; i += 4) { v.fromArray(bent, i).applyQuaternion(q).add(at); posed[i] = v.x; posed[i + 1] = v.y; posed[i + 2] = v.z; if (inTyre(v.x, v.y, v.z)) return s.max * (k - 1) / TRIES; }
+        const f = long[s.i]; for (let i = 0; i < f.length; i += 2) { const a = f[i], b = f[i + 1]; if (posed[a + 1] > 2 * r && posed[b + 1] > 2 * r) continue; for (let m = 0.25; m < 1; m += 0.25) if (inTyre(posed[a] + (posed[b] - posed[a]) * m, posed[a + 1] + (posed[b + 1] - posed[a + 1]) * m, posed[a + 2] + (posed[b + 2] - posed[a + 2]) * m)) return s.max * (k - 1) / TRIES; } } return s.max; }; // corners, then three points on each long side of its faces
+    return { zones, parts, pose, limit, cage, weight };
   }
 
   const poses = THREE => { const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), ax = new THREE.Vector3(), t = new THREE.Quaternion();
     return (s, a, n, hold, q, at) => { const end = hold.z < s.c[2] ? 1 : -1; // end: on which side the free end is
       if (s.how === 'hang') q.setFromAxisAngle(X, a * end);
-      else { q.setFromAxisAngle(ax.set(...s.axis), a); if (n > 1) q.multiply(t.setFromAxisAngle(s.side ? Z : X, (s.side ? -0.25 : -0.2 * end) * Math.min(1, a * 3))); } // by its last hinge: a side panel sags, a lid lifts its free corner
+      else { q.setFromAxisAngle(ax.fromArray(s.axis), a); if (n > 1) q.multiply(t.setFromAxisAngle(s.side ? Z : X, (s.side ? -0.25 : -0.2 * end) * Math.min(1, a * 3))); } // by its last hinge: a side panel sags, a lid lifts its free corner
       ax.copy(hold).applyQuaternion(q); at.copy(hold).sub(ax); }; };
 
   // ---------- the frame ----------
   // 30 nodes, 5 along the car, 2 in height, 3 across. A node is held to the chassis by a spring, and to its neighbours by beams that only pull along themselves. Past YIELD the displacement stays: s = what is bent for good, u = where the node is, v = its speed.
-  const NX = 5, NY = 2, NZ = 3, NODES = NX * NY * NZ, HOLD = 900, BEAM = 500, DAMP = 14, YIELD = 0.035, AWAKE = 0.6, STEP = 1 / 240;
+  const NX = 5, NY = 2, NZ = 3, NODES = NX * NY * NZ, COUNT = [NX, NY, NZ];
+  const HOLD = 900, BEAM = 500, DAMP = 14, YIELD = 0.035, AWAKE = 0.6, STEP = 1 / 240; // HOLD, BEAM: stiffness for a unit mass, 1/s²; DAMP: 1/s; YIELD: m; AWAKE, STEP: s
   function frame(tail, nose, low, high, W) {
     const lo = [tail, low, -W], size = [nose - tail, high - low, 2 * W], at0 = [], beams = [];
     for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) at0.push([lo[0] + size[0] * i / (NX - 1), lo[1] + size[1] * j / (NY - 1), lo[2] + size[2] * k / (NZ - 1), i, j, k]);
@@ -135,9 +148,11 @@
           l = Math.hypot(s[i], s[i + 1], s[i + 2]); if (l > REACH) for (let k = i; k < i + 3; k++) s[k] *= REACH / l; } }
       if (S.t <= 0) { u.set(s); v.fill(0); } return true; };
     // displacement of a point (w = its share, see weight) into o; the same formula as GLSL
-    const at = (S, x, y, z, w, o = [0, 0, 0]) => { const q = [(x - lo[0]) / size[0] * (NX - 1), (y - lo[1]) / size[1] * (NY - 1), (z - lo[2]) / size[2] * (NZ - 1)].map((v, i) => Math.max(0, Math.min([NX, NY, NZ][i] - 1, v))), b = q.map((v, i) => Math.min([NX, NY, NZ][i] - 2, Math.floor(v))), f = q.map((v, i) => v - b[i]); o[0] = o[1] = o[2] = 0;
-      for (let c = 0; c < 8; c++) { const e = [c & 1, c >> 1 & 1, c >> 2], k = e.reduce((m, v, i) => m * (v ? f[i] : 1 - f[i]), 1), n = ((b[0] + e[0]) * NY * NZ + (b[1] + e[1]) * NZ + b[2] + e[2]) * 3; for (let i = 0; i < 3; i++) o[i] += S.u[n + i] * k; }
-      const l = Math.hypot(...o), n = [x * 17 + y * 13, y * 23 + z * 11, z * 19 + x * 7].map(Math.sin), d = o.map((v, i) => v * (1 + 0.3 * n[0]) + l * 0.16 * n[(i + 1) % 3]), m = Math.hypot(...d), k = w * Math.min(1, REACH / (m || 1)); for (let i = 0; i < 3; i++) o[i] = d[i] * k; return o; };
+    const b = [0, 0, 0], f = [0, 0, 0]; // cell of the frame, place in the cell
+    const at = (S, x, y, z, w, o = [0, 0, 0]) => { for (let i = 0; i < 3; i++) { const v = Math.max(0, Math.min(1, ((i ? i > 1 ? z : y : x) - lo[i]) / size[i])) * (COUNT[i] - 1); b[i] = Math.min(COUNT[i] - 2, Math.floor(v)); f[i] = v - b[i]; o[i] = 0; }
+      for (let c = 0; c < 8; c++) { const i = c & 1, j = c >> 1 & 1, k = c >> 2, m = (i ? f[0] : 1 - f[0]) * (j ? f[1] : 1 - f[1]) * (k ? f[2] : 1 - f[2]), n = (((b[0] + i) * NY + b[1] + j) * NZ + b[2] + k) * 3; o[0] += S.u[n] * m; o[1] += S.u[n + 1] * m; o[2] += S.u[n + 2] * m; }
+      const l = Math.hypot(o[0], o[1], o[2]) * 0.16, g = 1 + 0.3 * Math.sin(x * 17 + y * 13), ny = Math.sin(y * 23 + z * 11), nz = Math.sin(z * 19 + x * 7); o[0] = o[0] * g + l * ny; o[1] = o[1] * g + l * nz; o[2] = o[2] * g + l * Math.sin(x * 17 + y * 13);
+      const k = w * Math.min(1, REACH / (Math.hypot(o[0], o[1], o[2]) || 1)); o[0] *= k; o[1] *= k; o[2] *= k; return o; };
     return { lo, size, fresh, push, step, at };
   }
   // the same displacement in the vertex shader; uCage: the nodes, uCageL and uCageS: the corner of the frame and 1 / its size

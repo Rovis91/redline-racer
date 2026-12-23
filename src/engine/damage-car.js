@@ -5,7 +5,7 @@
 // Per model (g.userData.dmgP): z, z0 = the zones at the start of the lap; ph / fe = headlight / light broken on each side [z < 0, z > 0]: its dynamic light goes out (viewFrame of game.js).
 window.DESTRUCTION.car = K => {
   const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
-  const { zones, parts: PARTS, cage, weight, pose } = DESTRUCTION.breakable(THREE, VO), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V3(0, 1, 0);
+  const { zones, parts: PARTS, cage, weight, pose, limit } = DESTRUCTION.breakable(THREE, VO), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V3(0, 1, 0);
   const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm; // reduced motion: no roll
 
   // ---------- the shader: grafted onto the materials of each car ----------
@@ -50,13 +50,13 @@ window.DESTRUCTION.car = K => {
     if (vBent > .1) { vec3 q = floor(vRest * 15.); if (dmgH(q.yz + q.x * 5.) < min(.65, vBent * 2.6)) diffuseColor.rgb *= .1; }`; // a bent headlight: its glass goes, piece by piece
   const graft = (m, U, skin) => { const f = m.onBeforeCompile, k = m.customProgramCacheKey;
     m.onBeforeCompile = sh => { f.call(m, sh); Object.assign(sh.uniforms, U); sh.vertexShader = VERT + sh.vertexShader.replace('#include <begin_vertex>', POINT); if (m.userData.lens) sh.fragmentShader = FRAG + sh.fragmentShader.replace('#include <color_fragment>', LENS); if (skin) { sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', NORMAL); sh.fragmentShader = FRAG + sh.fragmentShader.replace('#include <specularmap_fragment>', SKIN).replace('#include <emissivemap_fragment>', GLOW); } };
-    m.customProgramCacheKey = () => k.call(m) + 'dmg' + +skin + !!m.userData.lens; return m; };
+    m.customProgramCacheKey = () => k.call(m) + 'dmg' + plan.K + +skin + !!m.userData.lens; return m; }; // plan.K: the sizes of the model are written in the shader, and programs outlive a change of map
 
   // ---------- one record per model ----------
   const CARS = [carG, ...opps].map(g => {
     const wear = new THREE.DataTexture(new Uint8Array(128 * 128 * 4), 128, 128), U = { uCage: { value: null }, uCageL: { value: new V3(...cage.lo) }, uCageS: { value: new V3(...cage.size.map(v => 1 / v)) }, uPq: { value: new Float32Array(N_PARTS * 4) }, uPp: { value: new Float32Array(N_PARTS * 4) }, uPane: { value: new Float32Array(16) }, uWear: { value: wear }, uSoot: { value: 0 } };
     const D = { g, U, wear, body: null, S: cage.fresh(), z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 0, ph: [0, 0], fe: [0, 0], t: -1, c: null, shell: true, down: 0, roll: null, wreck: 0, rub: 0, meshes: [],
-      p: PARTS.map(s => ({ s, load: s.fix.map(() => 0), n: 0, a: 0, va: 0, off: null, gone: 0, q: new Q4(), at: new V3(), mid: new V3() })),
+      p: PARTS.map(s => ({ s, load: s.fix.map(() => 0), n: 0, a: 0, va: 0, lim: -1, off: null, gone: 0, q: new Q4(), at: new V3(), mid: new V3() })),
       w: [0, 1, 2, 3].map(i => ({ st: g.children[1 + i], front: i > 1, s: i & 1 ? 1 : -1, x: i > 1 ? xf : xr, z: (i & 1 ? 1 : -1) * (i > 1 ? zf : zr), load: 0, ry: NaN, ry0: 0, off: null })), pane: [0, 1, 2, 3].map(() => ({ lv: 0, goal: 0 })) };
     U.uCage.value = D.S.u;
     g.children[0].traverse(o => { const zn = Object.keys(VO.zones).find(k => VO.zones[k] === o.geometry); if (!zn) return; D.body = o; D.meshes.push(o); o.geometry = zones[zn];
@@ -67,7 +67,7 @@ window.DESTRUCTION.car = K => {
     for (const o of D.meshes.slice()) if (o.castShadow) { o.castShadow = false; const m = new THREE.Mesh(o.geometry, deep); m.layers.set(SHDC); o.parent.add(m); shdM.push(m); D.meshes.push(m); }
     return g.userData.dmgP = D; });
   const poseOf = (D, p) => { const { uPq, uPp } = D.U, i = p.s.i * 4; p.q.toArray(uPq.value, i); p.at.toArray(uPp.value, i); uPp.value[i + 3] = p.gone || !D.shell && !p.off ? 0 : p.n ? 2 : 1; };
-  const bent = (D, q, o = new V3()) => { const d = cage.at(D.S, q[0], q[1], q[2], weight(q[0], q[1], q[2])); return o.set(q[0] + d[0], q[1] + d[1], q[2] + d[2]); }; // a point of the body where the frame has taken it
+  const moved = [0, 0, 0], bent = (D, q, o) => { const d = cage.at(D.S, q[0], q[1], q[2], weight(q[0], q[1], q[2]), moved); return o.set(q[0] + d[0], q[1] + d[1], q[2] + d[2]); }; // a point of the body where the frame has taken it
 
   // ---------- an impact on model g ----------
   // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap
@@ -77,25 +77,26 @@ window.DESTRUCTION.car = K => {
     const px = clamp(ENCc.x + ENCt.x / 2 * clamp(lx * 1.5, -1, 1) - lz * slip, ENC.min.x, ENC.max.x), pz = clamp(ENCc.z + ENCt.z / 2 * clamp(lz * 1.5, -1, 1) + lx * slip, ENC.min.z, ENC.max.z); // a slanting blow lands on the corner
     cage.push(D.S, lx, lz, px, pz, Math.min(f, 32)); scrape(D, lx, lz, px, pz, e);
     let left = e > 0.9 ? 3 : 2; // fixings of one part that a single blow may take
-    for (const p of D.p) { if (p.off || p.gone) continue; let k = left;
-      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + Math.random() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
+    for (const p of D.p) { if (p.off || p.gone) continue; let k = p.s.fix.length > 2 ? left : left - 1; // a mirror or a light first comes loose
+      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + Math.random() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
     for (const w of D.w) w.load += e * Math.exp(-(((w.x - px) / 0.9) ** 2) - ((w.z - pz) / 0.8) ** 2);
     [Math.max(0, lx), Math.max(0, -lx), Math.max(0, -lz), Math.max(0, lz)].forEach((k, i) => { const w = D.pane[i]; if (k < 0.35 || w.lv >= 1) return; if (!w.goal) { const c = plan.cab, m = i < 2 ? [pz * 0.6, (c[i * 3][1] + roofY) / 2 - (i ? -1 : 1) * (c[i * 3][0] + c[1 + i][0]) / 2] : [clamp(px, c[3][0] + 0.4, c[0][0] - 0.4), (belt + roofY) / 2]; D.U.uPane.value.set([0, m[0] + jit(0.3), m[1] + jit(0.15), Math.random()], i * 4); }
       w.goal += k * (f / MATERIALS.glass.strength) ** 2 * 0.3; }); // cracks from two thirds of the strength of glass, broken at about twice it, or little by little
     if (e > 0.25) shards(D, px, 0.6, pz, 'metal', Math.round(2 + e * 5), vx, vz, -lx, -lz);
   }
   const world = (D, lx, lz) => { const a = D.g.rotation.y, fx = Math.cos(a), fz = -Math.sin(a); return [fx * lx - fz * lz, fz * lx + fx * lz]; }; // a direction of the car, in the world (rotation.y = -heading)
-  const tmp = new V3(), tq = new Q4(), tq2 = new Q4();
+  const tmp = new V3(), turned = new THREE.Matrix4(), tq = new Q4(), tq2 = new Q4();
   function shards(D, x, y, z, material, n, vx, vz, lx, lz) { D.g.updateMatrixWorld(true); tmp.set(x, y, z).applyMatrix4(D.g.matrixWorld); const [ox, oz] = world(D, lx, lz), [r, g, b] = MATERIALS[material].dust;
     K.fragments.burst(material, { x: tmp.x, y: tmp.y, z: tmp.z, vx, vz, ox, oz, n, idx: D.c ? D.c.idx : -1, y0: D.g.position.y }); for (let k = 0; k < 5; k++) emit(tmp.x + jit(0.4), tmp.y, tmp.z + jit(0.4), vx * 0.6 + ox * 2 + jit(3), 1 + Math.random() * 2, vz * 0.6 + oz * 2 + jit(3), 0.3, r * 0.4, g * 0.4, b * 0.4, 9); }
-  // fixing i of part p gives way: the part comes ajar, then flaps or hangs by the last one, then falls
-  function gives(D, p, i, zs, vx, vz) { const { name, side, how, c } = p.s, k = side < 0 ? 0 : 1;
-    if (/^lamp|^tail/.test(name)) { const front = name[0] === 'l'; if (front && !zs && D.ph[1 - k]) { p.load[i] = p.s.str[i] * 0.95; return; } // outside CASSE, one headlight always stays: at night, otherwise the road can no longer be seen
-      p.gone = 1; D[front ? 'ph' : 'fe'][k] = 1; poseOf(D, p); shards(D, c[0], c[1], c[2], front ? 'glass' : 'taillight', 9, vx, vz, front ? 1 : -1, side * 0.5); K.sound(front ? 'glass' : 'taillight'); return; }
-    p.n++; if (how === 'pop' || p.n >= p.s.fix.length) tears(D, p, vx, vz); else poseOf(D, p); }
+  const holds = (p, i) => p.load[i] < p.s.str[i];
+  // fixing i of part p gives way: the part comes ajar, then flaps or hangs by the last one; it falls once the two that carry it are gone (a latch alone holds nothing)
+  function gives(D, p, i, zs, vx, vz) { const l = p.s.fix.length; p.n++; p.lim = -1; if (holds(p, l - 1) || holds(p, l - 2)) { poseOf(D, p); return; }
+    if (p.s.name[0] === 'l' && !zs && D.ph[p.s.side < 0 ? 1 : 0]) { p.n--; p.load[i] = p.s.str[i] * 0.95; return; } // outside CASSE, one headlight always stays: at night, otherwise the road can no longer be seen
+    tears(D, p, vx, vz); }
   const loose = (q, w, half) => ({ p: new V3(), v: new V3(), w, q, kind: FALL.part, h: 0, r: 0, y0: 0, idx: -1, fresh: 0.5, half, thin: half.indexOf(Math.min(...half)), asleep: false });
   function sends(D, b, lx, lz, vx, vz, up) { const [ox, oz] = world(D, lx, lz); b.v.set(vx * 0.8 + ox * 3, up + Math.random() * 2, vz * 0.8 + oz * 3); b.y0 = D.g.position.y; b.idx = D.c ? D.c.idx : -1; D.down++; }
-  function tears(D, p, vx, vz) { D.g.updateMatrixWorld(true); const s = p.s, b = p.off = loose(new Q4(), new V3(jit(10), jit(10), jit(10)), s.h.map(v => Math.max(v, 0.02))); p.n = s.fix.length;
+  function tears(D, p, vx, vz) { const s = p.s; if (/^lamp|^tail/.test(s.name)) { const front = s.name[0] === 'l', of = front ? 'glass' : 'taillight', c = s.c; p.gone = 1; D[front ? 'ph' : 'fe'][s.side < 0 ? 0 : 1] = 1; poseOf(D, p); shards(D, c[0], c[1], c[2], of, 9, vx, vz, front ? 1 : -1, s.side * 0.5); K.sound(of); return; } // a light bursts
+    D.g.updateMatrixWorld(true); const b = p.off = loose(new Q4(), new V3(jit(10), jit(10), jit(10)), s.h.map(v => Math.max(v, 0.02))); p.n = s.fix.length;
     b.p.copy(bent(D, s.c, p.mid)).applyQuaternion(p.q).add(p.at).applyMatrix4(D.body.matrixWorld); D.body.getWorldQuaternion(b.q).multiply(p.q);
     const flat = Math.abs(s.c[1] - cage.lo[1]) > 0.4 && s.how !== 'hang' && !s.side; sends(D, b, s.side ? 0.3 * Math.sign(s.c[0]) : Math.sign(s.c[0]) * 0.8, s.side, vx, vz, flat ? 4 : 2); K.sound('metal'); poseOf(D, p); }
 
@@ -143,20 +144,21 @@ window.DESTRUCTION.car = K => {
     hGeo.attributes.position.addUpdateRange(hi * 12, 12); hGeo.attributes.position.needsUpdate = true; hi = (hi + 1) % HN; }
   // ---------- each frame ----------
   // the angle a of a loose part: a spring toward what the wind and the turns ask for, shaken by the speed, stopped by its hinge
-  function swings(D, p, dt, sp, turn) { const s = p.s, latch = p.load[0] >= s.str[0], max = s.max * (latch ? 1 : 0.35), wind = clamp((sp - 8) / 32, 0, 1); let to, k = 60;
-    if (s.how === 'hang') { to = p.n > 1 ? max : max * 0.25; k = 90; }
+  function swings(D, p, dt, sp, turn, bends) { const s = p.s, l = s.fix.length, h = holds(p, l - 1) ? l - 1 : l - 2, hold = bent(D, s.fix[h], tmp); if (bends || p.lim < 0) p.lim = limit(s, D.S, p.n, hold); // h: the last fixing that holds; the limit only moves with the body or the fixings
+    const max = Math.max(0.01, Math.min(p.lim, s.max * (l < 3 || !holds(p, 0) ? 1 : 0.35))), wind = clamp((sp - 8) / 32, 0, 1); let to, k = 60;
+    if (s.how === 'hang') { to = p.n > l - 2 ? max : max * 0.25; k = 90; }
     else if (s.name === 'bonnet') to = 0.12 + wind * max * 0.85; // the wind gets under it
     else if (s.name === 'boot') to = max * (0.5 - 0.35 * wind);
     else to = max * clamp(0.35 - 0.15 * wind - s.side * turn * 0.04, 0.05, 1); // doors and wings: a turn throws them open
-    p.va += ((to - p.a) * k - p.va * 5 + jit(1) * (8 + sp * 2.2)) * dt; p.a += p.va * dt; if (p.a < 0.02 || p.a > max) { p.a = clamp(p.a, 0.02, max); p.va *= -0.35; }
-    const left = s.fix.map((q, i) => i).filter(i => p.load[i] < s.str[i]), h = left[left.length - 1] || 0, end = s.fix[h][2] < s.c[2] ? 1 : -1; // hinge: the last fixing that holds; end: on which side the free end is
-    pose(s, p.a, p.n, bent(D, s.fix[h], tmp), p.q, p.at); poseOf(D, p);
+    p.va += ((to - p.a) * k - p.va * 5 + jit(1) * (8 + sp * 2.2)) * dt; p.a += p.va * dt; if (p.a < 0.01 || p.a > max) { p.a = clamp(p.a, 0.01, max); p.va *= -0.35; }
+    const end = s.fix[h][2] < s.c[2] ? 1 : -1; // end: on which side the free end is
+    pose(s, p.a, p.n, hold, p.q, p.at); poseOf(D, p);
     if (s.how === 'hang' && s.name[0] === 'b' && p.n > 1 && sp > 6 && p.a > max * 0.7 && Math.random() < dt * 45) { const c = D.c; tmp.set(s.c[0], 0.04, s.c[2] + end * s.h[2]).applyMatrix4(D.g.matrixWorld); for (let k = 0; k < 2; k++) emit(tmp.x, Math.max(tmp.y, D.g.position.y + 0.05), tmp.z, c.vx * 0.5 + jit(3), 1 + Math.random() * 2.5, c.vz * 0.5 + jit(3), 0.4, 1, 0.7, 0.3, 22); } }
   // a piece on its own: falls (solver of destruction.js), lies down on its flat side, leaves when a car drives over it; its pose goes back into the frame of `parent` (q, at)
   function lies(b, dt, cars) { const p = b.p;
     for (const c of cars) { const sp = Math.hypot(c.vx, c.vz), dx = p.x - c.x, dz = p.z - c.z, l = Math.hypot(dx, dz); if (l > 2.2 || sp < 3 || b.fresh > 0 || p.y > b.y0 + 1.2) continue; b.v.set(c.vx * 0.8 + dx / (l || 1) * 2, 1 + Math.random() * 2 + sp * 0.05, c.vz * 0.8 + dz / (l || 1) * 2); b.w.set(jit(16), jit(16), jit(16)); b.asleep = false; }
     if (b.asleep) return; b.fresh -= dt;
-    const e = new THREE.Matrix4().makeRotationFromQuaternion(b.q).elements; b.h = b.r = [0, 1, 2].reduce((s, i) => s + Math.abs(e[i * 4 + 1]) * b.half[i], 0); // how far it reaches below its centre
+    const e = turned.makeRotationFromQuaternion(b.q).elements; b.h = b.r = Math.abs(e[1]) * b.half[0] + Math.abs(e[5]) * b.half[1] + Math.abs(e[9]) * b.half[2]; // how far it reaches below its centre
     const slept = fall(b, dt, K.ground), up = tmp.set(e[b.thin * 4], e[b.thin * 4 + 1], e[b.thin * 4 + 2]), flat = Math.abs(up.y);
     if (p.y - b.y0 < b.r + 0.1) { if (up.y < 0) up.negate(); tq.setFromUnitVectors(up, UP); tq2.identity().slerp(tq, 1 - Math.exp(-dt * 7)); b.q.premultiply(tq2); } // on the ground it topples onto its flat side
     if (slept && flat < 0.995) b.asleep = false; }
@@ -192,7 +194,7 @@ window.DESTRUCTION.car = K => {
       if (c.ca && c.ca.dead && !D.wreck) wrecks(c, D); if (D.roll) rolls(D, dt);
       const bends = cage.step(D.S, dt), moves = D.p.some(p => p.n) || D.down; if (moves) { g.updateMatrixWorld(true); for (const m of D.meshes) m.frustumCulled = !D.down; } // its parts may lie far from it
       if (c.rub && sp > 8 && shown && (D.rub -= dt) < 0) { D.rub = 0.09; const s = T.S[c.idx], o = Math.sign(c.d), lz = Math.sign((s.tx * fx + s.tz * fz) * o) || 1; scrape(D, 0, lz, jit(3), 0, 0.02 + sp * 0.0012, 0.4); } // rubbing a wall draws long scratches
-      for (const p of D.p) if (p.off) { lies(p.off, dt, cars); local(p.off, D.body, p.q, p.at); if (bends) bent(D, p.s.c, p.mid); p.at.sub(tmp.copy(p.mid).applyQuaternion(p.q)); poseOf(D, p); } else if (p.n && !p.gone && (shown || bends)) swings(D, p, dt, sp, (c.yaw || 0) * sp);
+      for (const p of D.p) if (p.off) { lies(p.off, dt, cars); local(p.off, D.body, p.q, p.at); if (bends) bent(D, p.s.c, p.mid); p.at.sub(tmp.copy(p.mid).applyQuaternion(p.q)); poseOf(D, p); } else if (p.n && !p.gone && (shown || bends)) swings(D, p, dt, sp, (c.yaw || 0) * sp, bends);
       for (let i = 0; i < 4; i++) { const w = D.w[i], st = w.st, flat = c.ca && c.ca.pops[i], k = Math.min(1, Math.max(0, w.load - 0.2) * 1.4);
         if (w.off) { lies(w.off, dt, cars); local(w.off, g, st.quaternion, st.position); st.children[0].rotation.z = 0; st.scale.set(1, 1, 1); continue; }
         if (k || flat) { st.rotation.x = w.s * -0.24 * k; if (st.rotation.y !== w.ry) w.ry0 = w.front ? st.rotation.y : 0; w.ry = st.rotation.y = w.ry0 + w.s * 0.2 * k; /* a wheel nobody steered since the last frame (remote car) is not turned twice */ st.position.y = rr * (flat ? 0.87 : 1); } // crooked: leaning and out of line, as its corner was hit; flat: squashed
