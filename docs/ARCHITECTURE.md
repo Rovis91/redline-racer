@@ -32,7 +32,7 @@ src/
     destruction.js    what breaks: materials, solver for loose pieces, pool of fragments
     damage-car.js     dents, falling parts, windows, engine smoke, oil · damage-scenery.js: knocked-over objects · damage-walls.js: dented guardrails, paint marks
     session.js        game flow without rendering: start, finish, points, records, medals, ghost choice, Tour rounds
-    devices.js  keyboard, gamepads (Gamepad API) and Joy-Cons (WebHID) behind one interface
+    devices.js  keyboard, gamepads (Gamepad API), Joy-Cons (WebHID) and touch screen behind one interface
     network.js         online play (WebRTC through PeerJS)
     lang.js         English translation of the UI (texts are written in French)
     hitbox.js         ?hitbox debug view of collision limits
@@ -135,6 +135,8 @@ The audio graph is prepared, suspended, before the menu opens. Menu gestures onl
 ### Inputs and gamepads
 
 `src/engine/devices.js` puts the keyboard, gamepads (Gamepad API) and Joy-Cons (WebHID, Chrome/Edge, J key to allow, two at most) behind one interface. Devices are named `keyboard` (whole keyboard, solo), `keyboardLeft` / `keyboardRight` (left/right halves), `controller<n>`, `joycon<n>`. `poll()` turns gamepad buttons into menu key events, so menus are not duplicated; `entering(periph, speed, dt)` gives the driving input of one device: real trigger values, stick rescaled past its dead zone with a soft centre, keyboard steering that builds up more slowly at speed; `enroll()` hands out seats on the join screen (`PLACES`, kept for the session). Driving keys are read by physical position (ZQSD = WASD on QWERTY); other commands by the typed letter. `pages/gamepad.html` diagnoses a gamepad. Tested by `tests/test-devices.js` with fake devices.
+
+**Touch** (solo and online, never split screen) takes the place of the keyboard from the first finger, or from the start where the main pointer is a finger, until a key or a gamepad is used (`window.__glass`, shared by the map instances). The left thumb steers, relative to where it lands (`TRAVEL`, 60 CSS px to full lock); the right thumb holds BRAKE, DRIFT or NITRO; the throttle is automatic and released while braking; the gearbox is automatic. `devices.js` re-reads the browser's list of fingers on every event, so a cancelled touch cannot leave a control held. `game.js` owns the layout (`touchLayout`: drawn in the HUD, handed to `poll` as `zones` in CSS px) and passes no zones outside a race, where taps are clicks. The slot above BRAKE is free. In portrait the page asks to rotate (`#rotate` in `index.html`) and a solo race pauses, as it does when the page is hidden. `menu-ui.js` adds a back button; the screens drawn by `game.js` itself (lobby with on-screen letters, Tour round, online finish) use `tapBox`. The HUD and the menus stay between the notches (`--safe-l`, `--safe-r`).
 
 ### Online
 

@@ -63,7 +63,7 @@ Everything per map lives in its `th` (theme) entry in `src/data/maps.js`:
 | `chapada` | morning, jungle | deep greens, pinkish quartzite, jade water, gold accents; green-gold fog closes the view at 190 m |
 | `plage` | midday | cobalt-to-white sky, white sand, turquoise, pink accents |
 
-Each map also has its own HUD style (`th.hud.style`: `cyber`, `strokeLn`, `signPanel`, `plate`, `blk`, `panelBoard`, `rally`, `givre`). It uses the two pixel fonts in `assets/fonts/` (Press Start 2P, DotGothic16).
+Each map also has its own HUD style (`th.hud.style`: `cyber`, `strokeLn`, `signPanel`, `plate`, `blk`, `panelBoard`, `rally`, `givre`). It uses the two pixel fonts in `assets/fonts/` (Press Start 2P, DotGothic16). The touch controls use the same colours, fonts and grid, see-through until pressed, and stay off the road, the speed and the minimap.
 
 Lighting notes:
 - Tunnels are painted as seen by an eye already used to the dark. Light follows the place of each pixel, not of the camera (indoor mask): from outside a tunnel is a dark mouth, on entering it stays too dark for a second or two, from inside the exit is a bright patch, on leaving the outside dazzles then settles (`vu.eye`, `th.eye`, `th.tun.shard`). Always a ramp, never a switch; the glare is a veil that keeps the road marks.

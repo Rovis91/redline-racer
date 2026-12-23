@@ -21,7 +21,7 @@ Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.htm
 | Copy a challenge link of your last lap | L | |
 | Pause / restart | Esc or P / R | + |
 
-Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: ZQSD on the left, arrows on the right). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
+Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: ZQSD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO, and the car accelerates by itself (solo and online). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
 
 ## Features
 
