@@ -91,6 +91,9 @@
       "perse": [
         "src/maps/perse/textures-perse.js",
         "src/maps/perse/shapes-perse.js",
+        "src/maps/perse/shapes-perse-blender.js",
+        "src/maps/perse/shapes-perse-sculpt.js",
+        "src/maps/perse/shapes-perse-bati.js",
         "src/maps/perse/scenery-perse.js"
       ],
       "chapada": [
