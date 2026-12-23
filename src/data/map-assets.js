@@ -57,6 +57,10 @@
       "touge": [
         "src/maps/touge/textures-touge.js",
         "src/maps/touge/shapes-touge.js",
+        "src/maps/touge/shapes-touge-blender.js",
+        "src/maps/touge/shapes-touge-sculpt.js",
+        "src/maps/touge/scenery-touge-relief.js",
+        "src/maps/touge/scenery-touge-forest.js",
         "src/maps/touge/scenery-touge.js"
       ],
       "wangan": [

@@ -114,7 +114,9 @@
 
   Object.assign(SCENERY, {
     // ---------- Karasu-tōge: cedar forest, reflector guardrails, and at the summit a crossroads: night convenience store, gas station, parked cars ----------
-    touge(h) {
+    touge(tools) {
+      // one material per look: two places that ask for the same one share it, hence one draw pass; own() = a material of its own, for the lights that blink
+      const own = tools.mat, looks = new Map(), h = { ...tools, mat: (...a) => { const k = JSON.stringify(a); if (!looks.has(k)) { const m = own(...a); if (/^(lacquer|paint|steelMat|concretePart)$/.test(a[0]) && !(a[1] || {}).retroRefl) m.userData.family = a[0]; looks.set(k, m); } return looks.get(k); } }; // family: the tints of one texture go in one pass
       const { THREE, S, N, W, rnd } = h;
       // the torrent at the foot of the climb (pt 2): a 7 m gorge winding across the road, under a stone bridge
       const sp = S[pt(h, 2)], ravine = (x, z) => { const dx = x - sp.x, dz = z - sp.z, v = dz * sp.tx - dx * sp.tz, u = dx * sp.tx + dz * sp.tz - 6 * Math.sin(v / 25);
@@ -133,7 +135,11 @@
           return (y - (s.y - 0.35 + (X - W - 40) * 0.35)) * Math.min(1, (X - W - 40) / 10, (W + 130 - X) / 20, (70 - Math.abs(Z)) / 20, Math.max(0, (Math.sqrt(d) - W - 30) / 15)); };
         return { i, s, sd, x, z, flatPart, clears, hill }; };
       const high = spot(pt(h, 11), 26), low = spot(pt(h, 47) + 6, 22), ic = high.i, sc = high.s, sd = high.sd, cx = high.x, cz = high.z;
-      const g = terrain(h, { stepSec: 7, under: 6, margin: 320, isFar: 60, waterfall: 1.1, hollow: (x, z, y) => ravine(x, z) + high.flatPart(x, z, y) + high.hill(x, z, y) + low.flatPart(x, z, y), mat: h.mat('noise', {}, '#0c1a14', ['#12261e', '#081410', '#16302a']) });
+      const ROCK = ['#525a55', '#2c3430', '#727a74', '#3e5a3a'], blot = (x, z) => { const v = Math.sin(x * 0.061 + Math.sin(z * 0.043) * 2) * Math.sin(z * 0.057 + Math.sin(x * 0.037) * 2); return Math.max(0, Math.min(1, v * 2.2)); }, cuts = TOUGE.relief(h);
+      const g = terrain(h, { stepSec: 7, under: 6, margin: 320, isFar: 60, waterfall: 1.1, hollow: (x, z, y) => ravine(x, z) + high.flatPart(x, z, y) + high.hill(x, z, y) + low.flatPart(x, z, y) + cuts(x, z, y), mat: h.mat('floorTouge', {}, '#33493a', '#1f3026', '#4a6448', '#6e5a3c'),
+        layerSet: [{ tex: ['floorTouge', '#4a4436', '#33302a', '#625a44', '#8a6a3c'], weight: (x, z) => 0.9 * blot(x, z) }, // bare earth and fallen needles in broad patches
+          { tex: ['floorTouge', '#5e6a50', '#465240', '#7c8866', '#8a8468'], edgePt: [W + 3, W + 11], rep: 1.4 }, // short grass and gravel of the verge, paler: the road edge stands out
+          { tex: ['rockTouge', ...ROCK], slope: [0.16, 0.34], rep: 1.2, side: 1 }] });
       // ---------- the high-voltage line: it leaves a substation beside the temple, crosses the road overhead and descends the slope toward the valley city ----------
       // The substation (arrival gantry, transformers, shed) is placed on the temple side, beyond the cross road; three pylons recede in a straight line,
       // each lower than the previous one, then the cable drops 700 m further on to a city pylon at the bottom of the valley, and disappears behind the relief and the fog. Direction, spans and pylon scale are worked out by calculation:
@@ -176,21 +182,34 @@
       for (const [P, X0, crossing] of [[high, 54, 1], [low, 48, 0]]) for (let k = 0; k < 70; k++) { const X = W + X0 + rnd() * 45, Z = -45 + rnd() * 80, q = P.s, x = q.x - q.tz * P.sd * X - q.tx * Z, z = q.z + q.tx * P.sd * X - q.tz * Z;
         if (!(crossing && Math.abs(Z + 22) < 9) && !(underLine(x, z)?.d < 14)) trees.push([x, g.hAt(x, z) + 6, z, rnd() * 6, 1.1 + rnd() * 0.6]); }
       for (let k = trees.length - 1; k >= 0; k--) { const p = trees[k], c = underLine(p[0], p[2]); if (c && c.d < 3.6 * p[4] + 10 && p[1] - 6 + 18.5 * p[4] > c.y - 3) trees.splice(k, 1); } // crown (15 m canopy on an 11 m trunk) at least 3 m below the cable
-      const casks = trees.map(p => { const y0 = p[1] - 6; p[1] = y0 + 11 * p[4]; return [p[0], y0 + 2.6 * p[4], p[2], 0, p[4]]; }); // the canopy rises on a bare trunk, like a real Japanese cedar
-      inst(h, h.geo('cedar'), h.mat('cedar'), trees); inst(h, h.geo('trunk'), h.mat('trunk'), casks);
       // orange reflectors on the guardrails: the only marking, as on a real mountain pass road
       const reflectors = [];
       for (let i = 0; i < N; i += 6) for (const side of [-1, 1]) { const [x, z] = edgePt(S[i], side, W + 0.15); reflectors.push([x, S[i].y + 0.85, z]); }
       inst(h, h.geo('reflector'), h.mat('reflector', { emis: 1, retroRefl: 2.5 }), reflectors); // unlit, they light up in the headlight beam
 
+      // materials of the sculpted scenery. nature: every plant, small stone and figure, tinted by its vertices (shapes-touge-sculpt.js)
+      const DS = { side: THREE.DoubleSide }, nature = h.mat('forestTouge', DS), MAT = { nature, rock: h.mat('rockTouge', DS, ...ROCK), kenchi: h.mat('kenchiTouge', { ...DS, c: 0xa8b0a8 }), crete: h.mat('shotcreteTouge', { ...DS, c: 0xc0c8c0 }), beam: h.mat('concretePart', { ...DS, c: 0xaab2ae }), dark: h.mat('paneDark'), steel: h.mat('steelMat', { c: 0x9aa4a8 }) };
+      const taken = (x, z, m) => SITES.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + m), SITES = [[low.x, low.z, 31], [cx, cz, 27]]; // places where nothing grows: [x, z, radius]
+      // put: a list of [x, y, z, heading, scale x, y, z] as plain meshes, which the engine merges by material and by block of ground, so that what is off screen is not drawn; piece: one shape in a parent, turned and scaled
+      const put = (geo, mat, l) => { for (const [x, y, z, ry = 0, sx = 1, sy = sx, sz = sx] of l) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.scale.set(sx, sy, sz); h.scene.add(m); } };
+      const piece = (label, skin, parent, at, s = 1, ry = 0, ...a) => { const q = new THREE.Group(); q.position.set(...at); q.scale.setScalar(s); q.rotation.y = ry; parent.add(q); h.pose(label, skin, q, [0, 0, 0], ...a); return q; };
+      const lantern = h.mat('lantern', GLOW), gate = { vermilion: h.mat('vermilion', { emissive: 0x2a0804 }), blackM: h.mat('lacquer', { c: 0x2a2c34 }), board: h.mat('lacquer', { c: 0xd8b060, emissive: 0x3a2a10 }) };
+      h.scene.userData.skin = { ...MAT, ...gate, stone: h.mat('stoneMoss'), steelMat: MAT.steel, wood: h.mat('woodTemple'), roofM: h.mat('tileTemple'), shoji: h.mat('shoji', GLOW), fire: lantern }; // read by pages/gallery.html
+      const lamp = (parent, at, s = 1) => { piece('lanternTouge', nature, parent, at, s); piece('lanternFireTouge', lantern, parent, at, s); };
+      // parked cars: the models of the game, in the paint of the livery; car(parent, x, z, heading, model, colour)
+      const PLANS = {}, paints = new Map(), redLamp = h.mat('lightRed', GLOW), whiteLamp = h.mat('lampObj', GLOW), plastic = h.mat('lacquer', { c: 0x1c1e24 }), tyre = h.mat('tire');
+      const car = (parent, x, z, a, type, col) => { const V = PLANS[type] || (PLANS[type] = SHAPES.vehicle(type)), k = type + col, q = new THREE.Group(); q.position.set(x, 0, z); q.rotation.y = a; parent.add(q); if (!paints.has(k)) paints.set(k, h.mat('livery', {}, V.plan, col, 0));
+        const skin = { carBody: paints.get(k), blackM: plastic, headlight: whiteLamp, fire: redLamp }; for (const zn in V.zones) q.add(new THREE.Mesh(V.zones[zn], skin[zn] || plastic)); const [xr, xf, zr, zf, r, w] = V.wheels, wg = V.wg || (V.wg = SHAPES.wheelCar(r, w));
+        for (const [wx, wz] of [[xr, zr], [xr, -zr], [xf, zf], [xf, -zf]]) { const m = new THREE.Mesh(wg, tyre); m.position.set(wx, r, wz); q.add(m); } };
+
       // --- the summit temple: set at the road's edge, local X going away from it; the cross road leaves beside it, closed off ---
       const asphalt = h.mat('asphalt'), steelMat = h.mat('steelMat'), pane = h.mat('paneDark'), lightRed = h.mat('lightRed', GLOW), lightWhite = h.mat('lampObj', GLOW);
       const gr = marker(h, sc), X = v => sd * (W + v), gT = new THREE.Group(), [tx0, tz0] = edgePt(sc, sd, W + 1); gT.position.set(tx0, sc.y, tz0); gT.rotation.y = h.across(sc) + (sd > 0 ? 0 : Math.PI); h.scene.add(gT);
-      const lantern = h.mat('lantern', GLOW);
       h.pose('temple', { gravel: h.mat('gravel'), vermilion: h.mat('vermilion'), blackM: pane, stone: h.mat('stoneMoss'), fire: lantern, wood: h.mat('woodTemple', { emissive: 0x120a06 }), shoji: h.mat('shoji', GLOW), water: h.mat('waterVivid', { emis: 1, c: 0x2a5058 }), stucco: h.mat('stucco'),
         chochin: h.mat('paint', { emis: 1, c: 0xff4a28 }), racingLine: h.mat('lacquer', { c: 0xe8d8a0, emissive: 0x3a3018 }), roofM: h.mat('tileTemple', { emissive: 0x222c38 }), shore: h.mat('lacquer', { c: 0xd8c49a, emissive: 0x3a2e1c }) }, gT); // emissive: the roofs stay readable against the night sky
       h.pose('traverse', { asphalt }, gr, [X(70), 0, -22]); // the cross road plunges into the forest, beside the temple
-      const striping = h.mat('striping', GLOW), blinkerMat = h.mat('blinker', GLOW), cone = h.mat('cone', GLOW); // closed off: striped barriers, cones, blinking orange lights
+      piece('toriiTouge', gate, gT, [4, 0, 0], 1.25); for (const x of [8, 12.5, 17, 21.5]) for (const z of [-2.9, 2.9]) lamp(gT, [x, 0, z], 1.35); for (const z of [-3.6, 3.6]) piece('foxTouge', nature, gT, [23.2, 0.5, z], 1.15); piece('ravenTouge', nature, gT, [4, 7.05, 1.3], 1.2, 1.2);
+      const striping = h.mat('striping', GLOW), blinkerMat = own('blinker', GLOW), cone = h.mat('cone', GLOW); // closed off: striped barriers, cones, blinking orange lights
       for (const dz of [-25, -22, -19]) h.pose('barrierRail', { striping, blinker: blinkerMat }, gr, [X(43), 0, dz]);
       for (const dz of [-26.5, -23.5, -20.5, -17.5]) h.pose('coneRoad', cone, gr, [X(41.5), 0.5, dz]);
       gT.updateMatrixWorld(); // lanterns of the torii and the path, pavilion facade: warm light
@@ -203,9 +222,7 @@
         h.pose('signboardHigh', { steelMat, signboard: h.mat('written', GLOW, 96, 64, '#1d4ac8', '#ffd84a', 'カラスマート 24H', 13) }, gb, [XL(3), 0, 34]); // seen from afar, before the bend
         h.pose('totem', { steelMat, price: h.mat('written', GLOW, 32, 32, '#101418', '#ffd84a', '168', 14) }, gb, [XL(4.5), 0, 25]);
         // parked cars: generic sports-car silhouettes, lights on, some turned toward the road
-        [[7, -19, 0.3, 0xf4f0e0], [7.5, -13, -0.2, 0xc8102e], [8, -7, 0.15, 0x2a5ac8], [22, -21, 1.57, 0x14161c], [22, 2, 1.4, 0xffc04a], [10, 6, -0.4, 0x9aa0a8], [16, 26, 1.57, 0x1f8f5a]].forEach(([vx, vz, a, col]) => {
-          const v = new THREE.Group(); v.position.set(XL(vx), 0, vz); v.rotation.y = a; gb.add(v);
-          h.pose('carParked', { carBody: h.mat('lacquer', { c: col }), pane, lightRed, lightWhite, chassis: h.mat('matGray'), wheelPart: h.mat('wheelPart'), tire: h.mat('tire') }, v); });
+        [[7, -19, 0.3, 'fd', 0xf4f0e0], [7.5, -13, -0.2, 'gtr', 0xc8102e], [8, -7, 0.15, 'a80', 0x2a5ac8], [22, -21, 1.57, 'gtr', 0x9aa0a8], [22, 2, 1.4, 'fd', 0xffc04a], [10, 6, -0.4, 'a80', 0x2a5ac8], [16, 26, 1.57, 'gtr', 0xc8102e]].forEach(([vx, vz, a, type, col]) => car(gb, XL(vx), vz, a, type, col));
         gb.updateMatrixWorld(); // the shop window and the awning light the forecourt, the road and the passing cars
         for (const [lx, lz, col, d] of [[27, -8, 0xdfefff, 46], [15, 15, 0xffe0a0, 34], [3, 0, 0xdfefff, 22]]) { const p = gb.localToWorld(new THREE.Vector3(XL(lx), 4.5, lz)); h.emis(low.i, p.x, p.y, p.z, col, d, 3); } }
       // the chevrons of the two bends (placed by game.js before the scenery) hid the temple and the convenience store: removed in front of them
@@ -229,6 +246,8 @@
       const readQ = v => { const u = 6 * Math.sin(v / 25); return [sp.x - sp.tz * v + sp.tx * u, sp.z + sp.tx * v + sp.tz * u]; }; // the bottom of the gorge, as in ravine()
       for (let v = -86; v <= 86; v += 8) { const [x, z] = readQ(v); waveSet.push([x, g.hAt(x, z) + 0.6, z, h.across(sp)]); } // the torrent drops in steps: cascades
       (inst(h, h.geo('boxMesh', 8.6, 0.3, 3.5), water, waveSet));
+      { const banks = [[], [], []]; for (let v = -84, k = 0; v <= 84; v += 2.6, k++) for (const c of [-1, 1]) { const a = TOUGE.hsh(k, c), [x0, z0] = readQ(v), u = c * (6 + 6 * a), x = x0 + sp.tx * u, z = z0 + sp.tz * u; // boulders on both banks of the torrent
+          if (g.dAt(x, z) > W + 4.5) banks[k % 3].push([x, g.hAt(x, z) - 0.4, z, k * 1.7, 0.8 + 1.3 * a, 0.9 + 0.9 * TOUGE.hsh(c, k)]); } banks.forEach((l, v) => put(h.geo('boulderTouge', 2.4, 1.9, 2, v), nature, l)); }
       for (let k = 0; k < 14; k++) { const [x, z] = readQ((rnd() - 0.5) * 150); sheets.push([x, g.hAt(x, z) + 2 + rnd() * 3, z, rnd() * 6, 26 + rnd() * 20, 1, 18 + rnd() * 10]); }
       for (let i = i1; i < i3; i += 12) for (const c of [-1, 1]) { const [x, z] = edgePt(S[i], c, W + 20 + rnd() * 10); sheets.push([x, S[i].y - 0.8 + rnd(), z, rnd() * 6, 16 + rnd() * 8, 1, 16 + rnd() * 8]); } // 20 m or more from the edge: they never cover the carriageway
       // additive: the mist planes in normal blending were catching the headlights (eclaire, game.js) and dazzled the whole road
@@ -237,10 +256,13 @@
       h.pose('signSlope', { pole: steelMat, plate: h.mat('diamond', { ...retroRefl, alphaTest: 0.5 }, '13%'), under: h.mat('written', retroRefl, 48, 20, '#f4f4f0', '#101010', '上り急勾配', 10) }, marker(h, S[i1 + 12]), [W + 1.5, 0, 0]);
       // pts 3-5: shrine on the slope (vermilion torii, stone steps, lit tōrō, small oratory), and sika deer at the roadside
       { const i = at(i3, i4, 0.8), p = site(i, -ext(i), W + 4.5);
-        h.pose('shrine', { vermilion: h.mat('vermilion'), blackM: pane, stairStep: stone, fire: lightSoft, wood, roofM: gray }, p);
-        lightsUp(p, i, 2.5, 1.9, 0xffb050, 14, 1.6); lightsUp(p, i, 9, 4.6, 0xffb050, 10, 1.2); }
-      const skinDeer = { fur: h.mat('furCoat'), rump: stone, wood, eyes: h.mat('paint', { emis: 1, retroRefl: 4, c: 0xc8ffb0 }) }; // the eyes: same technique as the reflectors
-      (insts(h, 'deer', skinDeer, [[0.15, 1, 3.4, 1], [0.2, 1, 6.5, 0.8], [0.62, -1, 3.2, 1.05], [0.7, -1, 7, 0.85], [0.74, -1, 5, 0.9]].map(([f, c, off, t]) => { // turned toward the road and the approaching car
+        SITES.push([...edgePt(S[i], -ext(i), W + 9), 7], [...edgePt(S[i], -ext(i), W + 18), 8]);
+        h.pose('shrine', { stairStep: stone, fire: lightSoft, wood: h.mat('woodTemple', { emissive: 0x120a06 }), roofM: h.mat('tileTemple', { emissive: 0x1a222c }), blackM: gate.blackM, rope: h.mat('lacquer', { c: 0xe8d8a0, emissive: 0x3a3018 }) }, p);
+        piece('toriiTouge', gate, p, [0.3, -0.1, 0]); for (let k = 2; k < 20; k += 2.4) piece('toriiTouge', gate, p, [1.7 + k * 0.45, 0.35 + k * 0.22, 0], 0.62); // a tunnel of small gates over the steps
+        for (const [x, y] of [[-0.6, 0], [3.4, 0.7], [7, 2.4]]) for (const z of [-3.1, 3.1]) lamp(p, [x, y, z]); for (const z of [-2.4, 2.4]) piece('foxTouge', nature, p, [11.2, 4.9, z]); piece('ravenTouge', nature, p, [0.3, 5.7, -1.1], 1.3, 2);
+        lightsUp(p, i, -0.6, 1.9, 0xffb050, 15, 2); lightsUp(p, i, 5, 4, 0xff8a50, 13, 1.8); lightsUp(p, i, 12, 6.4, 0xffb050, 12, 1.6); }
+      const skinDeer = { fur: h.mat('furCoat'), rump: whiteN, wood, eyes: h.mat('paint', { emis: 1, retroRefl: 4, c: 0xc8ffb0 }) }; // the eyes: same technique as the reflectors
+      (insts(h, 'stagTouge', skinDeer, [[0.15, 1, 3.4, 1], [0.2, 1, 6.5, 0.8], [0.62, -1, 3.2, 1.05], [0.7, -1, 7, 0.85], [0.74, -1, 5, 0.9]].map(([f, c, off, t]) => { // turned toward the road and the approaching car
         const p = site(at(i3, i5, f), c, W + off); h.scene.remove(p); return [p.position.x, p.position.y, p.position.z, p.rotation.y - c * 2.36 + (rnd() - 0.5) * 0.6, t]; })));
       // pts 5-7: the inside of the hairpin stays open (wall and net removed: they blocked the view); outside, a single lit drinks vending machine
       { const i = at(i5, i7, 0.55), p = site(i, -1, W + 3.2, 0.4); p.rotation.y += (rnd() - 0.5) * 0.3;
@@ -250,15 +272,29 @@
       // pts 9-10: three cars parked facing the view, lights on, and their drivers standing in front
       { const i = at(i9, i10, 0.35), q = marker(h, S[i]), V = (x, z) => q.localToWorld(new THREE.Vector3(x, 0, z));
         h.pose('boxMesh', asphalt, q, [W + 6, -0.35, 0], 10, 0.6, 34);
-        [[-11, 0.25, 0xd8d8d0], [-2, -0.1, 0x14161c], [8, 0.2, 0xc8102e]].forEach(([vz, a, col]) => { const v = new THREE.Group(); v.position.set(W + 5, 0, vz); v.rotation.y = a; q.add(v);
-          h.pose('carParked', { carBody: h.mat('lacquer', { c: col }), pane, lightRed, lightWhite, chassis: gray, wheelPart, tire }, v); });
-        q.updateMatrixWorld();
-        (insts(h, 'passerby', { shadows: pane }, [[W + 8.6, -7, 1], [W + 8.9, -6.2, 0.92], [W + 9, 3, 1.04], [W + 3, 4.5, 0.98]].map(([px, pz, t]) => { const p = V(px, pz); return [p.x, p.y, p.z, q.rotation.y, t]; })));
+        [[-11, 0.25, 'a80', 0x2a5ac8], [-2, -0.1, 'gtr', 0x9aa0a8], [8, 0.2, 'gtr', 0xc8102e]].forEach(([vz, a, type, col]) => car(q, W + 5, vz, a, type, col));
+        [[W + 8.6, -7, 0x8a2a2a], [W + 8.9, -6.2, 0xc8c0a8], [W + 9, 3, 0x2f4a80], [W + 3, 4.5, 0x4a5a3a]].forEach(([px, pz, c], k) => piece('driverTouge', nature, q, [px, 0, pz], 1 - 0.03 * k, (k - 1.5) * 0.3, c)); SITES.push([...edgePt(S[i], 1, W + 6), 15]);
         lightsUp(q, i, W + 11, 1, 0xfff0d0, 16, 2); }
-      const lightPylon = h.mat('lightRed', GLOW);
+      const lightPylon = own('lightRed', GLOW);
       // the return (pts 41-48): red-bibbed jizō and their candle, then a lit phone booth
-      { const i = pt(h, 43), p = site(i, ext(i), W + 2.6, 0.4); h.pose('jizos', { plinth: concretePart, stone, bib: h.mat('lacquer', { c: 0xc8102e }), wood, roofM: gray, fire: lightSoft }, p); lightsUp(p, i, -0.6, 0.4, 0xffa040, 6, 1.2); }
-      { const i = pt(h, 46), p = site(i, ext(i), W + 2.8, 0.4); h.pose('cabin', { plinth: concretePart, glassMat: h.mat('showcase', { emis: 1, c: 0xd8ffe0 }), rackFrame: whiteN }, p); lightsUp(p, i, 0, 2, 0xe0ffe8, 12, 2); }
+      { const i = pt(h, 43), p = site(i, ext(i), W + 2.6, 0.4); h.pose('jizos', { plinth: concretePart, wood, roofM: h.mat('tileTemple', { emissive: 0x1a222c }), fire: lightSoft }, p); for (const z of [-0.95, 0, 0.95]) piece('jizoTouge', nature, p, [0.1, 0.1, z], z ? 1.15 : 1.35); piece('ravenTouge', nature, p, [-0.4, 2.2, -1.2], 1.1, 1); SITES.push([p.position.x, p.position.z, 3]); lightsUp(p, i, -0.6, 0.4, 0xffa040, 6, 1.2); }
+      { const i = pt(h, 46), p = site(i, ext(i), W + 2.8, 0.4); h.pose('cabin', { plinth: concretePart, glassMat: h.mat('paint', { emis: 1, c: 0x9cc4ac }), phone: h.mat('lacquer', { c: 0x2a7a48 }), rackFrame: whiteN }, p); lightsUp(p, i, 0, 2, 0xe0ffe8, 12, 2); SITES.push([p.position.x, p.position.z, 2]); }
+      // the tea house at the foot of the hairpins: gravel court, three drinks machines, lanterns, a car, someone at the door
+      { const i = 1556, p = site(i, -1, W + 11, 1.2), off = (x, z) => p.localToWorld(new THREE.Vector3(x, 0, z)); p.position.y = S[i].y - 0.45; p.updateMatrixWorld(); for (const x of [-3, 8]) for (const z of [-9, 0, 9]) { const q = off(x, z); SITES.push([q.x, q.z, 6]); }
+        h.pose('boxMesh', h.mat('gravel', { c: 0xc8c4b4 }), p, [0.6, -0.45, 0], 11, 1, 26); h.pose('boxMesh', stone, p, [0.6, -0.86, 0], 11.5, 1.7, 26.5);
+        h.pose('teaHouseTouge', { stone, wood: h.mat('woodTemple', { emissive: 0x120a06 }), stucco: h.mat('stucco'), shoji: h.mat('shoji', GLOW), pane: h.mat('shoji', { emis: 1, c: 0x9a7448 }), noren: h.mat('norenTouge', { emissive: 0x1a1a24 }), roofM: h.mat('tileTemple', { emissive: 0x222c38 }), blackM: gate.blackM, signboard: h.mat('written', GLOW, 64, 13, '#4a2c1a', '#f4e8c8', '烏峠  TEA', 13), chochin: h.mat('paint', { emis: 1, c: 0xff4a28 }), red: h.mat('lacquer', { c: 0xd02818 }) }, p);
+        for (const z of [8.6, 10, 11.4]) h.pose('distribIsolated', { plinth: concretePart, carBody: whiteN, face: h.mat('dispenser', GLOW), binOf: whiteN }, p, [1.4, 0, z]); for (const z of [-8.4, 7.2]) lamp(p, [-3.2, 0, z], 1.1); car(p, -1.2, -11, 1.5, 'a80', 0x2a5ac8);
+        piece('driverTouge', nature, p, [-0.6, 0.05, 1.3], 0.98, 3, 0x2f4a80); piece('driverTouge', nature, p, [-1.2, 0.05, 9.4], 1, 0.4, 0xc8c0a8);
+        lightsUp(p, i, -1.5, 2.6, 0xffb060, 22, 2.6); for (const [z, c] of [[-6, 0xffb060], [10, 0xe8f4ff]]) { const q = off(-0.8, z); h.emis(i, q.x, p.position.y + 2.2, q.z, c, 14, 2.2); } }
+      // the tea gardens: two farmhouses above the rows, frost fans
+      for (const [j, o, r] of [[1662, 37, 0.15], [1712, 35, -0.2]]) { const p = site(j, 1, W + o, 99); p.rotation.y += r; p.position.y += 0.7; SITES.push([p.position.x, p.position.z, 11]); const m = h.mat('woodTemple', { emissive: 0x120a06 });
+        h.pose('farmTouge', { stone, wood: m, shoji: h.mat('shoji', GLOW), pane: h.mat('paneDark'), thatch: h.mat('thatchTouge') }, p); lightsUp(p, j, -2, 2, 0xffb060, 18, 1.8); }
+      for (const [j, sd, o] of [[1642, 1, 8], [1666, 1, 15], [1690, 1, 9], [1716, 1, 17], [1730, 1, 8], [1654, -1, 9], [1704, -1, 9]]) h.pose('fanTouge', { steelMat: MAT.steel, carBody: whiteN }, site(j, sd, W + o, 99));
+      // the cedar avenue before and after the start line: stone lanterns in pairs, one pair in two lights the road
+      for (let j = 1896, k = 0; j < N + 136; j += 8, k++) for (const sd of [-1, 1]) { const i = j % N, p = site(i, sd, W + 1.7, 0.7); if (i > 100 && i < 1000 && ravine(p.position.x, p.position.z) > 0.2) { h.scene.remove(p); continue; } lamp(p, [0, 0, 0], 1.45); SITES.push([p.position.x, p.position.z, 1.2]); if ((k + (sd > 0)) % 2) lightsUp(p, i, -0.6, 2.1, 0xffb050, 13, 1.7); }
+      // hairpins: at each apex a road lamp on the outside, and a convex mirror
+      for (const [j, sd] of [[1020, -1], [1150, 1], [1268, -1], [1376, 1], [476, -1], [844, -1]]) { const p = site(j, sd, W + 1.6, 0.6); h.pose('lampTouge', { concretePart, steelMat: MAT.steel, lampObj: lightWhite }, p); lightsUp(p, j, -2, 6.4, 0xffd8a0, 30, 2.6);
+        const q = site(j - 9, sd, W + 1.1, 0.5); q.rotation.y += sd * 0.6; h.pose('mirrorTouge', { orange: h.mat('paint', { c: 0xff7a1a, emis: 1, retroRefl: 0.6 }), glass: h.mat('lacquer', { c: 0xb8c8d8, emissive: 0x2a3440 }) }, q); }
 
       { // merge: everything above (objects placed one by one, and the small instance groups, unfolded) into one geometry per material and per 150 m cell:
         // one draw pass per material and per cell in view, instead of one per piece or an instance group drawn everywhere (three r128 does not cull them)
@@ -267,9 +303,12 @@
           const k = m.material.uuid + (Math.floor(v.x / 150) * 1000 + Math.floor(v.z / 150)); if (!via.has(k)) via.set(k, [m.material]); via.get(k).push(ge); };
         for (const o of h.scene.children.slice(n0)) { h.scene.remove(o);
           o.traverse(m => { if (!m.isMesh) return; if (!m.isInstancedMesh) return met(m, m.matrixWorld); for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, M4); met(m, M4.premultiply(m.matrixWorld)); } }); }
+        // a piece without vertex colours takes white
         for (const [mt, ...l] of via.values()) { const ge = new THREE.BufferGeometry();
-          for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(l.reduce((n, e) => n + e.attributes.position.count, 0) * sz); let o = 0; for (const e of l) { A.set(e.attributes[k].array, o); o += e.attributes.position.count * sz; } ge.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
+          for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2], ...(l.some(e => e.attributes.color) ? [['color', 3]] : [])]) { const A = new Float32Array(l.reduce((n, e) => n + e.attributes.position.count, 0) * sz).fill(1); let o = 0; for (const e of l) { if (e.attributes[k]) A.set(e.attributes[k].array, o); o += e.attributes.position.count * sz; } ge.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
           const m = new THREE.Mesh(ge, mt); ge.computeBoundingSphere(); nears.push(m); h.scene.add(m); } }
+      for (const p of trees) p[1] -= 6; // back to the ground
+      TOUGE.faces(h, g, MAT, put); TOUGE.forest(h, g, nature, trees, taken, put, (x, z) => free(x, z) && !plants(x, z));
       if (line) { // the substation, the pylons (crossarms perpendicular to the line), six conductors per span: from the substation gantry to the anchor
         const o = new THREE.Object3D(), wires = [], at6 = (P, i) => { o.position.set(...P); o.rotation.y = line.ry; o.scale.setScalar(i ? line.k : 1); o.updateMatrixWorld(); return (i ? CONS : GANTRY).map(([lx, ly]) => o.localToWorld(new THREE.Vector3(lx, ly, 0)).toArray()); };
         const gp = new THREE.Group(); gp.position.set(...line.pts[0]); gp.rotation.y = line.ry; h.scene.add(gp);

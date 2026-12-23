@@ -1083,8 +1083,8 @@
       car: car({ label: 'TENGU R7 SPIRIT', ratios: [3.483, 2.015, 1.391, 1.000, 0.719], final: 4.1, wheel: 0.318, mass: 1345, idle: 900, red: 8000, cd: 0.31, area: 1.8,
         tq: [0, 150, 220, 270, 300, 314, 308, 290, 240], sound: 1.5, engine: 'rot', turbo: 1, look: { type: 'fd', col: 0xf4f0e0, l: 0.95, w: 0.96, h: 0.9, nose: 0.72, cab: [-0.35, 1.9, 0.48], tailFin: 1 } }),
       radio: RADIO.touge,
-      th: { scenery: 'touge', fog: 0x0b1614, fogD: [45, 560], isFar: 3000, sky: [[0, '#02040a'], [0.4, '#0a1420'], [0.49, '#1a2a30'], [0.5, '#0b1614'], [1, '#0b1614']], stars: 240,
-        orb: { dir: [-0.3, 0.75, 0.5], col: '#f4f8ff', shadows: '#c8d0e0', imgSize: 230 }, hemi: [0x7a96c0, 0x16302a, 0.55], sun: [0xbfd0ff, 0.5], headlights: 3.2, bloom: 0.1, scan: 0.1,
+      th: { scenery: 'touge', bevel: 1, roadTex: 'roadwayFine', fog: 0x0b1614, fogD: [45, 560], isFar: 3000, sky: [[0, '#02040a'], [0.4, '#0a1420'], [0.49, '#1a2a30'], [0.5, '#0b1614'], [1, '#0b1614']], stars: 240,
+        orb: { dir: [-0.3, 0.75, 0.5], col: '#f4f8ff', shadows: '#c8d0e0', imgSize: 230 }, hemi: [0x7a96c0, 0x2a4038, 0.72], sun: [0xbfd0ff, 0.55], headlights: 3.2, bloom: 0.1, scan: 0.1,
         chev: 1, wallH: 1.1, road: ['#26282c', '#34363c', '#e8e6da', '#ff8c1a', '#26282c', '#26282c', false], intoWall: ['#34363a', '#e8e6da', '#a8a69c', '#101214'], startLine: [0xff8c1a, 0xe8e6da, '#e8e6da'],
         hud: { y: '#f4f0e0', c: '#ff8c1a', r: '#ff2a3a', backdrop: 'rgba(6,12,10,.84)', style: 'strokeLn', gauge: 'needle', split: 0, jp: ['ラップ', 'スピード'], over: ['烏峠ダウンヒル', 'DESCENTE DE NUIT'], heading: ['KARASU', 'TOGE'] } } },
 
