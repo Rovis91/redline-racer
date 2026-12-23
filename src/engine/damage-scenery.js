@@ -187,10 +187,10 @@ window.DESTRUCTION.scenery = K => {
   function spread2(on, x, z, long) { let a = 0, b = 0, c = 0; for (const [o] of on) { const X = o.x - x, Z = o.z - z; a += X * X; b += X * Z; c += Z * Z; } const m = (a + c) / 2, d = Math.hypot((a - c) / 2, b), t = Math.atan2(2 * b, a - c) / 2; edge.set(Math.cos(t), 0, Math.sin(t)); return (long ? m + d : m - d) / on.length; }
   const floor = b => { hold = b.feet.map(f => { const o = new V3(...f).applyQuaternion(b.q); return [o, under(b, b.p.x + o.x, b.p.y + o.y, b.p.z + o.z) - o.y]; }); return b.top = Math.max(...hold.map(a => a[1])); };
   function stepBody(b, dt) { b.t += dt;
-    if (b.hinge) { // a felled tree or mast turns about its foot, faster and faster, until its upper half touches; then it is a loose piece like the others
+    if (b.hinge) { // a felled tree or mast turns about its foot, faster and faster, until its upper half touches, below the level of its foot if the ground drops there; then it is a loose piece like the others
       const H = b.hinge, half = b.c.y - b.foot; up.set(0, 1, 0).applyQuaternion(b.q); b.tip += 0.75 * b.kind.g / half * Math.sqrt(Math.max(0, 1 - up.y * up.y)) * dt; b.q.premultiply(q1.setFromAxisAngle(b.axis, b.tip * dt)); up.set(0, 1, 0).applyQuaternion(b.q);
       const k = Math.exp(-2 * dt); H.x += b.v.x * dt; H.z += b.v.z * dt; b.v.x *= k; b.v.z *= k; b.p.copy(H).addScaledVector(up, half); b.p.y += b.wide * Math.sqrt(Math.max(0, 1 - up.y * up.y)); floor(b);
-      if (up.y < 0.05 || hold.some((a, i) => b.feet[i][1] > 0 && a[1] > b.p.y)) { b.v.y = -b.tip * half * 0.5; b.w.copy(b.axis).multiplyScalar(b.tip * 0.2); b.tip = 0; b.hinge = null; }
+      if (up.y < -0.7 || hold.some((a, i) => b.feet[i][1] > 0 && a[1] > b.p.y)) { b.v.y = -b.tip * half * 0.5; b.w.copy(b.axis).multiplyScalar(b.tip * 0.2); b.tip = 0; b.hinge = null; }
       return false; }
     const asleep = fall(b, dt, floor); if (b.t < 5 && b.p.y < b.top + 0.05) { let x = 0, z = 0, n = 0; const on = hold.filter(a => a[1] > b.top - 0.07); for (const [o] of on) { x += o.x; z += o.z; n++; } x /= n; z /= n; const arm = Math.hypot(x, z);
       up.set(0, 1, 0).applyQuaternion(b.q); const lean = Math.abs(up.y), held = spread2(on, x, z, b.tall) > (0.1 * b.size) ** 2 && (arm < 0.08 * b.size || on.some(([o]) => o.x * x + o.z * z < 0.02 * arm)), wrong = b.tall ? lean > 0.5 : b.flat && lean < 0.5;
