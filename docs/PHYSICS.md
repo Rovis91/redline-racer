@@ -84,6 +84,14 @@ Each car is 2 circles of radius `CR` at +-`CO` along its axis. For each pair of 
 
 Order in `stepRace`: car-car collisions first, then `step()` (walls have the last word, nobody is pushed off the track). A `bump > 2` breaks the Glisse chain like a wall.
 
+## Back on track: `backOnTrack(c, inp, T, others, dt)`
+
+`inp.back` held for 0.5 s puts the car back at the centre of the road, at least one sample behind where it was, nose along the road, at 5 m/s. `stepRace` calls it for each human still racing, `game.js` outside a race. The place is the first sample behind from where a copy of the car rolls for 1 s through `step()` without touching anything, more than 8 m from any other vehicle. Constants: `BACK`.
+
+- Cost: half of the nitro, the drift chain, the engine cut for 0.8 s. Damage stays. `c.helped`: `session.js` counts neither the time-trial lap nor the solo drift run.
+- `c.shield`: for 2 s, and until it is clear of them, the car goes through other cars and traffic trucks. It blinks.
+- `c.wrongT`: seconds spent driving against the track, nose included (not while reversing, not off the road on a plaza). The HUD warns above 1 s.
+
 ## Jumps and relief (only when `T.vert`)
 
 `step()` l.301-313. Car height `c.y`, vertical speed `c.vy`. Gravity `GRAV` 9.81. Ground `ground(T, c)` is the ribbon altitude interpolated between samples plus the wall height `wallFace`. The car is airborne when it is more than `DROOP` (0.1 m) above ground (`c.air`); on a rollable wall it never takes off (speed presses it to the surface). Landing: impact `c.land = vg - vy`; above `LAND0` (6 m/s) lose `LANDK` (2.5 %) of speed per extra m/s up to `LANDX` (45 %); landing in a descent costs nothing (`vg` includes slope speed). On a wall, gravity pulls along the slope, rotating the car (the banking carries it) and brakes uphill; yaw gets a load factor `1/cos(slope)`. Trucks and other cars: `collide` ignores height differences over 1.5 m.
