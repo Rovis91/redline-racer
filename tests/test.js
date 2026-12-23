@@ -436,19 +436,20 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   console.log('OK  traduction anglaise');
 }
 
-// ---------- online (network.js): the state of a race passes from one station to another, interpolated; a guest input is bounded ----------
+// ---------- online (network.js): the state of a race passes from one station to another; a guest input is bounded. The rest, over a simulated network: test-online.js ----------
 {
   require('../src/engine/network.js');
-  const A = newRace(T, 3, AI_LVL.slice(0, 2), 0, { humans: 2 }), B = newRace(T, 3, AI_LVL.slice(0, 2), 0, { humans: 2 }), snaps = [];
-  for (let i = 0; i < 240; i++) { stepRace(A, [I(0, 1), null], H); if (i % 6 === 5) snaps.push(JSON.parse(JSON.stringify(NET.wraps(A)))); } // 20 states per second, as on the network
-  A.cars[0].k = 3; NET.pose(B, snaps, snaps[snaps.length - 1].rt); // at the last state: the exact copy (except local fields)
+  const A = newRace(T, 3, AI_LVL.slice(0, 2), 0, { humans: 2 }), B = newRace(T, 3, AI_LVL.slice(0, 2), 0, { humans: 2 });
+  for (let i = 0; i < 240; i++) stepRace(A, [I(0, 1), null], H);
+  A.cars[0].k = 3; NET.apply(B, JSON.parse(JSON.stringify(NET.wraps(A)))); // the exact copy (except local fields)
   B.cars.forEach((c, i) => { for (const k of ['x', 'z', 'th', 'vf', 'rpm', 'gear', 'dist', 'pos']) assert(Math.abs(c[k] - A.cars[i][k]) < 1e-9, 'network state: ' + k); });
-  assert(B.cars[0].k === undefined, 'the livery stays local');
-  const [s0, s1] = snaps.slice(-2); NET.pose(B, snaps, (s0.rt + s1.rt) / 2); // halfway: the average of the two positions
-  assert(Math.abs(B.cars[1].x - (s0.cars[1].x + s1.cars[1].x) / 2) < 1e-9 && Math.abs(B.t - (s0.rt + s1.rt) / 2) < 1e-9, 'interpolation');
+  assert(B.cars[0].k === undefined && Math.abs(B.t - A.t) < 1e-9, 'the livery stays local');
+  B.mo.set(A.mo); B.moT = A.moT; // (the drying line travels apart, less often)
+  for (let i = 0; i < 60; i++) { stepRace(A, [I(0, 1), null], H); stepRace(B, [I(0, 1), null], H); } // and nothing the physics needs was left out: both races go on alike
+  B.cars.forEach((c, i) => assert(Math.hypot(c.x - A.cars[i].x, c.z - A.cars[i].z) < 1e-6, 'the copy drives on like the original, car ' + i));
   assert.deepStrictEqual(NET.clean({ steer: 9, gas: -1, brake: 'x', hand: 1, nitro: 0, cheat: 1 }), { steer: 1, gas: 0, brake: 0, hand: true, nitro: false });
   assert(NET.clean('x') === null && NET.clean(null) === null, 'invalid input: the autopilot');
-  console.log('OK  online: state packed, set, interpolated; input bounded');
+  console.log('OK  online: state packed and set, the race goes on alike; input bounded');
 }
 
 // ---------- drying line (MO): in a race, the cars' line dries, the edge stays wet; same race, same wetness; grip between the wet road and surfDry ----------
