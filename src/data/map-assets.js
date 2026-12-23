@@ -189,6 +189,8 @@
         "src/maps/piliers/textures-piliers-tourisme.js",
         "src/maps/piliers/shapes-piliers-roche.js",
         "src/maps/piliers/shapes-piliers-arbres.js",
+        "src/maps/piliers/shapes-piliers-blender.js",
+        "src/maps/piliers/shapes-piliers-sculpt.js",
         "src/maps/piliers/shapes-piliers-pont.js",
         "src/maps/piliers/shapes-piliers-ouvrages.js",
         "src/maps/piliers/shapes-piliers-tourisme.js",
@@ -269,6 +271,9 @@
       "chapada": [
         "src/maps/touge/textures-touge.js",
         "src/maps/plage/shapes-plage.js"
+      ],
+      "piliers": [
+        "src/maps/chapada/shapes-chapada-flora.js"
       ],
       "plage": [
         "src/maps/touge/textures-touge.js"

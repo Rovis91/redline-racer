@@ -1,7 +1,7 @@
 // "piliers", what lives (docs/methods/LIFE.md, docs/proposals/sky-pillars/LIFE-V3.md): the cloud layers and their shadows, the mist sheets and the banks drifting among the pillars, the falls, the cable car,
 // the prayer flags, the lift cabins, birds, smoke and spray, and the placed sounds. Called last (ZONES of scenery-piliers.js): the other zone files declare (FALLS, FLAGS, CABINS, SITES), this one builds.
 // One wind, to the west (-x). Everything animates on the tick's dt (pause freezes it). Nothing here stands on the roadway or collides. Costs: see "Draw passes" at each block.
-(window.PILIERS = window.PILIERS || {}).vie = ({ h, g, S, N, at, idx, nz, LIFE, flows, FALLS, FLAGS, CABINS, SITES, STEPS, THREE }) => {
+(window.PILIERS = window.PILIERS || {}).vie = ({ h, g, S, N, at, idx, nz, LIFE, flows, FALLS, FLAGS, CABINS, SITES, MAT, THREE }) => {
   const { edgePt, inst } = PLACERS, V3 = THREE.Vector3, DS = THREE.DoubleSide, TAU = Math.PI * 2, clamp = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   const soft = (label, o, ...a) => h.mat(label, { emis: 1, transparent: true, depthWrite: false, smooth: 1, side: DS, ...o }, ...a); // a self-lit translucent material, linear filtering: mist, veils of water
 
@@ -52,12 +52,12 @@
       vb = body.add(p, q, w, ax, 32, 0, out, vb); vv = veil.add(p, q, w * 0.62, ax, 25.6, 0.4, out, vv); if (hero) vh = veil.add(p, q, w * 0.3, ax, 20, 0.8, out, vh); }
     // the boil where the fall enters the clouds (its foot is 3 m over the highest mist sheet): spray beside the road's reach, and two banks that form and drift away
     SPRAYS.push([b[0], b[1] + 1, b[2], 1.4]); bank(b[0] + out[0] * 6, b[1] + 3, b[2] + out[2] * 6, hero ? 90 : 60, hero ? 46 : 34, 0.85, 40, 2.2); bank(b[0] - 14, b[1] + 8, b[2], hero ? 70 : 46, hero ? 32 : 24, 0.7, 60, 3.2); }
-  // the cascade of the buttress (descent, PK 3290, 8 m from the wall): down the beds of the cut face (STEPS), a drop at each face, a run on each bed, into the culvert at its foot
-  { const [, , sd, nb, off, y] = STEPS[2], s = at(3290), tx = [s.tx, 0, s.tz], [rx, rz] = edgePt(s, sd, 1), out = [s.x - rx, 0, s.z - rz], ol = Math.hypot(out[0], out[2]); out[0] /= ol; out[2] /= ol; // out: toward the road
+  // the cascade of the buttress (descent, PK 3290, 8 m from the wall): down the beds of the cut face (SITES.steps), a drop at each face, a run on each bed, into the culvert at its foot
+  { const [sd, nb, off, y] = SITES.steps, s = at(3290), tx = [s.tx, 0, s.tz], [rx, rz] = edgePt(s, sd, 1), out = [s.x - rx, 0, s.z - rz], ol = Math.hypot(out[0], out[2]); out[0] /= ol; out[2] /= ol; // out: toward the road
     const pt = (o, yy) => { const [x, z] = edgePt(s, sd, o); return [x, s.y + yy, z]; };
-    for (let k = nb - 1; k >= 0; k--) { const o0 = off(k)(s), o1 = k < nb - 1 ? off(k + 1)(s) : o0 + 12, top = y(k + 1)(s), foot = Math.max(y(k)(s), 0.3);
+    for (let k = nb - 1; k >= 0; k--) { const o0 = off(k), o1 = k < nb - 1 ? off(k + 1) : o0 + 12, top = y(k + 1), foot = Math.max(y(k), 0.3);
       water(pt(o1, top + 0.12), pt(o0 - 0.5, top + 0.12), 4.6, 6, [0, 1, 0], tx); water(pt(o0 - 0.5, top + 0.12), pt(o0 - 0.5, foot), 4.6, 6, out, tx); SPRAYS.push([...pt(o0 - 1, foot + 0.4), k ? 0.5 : 1]); }
-    SITES.cascade = pt(off(0)(s) - 1, 1.5); }
+    SITES.cascade = pt(off(0) - 1, 1.5); }
   for (const [a, , , hero] of FALLS) if (!hero && a[1] < 240) { SPRAYS.push([a[0], a[1] + 0.5, a[2], 1]); SITES.lip = a; } // the lip of the plateau fall
   body.mesh(flows(h.mat('chutePiliers', { emis: 1, c: 0xf0f6f6, smooth: 1, side: DS }, 0), 0, 0.7)); veil.mesh(flows(soft('chutePiliers', { opacity: 0.85 }, 1), 0, 1.15), 7);
 
@@ -74,6 +74,10 @@
   const mob = parts => ({ k0: COLS.length, loc: parts.map(([c, w, ht, d, x, y, z]) => { cube(c); return new THREE.Matrix4().makeScale(w, ht, d).setPosition(x, y, z); }) }), move = (o, M) => o.loc.forEach((l, i) => put(o.k0 + i, m4.multiplyMatrices(M, l)));
   const pose = (x, y, z, ry = 0, s = 1) => mG.makeRotationY(ry).scale(new V3(s, s, s)).setPosition(x, y, z);
 
+  // whole(shape, { zone: colour }): a sculpted model as one geometry, its colours in its vertices
+  const whole = (shape, tint, ...a) => { const Z = Object.entries(SHAPES[shape](...a)), G = new THREE.BufferGeometry(), c = new THREE.Color(); for (const name of ['position', 'normal', 'uv', 'color']) G.setAttribute(name, new THREE.Float32BufferAttribute(Z.flatMap(([z, g]) => { const A = Array.from(g.attributes[name].array); if (name !== 'color') return A; c.setHex(tint[z]); return A.map((x, i) => x * c.toArray()[i % 3]); }), name === 'uv' ? 2 : 3)); return G; };
+  MAT.volant = h.mat('paint', { c: 0xffffff, vertexColors: true, side: DS });
+
   // prayer flags: one cube per flag, hung from its string by its top edge; it leans downwind and swings, a wave runs along the string. Only the strings within 240 m of the car are rewritten
   { const TINT = [0x2f6fd0, 0xf4f0e6, 0xd8352a, 0x2f9a4a, 0xf0c030], STR = FLAGS.map(([P, n], q) => { const a = P(0), b = P(n), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(4, Math.round(len / 1.15)), L = Math.min(0.9, len / m * 0.8), F = [];
       for (let j = 0; j < m; j++) { const u = (j + 0.5) / m * n, p = P(u), p0 = P(u - 0.2), p1 = P(u + 0.2), ax = new V3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize(), nh = new V3(-ax.z, 0, ax.x).normalize(); if (nh.x > 0) nh.negate(); F.push({ k: cube(TINT[(j + q) % 5]), p: new V3(...p), ax, nh, lean: 0.25 + 0.45 * -nh.x }); }
@@ -83,9 +87,9 @@
           m4.set(f.ax.x * s.L, dn.x * H, zz.x * 0.05, f.p.x + dn.x * H / 2, f.ax.y * s.L, dn.y * H, zz.y * 0.05, f.p.y + dn.y * H / 2, f.ax.z * s.L, dn.z * H, zz.z * 0.05, f.p.z + dn.z * H / 2, 0, 0, 0, 1); put(f.k, m4); }); } first = 0; }); }
 
   // the cable car: eight cabins slide along the two ropes (straight from the plateau station to HERO), up on one, down on the other, 100 s for the span (about 5 m/s); they shrink into the stations at the two ends
-  { const K = 2.2, CAB = () => mob([[0x24404c, 1.2, 0.3, 0.4, 0, 0, 0], [0x24404c, 0.2, 3.2, 0.2, 0, -1.6, 0], [0xd8452a, 2.8, 0.25, 2.4, 0, -3.15, 0], [0x22323a, 2.65, 1.1, 2.25, 0, -3.8, 0], [0xd8452a, 2.6, 1.1, 2.2, 0, -4.9, 0]].map(([c, ...r]) => [c, ...r.map(v => v * K)]));
-    const L = CABINS.map(([a, b, t0, sd, ry]) => ({ a, b, t0, sd, ry, o: CAB() }));
-    LIFE.push((dt, car, t) => { for (const c of L) { const u = (((c.t0 + c.sd * 0.01 * t) % 1) + 1) % 1, e = ease((u - 0.035) / 0.03) * ease((0.99 - u) / 0.02); move(c.o, pose(c.a[0] + (c.b[0] - c.a[0]) * u, c.a[1] + (c.b[1] - c.a[1]) * u, c.a[2] + (c.b[2] - c.a[2]) * u, c.ry, Math.max(e, 1e-4))); } }); }
+  // (sculpted: one mesh for the eight cabins, the tint of each part in its vertices)
+  { const K = 1.5, m = inst(h, whole('cabineTelePiliers', { cabin: 0xd8452a, pane: 0x22323a, steel: 0x3a5460, white: 0xf0ead8 }), MAT.volant, CABINS.map(() => [0, -1e4, 0])); m.userData.dyn = 1; m.castShadow = false; const L = CABINS.map(([a, b, t0, sd, ry], k) => ({ a, b, t0, sd, ry, k }));
+    LIFE.push((dt, car, t) => { for (const c of L) { const u = (((c.t0 + c.sd * 0.01 * t) % 1) + 1) % 1, e = ease((u - 0.035) / 0.03) * ease((0.99 - u) / 0.02); m.setMatrixAt(c.k, pose(c.a[0] + (c.b[0] - c.a[0]) * u, c.a[1] + (c.b[1] - c.a[1]) * u, c.a[2] + (c.b[2] - c.a[2]) * u, c.ry, K * Math.max(e, 1e-4))); } m.instanceMatrix.needsUpdate = true; }); }
   // the bullwheel over the roof of the plateau station, upright in the plane of the ropes (so the road, which crosses under them, sees it face on): four red spokes and a brass hub on a steel post, 0.4 turn per second
   if (SITES.station) { const [x, y, z, ry] = SITES.station, o = mob([[0xb0382c, 7, 0.5, 0.5, 0, 0, 0], [0xb0382c, 0.5, 7, 0.5, 0, 0, 0], [0xe0b040, 1.4, 1.4, 0.9, 0, 0, 0]]), post = mob([[0x24404c, 0.7, 5, 0.7, 0, -2.5, 0.8]]), rz = new THREE.Matrix4();
     LIFE.push((dt, car, t) => { move(o, pose(x, y + 17.5, z, ry).multiply(rz.makeRotationZ(t * 0.4 * TAU))); if (t < 1) move(post, pose(x, y + 17.5, z, ry)); }); }
@@ -95,14 +99,16 @@
 
   // birds, all pure scenery. bird(colour, span) = a body and a wing bar. Circling: raptors over the void beside the corniches and the descent, egrets beside the bridge deck, below it.
   // Taking off: egrets standing on the parapet in the woods fly up toward the west when the car is 110 m away, and are back for the next lap. None at a braking point
-  { const bird = (c, e) => mob([[c, 1.6 * e / 4, 0.3, 0.5, 0, 0, 0], [c, 0.8, 0.12, e, -0.1, 0.1, 0]]), W = (i, sd, o, dy, R, c, e, w = 0.25) => { const s = S[i], [x, z] = edgePt(s, sd, s.w + o); return [bird(c, e), x, s.y + dy, z, R, w, i * 0.7]; };
-    const CIRC = [W(400, -1, 38, 12, 26, 0x2a2620, 5.5), W(560, 1, 40, 18, 30, 0x2a2620, 5.5, -0.2), W(740, 1, 38, 14, 24, 0x2a2620, 5.5), W(1500, -1, 40, 12, 28, 0x2a2620, 5.5, -0.22), W(1700, -1, 38, 10, 24, 0x2a2620, 5.5),
-      W(940, -1, 55, -9, 26, 0xf0f0e8, 3.4, 0.3), W(960, -1, 70, -14, 20, 0xf0f0e8, 3.4, -0.33), W(1000, 1, 60, -10, 24, 0xf0f0e8, 3.4, 0.28)];
-    const rz = new THREE.Matrix4(); LIFE.push((dt, car, t) => { for (const [o, cx, cy, cz, R, w, ph] of CIRC) { const a = t * w + ph; pose(cx + Math.cos(a) * R, cy + Math.sin(a * 0.7) * 1.5, cz + Math.sin(a) * R, Math.atan2(-Math.cos(a) * Math.sign(w), -Math.sin(a) * Math.sign(w)) + Math.PI / 2).multiply(rz.makeRotationX(0.25 * Math.sign(w))); move(o, mG); } });
-    const FLOCKS = [[120, -1], [200, -1], [300, -1], [1900, -1], [1950, 1]].map(([i0, sd]) => ({ i0, en: 0, t: 0, set: 0, p: [0, 1, 2, 3].map(k => { const s = S[i0 + k * 2], [x, z] = edgePt(s, sd, s.w + 0.3); return { o: bird(0xf0f0e8, 2.2), x, y: s.y + 1.1, z, ry: k * 1.9, vx: -5 - k * 0.8, vy: 2.6 + (k % 3) * 0.7, vz: (k - 1.5) * 1.6 }; }) }));
+  // Sculpted, wings open (planeurPiliers), one instanced mesh for the raptors and one for the cranes: 2 draw passes
+  { const NB = [0, 0], FLY = [0, 1], bird = (k, e) => ({ k, i: NB[k]++, e }), fly = o => { mG.scale(new V3(o.e / 2, o.e / 2, o.e / 2)); FLY[o.k].setMatrixAt(o.i, mG); FLY[o.k].instanceMatrix.needsUpdate = true; }, W = (i, sd, o, dy, R, c, e, w = 0.25) => { const s = S[i], [x, z] = edgePt(s, sd, s.w + o); return [bird(c, e), x, s.y + dy, z, R, w, i * 0.7]; };
+    const CIRC = [W(400, -1, 38, 12, 26, 0, 5.5), W(560, 1, 40, 18, 30, 0, 5.5, -0.2), W(740, 1, 38, 14, 24, 0, 5.5), W(1500, -1, 40, 12, 28, 0, 5.5, -0.22), W(1700, -1, 38, 10, 24, 0, 5.5),
+      W(940, -1, 55, -9, 26, 1, 4.2, 0.3), W(960, -1, 70, -14, 20, 1, 4.2, -0.33), W(1000, 1, 60, -10, 24, 1, 4.2, 0.28)];
+    const rz = new THREE.Matrix4(); LIFE.push((dt, car, t) => { for (const [o, cx, cy, cz, R, w, ph] of CIRC) { const a = t * w + ph; pose(cx + Math.cos(a) * R, cy + Math.sin(a * 0.7) * 1.5, cz + Math.sin(a) * R, Math.atan2(-Math.cos(a) * Math.sign(w), -Math.sin(a) * Math.sign(w)) + Math.PI / 2).multiply(rz.makeRotationX(0.25 * Math.sign(w))); fly(o); } });
+    const FLOCKS = [[120, -1], [200, -1], [300, -1], [1900, -1], [1950, 1]].map(([i0, sd]) => ({ i0, en: 0, t: 0, set: 0, p: [0, 1, 2, 3].map(k => { const s = S[i0 + k * 2], [x, z] = edgePt(s, sd, s.w + 0.3); return { o: bird(1, 2.4), x, y: s.y + 1.1, z, ry: k * 1.9, vx: -5 - k * 0.8, vy: 2.6 + (k % 3) * 0.7, vz: (k - 1.5) * 1.6 }; }) }));
     LIFE.push((dt, car, t) => { for (const v of FLOCKS) { const e = car ? (v.i0 - car.idx + N) % N : 999; if (!v.en && e < 55 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) v.en = v.set = 0;
         if (v.en) { if (v.t >= 7) continue; v.t += dt; } else { if (v.set) continue; v.set = 1; } // at rest: placed once, then left alone
-        for (const q of v.p) { const f = v.en ? v.t : 0; pose(q.x + q.vx * f, q.y + q.vy * f + 0.25 * f * f, q.z + q.vz * f, v.en ? Math.atan2(-q.vz, q.vx) : q.ry, v.en && f > 6 ? Math.max(1e-4, 7 - f) : 1); if (v.en) mG.multiply(rz.makeRotationX(0.7 * Math.sin(f * 19 + q.ry))); move(q.o, mG); } } }); }
+        for (const q of v.p) { const f = v.en ? v.t : 0; pose(q.x + q.vx * f, q.y + q.vy * f + 0.25 * f * f, q.z + q.vz * f, v.en ? Math.atan2(-q.vz, q.vx) : q.ry, v.en && f > 6 ? Math.max(1e-4, 7 - f) : 1); if (v.en) mG.multiply(rz.makeRotationX(0.7 * Math.sin(f * 19 + q.ry))); fly(q.o); } } });
+    [0x3a2e24, 0xf4f2ea].forEach((c, k) => { const m = inst(h, h.geo('planeurPiliers', k), Object.assign(MAT.volant.clone(), { color: new THREE.Color(c) }), Array.from({ length: NB[k] }, () => [0, -1e4, 0])); m.userData.dyn = 1; m.castShadow = false; FLY[k] = m; }); }
 
   // the batch itself, once every cube is declared
   { im = inst(h, h.geo('blk'), h.mat('paint'), COLS.map(() => [0, -1e4, 0])); im.userData.dyn = 1; im.castShadow = false; const col = new THREE.Color(); COLS.forEach((c, k) => im.setColorAt(k, col.setHex(c))); im.instanceColor.needsUpdate = true;
