@@ -1109,7 +1109,7 @@
       car: car({ label: 'LUTECE 5 TURBO MAXI', ratios: [3.36, 2.06, 1.38, 1.06, 0.82], final: 3.89, wheel: 0.29, mass: 980, idle: 1000, red: 7500, cd: 0.40, area: 1.9,
         tq: [0, 120, 220, 330, 400, 420, 400, 370, 300], sound: 1.25, engine: 'l4', turbo: 1, look: { type: 'r5', col: 0xf2c400, l: 0.8, w: 0.98, h: 1.12, nose: 0.3, cab: [-0.25, 2.3, 0.62], tailFin: 0 } }),
       radio: RADIO.paris,
-      th: { scenery: 'paris', fog: 0xf0b89a, fogD: [140, 1500], sky: [[0, '#2b3a67'], [0.26, '#2b3a67'], [0.27, '#5a6a9a'], [0.38, '#5a6a9a'], [0.39, '#c08a9a'], [0.45, '#c08a9a'], [0.46, '#f0b89a'], [1, '#f0b89a']], stars: 0,
+      th: { scenery: 'paris', bevel: 1, shadows: { soft: 1 }, fog: 0xf0b89a, fogD: [140, 1500], sky: [[0, '#2b3a67'], [0.26, '#2b3a67'], [0.27, '#5a6a9a'], [0.38, '#5a6a9a'], [0.39, '#c08a9a'], [0.45, '#c08a9a'], [0.46, '#f0b89a'], [1, '#f0b89a']], stars: 0,
         orb: { dir: [0.8, 0.14, 0.3], col: '#fff0c0', shadows: '#fff0c0', imgSize: 260 }, hemi: [0xa8b8e8, 0xd9c9a8, 0.95], sun: [0xffc890, 0.75], headlights: 0.5, bloom: 0.03, scan: 0.05, exhaust: 0, // exhaust : no hot exhaust air on screen (at the rev limiter the image rippled nonstop)
         streets: [[0, 'boulevard'], [3, 'place'], [8, 'avenue'], [11, 'street'], [13, 'alley'], [19, 'street'], [24, 'avenue'], [26, 'riverbank'], [32, 'quay'], [33, 'boulevard']],
         wallH: 0, road: ['#4a4a52', '#56565e', '#e8e4d8', '#e8e4d8', '#8a8478', '#8a8478', false], intoWall: ['#8a8478', '#b0a898', '#8a8478', '#6a665e'], startLine: [0x1d2f6f, 0x2a7a4a, '#f4f0e0'],
