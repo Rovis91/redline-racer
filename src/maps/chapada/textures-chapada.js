@@ -18,8 +18,6 @@
     // stone of the city, to be tinted: worn blocks of uneven tone, hairline joints, pits, lichen in two greens and moss in the joints
     stoneChap: () => [96, 96, (g, o) => { const { R, rand, veil } = o, W = 96; R(g, '#d8d2c8', 0, 0, W, W); for (let y = 0; y < W; y += 16) for (let x = (y & 16 ? -14 : 0) - (rand() * 6 | 0); x < W;) { const w = 18 + (rand() * 4 | 0) * 4; veil(g, 0.07 + rand() * 0.13, () => R(g, rand() < 0.5 ? '#3a2e26' : '#ffffff', x, y, w, 16)); veil(g, 0.42, () => { R(g, '#3a322a', x, y, w, 1); R(g, '#3a322a', x, y, 1, 16); }); veil(g, 0.4, () => R(g, '#ffffff', x + 1, y + 1, w - 2, 1)); x += w; }
       veil(g, 0.22, () => scatter(g, o, 420, ['#2a2420', '#ffffff'], 2, 1, W, W)); veil(g, 0.5, () => { for (let i = 0; i < 26; i++) { const x = rand() * 90 | 0, y = rand() * 90 | 0, c = rand() < 0.6 ? '#7e9458' : '#a8b080'; for (let k = 0; k < 6; k++) R(g, c, x + rand() * 7 | 0, y + rand() * 5 | 0, 2, 1 + (rand() * 2 | 0)); } }); veil(g, 0.22, () => { for (let i = 0; i < 9; i++) R(g, '#2a2620', rand() * 94 | 0, rand() * 50 | 0, 1 + (rand() * 2 | 0), 10 + rand() * 30 | 0); }); }],
-    // clearings of the forest floor: low ferns and fresh moss, lighter than the litter
-    fernFloor: () => [64, 64, (g, o) => { const { R, veil } = o; R(g, '#40602c', 0, 0, 64, 64); scatter(g, o, 260, ['#2e4a22', '#557a34', '#4a6a2e'], 3, 1); veil(g, 0.8, () => scatter(g, o, 90, ['#8cac48', '#6c9438'], 2, 1)); }, 5],
     // damp bark: vertical streaks, moss patches
     barkJungle: () => [32, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#3a2e24', 0, 0, 32, 64);
       veil(g, 0.4, () => { for (let i = 0; i < 40; i++) R(g, rand() < 0.6 ? '#1c1612' : '#6a5a48', rand() * 32 | 0, rand() * 64 | 0, 1, 6 + rand() * 20 | 0); });
