@@ -6,7 +6,7 @@ Options are set in the map's entry in `src/data/maps.js` (`th` = theme), except 
 
 ## Trying an option without editing `maps.js`
 
-The `?opt=<JSON>` URL parameter is merged into the map at load (`th` into the theme, other keys into the map, `wide` included). It works in the game, in `tools/captures.html` (`opt=`) and in the bench (`OPT='...' node tools/bench-quick.js <map>`).
+The `?opt=<JSON>` URL parameter is merged into the map at load (`th` into the theme, other keys into the map, `wide` included). It applies only to the map named by `?map=`; its times, and the Tournée of that page, are stored apart from the real ones. It works in the game, in `tools/captures.html` (`opt=`) and in the bench (`OPT='...' node tools/bench-quick.js <map>`).
 
 ```
 captures.html?map=chapada&step=10&size=1920x1080&game=1&opt=<URL-encoded JSON>
@@ -22,7 +22,7 @@ captures.html?map=chapada&step=10&size=1920x1080&game=1&opt=<URL-encoded JSON>
 | Terrain | `th.layerSet` |
 | Light and sky | `th.shadows`, `th.skySeg`, `th.orb.spokes` |
 | Fog | `th.haze`, `th.isFar`, `th.headlightsHaze` |
-| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.startLine[3]` |
+| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.startLine[3]` |
 | Tunnel and hall | `th.tun.h`, `vault`, `opn`, `spokes`, `raysK`, `ambient`, `day`, `without`, `skyDay`, `gloss`, `tex`, `th.eye`, `tick.indoor`, `tick.indoorW`, `tick.indoorH` |
 | Water | `h.water(y, o)`, `th.waterMirror` |
 | Feedback and particles | `th.graze`, `th.seaSpray`, `th.leaves`, `th.dustBallistic`, `th.vacuum`, `h.emis` |
@@ -182,6 +182,16 @@ Road gloss (sun and luminaire reflection). Default 0.08 (0.2 under rain). Lower 
 ```
 
 Use a value below `W` only under a free-form tunnel (see "Tunnel and hall"), where the engine floor follows `s.w`: in the open, the road ribbon and the engine's guardrails stay at `W` and the scenery would have to cover the extra strip. Check with `node tests/test-maps.js` (autopilot lap, 0 crashes).
+
+### `M.shoulder`: drivable ground between the asphalt and the walls
+
+`M.shoulder = [width, surface]` pushes the walls back by `width` metres on each side of the road. The strip is drivable and slows the car (`surface` is an entry of `SURF` in `sim.js`, `'verge'` by default). The reference lap and the rivals stay on the asphalt, so times do not change. The shoulder closes over 60 m before a tunnel or a rollable wall. `th.shoulder = [texture, ...settings]` draws it.
+
+```js
+{ id: 'egee', shoulder: [4], th: { shoulder: ['terreEgee'] } }
+```
+
+The scenery receives `h.W` with the shoulder included, so what it places from `W` or `s.w` moves back by itself; objects at fixed coordinates do not. The asphalt half-width is `s.a`. Compare two widths with `node tools/novice.js <map>`.
 
 ### `M.obst`: solid boxes on the drivable ground
 

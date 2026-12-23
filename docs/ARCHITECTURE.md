@@ -230,7 +230,7 @@ All in `tools/`; each file starts with its usage in a comment.
 |---|---|
 | `sh tools/check.sh` | runs every `tests/test*.js`, short ones first, stops at the first failure |
 | `git config core.hooksPath tools/hooks` | once per clone: `tools/hooks/pre-commit` runs `check.sh` before any commit that touches a `.js` file |
-| `node tools/plan.js <map> <shot>` | screenshot of one place on a map in about two seconds (`captures/plans/<map>/`). Shots 1–20 (twentieths of the track), `@<sample>`, `lapRun` (all 20), or named shots from `tools/plans.json`. `--before` stores the "before"; the same command after the change writes a side-by-side. Also `--view=`, `--burst=`, `--style=game`, `--hud` |
+| `node tools/plan.js <map> <shot>` | screenshot of one place on a map in about two seconds (`captures/plans/<map>/`). Shots 1–20 (twentieths of the track), `@<sample>`, `lapRun` (all 20), or named shots from `tools/plans.json`. `--before` stores the "before"; the same command after the change writes a side-by-side, or with `--blind` an unlabelled pair in a random order for a reviewer. `OPT='{…}'` merges options into the map. Also `--view=`, `--burst=`, `--style=game`, `--hud` |
 | `node tools/live.js <maps…>` | the game as the player gets it: visible window, sound on, real time, one autopilot race per map. Frame intervals (p99, worst), game work per frame, long tasks, GC pauses, heap, live audio nodes, sound dropouts and audio clock stalls, PASS / FAIL against the target. `--chain[=s]` then every map twice without reloading; `--players=2`; `--cpu` names what ran in each stretch of 40 ms or more |
 | `node tools/bench-quick.js [maps…]` | performance verdict against `BUDGET`, one headless Chrome kept open: SUCCÈS / ÉCHEC / INSTABLE. `--points` (the fast bench: 20 fixed spots per map, about 30 s per map), `--profile` (per pass, per track section, per scenery object with its source line), `--regularity` (smoothness at 60/120/144 Hz), `--players=2`, `--close` |
 | `node tools/bench.js [map]` | same verdict in a visible Chrome window |
@@ -266,6 +266,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | `tests/test-loading.js` | complete circuit script inventory and isolated catalogues, without eager loading other maps |
 | `tests/test-maps.js` | every map: valid layout, autopilot lap, plausible car, drift, traffic, gold trace on the road and under the gold time, lazy asset inventory, English title |
 | `tests/test-speedometer.js` | every map: the speedometer reading over a lap fits the scenery (declared peak, slow sections, lateral g in bends) |
+| `tests/test-shoulder.js` | road shoulders (`M.shoulder`): walls, unchanged reference lap, slower surface, none in tunnels, fewer hits for the simulated beginner (`tests/novice-robot.js`, also `node tools/novice.js <map>`) |
 | `tests/test-session.js` | game flow without browser |
 | `tests/test-catalogs.js` | each shape and texture name is defined only once across the repo |
 | `tests/test-taunts.js` | rival taunts (`src/data/taunts.js`): enough lines per event, each with its English text |

@@ -10,9 +10,10 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const halt = new AbortController(), addEventListener = (ev, f) => window.addEventListener(ev, e => { if (active) f(e); }, { signal: halt.signal }); // all listeners in this file are removed at once on stop
   { // try map options without touching maps.js: ?opt={"th":{"lisse":["eau"]}} merged into the map (see docs/methods/MAP-ENGINE-OPTIONS.md); review tool, nothing is kept
     const o = new URLSearchParams(location.search).get('opt'), fu = (a, b) => { for (const k in b) a[k] = b[k] && b[k].constructor === Object && a[k] && a[k].constructor === Object ? fu({ ...a[k] }, b[k]) : b[k]; return a; };
-    if (o) MAP_DEF = fu({ ...MAP_DEF }, JSON.parse(o));
+    // only on the map the address names: another one chosen from the menu is the real one. The map changes in place (the menu finds it in MAPS) and keeps M.trial, a short code of the options, for its own records
+    if (o && !MAP_DEF.trial && new URLSearchParams(location.search).get('map') === MAP_DEF.id) { Object.assign(MAP_DEF, fu({ ...MAP_DEF }, JSON.parse(o))); MAP_DEF.trial = [...o].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36); window.__trial = 1; }
   }
-  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge ? MAP_DEF.shoulder[0] : 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -546,7 +547,10 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const barrier = mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
   const WALL_SIDES = { '-1': [], 1: [] }; // the guardrails on each side (-1 and +1), bands { M, i0, n } that keep the shape of impacts (see damage-walls.js); h.guardM adds those of the scenery to them
   const wallStrip = (sg, i0, n, ...r) => { const M = ribbon(i0, n, ...r); WALL_SIDES[sg].push({ M, i0, n }); return M; };
-  if (!T.vert) { wallStrip(-1, T.t1, cO, -W, TH.wallH, -W, -2, barrier); wallStrip(1, T.t1, cO, W, TH.wallH, W, -2, barrier); }
+  if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
+    const m = mat(...(TH.shoulder ? [TH.shoulder[0], { side: THREE.DoubleSide }, ...TH.shoulder.slice(1)] : ['noise', { side: THREE.DoubleSide }]));
+    for (const sg of [-1, 1]) { ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * s.w, 0, m, 4); if (!T.vert) wallStrip(sg, T.t1, cO, s => sg * s.w, TH.wallH, s => sg * s.w, -2, barrier); } }
+  else if (!T.vert) { wallStrip(-1, T.t1, cO, -W, TH.wallH, -W, -2, barrier); wallStrip(1, T.t1, cO, W, TH.wallH, W, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
@@ -620,7 +624,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
       label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), light0: LIGHTS[0] = mat('paint', { emis: 1 }), light1: LIGHTS[1] = mat('paint', { emis: 1 }), light2: LIGHTS[2] = mat('paint', { emis: 1 }), lampObj: mat('lampObj', { emis: 1 }),
-    }, g, [0, 0, 0], W);
+    }, g, [0, 0, 0], WS);
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)
@@ -636,14 +640,14 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (TH.tubes && i % 10 === 0 && !inT) { const k = i / 10, sd = (k >> 1) & 1 ? 1 : -1; emis(i, s.x + nx * sd * (W - 0.5), s.y + 3, s.z + nz * sd * (W - 0.5), [0xff2bd6, 0x00f0ff][(k & 1) ^ (sd > 0 ? 1 : 0)], 17, 0.8); } // one tube in two really lights: magenta, cyan, one side then the other
       if (TH.tubes && i % 10 === 0 && !inT) for (const sd of [-1, 1]) {
         const c = (i / 10 & 1) ^ (sd > 0 ? 1 : 0);
-        dummy.position.set(s.x + nx * sd * (W + 0.9), s.y + 3.5, s.z + nz * sd * (W + 0.9)); dummy.updateMatrix(); tubes[c].setMatrixAt(nt[c], dummy.matrix);
+        dummy.position.set(s.x + nx * sd * (WS + 0.9), s.y + 3.5, s.z + nz * sd * (WS + 0.9)); dummy.updateMatrix(); tubes[c].setMatrixAt(nt[c], dummy.matrix);
         dummy.rotation.order = 'YXZ'; dummy.rotation.set(-Math.PI / 2, across(s), 0); dummy.scale.set(sd > 0 ? -1 : 1, 1, 1); // flat, lit side facing the tube
         dummy.position.set(s.x + nx * sd * (W - 3.2), s.y + 0.05, s.z + nz * sd * (W - 3.2)); dummy.updateMatrix(); streaks[c].setMatrixAt(nt[c]++, dummy.matrix);
         dummy.rotation.order = 'XYZ'; dummy.rotation.set(0, across(s), 0); dummy.scale.set(1, 1, 1);
       }
       if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); piers.setMatrixAt(np++, dummy.matrix); dummy.scale.set(1, 1, 1); }
       if (TH.chev && i % 6 === 0 && Math.abs(s.k) > (TH.chevK || 0.006) && cnt[s.k > 0 ? 0 : 1] < 600 && !chevExcept.some(z => z(i, 1) >= 1)) {
-        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : W + 0.6;
+        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (T.verge ? s.w : W) + 0.6;
         dummy.position.set(s.x + nx * side * off, s.y + 3, s.z + nz * side * off); dummy.lookAt(s.x, s.y + 3, s.z); dummy.updateMatrix();
         sg[f].setMatrixAt(cnt[f]++, dummy.matrix);
         if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); poles.setMatrixAt(npo++, dummy.matrix); } // from the ground (1.25 m below the roadway) to the top of the sign
@@ -655,7 +659,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   // reflections on the wet road: guardrail edge outside, wall neons in the interchange (those pulse with the music)
   for (const sd of [-1, 1]) {
-    if (TH.reflections) fallback(ribbon(T.t1, cO, sd * W, 0.04, sd * (W - 4), 0.04, addMat(tx('gradient', TH.reflections))));
+    if (TH.reflections) fallback(ribbon(T.t1, cO, sd * WS, 0.04, sd * (WS - 4), 0.04, addMat(tx('gradient', TH.reflections))));
     if (T.tun && TH.tun.reflections) { const m = addMat(tx('gradient', TH.tun.reflections[sd < 0 ? 0 : 1])); ribbon(T.t0, cT, sd * W, 0.04, sd * (W - 5), 0.04, m); tunMats.push(m); }
   }
   if (TH.ads) { // gantries above the road, with a scrolling advertising screen
@@ -667,7 +671,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (zone(i, 40) > 0) continue;
       const s = S[i], gr = new THREE.Group(); gr.position.set(s.x, s.y, s.z); gr.rotation.y = across(s); scene.add(gr);
       emis(i, s.x, s.y + 9, s.z, [0xff2bd6, 0x00f0ff, 0xfcee0a][k % 3], 24, 1.2); // the screen lights the road beneath it
-      pose('gantryAd', { screen: adMasts[k++ % 3], concretePart: concrete }, gr, [0, 0, 0], W);
+      pose('gantryAd', { screen: adMasts[k++ % 3], concretePart: concrete }, gr, [0, 0, 0], WS);
     }
   }
 
@@ -755,7 +759,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     WQ.set((Math.sign(WV4.x) + e[8]) / e[0], (Math.sign(WV4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); WV4.multiplyScalar(2 / WV4.dot(WQ)); e[2] = WV4.x; e[6] = WV4.y; e[10] = WV4.z + 1; e[14] = WV4.w;
     for (const w of WATERS) w.m.visible = false; renderer.setRenderTarget(vu.wr); renderer.render(scene, WCAM);
     for (const w of WATERS) { w.m.visible = true; w.U.uRef.value = vu.wr.texture; w.U.uRM.value.copy(WB).multiply(WCAM.projectionMatrix).multiply(WCAM.matrixWorldInverse); } };
-  const beams = [], BREAKABLES = [], sceneryTick = window.SCENERY[TH.scenery]({ water, breakable: (...a) => BREAKABLES.push(a), guardM: (sg, ...r) => wallStrip(sg, ...r), THREE, scene, T, S, N, W, M, TH, ribbon, rnd, across, zone, emis, geo, mat, tx, addMat, box, concrete, beams, pose, zones, clothe, steam, softPuffs: (...a) => softPuffs(...a), time: () => race ? -1 : tTraffic, lapCount: () => race ? race.laps : 0 }); // laps: those of the current race (0 outside a race), for the scenery's last lap // blur: the game's particles open to the scenery, to call from the tick (they don't exist yet at load time); the scenery calls step(dt) itself // no traffic in a race: the opponents don't know how to avoid it
+  const beams = [], BREAKABLES = [], sceneryTick = window.SCENERY[TH.scenery]({ water, breakable: (...a) => BREAKABLES.push(a), guardM: (sg, ...r) => wallStrip(sg, ...r), THREE, scene, T, S, N, W: WS, M, TH, ribbon, rnd, across, zone, emis, geo, mat, tx, addMat, box, concrete, beams, pose, zones, clothe, steam, softPuffs: (...a) => softPuffs(...a), time: () => race ? -1 : tTraffic, lapCount: () => race ? race.laps : 0 }); // laps: those of the current race (0 outside a race), for the scenery's last lap // blur: the game's particles open to the scenery, to call from the tick (they don't exist yet at load time); the scenery calls step(dt) itself // no traffic in a race: the opponents don't know how to avoid it
 
   // ---------- indoor mask: where the light of the outside does not reach ----------
   // A top-down image of the tunnel and of the halls the scenery declares (tick.indoor): r = indoor level (0..1), g and b = ceiling and floor heights. Every material reads it per pixel (luIn):
@@ -978,7 +982,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const gl = car.dd && sp > 10 && !car.air;
     if (gl && car.driftT > 0.6) for (const sd of [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) strokeLn(car.x + fx * xr + rx * sd, carY + 0.08, car.z + fz * xr + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 2 + Math.random() * 4, car.vz * 0.7 + rz * sd * 4 + jit(4), 0.4, 18, 0.06, [1, 0.55, 0.1], carY + 0.03); // slide plateau (the gauge fills at full flow): orange sparks, as thin streaks, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
-    const st = trGround(T.surf[car.idx]); hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
+    const st = trGround(T.verge && car.ground || T.surf[car.idx]); hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
     const k = Math.max(gl ? 1 : 0, (inp.brake || 0) > 0.6 && sp > 6 ? 1 : 0, hu.launcher > 0 && hu.launcher < 1.4 ? 1 - sp / 12 : 0), ga = st && !car.air && sp > 1 ? st.rolling + (st.a - st.rolling) * k : 0, on = ga > 0.04;
     // shortcut: placed at the car's height, without pitch; on a steep slope the tip may sink or float by a few centimeters
     for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? zr : -zr, p = { x: car.x + fx * xr + rx * sd, y: carY + 0.04, z: car.z + fz * xr + rz * sd, rx, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 };
@@ -1068,7 +1072,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
-    OFF: s => T.vert ? s.w : W, // half-width where the wall is
+    OFF: s => T.vert || T.verge ? s.w : W, // half-width where the wall is
     ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
     get race() { return race; }, get time() { return dmgT; } }; // time: seconds of simulation; DK.fragments: the pool, added below once the scenery is lit
   const damage = { walls: DESTRUCTION.walls(DK), scenery: DESTRUCTION.scenery(DK), car: DESTRUCTION.car(DK) }, DMGS = Object.values(damage);
@@ -1220,8 +1224,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   backdrop && await whoosh();
   // ---------- game state ----------
   // keys "vpr8.": V3 changes the driving (progressive slide, rear brake, ground × car grip, visible surfaces), the "vpr7." records are no longer comparable.
+  // a map changed by ?opt= is another map: its times go to their own series and never touch the real records
   // one record series per map; Ville keeps its original keys
-  const PRE = 'vpr8.' + (M.id === 'ville' ? '' : M.id + '.');
+  const preOf = c => 'vpr8.' + (c.trial ? 'opt.' + c.trial + '.' : '') + (c.id === 'ville' ? '' : c.id + '.'), PRE = preOf(M);
   const store = { get: k => { try { return JSON.parse(localStorage.getItem(PRE + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { } } };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: language.js
@@ -1315,7 +1320,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const REFT = lapRef(T, H), REF = REFT.t; // (it starts with a full nitro gauge, which it spends on straights: what a good lap gains from it; its trace is used for the bronze and silver ghosts)
   const MED = M.med || [1.1, 1.03, 0.97], MEDN = ['BRONZE', 'ARGENT', 'OR'], MEDC = ['#c87a3a', '#c8ccd4', '#ffd23a'];
   // the game session (start, end of race, records, medals, ghost, Tournée): session.js; this file draws it and plays it
-  const ses = freshSession({ T, mapDef: M, mapDefs: EVENING, store, prefs: { get: pref, set: setPref }, auto: AUTO, challenge: CHALLENGE_DEF, ref: REFT, med: MED }), medal = ses.medal;
+  const tourKey = k => window.__trial && /tournee|trophee/.test(k) ? k + '.opt' : k; // once a map has been changed by ?opt= in this page, the Tournée and its trophies are kept apart too
+  const ses = freshSession({ T, mapDef: M, mapDefs: EVENING, store, prefs: { get: (k, d) => pref(tourKey(k), d), set: (k, v) => setPref(tourKey(k), v) }, auto: AUTO, challenge: CHALLENGE_DEF, ref: REFT, med: MED }), medal = ses.medal;
   // time-trial ghost, chosen by the game: the first medal not yet won, otherwise the record (or the challenge, came in by a link). ghostIdx = index in GHOSTS
   // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in traces-gold.js (a lap with slides and nitro, which the autopilot cannot do), scaled to the gold threshold time.
   // Beating a medal's ghost therefore means winning that medal: the ghost then moves on to the next one (after gold: the record).
@@ -1323,6 +1329,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const labelF = (f = ses.ghostIdx) => GHOSTS[f] + (f === 5 ? ' ' + fmt(CHALLENGE_DEF.t) : f > 1 ? ' ' + fmt(REF * MED[f - 2]) : f && ses.best ? ' ' + fmt(ses.best) : '');
   // challenge link of the last completed lap on this map (L key, or pause menu): copied to the clipboard; if the browser refuses, shown in a box to copy it from
   function linkChallenge() {
+    if (M.trial) return; // a lap on a map changed by ?opt= means nothing on the real one
     const lastIdx = ses.lastIdx; if (!lastIdx) { padSaid("BOUCLE D'ABORD UN TOUR EN CONTRE-LA-MONTRE"); return; }
     const url = location.origin + location.pathname + '#defi=' + challengeCode(M.id, lastIdx.t, lastIdx.trace), says = () => padSaid('LIEN DE DÉFI COPIÉ : ' + fmt(lastIdx.t)), watch = () => prompt(tr('LIEN DE DEFI A COPIER :'), url);
     try { navigator.clipboard.writeText(url).then(says, watch); } catch (e) { watch(); }
@@ -1580,7 +1587,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     tourAll: ['LA TOURNEE', 'UNE COURSE PAR CARTE, DU SOIR A MIDI', 'POINTS CUMULES, UN TROPHEE PAR DIFFICULTE'] };
   const modeUI = m => { const u = MODE_UI[m]; return { key: m, name: m === 'glisse' && two() ? 'GLISSE EN DUEL' : u[0], lines: m === 'raceCase' && two() ? [['', '', '2 JOUEURS ET 2 RIVAUX', '3 JOUEURS ET 1 RIVAL', '4 JOUEURS, SANS IA'][VIEWS.length], u[2]] : [u[1], u[2]] }; };
   const modeTo = m => { mode = m; setPref(cacheKey('mode'), JSON.stringify(m)); };
-  const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem('vpr8.' + (id === 'ville' ? '' : id + '.') + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
+  const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem(preOf(MAPS.find(c => c.id === id) || { id }) + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
   const OPT_ROWS = [[1, 'JOUEURS', () => '' + VIEWS.length], [3, 'DIFFICULTE', () => DIFF[diff].label], [6, 'TOURS', () => '' + tnLaps]];
   const optRows = () => OPT_ROWS.filter(r => !cache(r[0])); // the lines of menuAct this mode has (see cache)
   const pickTo = i => { const L = wheelMaps(); mpick = (i + L.length) % L.length; const c = L[mpick]; if (c !== TOUR) { outTarget = c; window.__wanted = c.id; setPref('vpr.carte', c.id); } }; // the card changes at once; building belongs to START
@@ -1687,7 +1694,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         R(hg, '#08080c', cx - 156, 166, 312, 70); const P = card.points, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), k = Math.min(80 / (Math.max(...xs) - x0 || 1), 52 / (Math.max(...zs) - z0 || 1));
         hg.strokeStyle = '#e8e8e4'; hg.lineWidth = 1; hg.beginPath(); P.forEach(p => hg.lineTo(cx - 150 + (p[0] - x0) * k, 172 + (p[1] - z0) * k)); hg.closePath(); hg.stroke();
         txt(card.car, cx - 58, 174, 8, C, 'left', 0, PS, 210); txt(('' + card.km).replace('.', ',') + ' KM', cx - 58, 185, 8, '#e8e8e4');
-        let best = 0; try { best = JSON.parse(localStorage.getItem('vpr8.' + (menuMap.id === 'ville' ? '' : menuMap.id + '.') + 'best')) || 0; } catch (e) { }
+        let best = 0; try { best = JSON.parse(localStorage.getItem(preOf(menuMap) + 'best')) || 0; } catch (e) { }
         txt('RECORD ' + (best ? fmt(best) : '--'), cx - 58, 196, 8, '#e8e8e4');
       }
       if (online()) tag('SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS', cx, 25, Y); else if (challengeErr) tag(challengeErr, cx, 25, RD); else if (d2) { } else if (CHALLENGE_DEF) tag('DEFI : ' + fmt(CHALLENGE_DEF.t) + ' A BATTRE', cx, 25, GHOSTC[5]);; // in place of the subtitle: lower, the banner was biting into the title

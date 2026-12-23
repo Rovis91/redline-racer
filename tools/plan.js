@@ -3,10 +3,11 @@
 // A single Chrome, kept open and shared with tools/bench-quick.js (no window, graphics card); nothing is ever erased in captures/.
 //   node tools/plan.js perse 14            → captures/plans/perse/14.jpg: shot 14 (the track is cut into 20 shots, 1 to 20, a twentieth each)
 //   node tools/plan.js perse 3 4 14        → a board of the three shots (640 × 360 per view, 12 views at most per image): this is the one to hand over for reading
-//   node tools/plan.js perse tour          → the 20 shots on two boards
+//   node tools/plan.js perse lapRun        → the 20 shots on two boards
 //   node tools/plan.js perse @516          → at track sample 516      node tools/plan.js perse porte → a named shot from tools/plans.json
 //   --before        stores the capture as the starting state (<nom>.before.jpg). The same command without --before, after the change, writes <nom>.jpg
 //                  and <nom>.duo.jpg: before on the left, after on rightDir.
+//   --blind        for a reviewer: <nom>.blind.jpg instead of the duo, the two versions in a random order under the names A and B; <nom>.answer.txt says which is which (never hand it over)
 //   --view=90,12,4  inspection camera around the car (angle°, distance, height) instead of the race camera
 //   --burst=6     6 frames in a row at the same spot (1/30 s apart), on a board: what ripples or flickers is only visible in motion; --step=15: 15 game frames (1/2 s) between two views, for what moves slowly (the car keeps driving)
 //   --style=game    the game's real rendering (270 lines, with the interface) instead of the net rendering      --size=1920x1080   image size (960x540 by default)
@@ -14,7 +15,7 @@
 //   node tools/plan.js perse impacts [--before]  → the destruction bench: fixed impacts on fixed objects (walls, rival, pile-up, objects, 64 fragments), always the same draw of chance; one board of three instants per impact,
 //                  and the cost of each in the console: ms per frame (GPU drained), worst frame, draw calls. --before only names the files: run it on the old code (this file copied into an export of it, its own PORT). --players=2: split screen (game rendering)
 //   --name=porte    saves this shot (sample and view) under this name in tools/plans.json
-// Variables: CHROME, PORT (derived from the path; a port already serving another copy of the game is skipped), DBG (9400). Close the kept Chrome: node tools/bench-quick.js --close
+// Variables: OPT (map options to try, JSON merged into the map as ?opt= does), CHROME, PORT (derived from the path; a port already serving another copy of the game is skipped), DBG (9400). Close the kept Chrome: node tools/bench-quick.js --close
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const REPO_ROOT = path.join(__dirname, '..'), DBG = +process.env.DBG || 9400; let PORT = +process.env.PORT || 8900 + [...REPO_ROOT].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 90, BASE = 'http://127.0.0.1:' + PORT + '/';
 const CHROME = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(f => fs.existsSync(f));
@@ -71,10 +72,10 @@ const PAGE = `(() => {
       l.forEach((u, k) => { const px = (k % cols) * tw, py = Math.floor(k / cols) * th; x.drawImage(u.c, px, py, tw, th); x.font = 'bold 20px monospace'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000'; x.fillStyle = '#ffe63c'; x.strokeText(u.fileName, px + tw * 0.42, py + 22); x.fillText(u.fileName, px + tw * 0.42, py + 22); }); // en haut au centre : les coins sont pris par le HUD
       return image(c);
     },
-    async duo(before) {
-      const im = new Image(); im.src = 'data:image/jpeg;base64,' + before; await im.decode();
-      const b = views[0].c, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = b.width * 2; c.height = b.height; x.drawImage(im, 0, 0, b.width, b.height); x.drawImage(b, b.width, 0);
-      x.font = 'bold 22px monospace'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000'; x.fillStyle = '#ffe63c'; for (const [s, px] of [['AVANT', b.width * 0.42], ['APRES', b.width * 1.42]]) { x.strokeText(s, px, 26); x.fillText(s, px, 26); }
+    async duo(left, right, names) { // two images (base64) side by side, single shots or boards
+      const [im, b] = await Promise.all([left, right].map(async d => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; await i.decode(); return i; }));
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = b.width * 2; c.height = b.height; x.drawImage(im, 0, 0, b.width, b.height); x.drawImage(b, b.width, 0);
+      x.font = 'bold 22px monospace'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000'; x.fillStyle = '#ffe63c'; for (const [s, px] of [[names[0], b.width * 0.42], [names[1], b.width * 1.42]]) { x.strokeText(s, px, 26); x.fillText(s, px, 26); }
       return image(c);
     },
     views: () => views.length, n,
@@ -83,7 +84,7 @@ const PAGE = `(() => {
 })()`;
 
 (async () => {
-  if (!ids.includes(mapDef) || !requested.length) ending(2, 'usage: node tools/plan.js <map> <shot…|tour|@sample|name> [--avant] [--vue=a,d,h] [--rafale=n] [--pas=n] [--style=game] [--hud] [--taille=LxH] [--nom=x]\nmaps: ' + ids.join(', ') + (labels[mapDef] ? '\nnamed shots from ' + mapDef + ' : ' + Object.keys(labels[mapDef]).join(', ') : ''));
+  if (!ids.includes(mapDef) || !requested.length) ending(2, 'usage: node tools/plan.js <map> <shot…|lapRun|@sample|name> [--before] [--blind] [--view=a,d,h] [--burst=n] [--step=n] [--style=game] [--hud] [--size=LxH] [--name=x]\nmaps: ' + ids.join(', ') + (labels[mapDef] ? '\nnamed shots from ' + mapDef + ' : ' + Object.keys(labels[mapDef]).join(', ') : ''));
   const serve = async () => { if (!(await responds(BASE + 'index.html'))) { spawn('python', [path.join('tools', 'capture.py'), String(PORT)], { cwd: REPO_ROOT, stdio: 'ignore', detached: true }).unref(); if (!(await waitFor(BASE + 'index.html', 40))) ending(2, 'FAIL: the server does not start on port ' + PORT); } };
   await serve();
   // The port derived from the path can collide with another worktree's (90 ports), and tools/plan.js is the same file in every copy: a copy is recognised by its maps too.
@@ -116,7 +117,7 @@ const PAGE = `(() => {
   // loads the map and starts the race; a second attempt if a script was lost (the small local server sometimes drops one)
   const opens = async c => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      errors.length = 0; await cmd('Page.navigate', { url: BASE + 'index.html?auto&map=' + c + (TWO ? '&players=2' : '') + (style === 'game' ? '' : '&style=' + style) + '&v=' + Date.now() });
+      errors.length = 0; await cmd('Page.navigate', { url: BASE + 'index.html?auto&map=' + c + (TWO ? '&players=2' : '') + (style === 'game' ? '' : '&style=' + style) + (process.env.OPT ? '&opt=' + encodeURIComponent(process.env.OPT) : '') + '&v=' + Date.now() });
       for (let i = 0; i < 240; i++) { await asleep(250); if (await evalExpr('!!(window.__g && __g.M && __g.M.id === ' + JSON.stringify(c) + ')', 5000).catch(() => false)) return evalExpr('window.__planHud = ' + (opt('hud') || style === 'game') + '; ' + PAGE); if (errors.length && i > 8) break; }
     }
     throw new Error('the map does not load: ' + (errors[0] || 'délai'));
@@ -130,7 +131,7 @@ const PAGE = `(() => {
       if (named) return { label: p, idx: named.idx, view: view || named.view || null };
       if (/^@\d+$/.test(p)) return { label: p.slice(1), idx: +p.slice(1) % n, view };
       if (/^\d+$/.test(p) && +p >= 1 && +p <= 20) return { label: p, idx: Math.round((+p - 0.5) * n / 20) % n, view };
-      throw new Error('plan inconnu : ' + p + ' (1 to 20, tour, @sample' + (labels[mapDef] ? ', ' + Object.keys(labels[mapDef]).join(', ') : '') + ')');
+      throw new Error('plan inconnu : ' + p + ' (1 to 20, lapRun, @sample' + (labels[mapDef] ? ', ' + Object.keys(labels[mapDef]).join(', ') : '') + ')');
     });
     for (const p of plans) {
       const r = await evalExpr(`__plan.va(${p.idx}, ${JSON.stringify(p.view)}, ${JSON.stringify(p.label + ' @' + p.idx)}, ${burstN}, ${+val('step') || +val('gap') || 1})`);
@@ -138,10 +139,13 @@ const PAGE = `(() => {
     }
     const folder = path.join(REPO_ROOT, 'captures', 'plans', mapDef), suf = opt('before') ? '.before' : '', written = (label, b64) => { fs.mkdirSync(folder, { recursive: true }); const f = path.join(folder, label + '.jpg'); fs.writeFileSync(f, Buffer.from(b64, 'base64')); console.log(path.relative(REPO_ROOT, f).replace(/\\/g, '/')); };
     const total = await evalExpr('__plan.views()'), base = impacts ? 'impacts' + (TWO ? '2' : '') : lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');
-    if (total === 1) {
-      written(base + suf, await evalExpr('__plan.onlyMap()'));
-      const before = path.join(folder, base + '.avant.jpg'); if (!suf && fs.existsSync(before)) written(base + '.duo', await evalExpr('__plan.duo(' + JSON.stringify(fs.readFileSync(before).toString('base64')) + ')'));
-    } else for (let de = 0; de < total; de += 12) written(base + (total > 12 ? '-' + (de / 12 + 1) : '') + suf, await evalExpr(`__plan.board(${de}, ${burstN ? Math.min(burstN, 3) : 3})`));
+    const compared = async (name, b64) => { // the capture, then its comparison with the .before of the same name; --blind: drawn left or right at random, called A and B, the answer in a separate file
+      written(name + suf, b64); const old = path.join(folder, name + '.before.jpg'); if (suf || !fs.existsSync(old)) return;
+      const pair = [fs.readFileSync(old).toString('base64'), b64], blind = opt('blind'), swap = blind && Math.random() < 0.5; if (swap) pair.reverse();
+      written(name + (blind ? '.blind' : '.duo'), await evalExpr(`__plan.duo(${JSON.stringify(pair[0])}, ${JSON.stringify(pair[1])}, ${JSON.stringify(blind ? ['A', 'B'] : ['AVANT', 'APRES'])})`));
+      if (blind) fs.writeFileSync(path.join(folder, name + '.answer.txt'), swap ? 'A = after, B = before\n' : 'A = before, B = after\n'); };
+    if (total === 1) await compared(base, await evalExpr('__plan.onlyMap()'));
+    else for (let de = 0; de < total; de += 12) await compared(base + (total > 12 ? '-' + (de / 12 + 1) : ''), await evalExpr(`__plan.board(${de}, ${burstN ? Math.min(burstN, 3) : 3})`));
     if (val('name') && plans.length === 1) { (labels[mapDef] ||= {})[val('name')] = { idx: plans[0].idx, ...(plans[0].view ? { view: plans[0].view } : {}) }; fs.writeFileSync(LABELS, JSON.stringify(labels, null, 1) + '\n'); console.log('named shot: ' + mapDef + ' ' + val('name')); }
     if (errors.length) console.log('page errors: ' + [...new Set(errors)].slice(0, 5).join(' | '));
     console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s'); await closes(0);
