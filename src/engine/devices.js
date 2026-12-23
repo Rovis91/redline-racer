@@ -3,16 +3,16 @@
 // Per frame: poll() returns the controllers' menu commands, as { code, key, periph } (the same names as keyboard keys, so menus are not duplicated);
 // enroll() hands out the split-screen places; entering(id, speed, dt) reads the driving of a device, and of it alone (once per frame: it advances the keyboard steering).
 (function () {
-  // Keys of each keyboard in physical positions (e.code: KeyW/KeyA are Z/Q on AZERTY), in the order left, right, throttle, brake, handbrake, nitro. Right keyboard: right Shift = handbrake,
+  // Keys of each keyboard in physical positions (e.code: KeyW/KeyA are Z/Q on AZERTY), in the order left, right, throttle, brake, handbrake, nitro, back on track. Right keyboard: right Shift = handbrake,
   // the key left of right Shift (Slash: "!" on AZERTY, "/" on QWERTY) or the numpad Enter = nitro. Not right Ctrl (Ctrl + arrows switches desktop on macOS) nor Enter (a controller menu command).
   const KBD = {
-    keyboard: [['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD'], ['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['Space'], ['KeyX', 'KeyN']],
-    keyboardLeft: [['KeyA'], ['KeyD'], ['KeyW'], ['KeyS'], ['Space'], ['KeyX'], ['KeyQ', 'KeyE']], // also: the gear shifts, so they count as a press on this keyboard
-    keyboardRight: [['ArrowLeft'], ['ArrowRight'], ['ArrowUp'], ['ArrowDown'], ['ShiftRight'], ['Slash', 'NumpadEnter']],
+    keyboard: [['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD'], ['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['Space'], ['KeyX', 'KeyN'], ['KeyB']],
+    keyboardLeft: [['KeyA'], ['KeyD'], ['KeyW'], ['KeyS'], ['Space'], ['KeyX'], ['KeyB'], ['KeyQ', 'KeyE']], // also: the gear shifts, so they count as a press on this keyboard
+    keyboardRight: [['ArrowLeft'], ['ArrowRight'], ['ArrowUp'], ['ArrowDown'], ['ShiftRight'], ['Slash', 'NumpadEnter'], ['Backspace']],
   };
   // controller ("standard" browser layout, Switch controller button names): stick or d-pad = steering and menus, ZR or B = throttle, ZL or Y = brake,
-  // A = drift, X = nitro, stick click = radio, L / R = gears, + = pause, B = confirm. Each button is worth the command of a keyboard key.
-  const PADK = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'Enter', 9: 'Escape', 8: 'g', 10: 'c', 11: 'c', 4: 'KeyQ', 5: 'KeyE' };
+  // A = drift, X = nitro, left stick click = radio, right one = back on track, L / R = gears, + = pause, B = confirm. Each button is worth the command of a keyboard key.
+  const PADK = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'Enter', 9: 'Escape', 8: 'g', 10: 'c', 4: 'KeyQ', 5: 'KeyE' };
   const cmd = (k, periph) => ({ code: k.length > 1 ? k : '', key: k.length > 1 ? '' : k, periph });
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const JOYCON = d => d.productId === 0x2006 || d.productId === 0x2007; // Joy-Con gauche / droit
@@ -105,7 +105,7 @@
       const q = id || 'keyboard', to = k(1) - k(0), was = turned[q] * to > 0 ? turned[q] : 0; turned[q] = clamp(was + to * 12 / (1 + v / 55) * dt, -1, 1);
       return {
         steer: clamp(turned[q] + b(15) - b(14) + Math.sign(x) * m * (2 + m) / 3, -1, 1),
-        gas: k(2) || b(0) || b(12) ? 1 : trigger(7), brake: k(3) || b(2) || b(13) ? 1 : trigger(6), hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)),
+        gas: k(2) || b(0) || b(12) ? 1 : trigger(7), brake: k(3) || b(2) || b(13) ? 1 : trigger(6), hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)), back: !!(k(6) || b(p && p.hid ? 10 : 11)), // back on track, held (Joy-Con: no button left, so its radio button)
       };
     };
     return { keys, places: PLACES, keyboard, poll, enroll, forgets, entering, branch, hidRequest, hidAuto, seek, KBD };

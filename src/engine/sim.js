@@ -194,6 +194,7 @@
       score: 0, ongoing: 0, mult: 1, glD: 0, glT: 0, // drift mode (see GL); glD, glT: duration of the current drift, time since the last one
       drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, boost: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
+      back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
       y: s.y, vy: 0, air: false, airT: 0, land: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
   }
 
@@ -294,6 +295,8 @@
 
   function step(c, inp, T, dt) {
     const S = T.S, n = T.n;
+    c.shield = Math.max(0, c.shield - dt);
+    { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > s.w && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
     if (c.air) flies(c, inp, T.car, dt); else rolling(c, inp, T, dt);
@@ -362,6 +365,24 @@
     if (p) { const a = -GRAV * p; c.vx += nx * a * dt; c.vz += nz * a * dt; c.th += ((nz * Math.cos(c.th) - nx * Math.sin(c.th)) * a / Math.max(4, Math.hypot(c.vx, c.vz)) + c.yaw * (Math.sqrt(1 + p * p) - 1)) * dt; }
   }
 
+  // Back on track: inp.back held for BACK.hold s puts the car back behind where it was, at the centre of the road, nose along it, at low speed. Called before the step, by stepRace for the humans, by game.js outside a race.
+  // It costs half of the nitro, the drift chain and 0.8 s of engine, as after a real impact (without it, a car standing at the start would gain from its 5 m/s); c.helped: this lap does not count for records (session.js). others: the vehicles to keep clear of.
+  // The place: the first sample behind from where a copy of the car can roll for 1 s without touching anything (step() knows every wall and solid object), away from the other vehicles.
+  const BACK = { hold: 0.5, v: 5, shield: 2, clear: 8 }; // s, m/s, s, m
+  function backOnTrack(c, inp, T, others, dt) {
+    const was = c.back; c.back = inp.back ? was + dt : 0; if (was >= BACK.hold || c.back < BACK.hold) return; // once per press
+    const roll = { steer: 0, gas: 0, brake: 0, hand: false };
+    for (let k = 1; k < T.n; k++) {
+      const i = (c.idx - k + T.n) % T.n, s = T.S[i];
+      if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
+      const p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, dist: c.dist - k, th: Math.atan2(s.tz, s.tx), vx: s.tx * BACK.v, vz: s.tz * BACK.v, vf: BACK.v, vl: 0, vy: 0, air: false, airT: 0, land: 0,
+        steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, ongoing: 0, glD: 0, mult: 1, boost: 0, nitro: c.nitro / 2, stun: 0.8, gear: 0, lastGear: 0, shiftT: 0, hit: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0, shield: BACK.shield, helped: true };
+      p.y = ground(T, p); const q = { ...p }; let free = true;
+      for (let j = 0; j < 120 && free; j++) { step(q, roll, T, 1 / 120); free = !q.rub; }
+      if (free) { Object.assign(c, p); return; }
+    }
+  }
+
   // Autopilot: used for the node test, for ?auto mode, to bring the car back after finishing, and for opponents in raceCase.
   // lvl = driver level (1 = clean reference lap; lower = less throttle and slower bends).
   // others = cars to avoid: it shifts over to overtake a slower car, doesn't cut in while level with it, and brakes if stuck behind.
@@ -428,7 +449,7 @@
   // ---------- Race against BOTS opponents ----------
   // API for game.js (no rendering here):
   //   R = newRace(T, laps = 3, lvls = AI_LVL, el = 0, opt = {})  creates the raceCase. R.cars[0] = player (last on the grid), R.cars[1..] = opponents, fastest at the front; opt.grid[i] = starting place of car i (0 = pole), for a different grid.
-  //   stepRace(R, inp, dt)                     advances all cars by one step (dt = 1/120). inp = the player's controls, as step() ;
+  //   stepRace(R, inp, dt)                     advances all cars by one step (dt = 1/120). inp = the player's controls, as step(), plus back (see backOnTrack) ;
   //                                            inp = null: the player is driven by the BOTS (?auto mode, or after finishing). Do not call during the detally.
   //   Several humans (split screen): newRace(T, laps, lvls, el, { humans: 2 }). The humans are the first cars (R.cars[0] = player 1, R.cars[1] = player 2, then the BOTS of lvls),
   //     on the last places of the grid (player 1 last). stepRace(R, [inp1, inp2], dt): one input per human; missing or null input = the autopilot drives that human.
@@ -498,9 +519,11 @@
   // The tangential speed is kept: a side contact pushes without braking.
   function collide(a, b) {
     if (Math.abs(a.y - b.y) > 1.5) return; // one passes over the other
+    const through = a.shield > 0 || b.shield > 0; // one of them has just been put back on the track: they go through each other
     for (const i of [-CO, CO]) for (const j of [-CO, CO]) {
       const dx = b.x + Math.cos(b.th) * j - a.x - Math.cos(a.th) * i, dz = b.z + Math.sin(b.th) * j - a.z - Math.sin(a.th) * i, d = Math.hypot(dx, dz);
       if (d >= 2 * CR) continue;
+      if (through) { if (a.shield > 0) a.shield = Math.max(a.shield, 0.1); if (b.shield > 0) b.shield = Math.max(b.shield, 0.1); return; } // the protection lasts until they are apart
       const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, o = CR - d / 2, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
       a.x -= nx * o; a.z -= nz * o; b.x += nx * o; b.z += nz * o;
       if (vn > 0) { a.vx -= nx * vn * 0.6; a.vz -= nz * vn * 0.6; b.vx += nx * vn * 0.6; b.vz += nz * vn * 0.6; a.bump = b.bump = Math.max(a.bump, vn); a.who = b; b.who = a; } // who: the other car of the last contact (takedowns in CASSE mode)
@@ -520,6 +543,7 @@
     const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), circuit) : inps[i]);
     if (R.broken) ins.forEach((p, i) => { if (ia[i] && !cars[i].out && !cars[i].ending) seek(cars[i], circuit, p, i === R.h + 1 ? 1.4 : 0.8, R); }); // the hothead (2nd rival) more than the others
     for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
+    cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, cars, dt); });
     // car-to-car impacts first, then step(): walls have the last word, no car can be pushed off track
     for (let i = 0; i < circuit.length; i++) for (let j = i + 1; j < circuit.length; j++) collide(circuit[i], circuit[j]);
     for (const c of circuit) if (c.bump > 2) { c.ongoing = 0; c.glD = 0; c.mult = 1; } // Drift: a car-to-car impact breaks the chain, like a wall (see points(); the score does not touch the physics)
@@ -605,7 +629,8 @@
       const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0;
       for (const i of [-4, 0, 4]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
-        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.truckT > 0) c.truckT = 0.4; // still the same contact
+        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
+        if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
         c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
         if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; c.hit = Math.max(c.hit, vn); if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
@@ -676,5 +701,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

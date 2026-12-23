@@ -24,11 +24,15 @@ const MENU = { menu: true, home: false, two: false };
   { const { P, pads, win } = rises(), a = controller(0); pads.push(a);
     const tape = code => P.keyboard({ code }), letGo = code => win.emits('keyup', { code });
     tape('KeyW'); tape('ArrowRight'); P.poll(MENU);
-    assert.deepStrictEqual(P.entering(''), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('keyboardLeft'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: false, nitro: false });
-    letGo('KeyW'); tape('Slash'); tape('ShiftRight'); assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: true, nitro: true });
-    win.emits('blur'); assert.deepStrictEqual(P.entering(''), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false }, 'everything is released when leaving the window');
+    assert.deepStrictEqual(P.entering(''), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('keyboardLeft'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: false, nitro: false, back: false });
+    letGo('KeyW'); tape('Slash'); tape('ShiftRight'); assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: true, nitro: true, back: false });
+    win.emits('blur'); assert.deepStrictEqual(P.entering(''), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'everything is released when leaving the window');
+    // back on track: B (solo and left), Backspace (right); on a gamepad the right stick click, which is no longer the radio
+    tape('KeyB'); assert.deepStrictEqual(['', 'keyboardLeft', 'keyboardRight'].map(id => P.entering(id).back), [true, true, false], 'B'); letGo('KeyB');
+    tape('Backspace'); assert.deepStrictEqual(['', 'keyboardLeft', 'keyboardRight'].map(id => P.entering(id).back), [false, false, true], 'Backspace'); letGo('Backspace');
+    press(a, 11); assert.deepStrictEqual(codes(P.poll({ menu: false })), [], 'right stick click: not a command'); assert.deepStrictEqual([P.entering('').back, P.entering('keyboardLeft').back], [true, false]); press(a, 11, 0);
     press(a, 14); press(a, 12); P.poll({ menu: false }); assert.deepStrictEqual([P.entering('').steer, P.entering('').gas], [-1, 1], 'gamepad d-pad in solo');
     assert.strictEqual(P.entering('keyboardLeft').gas, 0, "the gamepad does not drive the left keyboard");
   }
@@ -74,13 +78,13 @@ const MENU = { menu: true, home: false, two: false };
     press(b, 5); press(b, 0); a.axes[0] = 1;
     const l = codes(P.poll(TWO)); // the lead is always 0 (it still has one input): 1 goes through the presses
     assert.deepStrictEqual(l.sort(), ['Enter@controller1', 'KeyE@controller1']);
-    assert.deepStrictEqual(P.entering('controller0'), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false });
+    assert.deepStrictEqual(P.entering('controller0'), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false });
     assert.deepStrictEqual(said, [], "in two-player, no lead gamepad announcement");
     const c = controller(2); pads.push(c); press(c, 5); assert.deepStrictEqual(codes(P.poll(TWO)), [], "a gamepad with no seat sends nothing");
     pads.splice(pads.indexOf(b), 1); win.emits('gamepaddisconnected', { gamepad: b }); P.poll(TWO);
     assert(!P.branch('controller1') && P.branch('controller0') && P.branch('keyboardRight'), 'gamepad 1 has left');
-    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false });
+    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false });
     P.enroll(); assert.deepStrictEqual(P.places, ['controller0', ''], 'a gamepad that leaves gives back its seat');
     pads.splice(pads.indexOf(a), 1); win.emits('gamepaddisconnected', { gamepad: a }); assert.deepStrictEqual(said, ['MANETTE DÉCONNECTÉE'], 'the leaving lead is announced');
   }
@@ -93,6 +97,7 @@ const MENU = { menu: true, home: false, two: false };
     sendMsg(8, 0, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['Enter@joycon0'], 'throttle and confirm');
     assert.strictEqual(P.entering('joycon0').gas, 1);
     sendMsg(0, 16, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Home = radio');
+    assert(P.entering('joycon0').back, 'Home held: back on track');
     sendMsg(0, 32, 8); P.poll(MENU); sendMsg(0, 0, 8); P.poll(MENU); sendMsg(0, 32, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Capture = radio');
     sendMsg(0, 0, 2); P.poll({ menu: false }); assert.strictEqual(P.entering('joycon0').steer, 1, 'stick to the right');
     const sends = []; dev.sendReport = async (id, b) => sends.push([id, b[9], b[10]]);
