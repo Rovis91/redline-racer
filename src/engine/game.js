@@ -262,14 +262,25 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const OW = Math.round(innerWidth * devicePixelRatio), OH = Math.round(innerHeight * devicePixelRatio), k = ST ? (ST.h || OH) / HH * AA : KL, n = VIEWS.length; RH = Math.round(HH * k);
     const [cols, rows] = grid(n);
     for (const vu of VIEWS) { // each view takes a cell of the grid (at 2: stacked strips; at 3 or 4: 2 × 2): its grid width follows that cell's aspect, within the solo bounds, the height multiplied by the cell's elongation (a strip is n times more elongated than the screen: capped at 960, it stretched as soon as the screen went past 16/9)
-      vu.w = clamp(Math.round(HH * rows / cols * innerWidth / (innerHeight || 1)), 360, 960 * rows / cols); vu.rw = Math.round(vu.w * k);
+      vu.w = clamp(Math.round(HH * rows / cols * innerWidth / (innerHeight || 1)), 360, 960 * rows / cols); vu.rw = Math.round(vu.w * k); vu.ox = 0; vu.hw = vu.w;
       vu.rt.setSize(vu.rw, RH); if (vu.rs) vu.rs.setSize(vu.rw, RH); if (vu.hb) vu.hb.setSize(vu.w, HH); if (vu.hudC.width !== vu.w) vu.hudT.dispose(); vu.hudC.width = vu.w; vu.hudC.height = HH; vu.hg.f_ = null; vu.cam.aspect = vu.w / HH; vu.cam.updateProjectionMatrix(); // three.js allocates the texture once at its first size: a wider or narrower HUD needs a new one, or the old image stays on the right
     }
     if (ST) { renderer.setSize(OW, OH, false); post.uniforms.scr.value.set(OW, OH); } else if (n) renderer.setSize(VIEWS[0].w * cols * KL, HH * rows * KL, false);
     renderer.setScissorTest(n > 1); // with two players, each view's final pass only touches its own strip (see viewFrame)
+    if (n === 1) touchLayout(VIEWS[0]);
     if (COM) { COM.c.width = clamp(Math.round(HH * innerWidth / (innerHeight || 1)), 360, 960); COM.c.height = HH; COM.g.f_ = null; } // the shared layer keeps the solo grid, stretched over the whole screen: menu and pause are drawn there as in solo
   };
-  addEventListener('resize', resize);
+  addEventListener('resize', resize); addEventListener('orientationchange', resize); // the second for a half turn: same size, the notch on the other side
+  // Touch (devices.js): where the controls are, solo view. Between the minimap and the speed panel, on the right: NITRO above GLISSE, close enough for one thumb to hold both, FREIN apart on their left;
+  // RESET (back on track, held 0.5 s) above FREIN, smaller. PAUSE beside the minimap, under it on a 4:3 screen, where the buttons shrink to stay clear of it. TL: HUD units from the notch's edge, to draw them; TZ: the same in CSS pixels, for devices.js.
+  const SAFE = [0, 0], TL = [], TZ = { half: 0, buttons: [] }, TZP = { half: 0, buttons: [] }; // SAFE: notch, left and right, in CSS pixels · TZP: PAUSE alone, once the player has finished
+  const touchLayout = vu => {
+    const css = getComputedStyle(document.documentElement), kx = innerWidth / vu.w, k = innerHeight / HH; ['--safe-l', '--safe-r'].forEach((p, i) => { SAFE[i] = parseFloat(css.getPropertyValue(p)) || 0; });
+    vu.ox = Math.round(SAFE[0] / kx); vu.hw = vu.w - vu.ox - Math.round(SAFE[1] / kx);
+    const HW = vu.hw, wide = HW >= 440, d = Math.min(wide ? 44 : 26, 72 / k), x = HW - 6 - d / 2, y = 173 - d / 2; // 44 units: 52 to 70 px on a phone; no larger than a thumb on a tablet
+    TL.length = 0; TL.push({ k: 'nitro', s: 'NITRO', x, y: y - d - 6, r: d / 2 }, { k: 'hand', s: 'GLISSE', x, y, r: d / 2 }, { k: 'brake', s: 'FREIN', x: x - d - 18, y, r: d / 2 }, { k: 'back', s: 'RESET', x: x - d - 18, y: y - d - 6 - d * 0.09, r: d * 0.41 }, { k: 'pause', s: '', x: wide ? HW - 122 : HW - 88, y: wide ? 20 : 92, r: 14 });
+    TZ.buttons = TL.map(b => ({ k: b.k, x: (vu.ox + b.x) * kx, y: b.y * k, r: b.r * k })); TZ.half = TZP.half = (vu.ox + HW / 2) * kx; TZP.buttons = TZ.buttons.filter(b => b.k === 'pause');
+  };
 
   const smooth = t => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }; // linear filtering and mipmaps: ?smooth=1 everywhere, th.smooth or mat(…, { smooth: 1 }) for one map (docs/methods/MAP-ENGINE-OPTIONS.md)
   const tex = (w, h, draw, label) => {
@@ -1227,7 +1238,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: language.js
   let language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en';
   const tr = s => translated(s, language);
-  const applyLanguage = () => { document.documentElement.lang = language; document.title = 'Redline Racer'; };
+  const ROTATE = document.getElementById('rotate'); // covers the page in portrait while the touch screen is in use (see loop)
+  const applyLanguage = () => { document.documentElement.lang = language; document.title = 'Redline Racer'; ROTATE.textContent = tr('TOURNE TON ECRAN'); };
   applyLanguage();
   let msel = 5; // main menu line
   // home screen: the browser only allows sound after a gesture; it is requested first, so that the music is there when the menu appears
@@ -1249,6 +1261,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (/^(ArrowUp|KeyW)$/.test(code)) csel = (csel + 2) % 3; else if (/^(ArrowDown|KeyS)$/.test(code)) csel = (csel + 1) % 3;
     else if (code === 'Escape') { choice = false; home = true; }
     else if (code === 'Enter' || code === 'Space') {
+      if (csel === 1 && PER.touch) { padSaid('ECRAN PARTAGE : CLAVIER OU MANETTES'); return; } // no split screen on a touch screen; a gamepad or a key on this line opens it
       if (csel === 2) { enl = { sel: 0, typing: '' }; SOUND.beep(660); return; }
       players(csel ? Math.max(2, +pref('vpr7.ecran', '2')) : 1); setPref('vpr7.joueurs', VIEWS.length); choice = false; msel = 5; SOUND.beep(660); }
   };
@@ -1356,7 +1369,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1; back in a race under way, the laps already timed
     if (race) race.cars.forEach((c, i) => { c.k = i < nj ? (i ? 2 + i : -1) : i - nj; }); // rank of each car in OPP and opps: player 2 takes the last model, the rivals the first ones
     const onlyMap = race ? null : newCar(T); VIEWS.forEach((vu, i) => { follows(vu, race ? race.cars[i] : onlyMap); vu.gear = 0; vu.splitMsg = null; }); VIEWS[0].self.manual = manual1(); // (outside a race, a mode without rivals started with two players: both views follow the single car)
-    state = 'count'; count = 3; shown = 0; tTraffic = 0; acc = 0; dmgReset();
+    state = 'count'; count = 3; shown = 0; tTraffic = 0; acc = 0; dmgReset(); touchPause(); // (turned to portrait while loading)
     spike = null; spikeT = 0; said.clear(); if (race && isRaceMode() && VIEWS.length === 1 && !demo && !online()) { const r = race.cars.filter(c => c.k >= 0 && c.k < 3); peakAt(r[Math.random() * r.length | 0], 'grid'); }
   }
   // Demo mode: on the title screen (home or main menu, solo), DEMO_WAITING seconds without touching anything, the autopilot runs a Race, map after map in night order (EVENING).
@@ -1372,10 +1385,25 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (d.de !== M.id && (outTarget = MAPS.find(m => m.id === d.de))) { try { sessionStorage.setItem('vpr.demoFin', d.a ? 'a' : 'm'); } catch (e) { } changeMap(); }
     else if (d.a) home = true;
   }
-  // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device)
-  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
+  // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device); nor by touch, which has no gear buttons
+  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() || PER.touch ? [] : [['BOITE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
     ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the map wheel
   function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
+  // touch: where a finger drives (null: it taps, as in the menus). Nothing accelerates in portrait, where the page asks to turn the screen
+  const touchZones = () => two() || AUTO || demo || ses.raceEnd || (state !== 'race' && state !== 'count') || innerHeight > innerWidth ? null : VIEWS[0].finished ? TZP : TZ;
+  // the throttle being automatic, the race would go on alone in portrait or as soon as the page is shown again: it pauses (online there is no pause)
+  const touchPause = () => { if (PER.touch && !two() && !online() && !ses.raceEnd && (state === 'race' || state === 'count') && (document.hidden || innerHeight > innerWidth)) { prev = state; state = 'pause'; psel = 0; } };
+  addEventListener('resize', touchPause); document.addEventListener('visibilitychange', () => { if (active) touchPause(); }, { signal: halt.signal });
+  // tappable boxes of the screens drawn here (menu-ui.js has its own): drawn by tapBox each frame, [x, y, w, h, action] in HUD units. A tap starts and ends on the same box: the thumb that was steering at the finish does not press what appears under it
+  const TAPS = [], tapped = {}; // tapped: finger -> its box, two thumbs typing the room code overlap
+  const tapAt = e => { const t = e.changedTouches[0], x = t.clientX / innerWidth * (COM ? COM.c.width : VIEWS[0].w), y = t.clientY / innerHeight * HH; return TAPS.find(b => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]); };
+  addEventListener('touchstart', e => { tapped[e.changedTouches[0].identifier] = ROTATE.hidden ? tapAt(e) : null; });
+  addEventListener('touchend', e => { const b = tapAt(e), a = tapped[e.changedTouches[0].identifier]; if (!b || !a || b[0] !== a[0] || b[1] !== a[1]) return; e.preventDefault(); b[4](); }); // (preventDefault: no click on the screen that comes next)
+  function tapBox(s, x, y, w, h, act, on = true, size = 8) {
+    x = Math.round(x); w = Math.round(w); R(hg, on ? Y : 'rgba(8,8,16,.85)', x, y, w, h); if (!on) rackFrame(C, x, y, w, h);
+    txt(s, x + w / 2, y + (h - size >> 1) + 1, size, on ? '#08080c' : '#e8e8e4', 'center', 0, PS, w - 4); TAPS.push([x + hg.getTransform().e, y, w, h, act]);
+  }
+  const press = code => () => command({ code, key: '', periph: '' });
   // main menu: 0 map, 1 players, 2 mode, 3 difficulty, 5 start, 6 laps; d = -1 / +1 (left / right; Enter counts as +1)
   let tnLaps = clamp(+pref('vpr8.tnTours', '3') || 3, 1, 5); // Tournée: laps per round, the TOURS line of the menu (6: shown and walked before DEMARRER)
   const cache = i => (i === 1 && !two()) || (i === 3 && !isRaceMode()) || (i === 6 && mode !== 'tourAll'); // in solo there is no JOUEURS line; DIFFICULTE only against BOTS
@@ -1407,7 +1435,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   }
   // gearbox and gears, assigned to the device that pressed (d: +1, -1, 0 = manual / automatic toggle): they go to the car of the view registered under this device, otherwise to player 1's
   // (in solo, any device drives the single car). Player 1's choice is the kept preference (manual); player 2's lives only on its car, automatic at each start.
-  const manual1 = () => manual && !(two() && PLACES[0] === 'keyboardRight'); // player 1's gearbox: the arrow keyboard has no gear keys, it drives in automatic (the preference itself stays)
+  const manual1 = () => manual && !(two() ? PLACES[0] === 'keyboardRight' : PER.touch); // player 1's gearbox: the arrow keyboard and the touch screen have no gear keys, they drive in automatic (the preference itself stays)
   const boxMesh = (id, d) => {
     const vu = VIEWS.find(v => v.periph === id) || (two() ? null : VIEWS[0]); if (!vu || vu.spec) return; // with two players: a device without a seat touches nothing, an eliminated player neither (its view follows another car)
     const c = vu.car, m = vu.n ? c.manual : manual;
@@ -1441,6 +1469,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       else if (e.code === 'Enter' || e.code === 'Space') pauseItems()[psel][1]();
       return;
     }
+    if (e.periph === 'touch' && online() && performance.now() - quitT > 3000) { quitT = performance.now(); padSaid('TOUCHE ENCORE POUR QUITTER'); return; } // a thumb astray must not close the race for everyone
     if (e.code === 'Escape' && online() && state !== 'title') { if (guest()) quitsLounge(); else toMenu(); return; } // online, no pause: the guest leaves the lobby, the host goes back to the menu (the guests wait)
     if (endUI()) { // the finish screen: another map in the same mode, or the main menu; Enter only counts 1.5 s after the finish (a race is not left by crossing the line)
       if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) fsel ^= 1; else if ((e.code === 'Enter' || e.code === 'Space') && performance.now() - tEnd > 1500) endGo(); else if (e.code === 'Escape') { fsel = 0; endGo(); } else if (key === 'r' && !two()) start();
@@ -1465,8 +1494,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (key === 'm') SOUND.toggleMusic();
   };
   addEventListener('keydown', onKey);
-  let ins = false, fsel = 0, tEnd = 0;
-  const PER = Peripherals({ nav: navigator, win: window, signal: halt.signal, places: window.__places || (window.__places = ['', '']), says: s => padSaid(s) }), PLACES = PER.places, keys = PER.keys, branch = PER.branch; // PLACES: kept on window, it survives the map change, like the renderer
+  let ins = false, fsel = 0, tEnd = 0, quitT = -1e9;
+  const PER = Peripherals({ nav: navigator, win: window, signal: halt.signal, places: window.__places || (window.__places = ['', '']), glass: window.__glass || (window.__glass = { on: matchMedia('(pointer: coarse)').matches }), says: s => padSaid(s) }), PLACES = PER.places, keys = PER.keys, branch = PER.branch; // PLACES, and whether the touch screen is in use: kept on window, they survive the map change, like the renderer
   const padNote = document.body.appendChild(document.createElement('div')); padNote.setAttribute('role', 'status');
   padNote.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:8px 12px;background:#0c0c10;color:#ffd23a;font:12px "Press Start 2P",monospace;border:2px solid #ffd23a;pointer-events:none;display:none;z-index:9';
   let padNoteT = 0; const padSaid = s => { padNote.textContent = tr(s); padNote.style.display = ''; clearTimeout(padNoteT); padNoteT = setTimeout(() => { padNote.style.display = 'none'; }, 3000); };
@@ -1546,9 +1575,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (h || enl.waiting) {
       txt(h ? 'CODE DU SALON' : 'SALON', cx, 66, 8, C, 'center'); txt(NET.code, cx, 80, 32, Y, 'center', 2);
       txt(h || NET.self >= 0 && !NET.lost ? NET.n + ' / ' + NET.MAXJ + ' JOUEURS' + (h ? '' : '   VOUS ETES J' + (NET.self + 1)) : 'CONNEXION...', cx, 128, 8, '#e8e8e4', 'center');
+      if (PER.touch) { if (h) tapBox('CHOISIR LA CARTE', cx - 110, 154, 220, 34, () => loungeAct('Enter')); else txt("L'HOTE CHOISIT LA CARTE ET LANCE", cx, 160, 8, C, 'center'); tapBox('QUITTER LE SALON', cx - 110, 222, 220, 34, () => loungeAct('Escape'), false); return; }
       if (h) { if (blink) tag('ENTREE : CHOISIR LA CARTE', cx, 160, Y); } else txt("L'HOTE CHOISIT LA CARTE ET LANCE", cx, 160, 8, C, 'center');
       txt('ECHAP : QUITTER LE SALON', cx, 246, 8, '#c8c8d0', 'center'); return;
     }
+    if (PER.touch && enl.sel) { // the code, on letters drawn here: the ones a code can have
+      const w = Math.min(44, (HW - 16) / 9), x0 = cx - w * 4.5, full = enl.typing.length === 4; txt(enl.typing.padEnd(4, '_').split('').join(' '), cx, 56, 32, Y, 'center', 1);
+      [...NET.LETTERS, '<-'].forEach((l, i) => tapBox(l, x0 + (i % 9) * w + 1, 98 + (i / 9 | 0) * 40, w - 2, 37, () => loungeAct(l === '<-' ? 'Backspace' : '', l), false, 16));
+      tapBox('OK', x0 + 7 * w + 1, 178, 2 * w - 2, 37, () => loungeAct('Enter'), full, 16); tapBox('RETOUR', cx - 60, 226, 120, 34, () => loungeAct('ArrowUp'), false); return;
+    }
+    if (PER.touch) { tapBox('CREER UN SALON', cx - 150, 74, 300, 48, () => loungeAct('Enter'), true, 16); tapBox('REJOINDRE UN SALON', cx - 150, 130, 300, 48, () => { enl.sel = 1; }, false, 16); tapBox('RETOUR', cx - 60, 226, 120, 34, () => loungeAct('Escape'), false); return; }
     [['CREER UN SALON', 'UN CODE A DONNER AUX AUTRES'], ['REJOINDRE UN SALON', enl.typing.padEnd(4, '_').split('').join(' ')]].forEach(([l, s], i) => { const on = enl.sel === i, x = cx - 150, y = 78 + i * 44;
       R(hg, on ? 'rgba(18,18,36,.95)' : 'rgba(8,8,16,.8)', x, y, 300, 38); rackFrame(on ? Y : '#3a3a4a', x, y, 300, 38); if (on) rackFrame(Y, x + 1, y + 1, 298, 36);
       txt(l, cx, y + 6, 16, on ? Y : '#e8e8e4', 'center'); txt(s, cx, y + 26, 8, C, 'center'); });
@@ -1619,7 +1655,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (s === 'main') return { screen: s, sel: csel, items: [['SOLO', "COURSES CONTRE L'IA, GLISSE, CHRONO", 'UNE VOITURE, CINQ MODES, DES MEDAILLES SUR CHAQUE CARTE.'], ['ECRAN PARTAGE', '2 A 4 JOUEURS SUR CET ECRAN', 'MANETTES, JOY-CON OU LES DEUX MOITIES DU CLAVIER.'], ['EN LIGNE', 'COURSE A PLUSIEURS PAR CODE', 'CREE UN SALON ET DONNE LE CODE, OU REJOINS UN AMI.']],
       videos: [[M.id], ['touge', 'canal', 'givre', 'plage'], [ONLINE_V]], click: i => uiSel(csel, i, j => { csel = j; }, () => choiceAct('Enter')), back: () => choiceAct('Escape'), scroll: d => choiceAct(d > 0 ? 'ArrowDown' : 'ArrowUp') };
     if (s === 'maps') { const ml = mode === 'tourAll' ? ['tourAll'] : modeList(), t = tn(), r = trophy(), R = optRows();
-      const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DEFI : ' + fmt(CHALLENGE_DEF.t) + ' A BATTRE' : quick ? modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : '') + " · ENTREE : C'EST PARTI" : '');
+      const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DEFI : ' + fmt(CHALLENGE_DEF.t) + ' A BATTRE' : quick ? modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : '') + " · " + (PER.touch ? '' : 'ENTREE : ') + "C'EST PARTI" : '');
       return { screen: s, step: mstep, sel: mpick, row: mrow, mode: Math.max(0, ml.indexOf(mode)), note, go: mode === 'tourAll' && t ? 'REPRENDRE' : 'DEMARRER',
         list: wheelMaps().map(c => c === TOUR ? { id: 'tour', tour: true, label: 'LA TOURNEE', sub: 'TOUTES LES CARTES EN UNE NUIT', tourIds: EVENING.map(m => m.id),
           facts: [['CARTES', '' + EVENING.length], ['MANCHES', 'UNE COURSE PAR CARTE, DU SOIR A MIDI'], ['TROPHEE', r ? MEDN[3 - r] : 'PAS ENCORE'], ['', t ? 'MANCHE ' + (t.handle + 1) + '/' + EVENING.length + ' · ' + t.pts[0] + ' PTS' : 'POINTS CUMULES, UN TROPHEE PAR DIFFICULTE']] }
@@ -1644,7 +1680,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   }
   function uiFrame() { // draws the menu-ui.js screen of the moment; false: none (the race, or a screen of the old kit)
     const s = uiNow(); if (s !== uiScreen) { if (s === 'maps') menuEnter(); uiScreen = s; }
-    if (!s) { UI.hide(); return false; } UI.draw(uiModel(s)); return true;
+    if (!s) { UI.hide(); return false; } UI.draw({ ...uiModel(s), touch: PER.touch, safe: SAFE }); return true;
   }
   // Screens common to all players: home, main menu, pause. Drawn in hg on a grid of HW × 270: the HUD of the solo view, the full-screen layer for two players (see layer).
   function screens(HW) {
@@ -1719,12 +1755,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       txt('GAUCHE / DROITE : CHOISIR   ENTREE : VALIDER', cx, 226, 8, C, 'center');
     }
   }
+  function touchDrawing(vu, tz) { // the touch controls: the buttons, see-through until pressed, and the steering track, under the thumb or waiting on the left
+    const bx = (x, y, w, h, on) => { hg.globalAlpha = on ? 0.9 : 0.7; R(hg, on ? Y : HU.backdrop, x, y, w, h); hg.globalAlpha = 1; rackFrame(on ? '#ffffff' : C, x, y, w, h); corners(x, y, w, h); };
+    for (const { k, s, x, y, r } of TL) { if (tz === TZP && k !== 'pause') continue; const on = PER.holds(k), l = Math.round(x - r), t = Math.round(y - r), w = Math.round(2 * r); bx(l, t, w, w, on);
+      if (s) txt(s, x, y - 4, 8, on ? '#08080c' : '#e8e8e4', 'center', 0, PS, w - 6); else if (online()) txt('X', x + 1, y - 8, 16, '#e8e8e4', 'center'); else { R(hg, '#e8e8e4', l + 8, t + 8, 4, 12); R(hg, '#e8e8e4', l + 16, t + 8, 4, 12); } } // online, it leaves the race
+    if (tz === TZP) return;
+    const kx = innerWidth / vu.w, f = PER.thumb(), h = Math.round(PER.TRAVEL / kx), x = Math.round(f ? f.x0 / kx - vu.ox : h + 14), y = Math.round(f ? f.y / innerHeight * HH - 40 : 150), d = f ? Math.round((f.x - f.x0) / kx) : 0;
+    bx(x - h - 4, y, 2 * h + 8, 9, false); R(hg, C, x, y + 2, 1, 5); R(hg, f ? Y : '#e8e8e4', x + d - 4, y + 1, 9, 7);
+  }
   const TIERS = [300, 250, 200, 150, 100, 50, 30, 10]; // distance levels of the alerts (m): we show the one already passed, never further than the truth
   function drawHUD(vu, dt, sp, warn) { // the HUD of a view: its car, its camera (opponent labels), its banners, on its canvas
-    const { car, cam, cth, rpm, load, peak, result, splitMsg, hudT, w: HW } = vu, alone = !COM, finished = ses.raceEnd || vu.finished, manu = vu.n ? car.manual : manual, self = vu.self; hg = vu.hg; // finished: this player has arrived (with two players, the other can still drive); manu: its gearbox; self: its car (car is the one the view looks at: another one once eliminated, with two players)
-    hg.clearRect(0, 0, HW, HH);
+    const { car, cam, cth, rpm, load, peak, result, splitMsg, hudT, hw: HW, ox } = vu, alone = !COM, finished = ses.raceEnd || vu.finished, manu = vu.n ? car.manual : manual && !(alone && PER.touch), self = vu.self, tz = PER.touch && touchZones(); hg = vu.hg; // finished: this player has arrived (with two players, the other can still drive); manu: its gearbox; HW, ox: width and start of the HUD between the notches; tz: the touch controls are shown; self: its car (car is the one the view looks at: another one once eliminated, with two players)
+    hg.clearRect(0, 0, vu.w, HH);
     const cx = HW / 2, blink = (performance.now() / 160 | 0) % 3 > 0;
-    if (state === 'title') { if (alone) screens(HW); hudT.needsUpdate = true; return; } // home and menu: in the HUD of the solo view, on the common layer with two players
+    if (state === 'title') { if (alone) screens(vu.w); hudT.needsUpdate = true; return; } // home and menu: in the HUD of the solo view, on the common layer with two players
+    hg.setTransform(1, 0, 0, 1, ox, 0);
     // chrono
     const gl = mode === 'glisse'; // Glisse mode: lap on 2, time to hold, then the score, the multiplier and the points of the current slide
     panel(6, 6, 132, 50); txt(race ? 'TOUR ' + car.lap + '/' + race.laps : gl ? 'TOUR ' + clamp(Math.floor(car.dist / N) + 1, 1, 2) + '/2' : 'TOUR ' + ses.lapN, 12, 11, 8, C); if (HU.jp) txt(HU.jp[0], 132, 6, 16, C, 'right', 0, JP);
@@ -1760,7 +1805,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (let j = 0; j < EQR; j++) R(hg, j >= rows ? '#1c1c2c' : !on ? '#2a4a5a' : j > 7 || fr > 0.88 ? RD : j > 4 ? Y : C, 12 + i * 6, HH - 14 - j * 4, 5, 3);
       R(hg, '#ffffff', 12 + i * 6, HH - 14 - Math.min(EQR - 1, Math.round(peak[i] * EQR)) * 4, 5, 1);
     }
-    if (radioT > 0 || state === 'count' || state === 'pause') { panel(HW - 126, 78, 120, 30); txt('RADIO ' + (SOUND.musicOn ? SOUND.fq : '--.-'), HW - 120, 83, 8, radioT > 0 && blink ? '#ffffff' : C); txt(labelRadio(), HW - 120, 95, 8, Y); } // the radio: only at the start, in pause and on station change
+    if (!tz && (radioT > 0 || state === 'count' || state === 'pause')) { panel(HW - 126, 78, 120, 30); txt('RADIO ' + (SOUND.musicOn ? SOUND.fq : '--.-'), HW - 120, 83, 8, radioT > 0 && blink ? '#ffffff' : C); txt(labelRadio(), HW - 120, 95, 8, Y); } // the radio: only at the start, in pause and on station change; not over the touch buttons
     if (state === 'race' || state === 'count') { // minimap, under the radio; one dot per car: dot(x, z, colour)
       const mx = HW - 96, my = 12, dot = (x, z, c) => R(hg, c, mx + MM.px(x) - 1, my + MM.pz(z) - 1, 3, 3);
       panel(HW - 102, 6, 96, 68); hg.drawImage(MM.c, mx, my); // 96 wide: does not touch the central banners even in 4:3 (HW = 360)
@@ -1775,7 +1820,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         const dx = c.x - cam.position.x, dz = c.z - cam.position.z, f = dx * Math.cos(cth) + dz * Math.sin(cth);
         if (c === car || f < 3 || f > 400 || c.out) return; // its own car, behind the camera, too far, or out of the race
         tmp.set(c.x, model(c).position.y + ENC.max.y, c.z).project(cam); // the roof: the gap above it is in pixels, the same at any distance
-        const [name, col] = pierBuf(c), x = Math.round((tmp.x + 1) / 2 * HW), y = Math.round((1 - tmp.y) / 2 * HH) - 5, w = name.length * 8 + 4; if (y > HH - 80) return; // alongside: the label would cover the bottom panels
+        const [name, col] = pierBuf(c), x = Math.round((tmp.x + 1) / 2 * vu.w) - ox, y = Math.round((1 - tmp.y) / 2 * HH) - 5, w = name.length * 8 + 4; if (y > HH - 80) return; // alongside: the label would cover the bottom panels
         let ly = y - 14; while (taken.some(p => Math.abs(p[0] - x) < (p[2] + w) / 2 + 2 && Math.abs(p[1] - ly) < 12)) ly -= 12; // two labels in the same place: the second moves up a notch
         const L = lab.get(c) || {}, off = hold(L, y - 14 - ly, y - 14 - ly > (L.v || 0) ? 300 : 1500, now); // a notch up after 0.3 s of overlap, back down after 1.5 s clear: a brief overlap no longer leaves a gap
         lab.set(c, L); ly = y - 14 - off; taken.push([x, ly, w]);
@@ -1792,9 +1837,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
-    const wrong = car.wrongT > 1; if ((wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out) { // driving against the track, or pushing without moving: the way out, on this player's device
+    const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
-      const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
+      const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? PER.touch ? 'RESET' : 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
     } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
       const d = warn.iceSurf || Math.abs(warn), m = ' ' + (TIERS.find(p => p <= d) || 10) + ' M ';
       if (blink || d < 30) tag(warn.iceSurf ? '! GLACE' + m + '!' : warn > 0 ? '! VIRAGE DROITE' + m + '>>' : '<<' + m + 'VIRAGE GAUCHE !', cx, 62, warn.iceSurf ? C : Y); // under 30 m it no longer blinks: it is now
@@ -1802,7 +1847,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)
       const v = alive(), o = race.cars.find(c => c.out && race.t - c.out < 3);
       if (o) tag(pierBuf(o)[0] + ' SORT' + (v.length === 2 ? ' · DUEL FINAL' : ''), cx, 118, C);
-      if (race.headEl && car.pos === v.length && blink) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD);
+      if (race.headEl && car.pos === v.length && blink && !lost) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD); // same place as the way back on track, which comes first
     }
     if (COM && race && self.out && !ses.raceEnd && state === 'race') { // with two players, eliminated player: the announcement for 3 s, then its view follows the leader (see frame) under a simple reminder
       if (vu.spec) tag((race.broken ? "HORS D'USAGE" : 'ELIMINE') + ' · CAMERA SUR ' + pierBuf(car)[0], cx, 28, RD);
@@ -1817,7 +1862,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const b = result.b, m = medal(result.t), L = [];
       if (!race && !result.void) L.push(m < 3 ? [MEDN[m] + ' A -' + (result.t - REF * MED[m]).toFixed(2), MEDC[m]] : ['TOUR EN OR', MEDC[2]]); // what this lap was missing for the next medal
       if (result.challenge != null && !result.void) L.push(result.challenge < 0 ? ['DEFI BATTU ' + result.challenge.toFixed(2), GHOSTC[5]] : ['DEFI A -' + result.challenge.toFixed(2), RD]); // against the lap received by link
-      if (!race && !result.void) L.push(['L : LIEN DEFI', '#e8e8e4']);
+      if (!race && !result.void && !tz) L.push(['L : LIEN DEFI', '#e8e8e4']);
       if (b) L.push(['GLISSES ' + b[0], '#e8e8e4'], ['NITRO ' + b[1], C], ['MURS ' + b[2], b[2] ? RD : '#e8e8e4']);
       const ly = race && !gl ? 114 : 60; panel(6, ly, 132, 8 + L.length * 11); L.forEach(([s, c], i) => txt(s, 12, ly + 5 + i * 11, 8, c)); // in a race, under the position panel
     }
@@ -1835,7 +1880,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       panel(cx - 150, 52, 300, 166); txt((car.out ? (race.broken ? "HORS D'USAGE : " : 'ELIMINE : ') : 'ARRIVEE : ') + car.pos + (car.pos === 1 ? 'ER' : 'E'), cx, 60, 16, Y, 'center', 1); const t1 = raceOrder(race)[0].ending;
       raceOrder(race).forEach((c, i) => { const j = c !== car; txt((i + 1) + '. ' + (j ? pierBuf(c)[0] : 'VOUS'), cx - 138, 86 + i * 15, 8, j ? pierBuf(c)[1] : Y); txt(c.ending ? fmt(c.ending) : c.out ? 'SORT A ' + fmt(c.out) : 'EN PISTE', cx + (c.out ? 138 : 50), 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); if (race.broken) txt(brokenPts(c) + ' PTS', cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); else if (i && c.ending) txt('+' + (c.ending - t1).toFixed(2), cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); });
       txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 152, 8, C, 'center'); txt(race.broken ? 'TAKEDOWNS ' + car.ca.td + '  POINTS ' + brokenPts(car) : 'GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, cx, 166, 8, race.broken ? Y : '#e8e8e4', 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 180, 8, '#e8e8e4', 'center');
-      txt(!ses.raceEnd ? (VIEWS.length > 2 ? "D'AUTRES JOUEURS ROULENT ENCORE" : "L'AUTRE JOUEUR ROULE ENCORE") : 'ENTREE : REJOUER   ECHAP : MENU', cx, 200, 8, C, 'center'); // (with two players: Enter and Esc only act once both players have finished)
+      if (PER.touch && ses.raceEnd) { if (performance.now() - tEnd > 1500) { if (!guest()) tapBox('REJOUER', cx - 146, 222, 142, 34, press('Enter')); tapBox(guest() ? 'QUITTER' : 'MENU', guest() ? cx - 71 : cx + 4, 222, 142, 34, press('Escape'), false); } }
+      else txt(!ses.raceEnd ? (VIEWS.length > 2 ? "D'AUTRES JOUEURS ROULENT ENCORE" : "L'AUTRE JOUEUR ROULE ENCORE") : 'ENTREE : REJOUER   ECHAP : MENU', cx, 200, 8, C, 'center'); // (with two players: Enter and Esc only act once both players have finished)
     }
     if (ses.tnEnd && state === 'race') { // Tournée, round closed: left the finish and the points earned, right the overall standings, below what comes next (or the trophy after the last)
       const f = ses.tnEnd, nbr = MAPS.length, ord = n => n + (n === 1 ? 'ER' : 'E'), a = (performance.now() - tEnd) / 1000, k = (t0, d) => clamp((a - t0) / d, 0, 1), smooth = x => x * x * (3 - 2 * x);
@@ -1853,7 +1899,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 162, 8, '#e8e8e4', 'center');
       if (f.finished) { txt(f.tier <= 3 ? 'TROPHEE ' + MEDN[3 - f.tier] : 'PAS DE TROPHEE', cx, 178, 8, f.tier <= 3 ? MEDC[3 - f.tier] : RD, 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 192, 8, '#e8e8e4', 'center'); }
       else { txt('SUITE : ' + EVENING[f.handle + 1].hour + ' · ' + EVENING[f.handle + 1].label, cx, 178, 8, '#e8e8e4', 'center'); txt('DEPART ' + ord(f.grid[0] + 1) + ' SUR LA GRILLE', cx, 192, 8, '#e8e8e4', 'center'); }
-      if (a > 1.5) txt(f.finished ? 'ENTREE : MENU' : 'ENTREE : COURSE SUIVANTE   ECHAP : CARTES', cx, 210, 8, C, 'center');
+      if (a > 1.5 && PER.touch) { if (f.finished) tapBox('MENU', cx - 71, 230, 142, 34, press('Enter')); else { tapBox('COURSE SUIVANTE', cx - 146, 230, 142, 34, press('Enter')); tapBox('CARTES', cx + 4, 230, 142, 34, press('Escape'), false); } }
+      else if (a > 1.5) txt(f.finished ? 'ENTREE : MENU' : 'ENTREE : COURSE SUIVANTE   ECHAP : CARTES', cx, 210, 8, C, 'center');
     }
     if (spike && state !== 'title' && (spike.T -= dt) > 0) { // a rival's line, radio-style: a line without background, black outline, name in its colour; fades out over the last half second
       hg.globalAlpha = Math.min(1, spike.T * 2); castiron('8px ' + PS); const n = tr(spike.n) + ' ', wn = hg.measureText(n).width, x = Math.round(cx - (wn + hg.measureText(tr(spike.s)).width) / 2);
@@ -1863,7 +1910,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (demo) { // demo mode: the time and the map, and the invitation to take back control
       R(hg, 'rgba(8,8,12,.7)', 0, 132, HW, 34); txt('DEMO · ' + M.hour + ' · ' + M.label, cx, 137, 8, C, 'center'); if ((performance.now() / 500 | 0) % 2) txt('APPUIE SUR UNE TOUCHE', cx, 151, 8, Y, 'center');
     }
-    if (alone && state === 'pause') screens(HW);
+    if (tz) touchDrawing(vu, tz);
+    if (alone && state === 'pause' && !uiNow()) screens(HW); // (a pause from a button is set during the frame: menu-ui.js draws it, over this image)
+    hg.setTransform(1, 0, 0, 1, 0, 0);
     hudT.needsUpdate = true;
   }
 
@@ -1963,12 +2012,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (goT > 0) goT -= dt;
     if (demo) { if (!outTarget && (demo.t += dt) > DEMO_DUR) demoNext(); } else if (demoPossible() && (inactive += dt) > DEMO_WAITING) demoLaunch(); else if (state !== 'title') inactive = 0;
     LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
-    for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
+    for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two(), zones: touchZones() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
       const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.back || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, M.traffic && !race ? traffic(T, tTraffic) : []) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
       vu.gas = state === 'count' ? k.gas : vu.inp.gas; vu.hit = vu.bump = vu.land = 0;
     }
+    if (!two() && !ses.raceEnd && !VIEWS[0].finished) VIEWS[0].self.manual = manual1(); // the touch screen comes and goes during a race; past the finish the autopilot shifts by itself
     const J = VIEWS[0], inp = J.inp, car = J.self; // player 1: its smoothed height and light serve the scene's effects; its car is the one from the game outside races
     moMaj(); // (the previous frame's state: one frame late, invisible)
     for (acc += dt; acc >= H; acc -= H) {
@@ -2221,7 +2271,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   let previewAt = 0;
   const menuSound = { state: 'title', T, car: null, r: 0, sp: 0, gas: 0, rpm: 0.3, load: 0, spool: 0, hit: 0, bump: 0, tun: 0, amb: 0, otherCars: [] };
   const loop = now => {
-    raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop); TAPS.length = 0; ROTATE.hidden = !(PER.touch && innerHeight > innerWidth);
     if (preparingRace && state === 'title') { GAME_LOADER.menuHide(); UI.hide(); return; }
     if ((state === 'title' || state === 'pause') && !AUTO && !ST) {
       last = Math.max(last, now);
@@ -2254,7 +2304,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (g) { choice = false; start(true); } else if (guest()) waiting(); }
   };
   // standby: the map stays built (scene, textures and shaders on the GPU) but no longer draws or listens; resume: it returns to the menu, in the state of a brand-new map
-  const wakeup = () => { active = false; cancelAnimationFrame(raf); padNote.style.display = 'none'; if (COM) COM.c.style.display = 'none'; for (const k in keys) keys[k] = 0; };
+  const wakeup = () => { active = false; PER.forgets(); cancelAnimationFrame(raf); padNote.style.display = 'none'; if (COM) COM.c.style.display = 'none'; for (const k in keys) keys[k] = 0; };
   const resumes = () => {
     const av = window.__g; if (av && av !== api) (av.wakeup || av.ending)();
     active = true; preparingRace = false; window.__g = api; window.MAP_DEF = M; PER.seek(); // Joy-Con allowed since this map was built (home screen window, opened by another instance): without this, it would never see it
