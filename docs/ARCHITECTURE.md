@@ -70,7 +70,7 @@ Each script has one shared loading promise. Other circuit implementation scripts
 
 Scripts share globals on `window` (`MAPS`, `MAP_DEF`, `buildTrack`, `SCENERY`, `SOUND`, …). `sim.js`, `session.js`, `lang.js` and `devices.js` also load under Node with `require`, which is how the tests use them.
 
-Loaded on demand, not by `index.html`: `src/audio/instruments-notes.js` (sampled notes, 3.7 MB; loaded at the first radio station, oscillators play until then), `vendor/peerjs.min.js` (loaded by `withPeer` in `network.js` when a room is opened or joined), `src/engine/hitbox.js`, `tools/perf.js`, `tools/profile.js`.
+Loaded on demand, not by `index.html`: `src/audio/instruments-notes.js` (sampled notes, 3.7 MB; loaded at the first radio station, oscillators play until then), `vendor/peerjs.min.js` (loaded by `env.load` in `network.js` when a room is opened or joined), `src/engine/hitbox.js`, `tools/perf.js`, `tools/profile.js`.
 
 ### sim.js vs game.js
 
@@ -144,11 +144,18 @@ The audio graph is prepared, suspended, before the menu opens. Menu gestures onl
 
 ### Online
 
-`src/engine/network.js`: no server of our own. Browsers talk peer-to-peer over WebRTC through PeerJS; the public PeerJS server only connects them, by a 4-letter room code (`?room=CODE`). The host runs `stepRace` for everyone; guests send their input and display the received state 100 ms late, interpolated. Needs HTTPS or `localhost`; some strict networks (no TURN relay) cannot connect.
+`src/engine/network.js`: no server of our own. Browsers talk peer-to-peer over WebRTC through PeerJS; the public PeerJS server only connects them, by a 4-letter room code (`?room=CODE`). Needs HTTPS or `localhost`. Relays are PeerJS's public ones, free and without guarantee: when no link can be made, the game says within 7 s to try another network. `game.js` only calls `NET.go`, `NET.ready`, `NET.countdown`, `NET.step`, `NET.stop` and reacts to messages (`onNet`); it does not know who the host is while a race runs.
+
+- **Two channels per link.** PeerJS's own is reliable and ordered: `hello` (version, player token), `lounge` (who is there, term, race number), `go`, `ready`, `start`, `full`, `stop`, `cede`, `bye`, `hb` (heartbeat, every 0.5 s). A second one, `quick`, never resends: inputs (`in`) and states (`curState`, 20 per second), numbered, older ones dropped. A new event goes on the first: `toAll` on the host, `fromHost` on the guest.
+- **Start.** `go` names the map; each player loads, sends `ready`, and the host starts the shared countdown when everyone is ready, or after 20 s. A late player joins the running race.
+- **Prediction.** Every guest runs the whole race with `stepRace`. On each state it goes back to it, replays its own inputs up to its clock (ahead of the host by the length of the trip), and fades the difference on screen. Only the host decides finishes and places. A new field of a car travels by itself if it is a number or a boolean; anything else a race needs (as the drying line and the timed laps do) goes in `full`, every 2 s.
+- **Silence.** No input for 0.5 s: the autopilot drives. No message for 1.6 s in a race: the link is lost, the guest's race freezes and it reconnects by itself. Its car waits 30 s for its token, which also survives a page reload.
+- **Host takeover.** Hosts are numbered (*term*), and the room's address on the PeerJS server depends on the term. An address belongs to one player at a time. When the host is lost, the next player in the list claims the next address, checks that the old host does not answer, and resumes from the last state; the following player tries 3 s later. Players who have loaded the race come first; if none has, the race waits for the new host to load, and the screen says so. A host hidden for more than 2 s, or leaving, hands over with `cede`. A host that has lost someone looks for a newer term and gives way to it, so two hosts never last; it stops looking after 40 s, when its seat elsewhere has expired.
+- **Version.** Protocol and physics version must match (`V`); bump it when a message changes meaning.
 
 ### Storage
 
-Records, ghosts and preferences live in `localStorage`: `vpr7.*` for `ville` and `vpr7.<map>.*` for other maps, `vpr8.tourAll` (Tour progress), `vpr7.trophy`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
+Records, ghosts and preferences live in `localStorage`: `vpr7.*` for `ville` and `vpr7.<map>.*` for other maps, `vpr8.tourAll` (Tour progress), `vpr7.trophy`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). `vpr.nettok`, also there, is the online player's token, kept across a reload. The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
 
 Challenge links carry a lap in the URL fragment (`#challenge=<version>.<map>.<data>`): positions and heading 5 times per second, never inputs, because the sim does not give exactly the same result in every browser.
 
@@ -253,6 +260,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 |---|---|
 | `tests/test.js` | `ville` physics in depth: track geometry, autopilot lap, car performance, drift, nitro, slipstream, races, drift scoring, elimination, Tour, 2 humans, ghosts, challenge links. Its reference times are frozen |
 | `tests/test-damage-car.js` | the breakable body of every car: same skin while intact, parts, bottom behind each panel, no point in a wheel at the worst bending; the frame bends more with force and repetition, then sleeps |
+| `tests/test-online.js` | online play over a simulated network (`tests/fake-peers.js`: 150 ms, jitter, loss, cuts): shared start, same ranking everywhere, steering at once, reconnection, host takeover (also by a player still loading), a single host. `SEED=n` changes the draw |
 | `tests/test-nearest.js` | spatial proximity results against exhaustive searches on all circuits, ties and distant/negative cells |
 | `tests/test-menu-cards.js` | offline card metadata matches real tracks and every circuit has a local preview under 100 KB |
 | `tests/test-loading.js` | complete circuit script inventory and isolated catalogues, without eager loading other maps |

@@ -1,89 +1,295 @@
-// Online multiplayer: peer-to-peer WebRTC via PeerJS (peerjs.min.js, signalling by PeerJS's free public server; no server of our own).
-// A host runs stepRace for everyone; each guest sends its input and receives the state of the cars, which it displays 100 ms late by interpolating.
+// Online multiplayer: peer-to-peer WebRTC via PeerJS (peerjs.min.js, signalling by PeerJS's free public server; no server of our own). Behaviour and messages: docs/ARCHITECTURE.md "Online".
+// One player is the host: their stepRace is the reference, and its states correct the same race that every guest steps by itself, with its own input applied at once. When the host is lost, another player takes over.
 // API for game.js (no rendering here):
-//   NET.hosting(ev) -> lounge code (4 letters) ; NET.joinLounge(code, ev). ev(m) receives the messages: { t: 'salon', n } (number of players, host included),
-//     { t: 'moi', i } (guest: its place, 1..3; the host is 0), { t: 'go', mapDef, n } (the host launches), { t: 'erreur', msg }, { t: 'parti', i } (a player left), { t: 'stop' } (the host went back to the menu).
-//   NET.go(mapDef)          host: starts the race for everyone (then each one: newRace(T, 3, lvls, el, { humans: n }), the same for all).
-//   NET.entering(inp)        guest: each frame, its driving input. On the host side, NET.ins[i] = last input of guest i (null while nothing has arrived: the autopilot drives it).
-//   NET.diffuse(R)         host: the race state (called each frame, sent 20 times per second).
-//   NET.applySetting(R)        guest: each frame, in place of stepRace; sets the interpolated state on R.
-//   NET.stop()             host: stops the race for everyone (back to the menu).
-//   NET.closeBrowser()           leaves the lounge.
-//   Guest: R.glob = the cars in the host's order, if game.js has reordered R.cars (its car at the front).
+//   NET.hosting(ev) -> room code (4 letters) ; NET.joinLounge(code, ev) ; NET.closeBrowser() leaves the room. ev(m) receives:
+//     { t: 'lounge', n } number of players ; { t: 'go', mapDef, diff, n } load this map, create the race (session.js: n humans, difficulty diff), then NET.ready(R)
+//     { t: 'stop' } back to the room ; { t: 'errorMsg', msg } the room is lost ; { t: 'left' | 'away' | 'back', i } a player left, dropped, came back
+//     { t: 'lost' } link to the host lost, the race is frozen ; { t: 'found' } it resumes, same or new host ; { t: 'host' } this player is now the host ; { t: 'guest' } no longer the host
+//   NET.go(mapDef, diff)      host: launches a race for everyone, itself included; false if nobody else is there.
+//   NET.ready(R)              the race is built: puts this player's car first in R.cars (R.glob keeps the order common to all).
+//   NET.countdown()           seconds before the start, 0 once racing; 4 as long as someone is still loading.
+//   NET.step(R, inp, dt)      in place of stepRace, host and guest alike; inp null = autopilot. NET.still: true when it did not advance.
+//   NET.stop()                host: ends the race for everyone, the room stays.
+//   To read: role ('hostRole' / 'guest' / null), code, n, self (place, 0 to 3; -1 before being admitted), racing, started, lost, still, diff (difficulty of the race), MAXJ (places in a room). ev may be replaced: a new map takes over the messages.
+// freshNet(env) builds one; env = { now() s, peer(id) PeerJS Peer, hidden() tab not visible, tok identity of this player, load(ok, fail), wake() starts calling tick() }; leaves() is for a page that closes. tests/test-online.js plugs a simulated network there.
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, DELAY = 0.1;
-  const NET = { role: null, code: '', n: 1, self: 0, ins: [], peer: null, cx: [], ev: null, snaps: [], tEnv: 0 };
+  if (!G.stepRace) require('./sim.js');
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '2.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
   const letters = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
-  const says = m => NET.ev && NET.ev(m);
-  const allRes = m => NET.cx.forEach(c => c && c.open && c.send(m));
-  // peerjs.min.js: loaded at the first lounge, not at game start (GitHub Pages: 26 ko and its evaluation skipped for anyone playing alone)
-  let pjs = null;
-  const withPeer = f => { const e = NET.attempt; return (pjs || (pjs = new Promise((ok, reject) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = ok; s.onerror = reject; document.head.appendChild(s); })))
-    .then(() => NET.attempt === e && f(), () => { pjs = null; if (NET.attempt === e) says({ t: 'errorMsg', msg: 'RESEAU INDISPONIBLE' }); }); }; // e: the lounge may have been left during the download
-  const lounge = () => { NET.n = 1 + NET.cx.filter(Boolean).length; allRes({ t: 'lounge', n: NET.n }); says({ t: 'lounge', n: NET.n }); };
 
-  // input received from a guest: validated field by field (we never put network data onto the race without bounding it)
+  // ---------- pure functions: car state and what comes from the network (never put on the race without bounding it) ----------
   const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : 0;
   const clean = m => m && typeof m === 'object' ? { steer: num(m.steer, -1, 1), gas: num(m.gas, 0, 1), brake: num(m.brake, 0, 1), hand: !!m.hand, nitro: !!m.nitro } : null;
-
-  function hosting(ev, attempt = 0) {
-    closeBrowser(); NET.ev = ev; NET.role = 'hostRole'; NET.self = 0; NET.code = letters();
-    withPeer(() => { const p = NET.peer = new Peer(PRE + NET.code);
-    p.on('error', e => e.type === 'unavailable-id' && attempt < 5 ? hosting(ev, attempt + 1) : says({ t: 'errorMsg', msg: String(e.type || e) })); // code already taken: another one
-    p.on('connection', c => {
-      const i = [1, 2, 3].find(k => !NET.cx[k]);
-      c.on('open', () => {
-        if (!i || NET.isRaceMode) { c.send({ t: 'errorMsg', msg: i ? 'COURSE EN COURS' : 'SALON PLEIN' }); setTimeout(() => c.close(), 500); return; }
-        NET.cx[i] = c; c.send({ t: 'self', i }); lounge();
-      });
-      c.on('data', m => { if (i && NET.cx[i] === c && m && m.t === 'in') NET.ins[i] = clean(m.i); });
-      c.on('close', () => { if (NET.cx[i] === c) { NET.cx[i] = null; NET.ins[i] = null; lounge(); says({ t: 'started', i }); } });
-    }); });
-    return NET.code;
-  }
-
-  function joinLounge(code, ev) {
-    closeBrowser(); NET.ev = ev; NET.role = 'guest'; NET.code = String(code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-    withPeer(() => { const p = NET.peer = new Peer();
-    p.on('error', e => says({ t: 'errorMsg', msg: e.type === 'peer-unavailable' ? 'SALON INTROUVABLE' : String(e.type || e) }));
-    p.on('open', () => {
-      const c = NET.cx[0] = p.connect(PRE + NET.code, { reliable: true }); // reliable: the "go" must not get lost (shortcut: the states are also resent; switch to a second unreliable channel if it judders)
-      c.on('data', m => {
-        if (!m || typeof m !== 'object') return;
-        if (m.t === 'curState') { NET.snaps.push(m); if (NET.snaps.length > 30) NET.snaps.shift(); return; }
-        if (m.t === 'self') NET.self = m.i; if (m.t === 'lounge' || m.t === 'go') NET.n = m.n; if (m.t === 'go') NET.snaps.length = 0;
-        says(m);
-      });
-      c.on('close', () => { if (NET.role === 'guest') says({ t: 'errorMsg', msg: 'HOTE PARTI' }); });
-    }); });
-  }
-
-  function closeBrowser() { NET.attempt = (NET.attempt || 0) + 1; NET.role = null; NET.cx.forEach(c => c && c.close()); NET.cx = []; NET.ins = []; NET.snaps = []; NET.n = 1; NET.isRaceMode = false; if (NET.peer) NET.peer.destroy(); NET.peer = null; }
-  function go(mapDef) { NET.isRaceMode = true; NET.ins = []; allRes({ t: 'go', mapDef, n: NET.n }); }
-  function stop() { NET.isRaceMode = false; allRes({ t: 'stop' }); } // the host returns to the menu: the race stops for everyone, the lounge stays (and reopens for late arrivals)
-  let tIn = 0;
-  function entering(inp) { const c = NET.cx[0], t = performance.now(); if (c && c.open && t - tIn > 15) { tIn = t; c.send({ t: 'in', i: inp }); } } // ~60 per second at most
-
-  // ---------- car state: pure functions, tested by node test.js ----------
   // every number or boolean field of the car is sent, except those that game.js sets itself on each car (livery, displayed laps, manual gearbox)
-  const LOCAL = new Set(['k', 'rl', 'rlT', 'bl', 'manual']);
-  const wraps = R => ({ t: 'curState', rt: R.t, done: R.done, cars: R.cars.map(c => { const o = {}; for (const k in c) if (!LOCAL.has(k) && (typeof c[k] === 'number' || typeof c[k] === 'boolean')) o[k] = c[k]; return o; }) });
-  const ang = (a, b, u) => a + (((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * u; // by the shortest path
-  // sets on R the state at time t of the race, interpolated between the two states surrounding it (beyond the last one: the last one, without extrapolating)
-  function pose(R, snaps, t) {
-    if (!snaps.length) return;
-    let b = snaps.findIndex(s => s.rt >= t); if (b < 0) b = snaps.length - 1;
-    const B = snaps[b], A = snaps[Math.max(0, b - 1)], u = B.rt > A.rt ? Math.min(1, Math.max(0, (t - A.rt) / (B.rt - A.rt))) : 1;
-    R.t = A.rt + (B.rt - A.rt) * u; R.done = B.done;
-    B.cars.forEach((s, i) => { const c = (R.glob || R.cars)[i], a = A.cars[i] || s; if (!c) return; Object.assign(c, s);
-      for (const k of ['x', 'y', 'z', 'vx', 'vz', 'dist']) c[k] = a[k] + (s[k] - a[k]) * u; c.th = ang(a.th, s.th, u); });
+  const LOCAL = new Set(['k', 'rl', 'rlT', 'bl', 'manual']), carried = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean';
+  const wraps = R => ({ t: 'curState', rt: R.t, done: R.done, cars: (R.glob || R.cars).map(c => { const o = {}; for (const k in c) if (!LOCAL.has(k) && carried(c[k])) o[k] = c[k]; return o; }) });
+  const isState = m => carried(m.rt) && Array.isArray(m.cars) && m.cars.length <= 8 && m.cars.every(c => c && typeof c === 'object') && Array.isArray(m.ins) && Array.isArray(m.at);
+  // puts a received state on R. A field only replaces one of the same type, and what indexes a table stays inside it
+  function apply(R, s) {
+    R.t = num(s.rt, 0, 1e5); R.done = !!s.done;
+    s.cars.forEach((o, i) => { const c = (R.glob || R.cars)[i]; if (!c) return;
+      for (const k in o) if (!LOCAL.has(k) && carried(o[k]) && (c[k] === undefined || typeof c[k] === typeof o[k])) c[k] = typeof o[k] === 'number' ? num(o[k], -1e6, 1e6) : o[k];
+      for (const k of ['vx', 'vz', 'vy', 'vf', 'vl']) c[k] = num(c[k], -200, 200); // m/s: loops run over the distance covered
+      c.idx = num(c.idx, 0, R.T.n - 1) | 0; c.gear = num(c.gear, 0, R.T.car.ratios.length - 1) | 0; });
+  }
+  const turn = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // the shortest way
+
+  function freshNet(env) {
+    const NET = { role: null, code: '', n: 1, self: -1, racing: false, started: false, lost: null, still: false, ev: null, R: null, map: '', diff: 0, MAXJ };
+    const now = env.now, says = m => NET.ev && NET.ev(m), host = () => NET.role === 'hostRole';
+    // The host's address is derived from the code and the term (number of the host: 0 = the creator). An id belongs to one peer at a time on the signalling server: two players cannot take the same term.
+    let term = 0, main = null; const slot = k => PRE + NET.code + (k % MAXJ ? '-' + k % MAXJ : '');
+    // seats, on the host: { tok, c: connection, in, n, tIn, at: last input, its number, when it came and at what race time, heard, ready, hid: tab hidden, gone: when the link was lost }
+    let seats = [], me = null, link = null, roster = { toks: [], live: [], host: 0 }, heard = 0; // link: guest's connection to the host; roster: the last list of players received
+    let g = 0, tReady = 0, tStart = 0, tHb = 0, tTick = 0, tHid = 0, missing = 0, scout = null, tScout = 0, tMain = 0, opening = 0; // g: number of the race
+    const bin = []; let attempt = 0; // peers to destroy once their last messages have gone
+
+    // ---------- connections ----------
+    const send = (c, m) => { if (c && c.open) c.send(m); };
+    const quick = (c, s) => { if (c && c.quick && c.quick.readyState === 'open') c.quick.send(s); };
+    const text = m => JSON.stringify(m, (k, v) => typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : v);
+    const toAll = m => seats.forEach(s => send(s.c, m)), trash = (p, wait = 0) => { if (p) bin.push([p, now() + wait]); };
+    // PeerJS's channel is reliable and ordered: it carries the events. Inputs and states go through a second one that never resends nor waits
+    function wire(c, got, shut) {
+      const safe = m => { if (m && typeof m === 'object') got(m); };
+      c.on('open', () => { try { c.quick = c.peerConnection.createDataChannel('quick', { negotiated: true, id: 100, ordered: false, maxRetransmits: 0 }); // negotiated: both sides create it, nothing to exchange
+        c.quick.onmessage = e => { let m = null; try { m = JSON.parse(e.data); } catch (x) { } safe(m); }; } catch (x) { } });
+      c.on('data', safe); c.on('close', shut);
+    }
+
+    // ---------- host ----------
+    const newSeat = tok => ({ tok, c: null, in: null, n: -1, tIn: -9, at: 0, heard: now(), ready: false, hid: false, gone: now() });
+    const lounge = () => { NET.self = seats.indexOf(me); NET.n = seats.length;
+      const m = { t: 'lounge', v: V, term, g: NET.racing ? g : 0, n: NET.n, toks: seats.map(s => s.tok), live: seats.map(s => s === me || !!s.c && !s.hid), here: seats.map(s => s === me || !!s.c), ok: seats.map(s => s.ready), host: NET.self }; // ok: race loaded
+      seats.forEach((s, i) => send(s.c, { ...m, i })); says({ t: 'lounge', n: NET.n }); };
+    const refuse = (c, msg) => { send(c, { t: 'errorMsg', msg }); trash({ destroy: () => c.close() }, 1); return null; };
+    function admit(c, m) {
+      if (m.v !== V) return refuse(c, 'VERSIONS DIFFERENTES : RECHARGEZ LA PAGE');
+      if (typeof m.tok !== 'string' || !/^\w{8,40}$/.test(m.tok)) { c.close(); return null; }
+      let s = seats.find(s => s.tok === m.tok); const back = !!s;
+      if (s === me || s && s.c && now() - s.heard < SILENT) { c.close(); return null; } // a seat still occupied is not given to anyone else; a player coming back tries again
+      if (!s && NET.racing) return refuse(c, 'COURSE EN COURS');
+      if (!s && seats.length >= MAXJ) return refuse(c, 'SALON PLEIN');
+      if (!s) seats.push(s = newSeat(m.tok));
+      const old = s.c; Object.assign(s, { c, heard: now(), n: -1, in: null, ready: m.g === g && !!m.ready }); if (old) old.close(); if (seats.every(s => s === me || s.c)) missing = 0;
+      lounge(); if (back) says({ t: 'back', i: seats.indexOf(s) });
+      if (NET.racing) { if (m.g !== g) send(c, going(s)); if (NET.started) enters(s); }
+      return s;
+    }
+    const countdown = () => NET.started ? Math.max(0, tStart + 3 - now()) : 4;
+    const enters = s => { send(s.c, { t: 'start', c: countdown() }); if (NET.R) send(s.c, full(NET.R)); }; // a race already under way
+    // connection received: nothing is read from it before a valid hello. held: the queue of a player who is only a candidate for now (see takeover)
+    function greet(c, held) {
+      let s = null;
+      wire(c, m => { if (s) { if (s.c === c) fromGuest(s, m); } else if (m.t === 'hello') { if (held && !host()) held.push(() => { if (c.open) s = admit(c, m); }); else if (host()) s = admit(c, m); else c.close(); } },
+        () => { if (s && s.c === c) drops(s); });
+    }
+    function fromGuest(s, m) {
+      s.heard = now();
+      if (m.t === 'in') { if (carried(m.n) && m.n > s.n) { s.n = m.n; s.in = clean(m.i); s.tIn = now(); s.at = NET.R ? NET.R.t : 0; } }
+      else if (m.t === 'ready' && m.g === g) { s.ready = true; lounge(); if (NET.started) enters(s); }
+      else if (m.t === 'hb') { if (s.hid !== !!m.hid) { s.hid = !!m.hid; lounge(); } }
+      else if (m.t === 'bye') drops(s, true);
+    }
+    function drops(s, bye) { // link lost, or player gone for good (bye): in a race the car goes to the autopilot, and waits for its player
+      const i = seats.indexOf(s), c = s.c; s.c = null; s.in = null; s.gone = now(); if (c) c.close(); if (i < 0) return;
+      if (bye) s.tok = ''; else missing = now();
+      if (!NET.racing) seats.splice(i, 1); lounge(); says({ t: bye || !NET.racing ? 'left' : 'away', i });
+    }
+    function serves(p) { // the peer that holds the room's address
+      main = p; p.on('connection', c => greet(c)); // (signalling lost: tick reconnects; the race itself does not need it)
+      return p;
+    }
+    const going = s => ({ t: 'go', mapDef: NET.map, diff: NET.diff, g, n: seats.length, i: seats.indexOf(s) });
+    function go(mapDef, diff) {
+      if (!host()) return false; const live = seats.filter(s => s === me || s.c); if (live.length < 2) return false;
+      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = null; fresh = false;
+      seats.forEach(s => { s.ready = false; s.in = null; send(s.c, going(s)); }); lounge(); says(going(me)); return true;
+    }
+    function stop() { if (!host() || !NET.racing) return; Object.assign(NET, { racing: false, started: false, R: null }); seats = seats.filter(s => s === me || s.c); toAll({ t: 'stop' }); lounge(); } // the lounge stays, and reopens for late arrivals
+    function hostTick(t) {
+      const playing = NET.racing && NET.started;
+      for (const s of seats.slice()) {
+        if (s.c && t - s.heard > (playing && s.ready ? SILENT : LOADING)) drops(s);
+        if (s !== me && !s.c && s.tok && t - s.gone > BACK) { s.tok = ''; lounge(); } }
+      // everyone has loaded: a hidden tab does not finish loading, it is not waited for
+      if (NET.racing && !NET.started && me.ready && (t - tReady > 20 || seats.every(s => s.ready || s.hid || !s.c && (!s.tok || t - s.gone > 5)))) { NET.started = true; tStart = t; toAll({ t: 'start', c: 3 }); }
+      // the page draws nothing while hidden, so the race would stop for everyone: another player takes over, if someone is driving or ready to
+      if (NET.racing && env.hidden()) { tHid = tHid || t; if (t - tHid > 2 && seats.some(s => s.c && !s.hid && (playing && me.ready ? t - s.tIn < 4 : s.ready))) cedes(term + 1); } else tHid = 0;
+      if (!host()) return;
+      if ((main.disconnected || main.destroyed) && t - tMain > 3) { tMain = t; missing = missing || t; if (main.destroyed) serves(env.peer(slot(term))); else main.reconnect(); }
+      // someone dropped: perhaps the network cut is on this side, and the others already have a new host. Look for them at the other addresses, for as long as they keep this player's seat
+      if (missing && t - missing < BACK + 10 && t - tScout > 4) { tScout = t; trash(scout); const p = scout = env.peer(); p.on('open', () => { if (scout === p) for (let k = 1; k < MAXJ; k++) call(p, term + k, term + 1); }); }
+    }
+    // the host hands over: to = the term everyone goes to
+    function cedes(to) {
+      roster = { toks: seats.map(s => s.tok), live: seats.map(s => s !== me && !!s.c && !s.hid), ok: seats.map(s => s.ready), host: NET.self };
+      toAll({ t: 'cede', to }); trash(main, 0.5); trash(scout); main = scout = null; seats = []; NET.role = 'guest'; loses(true);
+    }
+
+    // ---------- guest ----------
+    const hello = () => ({ t: 'hello', v: V, tok: env.tok, g: NET.racing ? g : 0, ready: !!NET.R });
+    // calls the host of term k; the first who answers with a term of at least min becomes the host. Coming back, it must also know this player's token: anyone can hold an address
+    // shortcut: everyone in a room receives the tokens (the next host needs them), so a player could take the car of one who dropped; to revisit if rooms are ever open to strangers
+    function call(p, k, min) {
+      const L = NET.lost, c = p.connect(slot(k), { reliable: true }); if (!c) return; if (L) L.calls.push(c);
+      c.on('open', () => send(c, hello()));
+      wire(c, m => {
+        if (c === link) { fromHost(m); return; } if (NET.lost !== L || !L && p !== scout) return;
+        if (m.t === 'lounge' && m.v === V && carried(m.term) && m.term >= min && (L && L.join || Array.isArray(m.toks) && m.toks.includes(env.tok))) { if (L && L.claim) { L.alive = now(); tries(); } else adopts(c, p, m); } else if (L && m.t === 'errorMsg') fails(m.msg); else if (L && m.t === 'lounge' && m.v !== V) fails('VERSIONS DIFFERENTES : RECHARGEZ LA PAGE');
+      }, () => { c.gone = true; if (c === link) loses(); });
+    }
+    function adopts(c, p, m) {
+      const L = NET.lost, was = host();
+      if (was) { toAll({ t: 'cede', to: m.term }); trash(main, 0.5); seats = []; } else if (main !== p) trash(main);
+      if (scout !== p) trash(scout); if (L) L.calls.forEach(o => { if (o !== c) o.close(); });
+      main = p; scout = null; link = c; term = num(m.term, 0, 1e6) | 0; heard = now(); off = null; newest = -1; missing = 0; NET.role = 'guest'; NET.lost = null;
+      if (was) says({ t: 'guest' }); else if (!L.join) says({ t: 'found' }); fromHost(m); if (NET.R) send(c, { t: 'ready', g }); // loaded since the hello
+    }
+    function fromHost(m) {
+      heard = now();
+      if (m.t === 'curState') { if (NET.racing && m.g === g && isState(m) && m.rt > newest) { newest = m.rt; last = m; fresh = true; } }
+      else if (m.t === 'lounge') {
+        if (!Array.isArray(m.toks) || !Array.isArray(m.live) || !m.toks.length || m.toks.length > MAXJ) return;
+        const was = roster.here; roster = m; if (NET.racing && m.g !== g) ends();
+        if (NET.racing && was && Array.isArray(m.here)) m.here.forEach((h, i) => { if (h !== was[i] && i !== NET.self && i < MAXJ) says({ t: h ? 'back' : m.toks[i] ? 'away' : 'left', i }); });
+        if (!NET.racing) { NET.n = m.toks.length; NET.self = num(m.i, 0, NET.n - 1) | 0; } says({ t: 'lounge', n: NET.n }); }
+      else if (m.t === 'go') { g = num(m.g, 0, 1e6); last = whole = null; fresh = false; newest = -1; NET.n = num(m.n, 1, MAXJ) | 0; NET.self = num(m.i, 0, NET.n - 1) | 0; Object.assign(NET, { racing: true, started: false, R: null, map: m.mapDef, diff: num(m.diff, 0, 9) | 0 }); says({ t: 'go', mapDef: NET.map, diff: NET.diff, n: NET.n }); }
+      else if (m.t === 'start') { if (NET.racing && !NET.started) { NET.started = true; tStart = now() + num(m.c, 0, 3) - 3; } }
+      else if (m.t === 'full') { if (NET.R) setFull(NET.R, m); else whole = m; }
+      else if (m.t === 'stop') { if (NET.racing) ends(); }
+      else if (m.t === 'cede') { const other = m.to > term + 1; if (other) term = num(m.to, 1, 1e6) - 1; loses(true); NET.lost.rank += other ? 1 : 0; } // other: a host already sits there, it is only to be joined
+      else if (m.t === 'errorMsg') fails(m.msg);
+    }
+    const ends = () => { Object.assign(NET, { racing: false, started: false, R: null }); says({ t: 'stop' }); };
+    const fails = msg => { closeBrowser(); says({ t: 'errorMsg', msg: String(msg).slice(0, 60) }); };
+
+    // ---------- link lost: find the host again, or replace it ----------
+    // lost = { t0, dead: the host said it was leaving, join: first connection, rank: how many players come before this one to replace the host, peer, calls, claim: this try holds the next address, tTry, tOpen, alive, rival: when they were last noticed, held }
+    function loses(dead = false) {
+      if (NET.role !== 'guest' || NET.lost) return; if (link) { const c = link; link = null; c.close(); }
+      const ok = roster.ok || [], order = roster.live.map((l, i) => i).filter(i => i !== roster.host && roster.live[i]).sort((i, j) => !!ok[j] - !!ok[i]), rank = order.indexOf(NET.self);
+      NET.lost = { t0: now(), dead, rank: rank < 0 ? order.length : rank, calls: [], tTry: 0, tOpen: 0, alive: -99, rival: -99 }; says({ t: 'lost' }); tries();
+    }
+    // s: 8 the old host answered, leave it time to be joined; 4 someone else has just taken the address; 3 per player who comes before
+    const claims = (L, t) => !L.join && !env.hidden() && t - L.alive > 8 && t - L.rival > 4 && t - L.t0 >= L.rank * 3;
+    const answered = L => L.calls.some(c => !c.gone && c.peerConnection && c.peerConnection.remoteDescription); // someone holds this address and replied, even if the direct link is not up yet
+    function tries() {
+      const L = NET.lost, t = now(); trash(L.peer); L.calls = []; L.held = []; L.tTry = t; L.tOpen = 0; L.claim = claims(L, t);
+      const p = L.peer = env.peer(L.claim ? slot(term + 1) : undefined), mine = () => NET.lost === L && L.peer === p;
+      p.on('open', () => { if (!mine()) return; L.tOpen = L.online = now();
+        if (L.join) for (let k = 0; k < MAXJ; k++) call(p, k, 0); else { if (!L.dead) call(p, term, term); if (!L.claim) call(p, term + 1, term); } });
+      if (L.claim) p.on('connection', c => greet(c, L.held));
+      p.on('error', e => { if (mine() && e.type === 'unavailable-id') { L.rival = now(); L.tTry = -99; } });
+    }
+    function lostTick(t) {
+      const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen;
+      if (t - L.t0 > (L.join ? 7 : BACK)) { fails(a ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RESEAU' : !L.online ? 'RESEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
+      if (L.join) { if (t - L.tTry > 0.5 && L.calls.some(c => c.gone)) tries(); return; } // turned away: the host has not yet noticed that this player had left
+      if (L.claim && L.tOpen) { if (a) { L.alive = t; tries(); } else if (L.dead || wait > 1.2) takesOver(); } // having obtained the address proves this player is online: if the old host does not answer, it is the one that is gone
+      else if (a ? t - L.tTry > 10 : t - L.tTry > 4 || claims(L, t) && !L.claim || L.tOpen && t - L.tTry > 0.5 && L.calls.every(c => c.gone)) tries();
+    }
+    function takesOver() { // resumes from the last state received; the others' cars are on the autopilot until they are back
+      const L = NET.lost, t = now(); NET.lost = null; NET.role = 'hostRole'; term++; trash(main); main = L.peer;
+      if (NET.racing) { seats = Array.from({ length: NET.n }, (_, i) => newSeat(String(roster.toks[i] || ''))); me = seats[NET.self]; } else seats = [me = newSeat(env.tok)];
+      me.tok = env.tok; me.ready = !!NET.R; tReady = t; missing = t; tScout = t; tHid = 0; if (NET.R) rewinds(NET.R); // still loading: ready() does it
+      says({ t: 'host' }); lounge(); L.held.forEach(f => f());
+    }
+
+    // ---------- the race ----------
+    // off: this player's race clock = number of its step × H + off. Set so that an input reaches the host when the host's race is at that time: the guest is ahead by the length of the trip.
+    let last = null, whole = null, newest = -1, fresh = false, step = 0, off = null, tIn = 0, tEnv = 0, tFull = 0; const log = new Array(256);
+    const full = R => ({ t: 'full', headEl: R.headEl, moT: R.moT || 0, laps: R.glob.map(c => [c.rl, c.rlT, c.bl]), mo: R.mo ? Array.from(R.mo, v => String.fromCharCode(Math.round(v * 127))).join('') : '' }); // what the state of the cars leaves out: elimination lap, laps timed (see frame in game.js), drying line (7 bits per band)
+    // late: a race just built takes the laps of the host as they are; afterwards only the times of the laps both have counted
+    const setFull = (R, m, late) => { R.headEl = num(m.headEl, 0, 99); if (Array.isArray(m.laps)) R.glob.forEach((c, i) => { const l = m.laps[i]; if (Array.isArray(l) && (late || l[0] === c.rl)) { c.rl = num(l[0], 0, 99); c.rlT = num(l[1], 0, 1e6); c.bl = num(l[2], 0, 1e6); } }); R.moT = num(m.moT, 0, 1); if (R.mo && typeof m.mo === 'string' && m.mo.length === R.mo.length) for (let i = 0; i < R.mo.length; i++) R.mo[i] = Math.min(1, m.mo.charCodeAt(i) / 127); };
+    const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; }; // (an old state must not serve twice)
+    function ready(R) {
+      R.glob = R.cars.slice(); R.seat = [NET.self, ...R.glob.slice(0, R.h).map((_, i) => i).filter(i => i !== NET.self)]; R.cars = [...R.seat.map(i => R.glob[i]), ...R.glob.slice(R.h)];
+      R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; if (whole) setFull(R, whole, true); whole = null;
+      if (host()) { rewinds(R); me.ready = true; tReady = now(); lounge(); } else send(link, { t: 'ready', g });
+    }
+    const drivers = (R, inp) => R.seat.map(i => i === NET.self ? inp : host() ? (s => s && now() - s.tIn < COAST ? s.in : null)(seats[i]) : last ? clean(last.ins[i]) : null);
+    function steps(R, inp, dt) {
+      if (R !== NET.R || !NET.racing) { NET.still = true; return; }
+      if (host()) hostStep(R, inp, dt); else guestStep(R, inp, dt);
+    }
+    function hostStep(R, inp, dt) {
+      const t = now(); NET.still = false; const ins = drivers(R, inp); G.stepRace(R, ins, dt);
+      if (t - tEnv < DT_SEND) return; tEnv = t;
+      const s = text({ ...wraps(R), g, ins: R.glob.slice(0, R.h).map((_, i) => ins[R.seat.indexOf(i)]), at: seats.map(s => [s.n, s.at]) }); seats.forEach(x => quick(x.c, s));
+      if (t - tFull > 2) { tFull = t; toAll(full(R)); }
+    }
+    // The guest steps the whole race itself. A state from the host: we go back to it, replay our inputs up to our clock, and the difference on screen fades in a tenth of a second.
+    // All the cars are stepped, not only its own: shown at the time they were received, the others would be 10 to 20 m behind the place where they touch.
+    function guestStep(R, inp, dt) {
+      const t = now(), s = last; NET.still = !!NET.lost || !fresh && R.t > (s ? s.rt : 0) + 1; if (NET.still) return; // host silent: wait for it
+      const n = step++; log[n & 255] = inp; if (t - tIn > 0.015) { tIn = t; quick(link, text({ t: 'in', n, i: inp })); }
+      const seen = R.glob.map(c => [c.x, c.z, c.th]); R.cars[0].manual = false; // the host shifts gears for everyone
+      const redo = i => G.stepRace(R, drivers(R, i), dt); let jump = false;
+      if (fresh) {
+        fresh = false; const a = Array.isArray(s.at[NET.self]) ? s.at[NET.self] : []; let mine = Math.max(R.t + H, s.rt);
+        if (carried(a[0]) && carried(a[1]) && a[0] >= 0) { const o = a[1] - a[0] * H; off = off === null || Math.abs(o - off) > 0.25 ? o : off + (o - off) * 0.05; } // filtered: the jitter of the network must not move the car
+        if (off !== null) mine = step * H + off;
+        const m = Math.round(num((mine - s.rt) / H, 0, 120)), mo = R.mo; apply(R, s);
+        R.mo = null; for (let k = m; k > 0; k--) { if (k === 1) R.mo = mo; redo(log[(step - k) & 255]); } R.mo = mo; // only the last step dries the road: the others have already done it
+        jump = true;
+      } else { R.glob.forEach((c, i) => { const e = R.gap[i]; c.x -= e[0]; c.z -= e[1]; c.th -= e[2]; }); redo(inp); }
+      const k = Math.exp(-12 * dt);
+      R.glob.forEach((c, i) => { const e = R.gap[i];
+        if (jump) { const q = seen[i]; e[0] = q[0] - c.x; e[1] = q[1] - c.z; e[2] = turn(q[2] - c.th); if (Math.hypot(e[0], e[1]) > 15) e.fill(0); } else for (let j = 0; j < 3; j++) e[j] *= k;
+        c.x += e[0]; c.z += e[1]; c.th += e[2];
+        const h = s && s.cars[i]; if (h) { c.ending = num(h.ending, 0, 1e6); c.out = num(h.out, 0, 1e6); c.pos = num(h.pos, 1, 8); } }); // finishes and places: only the host decides
+      if (s) R.done = !!s.done;
+    }
+
+    // ---------- opening, closing, clock ----------
+    function begins(ev, role, code) { closeBrowser(); const e = ++attempt; Object.assign(NET, { ev, role, code }); tTick = heard = now(); return f => env.load(() => { if (attempt === e) { f(); env.wake(); } }, () => { if (attempt === e) fails('RESEAU INDISPONIBLE'); }); } // e: the lounge may have been left during the download
+    function hosting(ev, tried = 0) {
+      const load = begins(ev, 'hostRole', letters()); seats = [me = newSeat(env.tok)]; NET.self = 0; term = 0;
+      load(() => { const p = serves(env.peer(slot(0))); let open = false; opening = now(); p.on('open', () => { open = true; opening = 0; });
+        p.on('error', e => { if (open || main !== p || !host()) return; if (e.type === 'unavailable-id' && tried < 5) hosting(ev, tried + 1); else fails('RESEAU INDISPONIBLE'); }); }); // code already taken: another one
+      return NET.code;
+    }
+    function joinLounge(code, ev) {
+      const load = begins(ev, 'guest', String(code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)); term = 0; // the room may have changed hosts: every address is called
+      load(() => { NET.lost = { join: true, t0: now(), calls: [], alive: -99, rival: -99, rank: 0 }; tries(); });
+    }
+    function closeBrowser() {
+      attempt++; leaves(); send(link, { t: 'bye' });
+      trash(main, 0.5); trash(scout); if (NET.lost) trash(NET.lost.peer);
+      Object.assign(NET, { role: null, n: 1, self: -1, racing: false, started: false, lost: null, R: null }); seats = []; main = scout = link = me = last = whole = null; g = missing = opening = 0;
+    }
+    const leaves = () => { if (host()) toAll({ t: 'cede', to: term + 1 }); }; // the page is closing
+    // called 10 times per second (once in a hidden tab); returns false when there is nothing left to do
+    function tick() {
+      const t = now(), slept = t - tTick; tTick = t;
+      for (let i = bin.length; i--;) if (bin[i][1] <= t) bin.splice(i, 1)[0][0].destroy();
+      if (!NET.role) return bin.length > 0;
+      if (slept > 1.5) { heard += slept; seats.forEach(s => { s.heard += slept; s.gone += slept; }); if (NET.lost) NET.lost.t0 += slept; } // this page was blocked (map being built): the others' messages are waiting, they were not silent
+      if (t - tHb > 0.5) { tHb = t; const hb = { t: 'hb', hid: env.hidden() }; toAll(hb); send(link, hb); }
+      if (NET.lost) { if (NET.lost.peer) lostTick(t); }
+      else if (host()) { if (opening && t - opening > 7) fails('RESEAU INDISPONIBLE'); else if (main) hostTick(t); }
+      else if (link && t - heard > (NET.racing && NET.started && NET.R ? SILENT : LOADING)) loses();
+      return true;
+    }
+    return Object.assign(NET, { hosting, joinLounge, closeBrowser, go, stop, ready, countdown, step: steps, tick, leaves });
   }
 
-  function diffuse(R) { const t = performance.now() / 1000; if (t - NET.tEnv < DT_SEND) return; NET.tEnv = t; allRes(wraps(R)); }
-  // the guest's clock follows the last received state, DELAY behind: it almost always has two states to interpolate
-  function applySetting(R) { const s = NET.snaps; if (s.length) pose(R, s, s[s.length - 1].rt - DELAY); }
-
-  Object.assign(NET, { hosting, joinLounge, closeBrowser, go, stop, entering, diffuse, applySetting, wraps, pose, clean, MAXJ });
-  G.NET = NET;
+  // the page's own: PeerJS (downloaded at the first room, not at game start: 26 kB and its evaluation skipped for anyone playing alone), a timer that also runs in a hidden tab
+  let pjs = null, timer = 0;
+  const env = {
+    now: () => performance.now() / 1000, hidden: () => document.hidden, peer: id => id ? new Peer(id) : new Peer(),
+    load: (ok, fail) => (pjs || (pjs = new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = yes; s.onerror = no; document.head.appendChild(s); }))).then(ok, () => { pjs = null; fail(); }),
+    wake: () => { timer = timer || setInterval(() => { if (!G.NET.tick()) { clearInterval(timer); timer = 0; } }, 100); },
+  };
+  G.NET = Object.assign(freshNet(env), { wraps, apply, clean });
+  G.freshNet = freshNet;
+  if (typeof document !== 'undefined') {
+    // identity of this player, handed from a page to its reload and to nothing else: taken at load, put back on leaving (a duplicated tab copies sessionStorage and must not claim the same car)
+    try { env.tok = sessionStorage.getItem('vpr.nettok'); sessionStorage.removeItem('vpr.nettok'); } catch (e) { }
+    env.tok = env.tok || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+    addEventListener('pagehide', () => { if (G.NET.role) { try { sessionStorage.setItem('vpr.nettok', env.tok); } catch (e) { } G.NET.leaves(); } }); // no farewell from a guest: its car waits for it
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
