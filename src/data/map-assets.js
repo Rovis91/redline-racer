@@ -109,6 +109,13 @@
       "chapada": [
         "src/maps/chapada/textures-chapada.js",
         "src/maps/chapada/shapes-chapada.js",
+        "src/maps/chapada/shapes-chapada-blender.js",
+        "src/maps/chapada/shapes-chapada-sculpt.js",
+        "src/maps/chapada/shapes-chapada-flora.js",
+        "src/maps/chapada/shapes-chapada-city.js",
+        "src/maps/chapada/scenery-chapada-forest.js",
+        "src/maps/chapada/scenery-chapada-city.js",
+        "src/maps/chapada/scenery-chapada-life.js",
         "src/maps/chapada/scenery-chapada.js"
       ],
       "volcan": [

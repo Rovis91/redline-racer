@@ -2,8 +2,6 @@
 // Palette of the proposal: deep greens and emerald, pink quartzite, jade water, gold and flame as accents.
 (() => {
   const scatter = (g, { R, rand }, n, cs, w = 1, h = 1, W = 64, H = 64) => { for (let i = 0; i < n; i++) R(g, cs[rand() * cs.length | 0], rand() * W | 0, rand() * H | 0, w + (rand() * w | 0), h + (rand() * h | 0)); };
-  // foliage: a base and large strokes of shadow and light (they still read at 270 lines, from afar they blend)
-  const leafFn = (c, clair) => () => [64, 64, (g, o) => { o.R(g, c, 0, 0, 64, 64); o.veil(g, 0.3, () => scatter(g, o, 110, ['#000', '#000', clair], 3, 2)); o.veil(g, 0.55, () => scatter(g, o, 26, [clair], 2, 1)); }];
   // the city's dressed stone: large blocks with dark joints, moss in the joints and at the top, runnels
   const stone = (c, moss = 0.5) => () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, c, 0, 0, 64, 64);
     veil(g, 0.12, () => { for (let y = 0; y < 64; y += 16) for (let x = (y & 16) / 2 - 8; x < 64; x += 32) R(g, rand() < 0.5 ? '#000' : '#fff', x, y, 32, 16); });
@@ -13,7 +11,13 @@
     veil(g, 0.25, () => { for (let i = 0; i < 9; i++) R(g, '#1c1a16', rand() * 64 | 0, rand() * 30 | 0, 1 + (rand() * 2 | 0), 8 + rand() * 24 | 0); });
   }, 4];
   Object.assign(TEXTURES, {
-    leafShade: leafFn('#163a22', '#7fb04a'), leafCanopy: leafFn('#1f5a2c', '#a8d458'), leafSun: leafFn('#3f9a3c', '#d0ee78'), leafFar: leafFn('#3c6e3c', '#8fb070'), palmJungle: leafFn('#2a6a2e', '#b8dc5a'),
+    // everything that grows, and the rocks: light dabs of 2 to 4 px on a neutral ground, to be tinted by the vertex colours (scenery-chapada.js SKIN); 5 m per tile
+    natureChap: () => [64, 64, (g, o) => { const { R, rand } = o; R(g, '#d4d4cc', 0, 0, 64, 64); for (let i = 0; i < 330; i++) R(g, ['#9a9c90', '#f6f8e8', '#b4b6a8', '#ffffff', '#80847a'][rand() * 5 | 0], rand() * 63 | 0, rand() * 63 | 0, 1 + (rand() * 3 | 0), 1 + (rand() * 2 | 0)); }],
+    // props: almost plain, light wear, to be tinted
+    propsChap: () => [32, 32, (g, { R, rand, veil }) => { R(g, '#f2f2ee', 0, 0, 32, 32); veil(g, 0.13, () => { for (let i = 0; i < 70; i++) R(g, rand() < 0.7 ? '#000' : '#fff', rand() * 31 | 0, rand() * 31 | 0, 1 + (rand() * 3 | 0), 1); }); }],
+    // stone of the city, to be tinted: worn blocks of uneven tone, hairline joints, pits, lichen in two greens and moss in the joints
+    stoneChap: () => [96, 96, (g, o) => { const { R, rand, veil } = o, W = 96; R(g, '#d8d2c8', 0, 0, W, W); for (let y = 0; y < W; y += 16) for (let x = (y & 16 ? -14 : 0) - (rand() * 6 | 0); x < W;) { const w = 18 + (rand() * 4 | 0) * 4; veil(g, 0.07 + rand() * 0.13, () => R(g, rand() < 0.5 ? '#3a2e26' : '#ffffff', x, y, w, 16)); veil(g, 0.42, () => { R(g, '#3a322a', x, y, w, 1); R(g, '#3a322a', x, y, 1, 16); }); veil(g, 0.4, () => R(g, '#ffffff', x + 1, y + 1, w - 2, 1)); x += w; }
+      veil(g, 0.22, () => scatter(g, o, 420, ['#2a2420', '#ffffff'], 2, 1, W, W)); veil(g, 0.5, () => { for (let i = 0; i < 26; i++) { const x = rand() * 90 | 0, y = rand() * 90 | 0, c = rand() < 0.6 ? '#7e9458' : '#a8b080'; for (let k = 0; k < 6; k++) R(g, c, x + rand() * 7 | 0, y + rand() * 5 | 0, 2, 1 + (rand() * 2 | 0)); } }); veil(g, 0.22, () => { for (let i = 0; i < 9; i++) R(g, '#2a2620', rand() * 94 | 0, rand() * 50 | 0, 1 + (rand() * 2 | 0), 10 + rand() * 30 | 0); }); }],
     // damp bark: vertical streaks, moss patches
     barkJungle: () => [32, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#3a2e24', 0, 0, 32, 64);
       veil(g, 0.4, () => { for (let i = 0; i < 40; i++) R(g, rand() < 0.6 ? '#1c1612' : '#6a5a48', rand() * 32 | 0, rand() * 64 | 0, 1, 6 + rand() * 20 | 0); });
@@ -77,13 +81,8 @@
     slabsEdge: () => [64, 128, (g, o) => { const { R, rand, veil } = o; R(g, '#77725f', 0, 0, 64, 128);
       for (let y = 0; y < 128; y += 16) for (let x = -(y & 16) / 2; x < 64; x += 16) { veil(g, 0.1 + rand() * 0.14, () => R(g, rand() < 0.5 ? '#5e5a4c' : '#8a8672', x, y, 16, 16)); veil(g, 0.75, () => { R(g, '#2c3a20', x, y, 1, 16); R(g, '#2c3a20', x, y, 16, 1); }); }
       veil(g, 0.55, () => scatter(g, o, 220, ['#4d6a34', '#7fa83a', '#7a5a30'], 2, 2, 64, 128)); veil(g, 0.3, () => R(g, '#b0aa94', 56, 0, 8, 128)); }, 5],
-    // low stone kerb and embankment: mossy stone; city stone: pink quartzite, in shade, black plinth
-    curbMoss: stone('#6a6656', 0.8), stoneCity: stone('#b09a86', 0.45), stonePale: stone('#cbb8a0', 0.3), stoneShade: stone('#6a5e56', 0.6), plinthBlack: stone('#26221f', 0.25),
-    // the triple arch's attic: lines of unknown signs carved in it (Manuscript 512)
-    inscription512: () => [128, 16, (g, o) => { const { R, rand, veil } = o; R(g, '#b8a48e', 0, 0, 128, 16); veil(g, 0.2, () => scatter(g, o, 120, ['#000', '#fff'], 1, 1, 128, 16));
-      for (const y of [3, 10]) for (let x = 3; x < 124; x += 4 + (rand() * 2 | 0)) { const k = rand() * 5 | 0; R(g, '#3a2e26', x, y, k === 0 ? 3 : 1, 4); if (k > 1) R(g, '#3a2e26', x, y + (k === 2 ? 0 : 3), 3, 1); if (k === 4) R(g, '#3a2e26', x + 2, y, 1, 4); } }],
-    // raw canvas of the tents, uneven planks of the bridge, bamboo
-    clothTent: () => [32, 32, (g, o) => { const { R, veil } = o; R(g, '#d8c89a', 0, 0, 32, 32); veil(g, 0.14, () => scatter(g, o, 80, ['#000', '#fff'], 2, 1, 32, 32)); veil(g, 0.3, () => { R(g, '#8a7a50', 0, 15, 32, 1); R(g, '#8a7a50', 15, 0, 1, 32); }); }],
+    // pale stone kerb: the edge of the road
+    stonePale: stone('#cbb8a0', 0.3),
     boardsBridge: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#6a5236', 0, 0, 64, 64);
       for (let y = 0; y < 64; y += 8) { veil(g, 0.1 + rand() * 0.25, () => R(g, rand() < 0.5 ? '#000' : '#e8c890', 0, y, 64, 8)); veil(g, 0.8, () => R(g, '#1c140c', 0, y + 7, 64, 1)); const e = rand() * 5 | 0; veil(g, 0.8, () => { R(g, '#1c140c', 0, y, e, 8); R(g, '#1c140c', 64 - (rand() * 5 | 0), y, 5, 8); }); }
       veil(g, 0.2, () => scatter(g, o, 160, ['#000', '#fff'], 3, 1)); veil(g, 0.5, () => scatter(g, o, 14, ['#4d6a34'], 3, 2)); }],
