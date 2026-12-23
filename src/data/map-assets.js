@@ -20,6 +20,7 @@
       "src/render/shapes.js",
       "src/render/textures-cars.js",
       "src/render/shapes-cars.js",
+      "src/render/shapes-small.js",
       "src/render/scenery.js",
       "src/render/crowd.js",
       "src/engine/lang.js",

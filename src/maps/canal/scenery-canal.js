@@ -29,7 +29,7 @@
       const cO = N - (T.t1 - T.t0), grid = net(h.mat('grating', { transparent: true, depthWrite: false, alphaTest: 0.02, side: THREE.DoubleSide })); // blended, not cut: from afar, the mipmaps turn it into a steady veil instead of a flickering moire
       for (const sd of [-1, 1]) h.ribbon(T.t1, cO, s => sd * (s.w + 0.1), h.TH.wallH + 4.2, s => sd * (s.w + 0.1), h.TH.wallH - 0.1, grid, 4);
       const pot = []; for (let i = 0; i < N; i += 6) for (const sd of [-1, 1]) { const [x, z] = edgePt(S[i], sd, S[i].w + 0.2); pot.push([x, S[i].y + h.TH.wallH + 2.1, z, 0, 1, 0.86, 1]); }
-      inst(h, h.geo('poleGrate'), steelMat, pot);
+      inst(h, h.geo('poleGrate'), steelMat, pot).userData.keep = 1; // their wire mesh runs all round the track in one piece: without them it would hang in the air
 
       // --- the grandstands follow the track on the outside, with no gap: a 14 m module every 7 samples. It widens on the outside of the bends
       // to close the fan, and loses depth (75%, 50%) where another stretch of track passes behind; one in four carries a mast ---
