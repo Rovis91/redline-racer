@@ -1070,9 +1070,9 @@
       radio: RADIO.ville,
       th: { scenery: 'ville', fog: 0x1f0a36, fogD: [60, 800], isFar: 2400, sky: [[0, '#03020a'], [0.36, '#120a2e'], [0.47, '#5a1058'], [0.5, '#1f0a36'], [1, '#1f0a36']], stars: 140,
         orb: { dir: [0.45, 0.8, 0.4], col: '#d8e8ff', shadows: '#a8b8e0', imgSize: 170 }, hemi: [0x5a6cff, 0xff2a6a, 0.55], sun: [0x8fb0ff, 0.35], headlights: 2.6, bloom: 0.13, scan: 0.12,
-        rainFx: 1, storm: 1, alarm: 1, chev: 1, piers: -61, tubes: 1, reflections: '#004a54', ads: 1, wallH: 1.4,
+        rainFx: 1, storm: 1, alarm: 1, chev: 1, bevel: 1, piers: -61, tubes: 1, reflections: '#004a54', ads: 1, wallH: 1.4,
         road: ['#2c2c3a', '#383848', '#fcee0a', '#d8d8e0', '#fcee0a', '#08080c', true], intoWall: ['#12121a', '#00f0ff', '#fcee0a', '#0a0a10'], startLine: [0xfcee0a, 0x00f0ff, '#fcee0a'],
-        tun: { ground: ['#101018', '#1a1a24', '#00f0ff', '#fcee0a', '#00f0ff', '#08080c'], wallMeshes: ['#ff003c', '#fcee0a'], wallFace: ['#140406', '#3a0a10', '#5a1018', '#080203'], ceiling: ['#0c0304', '#ff5a6a', '#ffd84a', '#3a0a10'],
+        tun: { tex: ['tunnelWallVille', 'tunnelVaultVille'], ground: ['#101018', '#1a1a24', '#00f0ff', '#fcee0a', '#00f0ff', '#08080c'], wallMeshes: ['#ff003c', '#fcee0a'], wallFace: ['#140406', '#3a0a10', '#5a1018', '#080203'], ceiling: ['#0c0304', '#ff5a6a', '#ffd84a', '#3a0a10'],
           fog: 0x2a0308, portal: 0xfcee0a, neons: [0xfcee0a, 0xff003c], reflections: ['#5a0016', '#4a4404'], hull: 80, shard: 1.5 }, // shard : the exposed tunnel ×1.5 (too dark in testing) ; // dark neutral roadway, cyan edges, dimmed reflections: the road stands out from the red walls (it blended into them)
         hud: { y: '#fcee0a', c: '#00f0ff', r: '#ff003c', backdrop: 'rgba(8,8,12,.82)', style: 'cyber', split: 1, jp: ['ラップ', 'スピード'], over: ['夜間タイムアタック', 'CONTRE-LA-MONTRE NOCTURNE'], heading: ['VILLE À', 'PLEIN REGIME'] } } },
 

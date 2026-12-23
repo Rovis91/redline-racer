@@ -108,8 +108,13 @@
         "src/maps/plage/scenery-plage.js"
       ],
       "ville": [
+        "src/maps/ville/textures-ville.js",
         "src/maps/ville/shapes-ville.js",
-        "src/maps/ville/scenery-ville.js"
+        "src/maps/ville/shapes-ville-blender.js",
+        "src/maps/ville/shapes-ville-sculpt.js",
+        "src/maps/ville/scenery-ville.js",
+        "src/maps/ville/scenery-ville-street.js",
+        "src/maps/ville/scenery-ville-landmarks.js"
       ],
       "area51": [
         "src/maps/area51/textures-area51.js",
