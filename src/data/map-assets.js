@@ -96,6 +96,9 @@
       "barrage": [
         "src/maps/barrage/textures-barrage.js",
         "src/maps/barrage/shapes-barrage.js",
+        "src/maps/barrage/shapes-barrage-blender.js",
+        "src/maps/barrage/shapes-barrage-sculpt.js",
+        "src/maps/barrage/scenery-barrage-forest.js",
         "src/maps/barrage/scenery-barrage.js"
       ],
       "perse": [
@@ -258,11 +261,7 @@
         "src/maps/touge/textures-touge.js",
         "src/maps/chapada/textures-chapada.js"
       ],
-      "barrage": [
-        "src/maps/paris/shapes-paris.js",
-        "src/maps/terre/shapes-terre.js",
-        "src/maps/touge/shapes-touge.js"
-      ],
+      "barrage": [],
       "chapada": [
         "src/maps/touge/textures-touge.js",
         "src/maps/plage/shapes-plage.js"
