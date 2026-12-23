@@ -1150,7 +1150,7 @@
       radio: RADIO.stade,
       th: { scenery: 'stade', fog: 0x0e0c18, fogD: [120, 900], sky: [[0, '#05050a'], [1, '#05050a']], stars: 0,
         orb: { dir: [0.2, 0.95, 0.25], col: '#05050a', shadows: '#05050a', imgSize: 1 }, hemi: [0xe6ecff, 0x3c3c48, 0.85], sun: [0xffffff, 0.5], headlights: 0.3, bloom: 0.1, scan: 0.08, skyDef: 'SOUS LE TOIT', // guardM : 0 = the scenery places the guardrails (game.js does not double one, which showed through at ground level on the area); exhaust : 0 = no hot exhaust air on screen (at the rev limiter the image rippled)
-        wallH: 0, guardM: 0, wallFace: 'faceArena', road: ['#3e3a40', '#4c464c', '#f4f0e0', '#ff8a1a', '#e8362a', '#f4f0e0', false], intoWall: ['#f4f0e0', '#e8362a', '#1c3fa8', '#c8c4b8'], startLine: [0xe8362a, 0x20242c, '#f4f0e0'],
+        bevel: 1, roadTex: 'roadStade', wallH: 0, guardM: 0, wallFace: 'faceArena', road: ['#3e3a40', '#4c464c', '#f4f0e0', '#ff8a1a', '#e8362a', '#f4f0e0', false], intoWall: ['#f4f0e0', '#e8362a', '#1c3fa8', '#c8c4b8'], startLine: [0xe8362a, 0x20242c, '#f4f0e0'],
         hud: { y: '#ffffff', c: '#ffc21a', r: '#e8362a', backdrop: 'rgba(16,14,28,.9)', style: 'panelBoard', gauge: 'led', split: 0, jp: null, over: [null, 'ARENE COUVERTE · COMPLET'], heading: ['GRAND', 'VACARME'] } } },
     // Nuit Blanche: the road of a pass closed for winter, at dawn. Packed snow everywhere, black ice where the sun never reaches (it glints, dark, on the bright road):
     // the foot of the cliff after the start, the flat between the two switchbacks, the pass crest swept by wind, the bridge over the gorge, the larch wood on the return.
