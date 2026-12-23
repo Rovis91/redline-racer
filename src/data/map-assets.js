@@ -51,6 +51,10 @@
       "givre": [
         "src/maps/givre/textures-givre.js",
         "src/maps/givre/shapes-givre.js",
+        "src/maps/givre/shapes-givre-bati.js",
+        "src/maps/givre/shapes-givre-blender.js",
+        "src/maps/givre/shapes-givre-sculpt.js",
+        "src/maps/givre/scenery-givre-lap.js",
         "src/maps/givre/scenery-givre.js"
       ],
       "terre": [

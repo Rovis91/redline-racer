@@ -1167,7 +1167,7 @@
       radio: RADIO.givre,
       th: { scenery: 'givre', snowSurf: 1.6, fog: 0x8a9cc0, fogD: [70, 1100], isFar: 3000, sky: [[0, '#070c24'], [0.3, '#16224a'], [0.4, '#3a4a80'], [0.46, '#b07a98'], [0.49, '#f0b890'], [0.5, '#8a9cc0'], [1, '#8a9cc0']], stars: 90,
         orb: { dir: [-0.55, 0.3, 0.5], col: '#f4f8ff', shadows: '#aab8d8', imgSize: 150 }, hemi: [0x8aa4e0, 0xc8d4f0, 0.8], sun: [0xc0d0ff, 0.45], headlights: 0.35, bloom: 0.08, scan: 0.06, // dimmed headlights (like the other dawn maps) and grey packed snow: on a white road, a full beam drowns the track and the ice patches
-        chev: 0, wallH: 0, road: ['#7e8ca6', '#93a1b9', '#f4f8ff', '#7e8ca6', '#f4f8ff', '#dfe8f6', false], intoWall: ['#dfe8f6', '#f8fbff', '#c4d0e4', '#b4c2da'], startLine: [0xe8482a, 0x1c2a4a, '#f4f8ff'],
+        chev: 0, wallH: 0, bevel: 1, roadTex: 'roadGivre', road: ['#75839e', '#9dacc6', '#e4ecfa', '#c8d4ea'], wall: ['snowWallGivre', '#ffffff', '#a9b9d8', '#7f92ba'], intoWall: ['#dfe8f6', '#f8fbff', '#c4d0e4', '#b4c2da'], startLine: [0xe8482a, 0x1c2a4a, '#f4f8ff'],
         hud: { y: '#ffffff', c: '#8fd0ff', r: '#ff5a4a', backdrop: 'rgba(14,24,52,.9)', style: 'givre', gauge: 'needle', split: 0, jp: null, over: [null, 'COL FERME · -14 °C · AUBE'], heading: ['NUIT', 'BLANCHE'] } } },
     // Ocres Special: a dirt rally stage, late in the day, between pines and ochre cliffs. Wide (18 m) and bumpy road, all bends to take sideways:
     // the start-line crest, the valley run, the ford in the hollow of the course, the lookout hairpin, the big plateau crest, then the crossing of the hamlet on its strip of tarmac, the fast return bend (R ≈ 120 m, taken sideways) and the descent towards the line.
