@@ -7,6 +7,7 @@
 // Metres, in the car's frame: x forward, y up, z to the right.
 (function (G) {
   const KIND = { tray: 5, back: 6 }; // 0: ordinary; 1 to 4: a window [front, rear, side z < 0, side z > 0]; tray: the dark bottom behind a panel, seen once it opens; back: the inner face of a panel
+  const STEER = 0.45; // rad: how far the front wheels turn, as drawn by game.js
   const REACH = 0.42; // m: the furthest a point of the body moves
   const LACKS = { bonnet: /^molab$/, boot: /^(buggy|pickup|bison|molab)$/, doors: /^(buggy|molab)$/ }; // open beds, bare engine, sealed pod: the profile alone does not tell
   const NAMES = ['body', 'bumperF', 'bumperR', 'bonnet', 'boot', 'doorL', 'doorR', 'wingFL', 'wingFR', 'wingRL', 'wingRR', 'spoiler', 'roof', 'mirrorL', 'mirrorR', 'lampL', 'lampR', 'tailL', 'tailR'], N_PARTS = NAMES.length; // L: z < 0
@@ -115,9 +116,11 @@
     const rank = own.map(m => new Map([...m.keys()].map((k, i) => [k, i * 4])));
     for (const zn in out) { const { position: P, dmg: D } = out[zn]; for (let i = 0; i < P.length; i += 9) if (D[i] && D[i + 2] !== KIND.tray) { const n = [0, 3, 6].map(j => rank[D[i]].get(key(P, i + j))); n.forEach((a, j) => { const b = n[(j + 1) % 3]; if (a !== undefined && a < (b ?? -1) && Math.hypot(P[i + j * 3] - P[i + (j + 1) % 3 * 3], P[i + j * 3 + 1] - P[i + (j + 1) % 3 * 3 + 1], P[i + j * 3 + 2] - P[i + (j + 1) % 3 * 3 + 2]) > 0.1) sides[D[i]].add(a * 1e4 + b); }); } } // the long sides of its faces: their two ends, in pts
     const long = sides.map(l => Uint16Array.from([...l].flatMap(v => [Math.floor(v / 1e4), v % 1e4]))), pts = own.map(m => Float32Array.from([...m.values()].flat())), bent = new Float32Array(Math.max(...pts.map(l => l.length))), posed = new Float32Array(bent.length), TRIES = 10;
+    const CO = Math.cos(STEER), SI = Math.sin(STEER), meets = (x, y, z) => { if (y > 2 * r) return false; if (inAxle(x, y, z, xr, zr) || inAxle(x, y, z, xf, zf)) return true; const a = x - xf, b = Math.abs(z) - zf, h = r * r - (y - r) * (y - r); return Math.abs(b * CO - a * SI) <= tw / 2 && (a * CO + b * SI) ** 2 <= h || Math.abs(b * CO + a * SI) <= tw / 2 && (a * CO - b * SI) ** 2 <= h; }; // a tyre, front ones straight or at full lock either way
+    // shortcut: a wheel knocked crooked (0.2 rad more) is not counted (under 2 cm in a tyre at full lock); count it if it shows
     const limit = (s, S, n, hold) => { const l = pts[s.i]; for (let i = 0; i < l.length; i += 4) { cage.at(S, l[i], l[i + 1], l[i + 2], l[i + 3], o); bent[i] = l[i] + o[0]; bent[i + 1] = l[i + 1] + o[1]; bent[i + 2] = l[i + 2] + o[2]; }
-      for (let k = 1; k <= TRIES; k++) { pose(s, s.max * k / TRIES, n, hold, q, at); for (let i = 0; i < l.length; i += 4) { v.fromArray(bent, i).applyQuaternion(q).add(at); posed[i] = v.x; posed[i + 1] = v.y; posed[i + 2] = v.z; if (inTyre(v.x, v.y, v.z)) return s.max * (k - 1) / TRIES; }
-        const f = long[s.i]; for (let i = 0; i < f.length; i += 2) { const a = f[i], b = f[i + 1]; if (posed[a + 1] > 2 * r && posed[b + 1] > 2 * r) continue; for (let m = 0.25; m < 1; m += 0.25) if (inTyre(posed[a] + (posed[b] - posed[a]) * m, posed[a + 1] + (posed[b + 1] - posed[a + 1]) * m, posed[a + 2] + (posed[b + 2] - posed[a + 2]) * m)) return s.max * (k - 1) / TRIES; } } return s.max; }; // corners, then three points on each long side of its faces
+      for (let k = 1; k <= TRIES; k++) { pose(s, s.max * k / TRIES, n, hold, q, at); for (let i = 0; i < l.length; i += 4) { v.fromArray(bent, i).applyQuaternion(q).add(at); posed[i] = v.x; posed[i + 1] = v.y; posed[i + 2] = v.z; if (meets(v.x, v.y, v.z)) return s.max * (k - 1) / TRIES; }
+        const f = long[s.i]; for (let i = 0; i < f.length; i += 2) { const a = f[i], b = f[i + 1]; if (posed[a + 1] > 2 * r && posed[b + 1] > 2 * r) continue; for (let m = 0.25; m < 1; m += 0.25) if (meets(posed[a] + (posed[b] - posed[a]) * m, posed[a + 1] + (posed[b + 1] - posed[a + 1]) * m, posed[a + 2] + (posed[b + 2] - posed[a + 2]) * m)) return s.max * (k - 1) / TRIES; } } return s.max; }; // corners, then three points on each long side of its faces
     return { zones, parts, pose, limit, cage, weight };
   }
 
@@ -165,5 +168,5 @@
       d = d * (1. + .3 * n.x) + length(d) * .16 * n.yzx; return d * (w * min(1., ${REACH} / max(length(d), 1e-5)));
     }
     `;
-  Object.assign(G.DESTRUCTION, { breakable, KIND, REACH, NODES, N_PARTS, CAGE_GLSL: GLSL });
+  Object.assign(G.DESTRUCTION, { breakable, KIND, REACH, STEER, NODES, N_PARTS, CAGE_GLSL: GLSL });
 })(typeof window !== 'undefined' ? window : globalThis);

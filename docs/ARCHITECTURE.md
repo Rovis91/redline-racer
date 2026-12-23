@@ -259,7 +259,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | Test | Covers |
 |---|---|
 | `tests/test.js` | `ville` physics in depth: track geometry, autopilot lap, car performance, drift, nitro, slipstream, races, drift scoring, elimination, Tour, 2 humans, ghosts, challenge links. Its reference times are frozen |
-| `tests/test-damage-car.js` | the breakable body of every car: same skin while intact, parts, bottom behind each panel, no point in a wheel at the worst bending, nor from an open part, by any fixing that can hold it, on a body bent at random; the frame bends more with force and repetition, then sleeps |
+| `tests/test-damage-car.js` | the breakable body of every car: same skin while intact, parts, bottom behind each panel, no point in a wheel at the worst bending, nor from an open part, by any fixing that can hold it, on a body bent at random; the frame bends more with force and repetition, then sleeps; fixings give way one by one, one headlight stays |
 | `tests/test-online.js` | online play over a simulated network (`tests/fake-peers.js`: 150 ms, jitter, loss, cuts): shared start, same ranking everywhere, steering at once, reconnection, host takeover (also by a player still loading), a single host. `SEED=n` changes the draw |
 | `tests/test-nearest.js` | spatial proximity results against exhaustive searches on all circuits, ties and distant/negative cells |
 | `tests/test-menu-cards.js` | offline card metadata matches real tracks and every circuit has a local preview under 100 KB |
