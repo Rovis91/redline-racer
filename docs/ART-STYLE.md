@@ -68,9 +68,30 @@ Each map also has its own HUD style (`th.hud.style`: `cyber`, `strokeLn`, `signP
 Lighting notes:
 - Tunnels are painted as seen by an eye already used to the dark. Light follows the place of each pixel, not of the camera (indoor mask): from outside a tunnel is a dark mouth, on entering it stays too dark for a second or two, from inside the exit is a bright patch, on leaving the outside dazzles then settles (`vu.eye`, `th.eye`, `th.tun.shard`). Always a ramp, never a switch; the glare is a veil that keeps the road marks.
 - Water is the one surface with filtered textures and a mirror image (`h.water`): it reflects the scenery and the sky, shows its bed close to the camera, glitters towards the sun and foams at the shore.
-- Low sun (Paris, Canal): all instanced scenery casts shadows (`inst` in `src/render/scenery.js`, `sun[1] > 0.6`). A low sun stretches shadow texels into staircases, so use `th.shadows: { soft: 1 }`.
+- Low sun (Paris, Canal): all instanced scenery casts shadows (`inst` in `src/render/scenery.js`, `sun[1] > 0.6`). A low sun stretches shadow texels into staircases; `th.shadows: { soft: 1 }` filters them (Paris and Canal do not use it).
 - A day map whose scenery is one kit merged with `weld` passes a fourth argument, the materials left out (far backdrops): `weld(h, kit, null, [MAT.far])` makes the kit's opaque lit meshes cast (piliers, lune, area51, volcan); self-lit, cut-out and decal materials never cast.
 - Keep headlights weak at dawn and on snow (`givre` `headlights: 0.35`). A full beam on a white road washes out the track and the ice patches.
+
+## Common construction rules
+
+One way of building for all maps: chunky volumes, short painted touches, hard shadows. A map changes the palette, the species, the architecture and the landmarks, never the construction. Applies to every new or reworked asset; older ones are brought in line map by map. Luminance is 0 to 100, measured on the final image.
+
+| Subject | Fixed | Each map chooses |
+|---|---|---|
+| Scale | true size in metres: door 2.1 to 2.3 m, storey 2.5 to 3 m, person 1.75 m, car 4.1 m, wall 0.85 to 1.05 m | exaggeration of landmarks only |
+| Shapes | chamfered edges (about 15 % of the thinnest side), visible facets, a silhouette readable in flat black at 50 m | proportions, architecture |
+| Textures | 8 px per metre on the ground, 16 on upright objects; short touches 1 to 4 px wide, never lines in a row | tints |
+| Volume shading | darker at the foot, lighter on top (vertex colours, about 0.6 to 1.2), contact shadow included | |
+| Road | discrete flecks that give the speed, no streaks, no large empty patches; luminance 16 or more at night | tint, marking colour |
+| Shoulder | one flat tone, at least 1.8 times as light as the road; no raised object on it unless it collides | material (sand, gravel, snow, kerb) |
+| Walls | continuous cap lighter than the face, no horizontal gap, face darker than the shoulder | stone, concrete, snow, steel |
+| Trees | forked trunk with branches that carry the leaves, 3 to 6 large faceted masses, dabs of 2 px; no crossed planes near the road | species, density |
+| Rocks | large split planes, one main block and one or two fallen ones | tint, layers |
+| People, statues | head, shoulders and arms distinct at 20 to 60 m | clothes, pose |
+| Shadows | hard edges, on every map with a sun; contact shading at the foot of objects on night maps | direction, tint |
+| Night | pools of light under the lamps, lit windows, ground still visible between two lamps | lamp colours |
+
+Straight things (buildings, walls, furniture) are built in code. Rocks, trunks, statues, characters and landmarks are modelled by a Blender script and exported as a generated `.js` file, zones and metres kept; their textures are still drawn in code.
 
 ## Readability rules
 
