@@ -53,11 +53,13 @@
     // Joy-Con (L): same table. Inferred, not tested: this report describes the Joy-Con lying flat (the (R)'s stick already arrives turned there), so a given bit should mean the same position under the thumb; if (L) comes in reversed, give it its own table in hidRead according to dev.productId.
     // Presented as "standard" controllers, so poll treats them like the otherCars. shortcut: stick is on/off only; switch to report 0x30 (12-bit stick + calibration) for a progressive steering wheel.
     const hids = [null, null];
+    // Home or Capture: held, back on track (button 11, as on a gamepad); a press shorter than the hold of sim.js, 0.5 s, is the radio, known on release and handed to the next poll
+    const radio = (p, on) => { const b = p.buttons[11], t = Date.now(); if (on && !b.pressed) p.t = t; else if (!on && b.pressed && t - p.t < 500) p.radio = t; b.pressed = !!on; b.value = on ? 1 : 0; };
     const hidRead = (e, p) => {
       // Chrome (its Nintendo controller driver) can switch the Joy-Con to full report 0x30 shortly after connecting: any following press would be ignored. We re-request 0x3f (subcommand 0x03), at most once per second (counted on the device: shared by the map instances).
       if (e.reportId === 0x30 || e.reportId === 0x31) { const t = Date.now(), v = p.dev; if (!(v.redit > t)) { v.redit = t + 1000; p.n = (p.n + 1) & 15 || 1; Promise.resolve(p.dev.sendReport && p.dev.sendReport(1, new Uint8Array([p.n, 0, 1, 0x40, 0x40, 0, 1, 0x40, 0x40, 3, 0x3f]))).catch(() => { }); } }
       if (e.reportId !== 0x3f) return; const d = new Uint8Array(e.data.buffer, e.data.byteOffset), h = d[2], set = (i, v) => { p.buttons[i].pressed = !!v; p.buttons[i].value = v ? 1 : 0; };
-      [8, 5, 4, 0, 3, 1].forEach((b, i) => set(b, d[0] & 1 << i)); set(9, d[1] & 3); set(10, d[1] & 48); // (radio = Home or Capture: bits 16 and 32, from the report format, untested; not the stick click, which the thumb presses while squeezing SL for nitro) · Joy-Con (R) lying flat, SL / SR up: left and up bits (seen by the author), down and right (inferred), SL, SR -> manual / automatic gearbox, gear +, gear -, throttle and confirm, nitro, drift (the author's choice, who does not brake with the controller)
+      [8, 5, 4, 0, 3, 1].forEach((b, i) => set(b, d[0] & 1 << i)); set(9, d[1] & 3); radio(p, d[1] & 48); // (radio = Home or Capture: bits 16 and 32, from the report format, untested; not the stick click, which the thumb presses while squeezing SL for nitro) · Joy-Con (R) lying flat, SL / SR up: left and up bits (seen by the author), down and right (inferred), SL, SR -> manual / automatic gearbox, gear +, gear -, throttle and confirm, nitro, drift (the author's choice, who does not brake with the controller)
       p.axes = [h > 0 && h < 4 ? 1 : h > 4 && h < 8 ? -1 : 0, h === 7 || h < 2 ? -1 : h > 2 && h < 6 ? 1 : 0];
     };
     const hidOpen = async d => {
@@ -65,7 +67,7 @@
       if (!d || taken() || !JOYCON(d)) return;
       try { if (!d.opened) await d.open(); } catch (e) { return; }
       const n = hids.indexOf(null); if (n < 0 || taken()) return; // rechecked after the wait: two searches can open the same Joy-Con at once
-      const p = hids[n] = { hid: 'joycon' + n, dev: d, connected: true, axes: [0, 0], buttons: Array.from({ length: 11 }, () => ({ pressed: false, value: 0 })) }; on(d, 'inputreport', e => hidRead(e, p)); // not oninputreport: one instance per map, each must receive the reports, not only the last one built
+      const p = hids[n] = { hid: 'joycon' + n, dev: d, connected: true, axes: [0, 0], buttons: Array.from({ length: 12 }, () => ({ pressed: false, value: 0 })) }; on(d, 'inputreport', e => hidRead(e, p)); // not oninputreport: one instance per map, each must receive the reports, not only the last one built
     };
     const hidRequest = () => nav.hid && nav.hid.requestDevice({ filters: [{ vendorId: 0x057e }] }).then(l => l.forEach(hidOpen)).catch(() => { }); // J key: browser window to authorize the Joy-Con (once)
     // Joy-Con by default: at the first gesture (on the home screen), the authorization window opens by itself if no Joy-Con is authorized yet; afterwards Chrome remembers it and seek() opens them without a window
@@ -98,6 +100,7 @@
         if (-x > cutoff('ArrowLeft') && (h || padWas.ArrowLeft)) held.ArrowLeft = 1; if (x > cutoff('ArrowRight') && (h || padWas.ArrowRight)) held.ArrowRight = 1; }
       for (const k in held) if (!padWas[k]) out.push(cmd(k, kept));
       if (pauses) { pauses = false; out.push(cmd('Escape', 'touch')); }
+      for (const p of hids) if (p && p.radio) { const fresh = Date.now() - p.radio < 500; p.radio = 0; if (fresh && (p.hid === kept || c.two && PLACES.includes(p.hid))) out.push(cmd('c', p.hid)); } // (fresh: a map on standby receives the presses too, but does not poll)
       for (const k in padWas) if (!held[k]) delete padWas[k]; Object.assign(padWas, held);
       // With two players: the buttons of an enrolled controller that is not the retained one each also count as a command, under its own name: either one pauses and navigates
       if (c.two) for (const { id, t } of presses) if (id !== kept && PADK[t] && PLACES.includes(id)) out.push(cmd(PADK[t], id));
@@ -125,7 +128,7 @@
       const q = id || 'keyboard', to = k(1) - k(0), was = turned[q] * to > 0 ? turned[q] : 0; turned[q] = clamp(was + to * 12 / (1 + v / 55) * dt, -1, 1);
       return {
         steer: clamp(turned[q] + b(15) - b(14) + Math.sign(x) * fine(m), -1, 1),
-        gas: k(2) || b(0) || b(12) ? 1 : trigger(7), brake: k(3) || b(2) || b(13) ? 1 : trigger(6), hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)), back: !!(k(6) || b(p && p.hid ? 10 : 11)), // back on track, held (Joy-Con: no button left, so its radio button)
+        gas: k(2) || b(0) || b(12) ? 1 : trigger(7), brake: k(3) || b(2) || b(13) ? 1 : trigger(6), hand: !!(k(4) || b(1)), nitro: !!(k(5) || b(3)), back: !!(k(6) || b(11)), // back on track, held
       };
     };
     return { keys, places: PLACES, keyboard, poll, enroll, forgets, entering, get touch() { return GLASS.on; }, thumb, holds, TRAVEL, branch, hidRequest, hidAuto, seek, KBD };
