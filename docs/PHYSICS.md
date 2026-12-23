@@ -65,7 +65,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 - A map declares `surf: { backdrop: 'snowSurf', zones: [[a, b, 'iceSurf', force], ...], wide: 'cobbles' }`. Zones blend over 20 m (`span(.., 10)`, `mixed` lerps two entries). `wide` is the surface outside the asphalt band (`|d| > W`: wide parts, the square) so what you see is what you drive on (`surfAt`).
 - Rain (`th.rainFx`) uses the same table: force 1 (drizzle) = 30 % of the way to `damp`, force 3 = `damp`; dry inside tunnels. Computed in `road()` l.143.
 - **Drying line** (race only, `R.mo`, `MO` l.43): per sample x 8 bands across the road, 1 = wet as the map says, 0 = dry line. Every car (AI too) dries the band it passes (`MO.stepSec`), time dries `MO.t`/s, heavy rain (>1) rewets `MO.pl`. Dry line grip = `T.surfDry` (rain counted `MO.sec` = 40 %), mixed by `mixed`. Time trial, medals (`lapRef`) and ghosts never see it (wet everywhere). Deterministic; an online guest recomputes it from received state, only the host simulates.
-- AI and turn warning read the surface: `vAllowed` (l.322) is the allowed speed per sample, cached in `T.va` (recomputed if `T.surf` changes). It takes the tightest of the next 200 samples with 40*(1-frein) m/s^2 braking credit, a 1.2 g lateral budget cut by `corner`/`gripCoef`, and keeps below the aquaplaning threshold.
+- AI and turn warning read the surface: `vAllowed` (l.322) is the allowed speed per sample, cached in `T.va` per braking `brk` (recomputed if `T.surf` changes). It takes the tightest of the next 200 samples with `brk`*(1-brakes) per sample of braking credit (40 = 10 m/s^2; more for an attacker), a 1.2 g lateral budget cut by `corner`/`gripCoef`, and keeps below the aquaplaning threshold.
 
 ## Walls
 
@@ -100,7 +100,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Race: `newRace` / `stepRace`
 
-`newRace(T, laps = 3, lvls = AI_LVL, el = 0, opt)` (l.402). `R.cars[0]` is player 1 (last on the grid), then rivals fastest first. Options: `humans: n` (split screen/online: first `n` cars are humans, grid from the back), `grid[i]` custom start slot (tournament), `elim: true`, `broken: true`, `timedOut` (Glisse duel). Grid is staggered, 8 m between rows, +-3 m.
+`newRace(T, laps = 3, lvls = AI_LVL, el = 0, opt)` (l.402). `R.cars[0]` is player 1 (last on the grid), then rivals fastest first. Options: `humans: n` (split screen/online: first `n` cars are humans, grid from the back), `grid[i]` custom start slot (tournament), `elim: true`, `broken: true`, `timedOut` (Glisse duel), `diff`: the `DIFF` row played, which gives the rivals their styles (without it, or in CASSE, they all drive alike). Grid is staggered, 8 m between rows, +-3 m.
 
 `stepRace(R, inp, dt)` (l.458), per step:
 1. Inputs: humans take `inp[i]`; `null` means the autopilot drives that car (also after a car finishes, at level 0.6, and a lap of honour under 28 m/s).
@@ -117,12 +117,15 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## AI drivers
 
-`autopilot(c, T, lvl, others)` (l.350) returns an input; used for AI cars, `?auto`, ghost/medal reference laps, tests, and a human whose input is `null`.
+`autopilot(c, T, lvl, others, P)` returns an input; used for AI cars (`P` = what the rival's style asks, see below), `?auto`, ghost/medal reference laps, tests, and a human whose input is `null`.
 
 - Target point `la` = sample `3 + floor(v*0.1)` ahead, offset by the precomputed line `dl`; steer `clamp(3*angle error)`.
 - Target speed `vt = min(vcap, vAllowed * lvl * (off-line ? 0.9 : 1), lvl < 1 ? vTop*lvl : inf)` where `vTop` is top gear at the limiter. Gas if below, brake if 3 m/s over. Nitro on straights when 20 m/s under target, steering < 0.25, gauge > 0.3 (or already boosting).
-- Overtaking: looks 8 + 0.7v samples ahead; picks the side with room, offset 3.4 m from the other car (`|off| <= 5.5`), caps speed to the other's when blocked and too close. Cars keep their grid lane for the first ~300 m (`c.file`).
-- Pace is `lvls` (`AI_LVL = [0.99, 0.97, 0.95]`, l.399, the only pace setting). `DIFF` (l.398): `k` scales levels (0.93 / 1 / 1.04), `el` rubber-band up to +-`el` by distance to the human average (full at 300 m; leader eases off when the player is far behind). Level capped at `LVL_MAX` 1.04: above it the autopilot hits walls.
+- Overtaking: looks 8 + 0.7v samples ahead; picks the side with room, offset 3.4 m (a rival's `room`) from the other car (`|off| <= 5.5`), caps speed to the other's when blocked and too close (a rival never under 4 m/s: stopped behind a parked truck, it would wait for good). Cars keep their grid lane for the first ~300 m (`c.file`).
+- Pace is `lvls` (`AI_LVL = [0.99, 0.97, 0.95]`, the only pace setting). `DIFF` (l.398): `k` scales levels (0.93 / 1 / 1.04), `el` rubber-band up to +-`el` by distance to the human average (full at 300 m; leader eases off when the player is far behind). Level capped at `LVL_MAX` 1.04: above it the autopilot hits walls.
+- **Styles** (`STYLES`, same order as `AI_LVL`; `plan` decides each step, `autopilot` follows): the *defender* moves to the inside 1 to 2 s before a bend when a car follows 8 to 24 m behind, once per bend, and never more than 6 m off the ideal line; the *attacker*, with a car less than 30 m ahead, brakes later and opens nitro from a tenth of the gauge (alone, it saves it up to 0.8); the *steady* one does neither. A car within 12 m behind is pressure: after `nerve` seconds (7 / 4 / 14) the rival takes the next bend 3 m wide for 1.5 s and eases off, then the count restarts. Nothing random; no style in the first 300 m. Where solid objects stand on the road (`T.obst`), no covering and no wide run: the rival keeps to the ideal line, the only one known to avoid them.
+- **Aggression** is in `DIFF`: `room` (m kept from a car alongside, axis to axis: 3.8 / 3.4 / 2.7), `door` (m the defender leaves free on the inside, on top of the 2.1 m its line always keeps from the edge: 1.2 in Normal, 0 in Chaud; `null` in Détente: it does not defend), `late` (braking the attacker counts on: 40 / 52 / 60, 40 = everybody else). Room for a car alongside always wins over the style.
+- Jammed three times at the same place (between solid boxes), a rival with a style is put back on the ideal line, at a standstill, once no car is within 5 m of that spot.
 - `driveSkid` (l.426): drift-capable driver for tests and gold traces.
 - `alertCorner` (l.341): HUD corner warning, signed distance to the first sample where `vturn` falls below `f=0.65` of current speed within 3.6 s; 0 if already inside or slower than 15 m/s.
 
@@ -132,7 +135,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Damage and wear
 
-After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
+After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
 
 ### `wear(Z, Z0, lx, lz, vn, type, broken)` (l.605)
 
@@ -158,7 +161,7 @@ Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead 
 - **Out of service** (`dead`): front >= 0.97 or the four zones sum >= 3.4: the car leaves the race (`c.out = R.t`, goes to `range`).
 - The AI hunts contact (`seek`, l.516): a car within -4..18 m ahead and +-8 m laterally (humans weighted first), steer toward it by `0.25*lat*aggr`, gas on if it is behind; `aggr` 0.8, 1.4 for the second rival ("hothead", also uses nitro within 10 m).
 - Scoring is in `game.js` (`BROKEN_PTS`, l.1333: place 10/6/4/2, 3 per takedown).
-- Rendering of damage (dents, hanging parts, debris) is out of the simulation, in `src/engine/damage-*.js` (see [ARCHITECTURE.md](ARCHITECTURE.md), "Destruction").
+- Rendering of damage (bent body, loose and falling parts, crooked wheels, the roll of a wreck) is out of the simulation, in `src/engine/damage-*.js` (see [ARCHITECTURE.md](ARCHITECTURE.md), "Destruction").
 
 ## Ghosts, medals and challenge links
 

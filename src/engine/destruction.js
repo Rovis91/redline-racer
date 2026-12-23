@@ -2,7 +2,7 @@
 // Visual only: the simulation (sim.js) never reads anything from here. The table and the solver touch neither the DOM nor three.js (tests/test-destruction.js runs them under Node).
 // Each damage file adds a factory DESTRUCTION.<name>(K), called once per map by game.js; K = its shared context (see "damage" in game.js). It returns { impact(m)?, frame(dt, cars), reset(), … }.
 (function (G) {
-  // strength: normal speed (m/s) from which it breaks (side windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>) is called: tones [wave, frequencies, duration, volume] and noise [filter, frequency, Q, duration, volume]
+  // strength: normal speed (m/s) from which it breaks (windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>) is called: tones [wave, frequencies, duration, volume] and noise [filter, frequency, Q, duration, volume]
   // fragment: shape and size (m; glass: the triangle below), color, lie = resting height of a piece on the ground (m), n = pieces per burst
   const MATERIALS = {
     glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { tones: ['triangle', [3100, 4270, 5600], 0.25, 0.03], noise: ['highpass', 5000, 0.7, 0.3, 0.12] }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },

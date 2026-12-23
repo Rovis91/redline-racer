@@ -30,7 +30,8 @@ src/
     sim.js            track + physics, no rendering; shared by the game, the tests and the tools
     game.js           three.js rendering, effects, HUD, inputs, split-screen views, game loop
     destruction.js    what breaks: materials, solver for loose pieces, pool of fragments
-    damage-car.js     dents, falling parts, windows, engine smoke, oil · damage-scenery.js: everything that breaks beside the road, small objects, impact marks · damage-walls.js: dented guardrails, paint marks
+    damage-body.js    the breakable body of a car: panels cut in the model, parts and fixings, frame that bends (runs in Node)
+    damage-car.js     bent body, loose and falling parts, paint, windows, wheels, smoke, oil, wrecks · damage-scenery.js: everything that breaks beside the road, small objects, impact marks · damage-walls.js: dented guardrails, paint marks
     session.js        game flow without rendering: start, finish, points, records, medals, ghost choice, Tour rounds
     devices.js  keyboard, gamepads (Gamepad API) and Joy-Cons (WebHID) behind one interface
     network.js         online play (WebRTC through PeerJS)
@@ -69,7 +70,7 @@ Each script has one shared loading promise. Other circuit implementation scripts
 
 Scripts share globals on `window` (`MAPS`, `MAP_DEF`, `buildTrack`, `SCENERY`, `SOUND`, …). `sim.js`, `session.js`, `lang.js` and `devices.js` also load under Node with `require`, which is how the tests use them.
 
-Loaded on demand, not by `index.html`: `src/audio/instruments-notes.js` (sampled notes, 3.7 MB; loaded at the first radio station, oscillators play until then), `vendor/peerjs.min.js` (loaded by `withPeer` in `network.js` when a room is opened or joined), `src/engine/hitbox.js`, `tools/perf.js`, `tools/profile.js`.
+Loaded on demand, not by `index.html`: `src/audio/instruments-notes.js` (sampled notes, 3.7 MB; loaded at the first radio station, oscillators play until then), `vendor/peerjs.min.js` (loaded by `env.load` in `network.js` when a room is opened or joined), `src/engine/hitbox.js`, `tools/perf.js`, `tools/profile.js`.
 
 ### sim.js vs game.js
 
@@ -85,7 +86,12 @@ Visual only: the simulation reads nothing from it. `src/engine/destruction.js` h
 - `DESTRUCTION.fall(b, dt, K.ground)`: the one solver for loose pieces (gravity, bounce, friction, real ground, sleep); `FALL` holds the three behaviours (`shard`, `part`, `object`).
 - `K.fragments.burst(material, { x, y, z, vx, vz, ox, oz, idx, y0, n, color })`: throws fragments from the pool, drawn as three meshes (glass, taillights, everything opaque: five draw calls per view), at most `MOVING` (64) in flight, half in split screen, scenery bodies included; the oldest on the ground are reused.
 - `K.sound(material)`: plays the sound of a material, one per frame.
-- `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)).
+- **Cars**: `DESTRUCTION.breakable(THREE, VO)` (`damage-body.js`) cuts any model of `shapes-cars.js` into parts found from its shape, nothing is declared per car (`LACKS` lists the few exceptions). Every car shares that one geometry; what differs is in uniforms: the 30 nodes of the frame, the pose of each part, the windows, the wear texture. A part that hangs or lies on the road is a pose in the vertex shader, so it costs no draw call and is not counted in the 64 fragments. Fixings give way one by one; the last two of a part carry it, and it falls once both are gone.
+- **Frame**: `cage.push` throws the nodes that face the blow, springs and beams run for 0.6 s, what goes past `YIELD` stays bent (`REACH`, 0.42 m, at most). `weight()` holds the body back near the wheels, so it never crosses a tyre, and near the roof, so the car stays readable.
+- **Shadow of a car**: its body casts it through doubles on the layer `SHDC`, drawn with their own depth material: the common one of the moving shadows does not know the pose of the parts.
+- **Slow motion**: `slows()` in `game.js`, on a takedown given or taken, for a lone player only, never with `prefers-reduced-motion`. It scales `dt`, not the simulation step.
+- **What to tune**: strength of each fixing `str` and opening angle `max` (end of `breakable`), stiffness `HOLD`, `BEAM`, `YIELD` (`frame`), violence `e` and glass (`hit` in `damage-car.js`), metal and primer thresholds (`SKIN`).
+- `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)); a car against an object is detected in `damage-scenery.js`, which builds the same message.
 
 **Scenery** (`damage-scenery.js`). It runs on every map, with no option to set: at the merge of the static scenery, `sort(cand)` takes every fixed part within 10 m of the road edge and of a breakable size, and names its material from its zone, texture or shape name (`MADE_OF`). The rest gets a written reason. To keep something whole (people, for instance), set `mesh.userData.keep = 1`; to make several parts one object, `h.breakable`.
 
@@ -117,7 +123,7 @@ A map is an entry of `MAPS` in `src/data/maps.js` (layout, width, grip, car, rad
 - `shapes-<map>.js` adds to the shape catalogue (geometry, or assemblies of boxes with named zones),
 - `scenery-<map>.js` adds its scenery function with `Object.assign(SCENERY, { <map>(h) { … } })`: where to put which shape with which texture, through the helper object `h` (`h.pose`, `h.geo`, `h.mat`, `h.emis`, and `PLACERS`: `inst`, `insts`, `boxMesh`, `edgePt`, `marker`, `weld`, `near`, `pt`, `terrain`).
 
-Six maps (`egee`, `area51`, `piliers`, `volcan`, `lune`, `autoroute`) are written after the `MAPS` array as `if (id === '<id>') { G.MAP_DEF = … }` blocks; a loop around the blocks runs them once per id and pushes each into `MAPS`, with its French label, title, rivals and subtitle from the `NEW` table above the loop (these replace what the block says). They borrow the car and radio of `touge`. After a layout or car change on any of them: `node tools/build-gold-laps.js egee area51 piliers volcan lune autoroute`, then `sh tools/check.sh`. `lune` and `autoroute` only get the short run of `tests/test-maps.js` (the `BLOCKOUT` list there says why).
+Six maps (`egee`, `area51`, `piliers`, `volcan`, `lune`, `autoroute`) are written after the `MAPS` array as `if (id === '<id>') { G.MAP_DEF = … }` blocks; a loop around the blocks runs them once per id and pushes each into `MAPS`, with its French label, title, rivals and subtitle from the `NEW` table above the loop (these replace what the block says). They borrow the car and radio of `touge`. After a layout or car change on any of them: `node tools/build-gold-laps.js egee area51 piliers volcan lune autoroute`, then `sh tools/check.sh`. In `tests/test-maps.js`, `lune` and `autoroute` only get the race with styled rivals and the short run (the `BLOCKOUT` list there says why).
 
 A map also needs a place in `EVENING` (Tour order and time of night), a gold trace in `src/data/gold-laps.js` (`node tools/build-gold-laps.js <map>`), and an English title (`HEADING_EN` in `lang.js`, or `th.hud.heading`). Each new circuit file belongs in its ordered list in `src/data/map-assets.js`; `tests/test-loading.js` checks the complete file inventory and isolated catalogue registration, and `tests/test-maps.js` checks scenery, traces and titles.
 
@@ -149,11 +155,18 @@ The audio graph is prepared, suspended, before the menu opens. Menu gestures onl
 
 ### Online
 
-`src/engine/network.js`: no server of our own. Browsers talk peer-to-peer over WebRTC through PeerJS; the public PeerJS server only connects them, by a 4-letter room code (`?room=CODE`). The host runs `stepRace` for everyone; guests send their input and display the received state 100 ms late, interpolated. Needs HTTPS or `localhost`; some strict networks (no TURN relay) cannot connect.
+`src/engine/network.js`: no server of our own. Browsers talk peer-to-peer over WebRTC through PeerJS; the public PeerJS server only connects them, by a 4-letter room code (`?room=CODE`). Needs HTTPS or `localhost`. Relays are PeerJS's public ones, free and without guarantee: when no link can be made, the game says within 7 s to try another network. `game.js` only calls `NET.go`, `NET.ready`, `NET.countdown`, `NET.step`, `NET.stop` and reacts to messages (`onNet`); it does not know who the host is while a race runs.
+
+- **Two channels per link.** PeerJS's own is reliable and ordered: `hello` (version, player token), `lounge` (who is there, term, race number), `go`, `ready`, `start`, `full`, `stop`, `cede`, `bye`, `hb` (heartbeat, every 0.5 s). A second one, `quick`, never resends: inputs (`in`) and states (`curState`, 20 per second), numbered, older ones dropped. A new event goes on the first: `toAll` on the host, `fromHost` on the guest.
+- **Start.** `go` names the map; each player loads, sends `ready`, and the host starts the shared countdown when everyone is ready, or after 20 s. A late player joins the running race.
+- **Prediction.** Every guest runs the whole race with `stepRace`. On each state it goes back to it, replays its own inputs up to its clock (ahead of the host by the length of the trip), and fades the difference on screen. Only the host decides finishes and places. A new field of a car travels by itself if it is a number or a boolean; anything else a race needs (as the drying line and the timed laps do) goes in `full`, every 2 s.
+- **Silence.** No input for 0.5 s: the autopilot drives. No message for 1.6 s in a race: the link is lost, the guest's race freezes and it reconnects by itself. Its car waits 30 s for its token, which also survives a page reload.
+- **Host takeover.** Hosts are numbered (*term*), and the room's address on the PeerJS server depends on the term. An address belongs to one player at a time. When the host is lost, the next player in the list claims the next address, checks that the old host does not answer, and resumes from the last state; the following player tries 3 s later. Players who have loaded the race come first; if none has, the race waits for the new host to load, and the screen says so. A host hidden for more than 2 s, or leaving, hands over with `cede`. A host that has lost someone looks for a newer term and gives way to it, so two hosts never last; it stops looking after 40 s, when its seat elsewhere has expired.
+- **Version.** Protocol and physics version must match (`V`); bump it when a message changes meaning.
 
 ### Storage
 
-Records, ghosts and preferences live in `localStorage`: `vpr7.*` for `ville` and `vpr7.<map>.*` for other maps, `vpr8.tourAll` (Tour progress), `vpr7.trophy`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
+Records, ghosts and preferences live in `localStorage`: `vpr7.*` for `ville` and `vpr7.<map>.*` for other maps, `vpr8.tourAll` (Tour progress), `vpr7.trophy`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). `vpr.nettok`, also there, is the online player's token, kept across a reload. The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
 
 Challenge links carry a lap in the URL fragment (`#challenge=<version>.<map>.<data>`): positions and heading 5 times per second, never inputs, because the sim does not give exactly the same result in every browser.
 
@@ -201,7 +214,7 @@ In `src/data/maps.js`, per map:
 | `th.objects`, `th.isFar` | knock-over objects on the outside of bends, minimum camera far distance |
 | `th.small`, `th.withoutSmall` | small breakable objects along the edge: `[[kind, i0?, i1?], …]`, kinds in `src/render/shapes-small.js`; stretches without any `[[i0, i1], …]` |
 
-In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties), `AI_LVL` (rival levels), `SURF`, `CHALLENGE_V`.
+In `src/engine/sim.js` (top of file): `TOP` (reference speed for steering and effects), `KT0` (driving tuning), `NI` (nitro), `GL` (drift scoring), `DIFF` (race difficulties and rivals' aggression), `AI_LVL` (rival levels), `STYLES` (rival driving styles), `SURF`, `CHALLENGE_V`.
 
 In `src/engine/game.js` (search for it):
 
@@ -259,6 +272,8 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | Test | Covers |
 |---|---|
 | `tests/test.js` | `ville` physics in depth: track geometry, autopilot lap, car performance, drift, nitro, slipstream, races, drift scoring, elimination, Tour, 2 humans, ghosts, challenge links. Its reference times are frozen |
+| `tests/test-damage-car.js` | the breakable body of every car: same skin while intact, parts, bottom behind each panel, no point in a wheel at the worst bending, nor from an open part, by any fixing that can hold it, on a body bent at random; the frame bends more with force and repetition, then sleeps; fixings give way one by one, one headlight stays |
+| `tests/test-online.js` | online play over a simulated network (`tests/fake-peers.js`: 150 ms, jitter, loss, cuts): shared start, same ranking everywhere, steering at once, reconnection, host takeover (also by a player still loading), a single host. `SEED=n` changes the draw |
 | `tests/test-nearest.js` | spatial proximity results against exhaustive searches on all circuits, ties and distant/negative cells |
 | `tests/test-menu-cards.js` | offline card metadata matches real tracks and every circuit has a local preview under 100 KB |
 | `tests/test-loading.js` | complete circuit script inventory and isolated catalogues, without eager loading other maps |

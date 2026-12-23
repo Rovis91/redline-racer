@@ -1270,7 +1270,7 @@
         chev: 0, wallH: 0, road: ['#77725f', '#5e5a4c', '#8a8672', '#4d6a34', '#77725f', '#77725f', false], intoWall: ['#5a5646', '#8a8672', '#4d6a34', '#2a2a20'], startLine: [0xe8b83a, 0x6a5630, '#f2ecd0', 'startJungle'],
         // the cave: rock vault, high chamber halfway along, with no opening (the two daylight shafts made holes and flashes in the vault); warm torches; the eye adjusts quickly (neither black at the entrance nor white at the exit)
         tun: { ground: ['#4a473c', '#5e5a4c', '#5e5a4c', '#5e5a4c', '#4a473c', '#4a473c'], wallMeshes: ['#2c2a24', '#2c2a24'], wallFace: ['#2c2a24', '#3a362e', '#4a4438', '#141210'], ceiling: ['#1c1a16', '#2a2620', '#2a2620', '#2a2620'],
-          fog: 0x2a3a2a, portal: 0x3a342c, neons: [0x7a4a1c, 0x7a4a1c], without: ['fixtures', 'lightSet'], /* no fixture housings or ceiling lights: wall torches (scenery-chapada.js) */ gloss: 0.24, tex: ['rockCave', 'vaultCave'], hull: 80, h: [[0, 9], [0.35, 14], [0.55, 20], [0.75, 13], [1, 8]], vault: [[0, 4], [0.35, 8], [0.55, 12], [0.75, 7], [1, 3.5]], ambient: 0.8 }, // no light columns or bright fixtures: the cave is lit evenly, by its two daylight shafts
+          fog: 0x2a3a2a, portal: 0x3a342c, neons: [0x7a4a1c, 0x7a4a1c], without: ['lamps', 'lights'], /* no fixture housings or ceiling lights: wall torches (scenery-chapada.js) */ gloss: 0.24, tex: ['rockCave', 'vaultCave'], hull: 80, h: [[0, 9], [0.35, 14], [0.55, 20], [0.75, 13], [1, 8]], vault: [[0, 4], [0.35, 8], [0.55, 12], [0.75, 7], [1, 3.5]], ambient: 0.8 }, // no light columns or bright fixtures: the cave is lit evenly, by its two daylight shafts
         eye: { tun: 0.7 },
         hud: { y: '#f2ecd0', c: '#ffc247', r: '#ff5a3a', backdrop: 'rgba(8,20,12,.84)', style: 'strokeLn', gauge: 'needle', split: 0, jp: null, over: [null, 'BAHIA · LA CITE PERDUE'], heading: ['MANUSCRIT', '512'] } } },
     // Playa 307 (Riviera Maya, midday): the beach, a large driveable sand area (hard sand in the middle, soft sand on either side, a sand square between the palapas), the hairpin at the end of the pier,
@@ -1296,9 +1296,10 @@
           [30, -14, 5], [31, -16, 3], [32, -14, 4], [60, -55, 3], [61, -57, 5], [62, -55, 4], [90, -66, 5], [91, -64, 3], [120, -50, 4], [121, -52, 5], [122, -50, 3], [140, -14, 3], [141, -16, 5], [142, -14, 4]], // PL-12: on the square's line, for those who cut straight roadTex: 'roadwayFine', shadows: { soft: 1 }, graze: 1,
         wallH: 0, roadTex: 'roadwayFine', road: ['#6e7378', '#7a7f84', '#e8b84a', '#e8e0c8', '#6e7378', '#6e7378', false], intoWall: ['#d9c9a3', '#fff4e0', '#bfae85', '#8a7e62'], startLine: [0xe8468c, 0x1fb5a8, '#fff4e0'], // 307 and dyke tarmac, yellow edge line; the scenery lays the hard sand, planks, paving and sascab on top
         tun: { ground: ['#a69c84', '#9a9078', '#a69c84', '#a69c84', '#a69c84', '#a69c84'], wallMeshes: ['#1fd6b0', '#1fd6b0'], wallFace: ['#6a604a', '#9a8e70', '#80745a', '#2a2418'], ceiling: ['#4a4232', '#4a4232', '#4a4232', '#4a4232'],
-          fog: 0x4a5a58, portal: 0x3a3428, neons: [0x4a8a80, 0x9a7a50], hull: 20, ambient: 0.6, skyDay: 1, day: 1, without: ['portals', 'fixtures', 'lightSet', 'faces'],
-          // cenote cave: the scenery makes the walls, the vault, its light shafts and the mound (without: 'faces'); the engine only lays the floor
+          fog: 0x4a5a58, portal: 0x3a3428, neons: [0x4a8a80, 0x9a7a50], hull: 20, ambient: 0.6, skyDay: 1, day: 1, without: ['gates', 'lamps', 'lights', 'walls'],
+          // cenote cave: the scenery makes the walls, the vault, its light shafts and the mound (without: 'walls'); the engine only lays the floor
           h: [[0, 7.5], [1, 6.3]] },   // no light columns from the engine (th.tun.spokes): the sun enters through the scenery's shafts
+        eye: { tun: 0.8 },   // the hall is wider than the engine's indoor mask: with the default 0.4 its rock and water were shown 2.5 times too bright, as an outside seen from a tunnel
         hud: { y: '#fffbe8', c: '#ff3d7f', r: '#ff6a2b', backdrop: 'rgba(10,70,90,.88)', style: 'signPanel', split: 0, jp: null, over: [null, 'RIVIERA MAYA · MIDI'], heading: ['PLAYA', '307'] } } },
   ];
   let id = 'ville';

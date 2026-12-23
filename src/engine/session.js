@@ -39,7 +39,7 @@
     S.start = ({ mode, diff, nj = 1, ia = false, duel = false, lapCount = 3 }) => { // laps: per round of Tournée (the other modes keep 3)
       S.mode = mode; S.diff = diff; S.tnEnd = null;
       S.race = duel ? G.newRace(T, 2, [], 0, { humans: nj, timedOut: GLT }) // two-player Drift: the two players alone on track, the solo time limit for each
-        : ia ? G.newRace(T, mode === 'tourAll' ? lapCount : 3, G.AI_LVL.slice(0, 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { elim: mode === 'elim', broken: mode === 'broken', grid: mode === 'tourAll' && G.tourAll(S.tnOu(diff).pts).grid, humans: nj }) : null; // two players: always four cars
+        : ia ? G.newRace(T, mode === 'tourAll' ? lapCount : 3, G.AI_LVL.slice(0, 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { diff: G.DIFF[diff], elim: mode === 'elim', broken: mode === 'broken', grid: mode === 'tourAll' && G.tourAll(S.tnOu(diff).pts).grid, humans: nj }) : null; // two players: always four cars
       S.raceEnd = false; S.glEnd = null; finished = []; si = 0; cur = []; recG = []; S.tRace = 0; S.lapN = 1;
       return S.race;
     };
