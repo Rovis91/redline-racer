@@ -307,7 +307,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const { emis: lu, c, retroRefl: re, gloss: gl, rep, net, smooth: li, ...three } = o, e = TEXTURES[label], p = typeof e === 'number' ? { color: c === undefined ? e : c } : { map: tx(label, ...a) };
     if (p.map && c !== undefined) p.color = c; if (rep) p.map.repeat.set(...rep); if (li && p.map) smooth(p.map); if (net) p.map.minFilter = THREE.NearestFilter;
     const m = new THREE[lu ? 'MeshBasicMaterial' : 'MeshLambertMaterial'](Object.assign(p, three));
-    if (p.map) m.userData.tile = p.map.tile; if (re) retroRefl(m, re); if (gl) gloss(m, gl); return m;
+    m.userData.label = label; if (p.map) m.userData.tile = p.map.tile; if (re) retroRefl(m, re); if (gl) gloss(m, gl); return m; // label: tells the destruction what it is made of (damage-scenery.js)
   };
   // density: on a box, a tiled texture repeats every `tile` metres instead of stretching over each face (BoxGeometry faces: ±x, ±y, ±z)
   const clothe = (g, m) => {
@@ -315,12 +315,12 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     if (t && dm && !g.userData.dressed) { g.userData.dressed = 1; const uv = g.attributes.uv, [w, h, d] = dm; for (let i = 0; i < uv.count; i++) { const f = i >> 3; uv.setXY(i, uv.getX(i) * (f ? w : d) / t, uv.getY(i) * (f === 1 ? d : h) / t); } }
     return g;
   };
-  const geo = (label, ...a) => SHAPES[label](...a); // the geometry of a simple shape
+  const geo = (label, ...a) => { const g = SHAPES[label](...a); if (g.userData) g.userData.shape = label; return g; }; // the geometry of a simple shape (shape, zone: its name for the destruction, damage-scenery.js)
   // places a shape at (x, y, z) in parent. skin = one material (simple shape, returns the Mesh) or { zone: material } (assembly, returns its Meshes)
   const pose = (label, skin, parent = scene, [x, y, z] = [0, 0, 0], ...a) => {
     const f = SHAPES[label](...a);
-    if (f.isBufferGeometry) { const m = new THREE.Mesh(clothe(f, skin), skin); m.position.set(x, y, z); parent.add(m); return m; }
-    return Object.entries(zones(f, skin)).map(([zn, g]) => { const m = new THREE.Mesh(g, skin[zn]); m.position.set(x, y, z); m.castShadow = !!g.userData.shadows; parent.add(m); return m; });
+    if (f.isBufferGeometry) { f.userData.shape = label; const m = new THREE.Mesh(clothe(f, skin), skin); m.position.set(x, y, z); parent.add(m); return m; }
+    return Object.entries(zones(f, skin)).map(([zn, g]) => { g.userData.shape = label; const m = new THREE.Mesh(g, skin[zn]); m.position.set(x, y, z); m.castShadow = !!g.userData.shadows; parent.add(m); return m; });
   };
   // an assembly merged into one geometry per zone (a single draw pass per zone); f = shape name + settings, or the list of boxes already computed
   const EUL = new THREE.Euler(), QUA = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UN = new V3(1, 1, 1);
@@ -335,7 +335,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     for (const zn in via) {
       const l = via[zn].l, n = l.reduce((s, g) => s + g.attributes.position.count, 0), g = new THREE.BufferGeometry();
       for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(n * sz); let o = 0; for (const p of l) { A.set(p.attributes[k].array, o); o += p.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
-      g.userData.shadows = via[zn].shadows; out[zn] = g;
+      g.userData.shadows = via[zn].shadows; g.userData.zone = zn; if (typeof f === 'string') g.userData.shape = f; out[zn] = g;
     }
     return out;
   };
@@ -1078,9 +1078,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
   // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
     OFF: s => T.vert ? s.w : W, // half-width where the wall is
     ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
+    get views() { return VIEWS; }, busy: () => damage.scenery.moving, // busy: scenery bodies in flight, taken from the fragments' budget
+    shadowsStale: () => { for (const vu of VIEWS) if (vu.shadows) vu.shadows.cacheKey = null; }, // the fixed scenery has changed: its shadow is redrawn on the next frame
     get race() { return race; }, get time() { return dmgT; } }; // time: seconds of simulation; DK.fragments: the pool, added below once the scenery is lit
   const damage = { walls: DESTRUCTION.walls(DK), scenery: DESTRUCTION.scenery(DK), car: DESTRUCTION.car(DK) }, DMGS = Object.values(damage);
   let slowT = 0; const slows = () => { if (state === 'race' && VIEWS.length === 1 && !online() && !demo && !calm.matches) slowT = 0.9; }; // a takedown given or taken: 0.9 s in slow motion, for a lone player only (the others share the clock)
@@ -1148,6 +1150,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (let i = 0; i < o.count; i++) { const mw = new THREE.Matrix4(); o.getMatrixAt(i, mw); mw.premultiply(o.matrixWorld); const s = mw.getMaxScaleOnAxis();
         cand.push({ virt: o, huge: (o.geometry.index || o.geometry.attributes.position).count * o.count > 100000, geometry: g, material: mat, matrixWorld: mw, scale: { x: s, y: s, z: s }, col: o.instanceColor && new THREE.Color().fromArray(o.instanceColor.array, i * 3), castShadow: o.castShadow, receiveShadow: o.receiveShadow, frustumCulled: true, renderOrder: o.renderOrder, layers: o.layers, userData: {}, children: [] }); }
     }
+    damage.scenery.sort(cand); // what can break near the road (o.loose), before everything is fused: damage-scenery.js
     for (const o of cand) {
       const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       const k = [o.material.uuid, +o.castShadow, +o.receiveShadow, +o.frustumCulled, o.renderOrder, o.layers.mask, Object.keys(g.attributes).sort().map(n => n + g.attributes[n].itemSize).join()].join('|');
@@ -1164,7 +1167,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         const kp = k + '|' + (r < COBBLE / 2 && (!o.virt || o.huge) ? Math.floor(v.x / P) + ':' + Math.floor(v.z / P) : 'grandSz'); if (!batches.has(kp)) batches.set(kp, []); batches.get(kp).push(o); }
     }
     for (const l of batches.values()) {
-      if (l.length < 2 && !l[0].virt) { const o = l[0].realMesh || l[0]; shadows.push([o.geometry, o.matrixWorld, o]); continue; } // a single instance is merged anyway: its instance disappears whole
+      if (l.length < 2 && !l[0].virt && !l[0].loose) { const o = l[0].realMesh || l[0]; shadows.push([o.geometry, o.matrixWorld, o]); continue; } // a single instance is merged anyway: its instance disappears whole
       // indexed if all parts are: a shared vertex is computed only once by the GPU (a box: 24 vertices instead of 36), and the scene is mostly limited by its vertices
       const ix = l.every(o => o.geometry.index), src = l.map(o => ix ? o.geometry : unison(o.geometry)), n = src.reduce((s, g) => s + g.attributes.position.count, 0), G = new THREE.BufferGeometry();
       if (ix) { const I = new (n > 65535 ? Uint32Array : Uint16Array)(src.reduce((s, g) => s + g.index.count, 0)); let b = 0, p = 0;
@@ -1187,6 +1190,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       }
       const o0 = l[0], m = new THREE.Mesh(G, o0.material); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.frustumCulled = o0.frustumCulled; m.renderOrder = o0.renderOrder; m.layers.mask = o0.layers.mask;
       m.matrixAutoUpdate = false; m.userData.minor = l.some(o => o.userData.minor); scene.add(m); shadows.push([G, null, m]);
+      { let base = 0; l.forEach((o, i) => { if (o.loose) damage.scenery.place(o, m, base, src[i].attributes.position.count); base += src[i].attributes.position.count; }); }
       if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count]; }); // tools/profReport.js: where the merged parts come from
       for (const o of l) (o.realMesh || o).userData.fade = 1;
     }
@@ -1196,11 +1200,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const onlyMap = o => { const m = o.material; return o.castShadow && o.layers.mask === 1 && !o.customDepthMaterial && !(m.alphaTest > 0 && (m.map || m.alphaMap)) && !m.alphaToCoverage && !(m.displacementMap && m.displacementScale) && !(m.clippingPlanes && m.clippingPlanes.length); };
       for (const [g, mw, o] of shadows) { if (!onlyMap(o)) continue; const sd = o.material.shadowSide ?? THREE.DoubleSide; if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere.center); if (mw) v.applyMatrix4(mw);
         const k = sd + '|' + Math.floor(v.x / COBBLE) + ':' + Math.floor(v.z / COBBLE); if (!lo.has(k)) lo.set(k, []); lo.get(k).push([g, mw]); o.castShadow = false; }
-      for (const [k, l] of lo) { const n = l.reduce((s, [g]) => s + g.attributes.position.count, 0), P = new Float32Array(n * 3), I = new (n > 65535 ? Uint32Array : Uint16Array)(l.reduce((s, [g]) => s + (g.index || g.attributes.position).count, 0)); let b = 0, p = 0;
-        for (const [g, mw] of l) { const a = g.attributes.position, x = g.index, c = (x || a).count, mirror = mw && mw.determinant() < 0;
+      for (const [k, l] of lo) { const n = l.reduce((s, [g]) => s + g.attributes.position.count, 0), P = new Float32Array(n * 3), I = new (n > 65535 ? Uint32Array : Uint16Array)(l.reduce((s, [g]) => s + (g.index || g.attributes.position).count, 0)); let b = 0, p = 0; const G = new THREE.BufferGeometry();
+        for (const [g, mw] of l) { const a = g.attributes.position, x = g.index; if (!mw) g.userData.shadowAt = [G, b]; // where its copy starts in the shadow mesh (damage-scenery.js)
+          const c = (x || a).count, mirror = mw && mw.determinant() < 0;
           for (let j = 0; j < a.count; j++) { v.fromBufferAttribute(a, j); if (mw) v.applyMatrix4(mw); P[(b + j) * 3] = v.x; P[(b + j) * 3 + 1] = v.y; P[(b + j) * 3 + 2] = v.z; }
           for (let j = 0; j < c; j++) { const jj = mirror ? j - j % 3 + [0, 2, 1][j % 3] : j; I[p + j] = b + (x ? x.getX(jj) : jj); } p += c; b += a.count; }
-        const G = new THREE.BufferGeometry(), sd = +k.split('|')[0]; G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1));
+        const sd = +k.split('|')[0]; G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setIndex(new THREE.BufferAttribute(I, 1));
         const m = new THREE.Mesh(G, MO.get(sd) || MO.set(sd, new THREE.MeshBasicMaterial({ shadowSide: sd })).get(sd)); m.castShadow = true; m.layers.set(SHDF); m.matrixAutoUpdate = false; scene.add(m);
         if (window.__origins) m.userData.originName = 'moteur ombre du décor fixe'; } }
     for (const o of inst) o.parent.remove(o); // all its parts are merged (even alone in their batch)
@@ -1209,7 +1214,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   { const fixed = o => { for (let p = o; p; p = p.parent) if (p.userData.dyn || !p.visible) return false; return true; }; // moving shadows (see shadows): anything that casts a shadow without being fixed
     scene.traverse(o => { if (o.isLight) { o.layers.enable(SHDD); o.layers.enable(SHDI); o.layers.enable(SHDC); } else if (o.castShadow && !fixed(o)) { o.layers.set(o.isInstancedMesh ? SHDI : SHDD); shdM.push(o); } }); } // the lights too: without them, the moving-shadow pass changed three's lighting, which then recompiled the key of each material every frame
   const moves = o => { for (let p = o; p; p = p.parent) if (p.userData.dyn) return true; return false; };
-  scene.traverse(o => { if (o.isInstancedMesh) { if (moves(o) && !o.userData.broken) o.frustumCulled = false; else { o.computeBoundingSphere(); if (o.userData.broken) o.boundingSphere.radius += 30; } } if (o.material) illuminates(o.material); }); for (const sc of [scene, fallbackScene]) sc.traverse(o => { for (const m of [].concat(o.material || [])) m.forceSinglePass = true; }); // r149+: a double-sided transparent drew in two passes (glint doubled as additive); the scenery placed in number is culled off-screen over the extent of its instances (sphere computed once)  ; what moves always stays drawn, except the breakable scenery (h.breakable), culled over the extent of its placement plus 30 m (shortcut: a copy projected farther out can disappear with its off-screen batch; revisit if a map launches them farther)
+  scene.traverse(o => { if (o.isInstancedMesh) { if (moves(o)) o.frustumCulled = false; else { o.computeBoundingSphere(); } } if (o.material) illuminates(o.material); }); for (const sc of [scene, fallbackScene]) sc.traverse(o => { for (const m of [].concat(o.material || [])) m.forceSinglePass = true; }); // r149+: a double-sided transparent drew in two passes (glint doubled as additive); the scenery placed in number is culled off-screen over the extent of its instances (sphere computed once)  ; what moves always stays drawn; the sphere of a batch that loses a piece is widened by damage-scenery.js
   for (const g of [carG, ...opps]) dirtyPainted(g); // the dirt is grafted onto the illuminates shader of each livery
   DK.fragments = DESTRUCTION.fragments(DK); // after the pass above: the glass keeps its own reflections, without the dynamic light
 
@@ -2329,7 +2334,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     return E[c.id];
   };
-  const api = { get scenery() { return { dz: damage.walls.dz, obj: damage.scenery.objects, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, hit: (lx, lz, f) => damage.car.hit(carG, lx, lz, f, VIEWS[0].self.vx, VIEWS[0].self.vz), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
+  const api = { get scenery() { return { dz: damage.walls.dz, obj: damage.scenery.objects, pieces: damage.scenery.all, strike: damage.scenery.impact, get inventory() { return damage.scenery.inventory(); }, gone: damage.scenery.gone, bodies: damage.scenery.moving, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, hit: (lx, lz, f) => damage.car.hit(carG, lx, lz, f, VIEWS[0].self.vx, VIEWS[0].self.vz), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
   if (/[?&]hitbox\b/.test(location.search)) import('./hitbox.js').then(h => h.watch(THREE, T, scene)); // debug: collision limits in transparent red
   if (backdrop) { // Upload every resource once, but rasterize only 8 × 8 pixels instead of the full menu with all culling disabled.
     await whoosh(); const vu = VIEWS[0], caches = [], triIdx = [];

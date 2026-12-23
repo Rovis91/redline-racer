@@ -389,10 +389,11 @@
       each(plageT, 7, (s, i) => { if (s.k > 0.011) return; const [x, z] = off(i, s.w + 9.4); L.palapas.push([x, z, 2.3, 2.3]); for (const e of [-1.6, 1.6]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, 1) + 1.5708, 1, 1, 1, PARTY[i % 3]]); });
       each(tr(43, 3, -4, -2), 4, (s, i) => { const [x, z] = off(i, -(s.w + 0.7)); if (dPlace(x, z) > 2 && z > -40) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); });
       // the roadway limit shows: yellow rope between the posts on the sea side, and rope on posts around the sand square where it overhangs the track
-      { const [i0, n] = tr(43, 3, -4, -2), o = s => -(s.w + 0.7), mRope = col(YELLOW, { side: D }); ribbonFn(i0, n, o, 1.15, o, 0.9, mRope, i => { const [x, z] = off(i, o(S[i])); return dPlace(x, z) > 2 && z > -40; }, 6);
+      { const [i0, n] = tr(43, 3, -4, -2), mRope = col(YELLOW, { side: D }), rope = (a, b) => { garland([a, b], 0.25, mRope, 2).geometry.userData.shape = 'ropePlage'; }; // one length per pair of posts: it falls with either
+        for (let k = 0, a = null; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = off((i0 + k) % N, -(s.w + 0.7)), b = dPlace(x, z) > 2 && z > -40 ? [x, s.y + 1.15, z] : null; if (a && b) rope(a, b); a = b; }
         const dB = (x, z) => { let b = 1e9; for (let i = 0; i < N; i += 2) { const s = S[i], d = Math.hypot(s.x - x, s.z - z) - s.w; if (d < b) b = d; } return b; }, arc = [];
-        for (let a = 0; a <= 360; a += 3) { const x = PX + Math.cos(a / 57.3) * (PL.r + 0.5), z = PZ + Math.sin(a / 57.3) * (PL.r + 0.5); if (dB(x, z) > 1.5) { arc.push([x, 1.15, z]); if (a % 6 === 0) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); } else { if (arc.length > 1) garland(arc.slice(), 0.25, mRope, 2); arc.length = 0; } }
-        if (arc.length > 1) garland(arc, 0.25, mRope, 2); }
+        for (let a = 0; a <= 360; a += 3) { const x = PX + Math.cos(a / 57.3) * (PL.r + 0.5), z = PZ + Math.sin(a / 57.3) * (PL.r + 0.5); if (dB(x, z) > 1.5) { arc.push([x, 1.15, z]); if (a % 6 === 0) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); } else { arc.length = 0; }
+          if (arc.length > 2 && a % 6 === 0) rope(arc.at(-3), arc.at(-1)); } }
       for (let k = 0; k < 7; k++) L.boats.push([250 + k * 22, -0.45, -96 - (k % 2) * 7, Math.PI, 1, 1, 1, PARTY[k % 3]]);
       pose('ferry', 80, -0.3, -380, 0.2); cube(300, 6, -1700, 0, 1900, 14, 80, 0x4e7a70);
       // parked vehicles (static): mototaxis in the street, the 307's pickup

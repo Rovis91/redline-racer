@@ -13,6 +13,8 @@
 //   --hud          keeps the game interface on the image (removed by default: it hides the corners of the scenery)
 //   node tools/plan.js perse impacts [--before]  → the destruction bench: fixed impacts on fixed objects (walls, rival, pile-up, objects, 64 fragments), always the same draw of chance; one board of three instants per impact,
 //                  and the cost of each in the console: ms per frame (GPU drained), worst frame, draw calls. --before only names the files: run it on the old code (this file copied into an export of it, its own PORT). --players=2: split screen (game rendering)
+//   node tools/plan.js perse inventory  → what stands within reach of the road: what breaks, by name and material, and what does not, with the reason (captures/plans/<map>/inventory.txt)
+//   node tools/plan.js perse objects [--most=12] → one object of each breakable family struck, three views each, and a line per family: broken, shakes or STANDS
 //   --name=porte    saves this shot (sample and view) under this name in tools/plans.json
 // Variables: CHROME, PORT (derived from the path; a port already serving another copy of the game is skipped), DBG (9400). Close the kept Chrome: node tools/bench-quick.js --close
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
@@ -64,6 +66,19 @@ const PAGE = `(() => {
           if (k === 8 || k === 25 || k === 85) { const cv = R.domElement, c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); views.push({ c, fileName: label + ' +' + (k / 60).toFixed(1) + ' s' }); } }
         const c = cars[0], q = [...ms].sort((x, y) => x - y); out.push({ impact: label, ms: +(ms.reduce((x, y) => x + y) / 90).toFixed(2), p95: +q[85].toFixed(1), worst: +q[89].toFixed(1), calls, end: [c.x, c.z, Math.hypot(c.vx, c.vz)].map(v => +v.toFixed(3)).join(' ') }); await new Promise(r => setTimeout(r)); }
       Math.random = rnd0; return out;
+    },
+    // one object of each family (name | material), the most frequent first: struck by the car if it stands on the drivable side, else by a 24 m/s blow against the wall in front of it; before, 0.2 s and 2.5 s after
+    async objects(most) {
+      const V = 1000 / 60, fam = new Map(), out = []; for (const p of g.scenery.pieces) { if (p.behind) continue; /* behind a wall: it never breaks */ const k = p.name + ' | ' + p.mat, inside = !p.far && Math.abs(p.d) - p.w / 2 < T.S[p.i].w - 0.8 && p.gap < 0 && p.box[1] < T.S[p.i].y + 1.2, q = fam.get(k) || fam.set(k, { k, n: 0, p, inside }).get(k); q.n++; if (inside && !q.inside || inside === q.inside && p.gap < q.p.gap && !inside) { q.p = p; q.inside = inside; } }
+      g.start(); while (g.state !== 'race') g.frame(t += 100); if (g.race) g.race.cars.forEach((c, j) => { if (j) { const s = T.S[(n / 2 + j * 8) | 0]; Object.assign(c, { x: s.x, y: s.y, z: s.z, idx: (n / 2 + j * 8) | 0 }); } });
+      const shot = label => { const cv = R.domElement, c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(cv, 0, 0, 640, 360); views.push({ c, fileName: label }); };
+      for (const { k, n: count, p, inside } of [...fam.values()].sort((a, b) => b.n - a.n).slice(0, most)) {
+        const c = g.car, s = T.S[p.i], sd = Math.sign(p.d) || 1, a = Math.atan2(s.tz, s.tx), hold = Object.assign({}, c), l = Math.max(-s.w + 1.1, Math.min(s.w - 1.1, p.d)), o = inside ? l : sd * (s.w - 1.1);
+        const set = (u, v) => Object.assign(c, { x: s.x - s.tz * o + s.tx * u, y: s.y, z: s.z + s.tx * o + s.tz * u, th: a, vx: s.tx * v, vz: s.tz * v, idx: p.i, dist: p.i, d: o, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, bump: 0, stun: 0, wallT: 0 });
+        g.view = [-sd * 150, 9, 3]; for (let q = 0; q < 12; q++) { set(-7, 0); g.frame(t += V); } shot(k.slice(0, 44) + ' x' + count); const gone0 = g.scenery.gone;
+        set(-7, 34); if (!inside) g.scenery.strike({ car: c, x: p.x - (-s.tz * sd) * (Math.abs(p.d) - s.w + 1), y: s.y, z: p.z - s.tx * sd * (Math.abs(p.d) - s.w + 1), dx: -s.tz * sd, dz: s.tx * sd, force: 24, source: 'wall', idx: p.i, side: sd });
+        for (let q = 0; q < 12; q++) g.frame(t += V); shot((p.gone ? 'broken' : p.shook ? 'shakes' : 'STANDS') + ' +0.2 s'); for (let q = 0; q < 138; q++) { set(2, 0); g.frame(t += V); } shot('+2.5 s'); out.push([p.gone ? 'broken' : p.shook ? 'shakes' : 'STANDS', inside ? 'car  ' : 'shock', String(g.scenery.gone - gone0).padStart(3) + ' gone', k + ' x' + count, '@' + p.i + ' gap ' + p.gap.toFixed(1)].join('  ')); await new Promise(r => setTimeout(r)); }
+      g.start(); return { out, left: g.scenery.gone };
     },
     onlyMap: () => image(views[0].c),
     board(de, cols) {
@@ -122,10 +137,13 @@ const PAGE = `(() => {
     throw new Error('the map does not load: ' + (errors[0] || 'délai'));
   };
   try {
-    const t0 = Date.now(), n = await opens(mapDef), view = val('view') ? val('view').split(',').map(Number) : null, burstN = +val('burst') || 0, lapRun = requested[0] === 'lapRun', impacts = requested[0] === 'impacts';
+    const t0 = Date.now(), n = await opens(mapDef), view = val('view') ? val('view').split(',').map(Number) : null, burstN = +val('burst') || 0, lapRun = requested[0] === 'lapRun', impacts = requested[0] === 'impacts', objects = requested[0] === 'objects';
+    if (objects) { const r = await evalExpr('__plan.objects(' + (+val('most') || 12) + ')', 300000); console.log(r.out.join('\n')); if (r.left) console.log('FAIL: ' + r.left + ' pieces still broken after a restart'); }
     // a shot: its number (1 to 20), @sample, or a name from plans.json
     if (impacts) for (const { impact, ...r } of await evalExpr('__plan.impacts()', 600000)) console.log(impact.padEnd(16), Object.entries(r).map(([k, v]) => k + ' ' + v).join('  ')); // end: position and speed of the car after 1.5 s, identical before and after when the driving has not changed
-    const plans = (impacts ? [] : lapRun ? Array.from({ length: 20 }, (_, k) => String(k + 1)) : requested).map(p => {
+    if (requested[0] === 'inventory') { const v = await evalExpr('(() => { const { loose, stays, ...n } = __g.scenery.inventory; return { n, loose, stays }; })()'), list = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, c]) => String(c).padStart(6) + '  ' + k).join('\n');
+      const f = path.join(REPO_ROOT, 'captures', 'plans', mapDef, 'inventory.txt'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, mapDef + ' ' + JSON.stringify(v.n) + '\n\nREACTS (name | material)\n' + list(v.loose) + '\n\nSTAYS (name | reason)\n' + list(v.stays) + '\n'); console.log(mapDef, JSON.stringify(v.n), path.relative(REPO_ROOT, f).replace(/\\/g, '/')); if (errors.length) console.log('ERRORS', errors.slice(0, 3)); await closes(0); }
+    const plans = (impacts || objects ? [] : lapRun ? Array.from({ length: 20 }, (_, k) => String(k + 1)) : requested).map(p => {
       const named = (labels[mapDef] || {})[p];
       if (named) return { label: p, idx: named.idx, view: view || named.view || null };
       if (/^@\d+$/.test(p)) return { label: p.slice(1), idx: +p.slice(1) % n, view };
@@ -137,7 +155,7 @@ const PAGE = `(() => {
       console.log(('plan ' + p.label).padEnd(14), ('sample ' + r.idx + '/' + n).padEnd(22), r.kmh + ' km/h');
     }
     const folder = path.join(REPO_ROOT, 'captures', 'plans', mapDef), suf = opt('before') ? '.before' : '', written = (label, b64) => { fs.mkdirSync(folder, { recursive: true }); const f = path.join(folder, label + '.jpg'); fs.writeFileSync(f, Buffer.from(b64, 'base64')); console.log(path.relative(REPO_ROOT, f).replace(/\\/g, '/')); };
-    const total = await evalExpr('__plan.views()'), base = impacts ? 'impacts' + (TWO ? '2' : '') : lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');
+    const total = await evalExpr('__plan.views()'), base = objects ? 'objects' : impacts ? 'impacts' + (TWO ? '2' : '') : lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');
     if (total === 1) {
       written(base + suf, await evalExpr('__plan.onlyMap()'));
       const before = path.join(folder, base + '.avant.jpg'); if (!suf && fs.existsSync(before)) written(base + '.duo', await evalExpr('__plan.duo(' + JSON.stringify(fs.readFileSync(before).toString('base64')) + ')'));

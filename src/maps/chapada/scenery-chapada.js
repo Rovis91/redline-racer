@@ -246,7 +246,7 @@
           h.ribbon(a, n, x, 1.3, x, 1.12, vine, 3); h.ribbon(a, n, sd * (W + 0.3), 0.3, sd * (W + 0.3), -0.25, board, 4); // handrail, deck edge
           for (let k = 1; k < n; k++) { const s = S[a + k], [px, pz] = edgePt(s, sd, W + 0.7), hh = yc(s); susp.push([px, s.y + hh / 2, pz, 0, 0.09, hh, 0.09]); if (k % 3 === 0) poles.push([px, s.y + 0.65, pz, 0, 0.14, 1.3, 0.14]); }
           for (const i of [a, b]) { atEdge('obelisk', CITY_PAL, i, sd, W + 1.9, 10.6); if (i === a || sd < 0) { const q = S[i], [x, z] = edgePt(q, sd, W + 1.9); MONKEYS.push([x, q.y + 11.05, z, toStack(x, z, S[i - 24]), 3]); } } } // a monkey seated on top of three of the obelisks (fixed: one arrives in a narrow gorge)
-        inst(h, h.geo('blk'), vine, susp); inst(h, h.geo('blk'), board, poles);
+        for (const [m, l] of [[vine, susp], [board, poles]]) inst(h, h.geo('blk'), m, l).userData.keep = 1; // never broken: the cables and the handrail they carry are in one piece from bank to bank
         for (const [i, rv] of [[a + 2, 0], [b - 2, Math.PI]]) { const r = marker(h, S[i]); h.pose('boxMesh', shadows, r, [0, -9.2, rv ? -4.5 : 4.5], 2 * W + 6, 18, 9); } // the stone abutments, in the gorge wall
         // the falls: a narrow, striated white ribbon in a dark notch of the cliff, which breaks into cloud at two-thirds; no column or translucent block
         const ch = (op) => mat('dropWire', { emis: 1, c: 0xb4ccc8, transparent: op < 1, opacity: op, depthWrite: op === 1 }), cx = CIRQUE[0] + 3, cz = CIRQUE[1] + 28; // right in front of the cirque's south wall (it rises to 30 m from the centre)
