@@ -272,14 +272,14 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   };
   addEventListener('resize', resize); addEventListener('orientationchange', resize); // the second for a half turn: same size, the notch on the other side
   // Touch (devices.js): where the controls are, solo view. Between the minimap and the speed panel, on the right: NITRO above GLISSE, close enough for one thumb to hold both, FREIN apart on their left;
-  // the place above FREIN is free. PAUSE beside the minimap, under it on a 4:3 screen. TL: HUD units from the notch's edge, to draw them; TZ: the same in CSS pixels, for devices.js.
+  // RESET (back on track, held 0.5 s) above FREIN, smaller, too far for one thumb to hold both. PAUSE beside the minimap, under it on a 4:3 screen. TL: HUD units from the notch's edge, to draw them; TZ: the same in CSS pixels, for devices.js.
   const SAFE = [0, 0], TL = [], TZ = { half: 0, buttons: [] }, TZP = { half: 0, buttons: [] }; // SAFE: notch, left and right, in CSS pixels · TZP: PAUSE alone, once the player has finished
   const touchLayout = vu => {
     const css = getComputedStyle(document.documentElement), kx = innerWidth / vu.w, k = innerHeight / HH; ['--safe-l', '--safe-r'].forEach((p, i) => { SAFE[i] = parseFloat(css.getPropertyValue(p)) || 0; });
     vu.ox = Math.round(SAFE[0] / kx); vu.hw = vu.w - vu.ox - Math.round(SAFE[1] / kx);
     const HW = vu.hw, d = Math.min(44, 72 / k), x = HW - 6 - d / 2, y = 173 - d / 2, wide = HW >= 440; // 44 units: 52 to 70 px on a phone; no larger than a thumb on a tablet
-    TL.length = 0; TL.push({ k: 'nitro', s: 'NITRO', x, y: y - d - 6, r: d / 2 }, { k: 'hand', s: 'GLISSE', x, y, r: d / 2 }, { k: 'brake', s: 'FREIN', x: x - d - 18, y, r: d / 2 }, { k: 'pause', s: '', x: wide ? HW - 122 : HW - 88, y: wide ? 20 : 92, r: 14 });
-    TZ.buttons = TL.map(b => ({ k: b.k, x: (vu.ox + b.x) * kx, y: b.y * k, r: b.r * k })); TZ.half = TZP.half = (vu.ox + HW / 2) * kx; TZP.buttons = TZ.buttons.slice(3);
+    TL.length = 0; TL.push({ k: 'nitro', s: 'NITRO', x, y: y - d - 6, r: d / 2 }, { k: 'hand', s: 'GLISSE', x, y, r: d / 2 }, { k: 'brake', s: 'FREIN', x: x - d - 18, y, r: d / 2 }, { k: 'back', s: 'RESET', x: x - d - 18, y: y - d - 6 - d * 0.09, r: d * 0.41 }, { k: 'pause', s: '', x: wide ? HW - 122 : HW - 88, y: wide ? 20 : 92, r: 14 });
+    TZ.buttons = TL.map(b => ({ k: b.k, x: (vu.ox + b.x) * kx, y: b.y * k, r: b.r * k })); TZ.half = TZP.half = (vu.ox + HW / 2) * kx; TZP.buttons = TZ.buttons.filter(b => b.k === 'pause');
   };
 
   const smooth = t => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }; // linear filtering and mipmaps: ?smooth=1 everywhere, th.smooth or mat(…, { smooth: 1 }) for one map (docs/methods/MAP-ENGINE-OPTIONS.md)
@@ -1837,9 +1837,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
-    const wrong = car.wrongT > 1; if ((wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out) { // driving against the track, or pushing without moving: the way out, on this player's device
+    const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
-      const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
+      const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? PER.touch ? 'RESET' : 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
     } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
       const d = warn.iceSurf || Math.abs(warn), m = ' ' + (TIERS.find(p => p <= d) || 10) + ' M ';
       if (blink || d < 30) tag(warn.iceSurf ? '! GLACE' + m + '!' : warn > 0 ? '! VIRAGE DROITE' + m + '>>' : '<<' + m + 'VIRAGE GAUCHE !', cx, 62, warn.iceSurf ? C : Y); // under 30 m it no longer blinks: it is now
@@ -1847,7 +1847,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)
       const v = alive(), o = race.cars.find(c => c.out && race.t - c.out < 3);
       if (o) tag(pierBuf(o)[0] + ' SORT' + (v.length === 2 ? ' · DUEL FINAL' : ''), cx, 118, C);
-      if (race.headEl && car.pos === v.length && blink) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD);
+      if (race.headEl && car.pos === v.length && blink) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, lost ? 60 : 102, RD); // above the way back on track
     }
     if (COM && race && self.out && !ses.raceEnd && state === 'race') { // with two players, eliminated player: the announcement for 3 s, then its view follows the leader (see frame) under a simple reminder
       if (vu.spec) tag((race.broken ? "HORS D'USAGE" : 'ELIMINE') + ' · CAMERA SUR ' + pierBuf(car)[0], cx, 28, RD);
