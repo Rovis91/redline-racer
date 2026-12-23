@@ -8,7 +8,7 @@ All of it lives in `src/engine/sim.js` (about 600 lines, no rendering). It runs 
 - Metres, seconds, radians. Heading `c.th` is `atan2(z, x)`; track direction is `(tx, tz)`; "right" is `+d`. Clockwise tracks have positive curvature `k` (right turns).
 - A track is a closed loop of **samples every 2 m** (`S[i]`). Progress `c.dist` is counted in samples since the line, laps accumulated (negative on the grid). One lap = `T.n` samples.
 - Fixed timestep `H = 1/120` s. `game.js` accumulates frame time and calls `stepRace`/`step` `H` at a time (`for (acc += dt; acc >= H; ...)`, `game.js` ~l.1880). Never call the sim with another `dt`; tuning constants assume 120 Hz.
-- Inputs: `inp = { steer: -1..1 (right > 0), gas: 0..1, brake: 0..1, hand: bool, nitro: bool }`.
+- Inputs: `inp = { steer: -1..1 (right > 0), gas: 0..1, brake: 0..1, hand: bool, nitro: bool, back: bool }`.
 - Maps come from `src/data/maps.js` (`MAPS`, one entry per map). `sim.js` reads no global map: `buildTrack(THREE, M)` takes the map and the result carries `T.map`, `T.car`, `T.kt`. Several tracks can coexist (tests, map switch).
 - Export: everything is attached to `window`/`globalThis` at the end of the file (l.615): `buildTrack newCar step autopilot newRace stepRace traffic hitTraffic wear brokenFresh brokenImpact lapRef challengeCode challengeRead ...`.
 

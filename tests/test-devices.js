@@ -3,7 +3,7 @@ const assert = require('assert'), Peripherals = require('../src/engine/devices.j
 const buttonEl = () => ({ pressed: false, value: 0 });
 const controller = index => ({ index, connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, buttonEl) });
 const press = (p, i, v = 1) => { p.buttons[i].pressed = !!v; p.buttons[i].value = v; };
-const casement = () => { const ec = {}; return { ec, addEventListener: (ev, f) => (ec[ev] = ec[ev] || []).push(f), emits: (ev, e) => (ec[ev] || []).forEach(f => f(e)) }; };
+const casement = () => { const ec = {}, opts = {}; return { ec, opts, addEventListener: (ev, f, o) => { (ec[ev] = ec[ev] || []).push(f); opts[ev] = o; }, emits: (ev, e) => (ec[ev] || []).forEach(f => f(e)) }; };
 const rises = (o = {}) => { const pads = [], win = casement(), said = []; const P = Peripherals({ nav: { getGamepads: () => pads, hid: o.hid }, win, places: ['', ''], says: s => said.push(s) }); return { P, pads, win, said }; };
 const codes = l => l.map(c => (c.code || c.key) + '@' + c.periph);
 const MENU = { menu: true, home: false, two: false };
@@ -88,6 +88,43 @@ const MENU = { menu: true, home: false, two: false };
     P.enroll(); assert.deepStrictEqual(P.places, ['controller0', ''], 'a gamepad that leaves gives back its seat');
     pads.splice(pads.indexOf(a), 1); win.emits('gamepaddisconnected', { gamepad: a }); assert.deepStrictEqual(said, ['MANETTE DÉCONNECTÉE'], 'the leaving lead is announced');
   }
+  // touch: zones as game.js gives them while driving (CSS px); a finger down stays in e.touches until the browser takes it away
+  const ZONES = { half: 400, buttons: [{ k: 'nitro', x: 760, y: 140, r: 30 }, { k: 'hand', x: 760, y: 206, r: 30 }, { k: 'brake', x: 694, y: 206, r: 30 }, { k: 'back', x: 694, y: 140, r: 24 }, { k: 'pause', x: 620, y: 30, r: 20 }] };
+  const DRIVE = { menu: false, two: false, zones: ZONES };
+  const hand = win => { const down = new Map(); let kept = 0; // the fingers on the glass; emits what a browser emits
+    const emits = (ev, ids) => win.emits(ev, { type: ev, touches: [...down.values()], changedTouches: ids.map(id => down.get(id) || { identifier: id }), preventDefault: () => { kept++; } });
+    return { down: (id, x, y) => { down.set(id, { identifier: id, clientX: x, clientY: y }); emits('touchstart', [id]); }, move: (id, x, y) => { down.set(id, { identifier: id, clientX: x, clientY: y }); emits('touchmove', [id]); },
+      up: (id, ev = 'touchend') => { down.delete(id); emits(ev, [id]); }, lost: id => down.delete(id), get kept() { return kept; } }; };
+  { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); };
+    assert.deepStrictEqual(read(), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'no touch yet: nothing accelerates by itself'); assert(!P.touch);
+    F.down(1, 120, 250); assert(P.touch, 'the first touch shows the controls'); assert.deepStrictEqual(read(), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false }, 'automatic acceleration, no steering where the thumb lands');
+    F.move(1, 150, 250); const half = read().steer; assert(half > 0.3 && half < 0.6, 'half travel: finer than its travel'); F.move(1, 90, 200); assert.strictEqual(read().steer, -half, 'the same to the left, whatever the height');
+    F.move(1, 300, 250); assert.strictEqual(read().steer, 1, 'full lock'); F.move(1, 270, 250); assert(read().steer < 0.6, 'past full lock the centre follows the thumb: coming back answers at once');
+    F.up(1); assert.strictEqual(read().steer, 0, 'released: straight'); assert.strictEqual(read().gas, 1); }
+  // touch: several fingers at once, a thumb between two buttons, a finger sliding from one to the next; the pause button is a menu command, once per press
+  { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); };
+    P.poll(DRIVE); F.down(1, 120, 250); F.move(1, 180, 250); F.down(2, 760, 206); F.down(3, 760, 140);
+    assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true, back: false }, 'steering + handbrake + nitro');
+    F.up(2); F.up(3); F.down(4, 760, 173); assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true, back: false }, 'one thumb between the two holds both');
+    F.move(4, 694, 206); assert.deepStrictEqual(read(), { steer: 1, gas: 0, brake: 1, hand: false, nitro: false, back: false }, 'slid onto the brake: the throttle is released');
+    F.down(5, 200, 100); F.move(5, 100, 100); assert.strictEqual(read().steer, 1, 'a second finger on the left does not take the wheel');
+    F.down(6, 500, 300); assert.strictEqual(read().brake, 1, 'a finger beside the buttons does nothing');
+    F.up(4); F.down(4, 694, 140); assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: true }, 'back on track, held');
+    F.down(7, 620, 30); assert.deepStrictEqual(codes(P.poll(DRIVE)), ['Escape@touch']); assert.deepStrictEqual(P.poll(DRIVE), [], 'held: once'); }
+  // touch: nothing stays held, however the finger leaves
+  { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); }, FREE = { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false }, grab = () => { F.down(1, 120, 250); F.move(1, 180, 250); F.down(2, 694, 206); };
+    P.poll(DRIVE); grab(); assert.strictEqual(read().brake, 1); F.up(1, 'touchcancel'); F.up(2, 'touchcancel'); assert.deepStrictEqual(read(), FREE, 'cancelled by the system');
+    grab(); F.lost(1); F.lost(2); F.down(3, 500, 300); assert.deepStrictEqual(read(), FREE, 'an end that never came: the next touch clears it'); F.up(3);
+    grab(); win.emits('blur'); assert.deepStrictEqual(read(), FREE, 'window left'); F.up(1); F.up(2);
+    grab(); P.forgets(); assert.deepStrictEqual(read(), FREE, 'map put on standby'); F.up(1); F.up(2);
+    for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) assert.strictEqual(win.opts[ev].passive, false, 'or the browser ignores preventDefault');
+    P.poll(MENU); F.down(8, 694, 206); assert.deepStrictEqual(read(), FREE, 'a tap in a menu is not a pedal'); F.up(8);
+    F.down(1, 120, 250); const n = F.kept; assert(n > 0, 'driving: the browser keeps its gestures to itself'); F.up(1); P.poll(MENU); assert.strictEqual(P.entering('').gas, 0, 'outside driving nothing accelerates'); const m = F.kept; F.down(1, 120, 250); assert.strictEqual(F.kept, m, 'menus: a tap stays a click'); }
+  // touch gives way to a key or a gamepad, and comes back with the next finger
+  { const { P, pads, win } = rises(), F = hand(win), a = controller(0); pads.push(a); P.poll(DRIVE);
+    F.down(1, 180, 250); P.keyboard({ code: 'ArrowLeft' }); assert(!P.touch); assert.deepStrictEqual(P.entering(''), { steer: -1, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'the keyboard drives as without a touch screen'); win.emits('keyup', { code: 'ArrowLeft' }); F.up(1);
+    F.down(1, 120, 250); assert(P.touch); press(a, 7, 0.5); P.poll(DRIVE); assert(!P.touch); assert.strictEqual(P.entering('').gas, 0.5, 'the gamepad too');
+    F.up(1); assert(!P.touch, 'lifting a finger does not bring the buttons back'); }
   // Joy-Con (WebHID): report 0x3f, throttle, radio on Home / Capture, stick in 8 directions, then unplugged
   { const ec = {}, listeners = [], dev = { productId: 0x2007, opened: false, open: async () => { dev.opened = true; }, addEventListener: (ev, f) => ev === 'inputreport' && listeners.push(f) }, report = e => listeners.forEach(f => f(e));
     const hid = { getDevices: async () => [dev], requestDevice: async () => [dev], addEventListener: (ev, f) => { ec[ev] = f; } };
@@ -96,9 +133,13 @@ const MENU = { menu: true, home: false, two: false };
     const sendMsg = (b0, b1, h) => report({ reportId: 0x3f, data: new DataView(new Uint8Array([b0, b1, h]).buffer) });
     sendMsg(8, 0, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['Enter@joycon0'], 'throttle and confirm');
     assert.strictEqual(P.entering('joycon0').gas, 1);
-    sendMsg(0, 16, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Home = radio');
-    assert(P.entering('joycon0').back, 'Home held: back on track');
-    sendMsg(0, 32, 8); P.poll(MENU); sendMsg(0, 0, 8); P.poll(MENU); sendMsg(0, 32, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Capture = radio');
+    let t = 1000; const realNow = Date.now, tap = (bit, ms) => { sendMsg(0, bit, 8); const l = codes(P.poll(MENU)); t += ms; sendMsg(0, 0, 8); return [l, codes(P.poll(MENU)), codes(P.poll(MENU))]; }; Date.now = () => t;
+    sendMsg(0, 16, 8); P.poll(MENU); assert(P.entering('joycon0').back, 'Home held: back on track'); t += 600; sendMsg(0, 0, 8); assert.deepStrictEqual(P.poll(MENU), [], 'a hold is not the radio'); assert(!P.entering('joycon0').back);
+    assert.deepStrictEqual(tap(16, 100), [[], ['c@joycon0'], []], 'a short press on Home = radio, on release, once'); assert.deepStrictEqual(tap(32, 100), [[], ['c@joycon0'], []], 'Capture = radio'); assert.deepStrictEqual(tap(32, 600), [[], [], []], 'Capture held');
+    sendMsg(0, 16, 8); t += 100; sendMsg(0, 0, 8); t += 600; assert.deepStrictEqual(P.poll(MENU), [], 'pressed while this map was on standby: too old');
+    const duo = rises({ hid: { ...hid, addEventListener: () => { } } }), a = controller(0), TWO = { menu: false, two: true }, short = () => { sendMsg(0, 16, 8); duo.P.poll(TWO); t += 100; sendMsg(0, 0, 8); return codes(duo.P.poll(TWO)); }; await duo.P.seek(); duo.pads.push(a); press(a, 7); duo.P.poll(TWO); // the first player holds the throttle
+    assert.deepStrictEqual(short(), [], 'split screen: a Joy-Con without a seat commands nothing'); duo.P.places[1] = 'joycon0'; assert.deepStrictEqual(short(), ['c@joycon0'], "the second player's Joy-Con has the radio too");
+    Date.now = realNow;
     sendMsg(0, 0, 2); P.poll({ menu: false }); assert.strictEqual(P.entering('joycon0').steer, 1, 'stick to the right');
     const sends = []; dev.sendReport = async (id, b) => sends.push([id, b[9], b[10]]);
     report({ reportId: 0x30, data: new DataView(new ArrayBuffer(48)) }); report({ reportId: 0x30, data: new DataView(new ArrayBuffer(48)) });
