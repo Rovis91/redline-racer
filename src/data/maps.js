@@ -1127,9 +1127,9 @@
       car: car({ label: 'SIDEWINDER GTS', ratios: [2.66, 1.78, 1.30, 1.00, 0.74, 0.50], final: 3.07, wheel: 0.333, mass: 1610, idle: 800, red: 6000, cd: 0.35, area: 1.9,
         tq: [0, 420, 560, 640, 664, 625, 540, 400, 0], sound: 0.8, engine: 'v10', look: { type: 'gts', col: 0x1848c8, l: 1.03, w: 1.05, h: 0.88, nose: 0.7, cab: [-0.95, 1.7, 0.46], tailFin: 0, stripes: 0xf4f0e0 } }),
       radio: RADIO.canal,
-      th: { scenery: 'canal', fog: 0xe89060, fogD: [160, 1700], isFar: 3000, sky: [[0, '#3d2a5c'], [0.24, '#3d2a5c'], [0.25, '#7a4078'], [0.36, '#7a4078'], [0.37, '#d85a50'], [0.44, '#d85a50'], [0.45, '#ff9a4a'], [0.49, '#ff9a4a'], [0.5, '#e89060'], [1, '#e89060']], stars: 0,
+      th: { scenery: 'canal', fog: 0xe89060, fogD: [160, 1700], isFar: 3000, sky: [[0, '#3d2a5c'], [0.24, '#3d2a5c'], [0.25, '#5a3468'], [0.3, '#5a3468'], [0.31, '#7a4078'], [0.35, '#7a4078'], [0.36, '#aa4a62'], [0.39, '#aa4a62'], [0.4, '#d85a50'], [0.43, '#d85a50'], [0.44, '#f07a4c'], [0.462, '#f07a4c'], [0.47, '#ff9a4a'], [0.49, '#ff9a4a'], [0.5, '#e89060'], [1, '#e89060']], stars: 0,
         orb: { dir: [-0.85, 0.11, 0.35], col: '#fff4c0', shadows: '#fff4c0', imgSize: 340 }, hemi: [0xb898c8, 0xb8ad9a, 0.85], sun: [0xffa860, 0.9], headlights: 0.4, bloom: 0.03, scan: 0.05,
-        wallH: 1.3, roadTex: 'roadwayFine', road: ['#4c4a50', '#58565c', '#f4f0e0', '#2aa39a', '#e83f8c', '#f4f0e0', false], intoWall: ['#f4f0e0', '#e83f8c', '#1848c8', '#e4ddd0'], startLine: [0xff7a3d, 0x3d2a5c, '#f4f0e0'],
+        bevel: 1, shadows: { soft: 1 }, wall: ['murCanal'], wallH: 1.3, roadTex: 'roadwayFine', road: ['#4c4a50', '#58565c', '#f4f0e0', '#2aa39a', '#e83f8c', '#f4f0e0', false], intoWall: ['#f4f0e0', '#e83f8c', '#1848c8', '#e4ddd0'], startLine: [0xff7a3d, 0x3d2a5c, '#f4f0e0'],
         hud: { y: '#ffc04a', c: '#ff7a3d', r: '#e83f8c', backdrop: 'rgba(40,24,56,.9)', style: 'blk', gauge: 'led', mph: 1, split: 0, jp: null, over: [null, 'SPEEDWAY · HEURE DOREE'], heading: ['CANAL', 'SIX'] } } },
 
     // Grand Vacarme: a covered arena, packed to the rafters. Three staggered straights under the frame: the start-line table jump, the hairpin exit mound,
