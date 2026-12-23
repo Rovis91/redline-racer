@@ -111,7 +111,7 @@
         const p = 1 - N[k * 3 + 1], d = D[k], y = Y[k], x = pos[k * 3], z = pos[k * 3 + 2], hs = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453 % 1; // p: 0 flat, 1 vertical
         layerSet.slice(0, 4).forEach((c, i) => { C[k * 4 + i] = Math.max(0, Math.min(1, (c.slope ? ss(c.slope[0], c.slope[1], p) : 1) * (c.edgePt ? 1 - ss(c.edgePt[0], c.edgePt[1], d) : 1) * (c.high ? ss(c.high[0], c.high[1], y) : 1) * (c.low ? 1 - ss(c.low[0], c.low[1], y) : 1) * (c.weight ? c.weight(x, z, y, p, d) : 1) + (c.noise || 0) * hs)); });
       }
-      g.setAttribute('layer', new THREE.BufferAttribute(C, 4)); mt = mt.clone(); mt.userData.layerSet = layerSet.slice(0, 4).map(c => ({ map: c.map || h.tx(...c.tex), rep: c.rep || 1 }));
+      g.setAttribute('layer', new THREE.BufferAttribute(C, 4)); mt = mt.clone(); mt.userData.layerSet = layerSet.slice(0, 4).map(c => ({ map: c.map || h.tx(...c.tex), rep: c.rep || 1, side: c.side }));
     }
     const mesh = new THREE.Mesh(g, mt); mesh.receiveShadow = true; h.scene.add(mesh);
     const readBar = A => (x, z) => { // bilinear interpolation in the grid

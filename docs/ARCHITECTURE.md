@@ -43,7 +43,7 @@ src/
   audio/            audio.js (all sound, synthesised) · samples.js, instruments.js, instruments-notes.js (generated) · radio-trials.js
   render/            shared catalogues and helpers: textures.js · shapes.js · scenery.js · textures-cars.js · shapes-cars.js
   maps/<map>/     textures-<map>.js · shapes-<map>.js · scenery-<map>.js (ville has no textures file)
-pages/              web tools: listen.html (sound bench), editor.html (music editor), gamepad.html (gamepad diagnostic); code in pages/listen/, pages/editor/
+pages/              web tools: listen.html (sound bench), editor.html (music editor), gamepad.html (gamepad diagnostic), gallery.html (every asset of a map at its size); code in pages/listen/, pages/editor/, pages/gallery/
 assets/             fonts/ · samples/ (TR-808) · icon.svg · ui.css (shared style of the tool pages)
 vendor/             three/ (three.js r187, patched) · peerjs.min.js
 tests/              test*.js, run under Node

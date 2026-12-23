@@ -14,6 +14,7 @@
 //   --hud          keeps the game interface on the image (removed by default: it hides the corners of the scenery)
 //   node tools/plan.js perse impacts [--before]  → the destruction bench: fixed impacts on fixed objects (walls, rival, pile-up, objects, 64 fragments), always the same draw of chance; one board of three instants per impact,
 //                  and the cost of each in the console: ms per frame (GPU drained), worst frame, draw calls. --before only names the files: run it on the old code (this file copied into an export of it, its own PORT). --players=2: split screen (game rendering)
+//   --measure      luminance of the road and of its shoulder on each shot, and their ratio (docs/ART-STYLE.md asks for 1.8)
 //   --name=porte    saves this shot (sample and view) under this name in tools/plans.json
 // Variables: OPT (map options to try, JSON merged into the map as ?opt= does), CHROME, PORT (derived from the path; a port already serving another copy of the game is skipped), DBG (9400). Close the kept Chrome: node tools/bench-quick.js --close
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
@@ -78,6 +79,14 @@ const PAGE = `(() => {
       x.font = 'bold 22px monospace'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000'; x.fillStyle = '#ffe63c'; for (const [s, px] of [[names[0], b.width * 0.42], [names[1], b.width * 1.42]]) { x.strokeText(s, px, 26); x.fillText(s, px, 26); }
       return image(c);
     },
+    // luminance (0-100) of the road and of the shoulder on the last view, 12 to 60 m ahead, both sides: the rule of docs/ART-STYLE.md is shoulder / road >= 1.8
+    measure() {
+      const v = views[views.length - 1].c, x = v.getContext('2d'), cam = g.views[0].cam, i0 = g.car.idx, sum = f => { let t = 0, k = 0;
+        for (let j = 6; j <= 30; j++) for (const sd of [-1, 1]) { const s = T.S[(i0 + j) % n], d = f(s) * sd, p = new THREE.Vector3(s.x - s.tz * d, s.y, s.z + s.tx * d).project(cam); if (p.z > 1 || Math.abs(p.x) > 0.97 || Math.abs(p.y) > 0.97) continue;
+          const q = x.getImageData((p.x + 1) / 2 * v.width - 1, (1 - p.y) / 2 * v.height - 1, 3, 3).data; for (let m = 0; m < 36; m += 4) { t += 0.3 * q[m] + 0.59 * q[m + 1] + 0.11 * q[m + 2]; k++; } }
+        return k ? t / k / 2.55 : NaN; };
+      return { road: sum(s => s.a * 0.55), shoulder: T.verge ? sum(s => s.a + (s.w - s.a) * 0.55) : NaN };
+    },
     views: () => views.length, n,
   };
   return n;
@@ -136,6 +145,7 @@ const PAGE = `(() => {
     for (const p of plans) {
       const r = await evalExpr(`__plan.va(${p.idx}, ${JSON.stringify(p.view)}, ${JSON.stringify(p.label + ' @' + p.idx)}, ${burstN}, ${+val('step') || +val('gap') || 1})`);
       console.log(('plan ' + p.label).padEnd(14), ('sample ' + r.idx + '/' + n).padEnd(22), r.kmh + ' km/h');
+      if (opt('measure')) { const m = await evalExpr('__plan.measure()'); console.log('  road ' + m.road.toFixed(1) + (m.shoulder ? '  shoulder ' + m.shoulder.toFixed(1) + '  ratio ' + (m.shoulder / m.road).toFixed(2) : '')); }
     }
     const folder = path.join(REPO_ROOT, 'captures', 'plans', mapDef), suf = opt('before') ? '.before' : '', written = (label, b64) => { fs.mkdirSync(folder, { recursive: true }); const f = path.join(folder, label + '.jpg'); fs.writeFileSync(f, Buffer.from(b64, 'base64')); console.log(path.relative(REPO_ROOT, f).replace(/\\/g, '/')); };
     const total = await evalExpr('__plan.views()'), base = impacts ? 'impacts' + (TWO ? '2' : '') : lapRun ? 'lapRun' : plans.map(p => p.label).join('-') + (burstN ? '-rafale' : '') + (view ? '-vue' : '');

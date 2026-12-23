@@ -93,6 +93,8 @@ One way of building for all maps: chunky volumes, short painted touches, hard sh
 
 Straight things (buildings, walls, furniture) are built in code. Rocks, trunks, statues, characters and landmarks are modelled by a Blender script and exported as a generated `.js` file, zones and metres kept; their textures are still drawn in code.
 
+`egee` is the reference map: `th.bevel`, `th.shoulder` and `th.wall` (`docs/methods/MAP-ENGINE-OPTIONS.md`), sculpted shapes (`docs/ASSET-GENERATION.md`). Check the shoulder with `node tools/plan.js <map> <shots> --style=game --measure`, and every asset beside a 1.75 m post in `pages/gallery.html?map=<map>`.
+
 ## Readability rules
 
 The road comes first: at 150-250 km/h and 270 lines, the player must read the road, the next corner and the walls.

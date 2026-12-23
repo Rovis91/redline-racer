@@ -24,7 +24,8 @@
           const up = R * ss((d - s.w - 4) / 30) * (0.72 + 0.28 * Math.sin(x * 0.045) * Math.cos(z * 0.039)), inland = 34 * ss((d - 70) / 130) * (0.55 + 0.45 * Math.sin(x * 0.011 + 1) * Math.cos(z * 0.013)) * (1 - 0.8 * win(pk, 1950, 2850, 80));
           return -(grove > 0.5 || pk > 3500 ? steps(up, 4) : up) - inland; } // inland: the hills of the island's heart, a backdrop behind the first slope (kept low behind the village: it stays the crest)
         const cape = Math.max(...CAPES.map(([a, b]) => win(pk, a, b, 50))), terr = win(pk, 3520, 4420, 80), quay = pk < 520 ? ss((520 - pk) / 40) : ss((pk - 4520) / 40);
-        let f = Math.max(0, d - 20 + 8 * terr - 75 * cape - 34 * win(pk, 1950, 2830, 60)) * (1.5 - 1.1 * terr); if (terr > 0.5) f = steps(f, 5);
+        const rib = (1 - terr) * (9 * ss(Math.sin(pk * 0.07) + 0.5) + 6 * ss(Math.sin(pk * 0.17 + 1) + 0.5)); // buttresses, up to 15 m out: without them the cliff is one smooth ramp
+        let f = Math.max(0, d - 20 + 8 * terr - rib - 75 * cape - 34 * win(pk, 1950, 2830, 60)) * (1.5 - 1.1 * terr); if (terr > 0.5) f = steps(f, 5); else f += 3 * Math.sin(f * 0.26); // and ledges
         f += quay * (ss((d - s.w - 9) / 3) * (y - SEA + 4) + Math.max(0, d - 40) * 0.3 - f);
         f += Math.max(0, d - 230) * 2; // whatever the slope, the ground is under the deep bed before the terrain ends (its edge would draw a straight line in the water)
         const gy = y - f; return gy < SEA ? y - (SEA - Math.min(9, Math.max((SEA - gy) * 0.12, 9 * ss((d - 110) / 140)))) : f; };
@@ -37,20 +38,21 @@
       const g = terrain(h, { stepSec: 6, margin: 320, hollow: relief, mat: h.mat('solEgee'), layerSet: [{ tex: ['herbeEgee'], rep: 0.43, weight: (x, z, y, p, d) => 0.9 * land(x, z, y, d) * ss((blot(x, z, 0.043, 1.3) + 0.05) / 0.5) },
         { tex: ['terreEgee'], rep: 0.7, weight: (x, z, y, p, d) => { const k = pkOf(x, z); return Math.max(win(k, 3500, 4440, 60) * (inside(x, z) ? 0 : 1), ...GROVES.map(q => win(k, q - 80, q + 80, 40) * (1 - ss((d - 75) / 15))),
           0.9 * land(x, z, y, d) * ss((blot(x, z, 0.061, 4.1) - 0.6) / 0.35)) * ss((d - 12) / 6); } },
-        { tex: ['pavageEgee'], weight: (x, z, y, p, d) => inside(x, z) || d < 20 ? paved(pkOf(x, z), d) : 0 }, { tex: ['falaiseEgee', '#a08c74'], rep: 0.45, weight: (x, z, y, p, d) => Math.max(ss((p - 0.15 + 0.07 * blot(x, z, 0.09, 2.2)) / 0.16), 0.85 * land(x, z, y, d) * ss((blot(x, z, 0.072, 7.7) - 0.55) / 0.4)) }] });
+        { tex: ['pavageEgee'], weight: (x, z, y, p, d) => inside(x, z) || d < 20 ? paved(pkOf(x, z), d) : 0 }, { tex: ['falaiseEgee', '#a08c74'], rep: 0.45, side: 1, weight: (x, z, y, p, d) => Math.max(ss((p - 0.15 + 0.07 * blot(x, z, 0.09, 2.2)) / 0.16), 0.85 * land(x, z, y, d) * ss((blot(x, z, 0.072, 7.7) - 0.55) / 0.4)) }] });
       // sea: a deep-blue bed under everything and the water over it, half transparent
       const plane = (m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), m); p.rotation.x = -Math.PI / 2; p.position.set(0, y, -550); h.scene.add(p); return p; };
       plane(h.mat('seaWide', { rep: [500, 500] }), SEA - 8.3); const sea = h.water(SEA, { z: -550, depth: 9, clarity: 3, shallow: 0x35c6c2, deep: 0x0c3f7a, wind: [0.8, 0.5] }); // the engine's water (MAP-ENGINE-OPTIONS.md "Water"): mirror, glitter, depth colour and shore foam
       // the game draws the roadway and its guardrail at a constant ±W; the physics walls are at ±s.w (M.wide). As on givre: th.wallH = 0 buries the engine's guardrail, the roadway and the parapet are laid again at the real width
-      { const rail = h.mat('guardrail', DS, h.TH.intoWall); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.1, s => sd * s.w, -2, rail); } // a stone parapet with a lime cap; h.guardM: wears down on impacts
-      h.ribbon(T.t1, N, s => -(s.a ?? s.w), 0, s => s.a ?? s.w, 0, h.mat('roadway', { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
+      { const rail = h.mat('capWall', DS, '#e6dece', '#8f7858', '#5c4a34'); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.1, s => sd * s.w, -2, rail); } // a stone parapet with a lime cap; h.guardM: wears down on impacts
+      h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat(h.TH.roadTex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
 
       // MAT: the shared materials of the map, one draw pass each: every real piece of scenery goes into the group `kit`, merged per material at the end. Keys are the zone names of the egee shapes
-      const lime = c => h.mat('chauxEgee', {}, c), leaf = c => h.mat('feuillageEgee', {}, c), MAT = { lime: h.mat('facadeEgee'), limeV: h.mat('facadeEgee', {}, '#2f7d6b'), blanc: lime('#e4dccb'), bleu: lime('#1c6eb0'), corail: lime('#ed7956'), vert: lime('#2f7d6b'),
-        pierre: h.mat('pierreEgee'), ocre: h.mat('stone'), roche: h.mat('rocheEgee', {}, ROCK), cap: h.mat('rocheEgee', {}, '#bfa684'), loin: h.mat('rocheEgee', {}, '#6e6a62', 0.5), pavage: h.mat('pavageEgee', DS), bois: h.mat('boisEgee'), boisB: h.mat('boisEgee', {}, '#3f7fb0'),
-        tronc: h.mat('boisEgee', {}, '#5a4632'), toile: h.mat('toileEgee', DS), toileR: h.mat('toileEgee', DS, '#ed7956'), chaume: h.mat('thatch'), olive: leaf('#76815a'), cypres: leaf('#3f5a44'), fleur: leaf('#d74e92'), buisson: leaf('#8a8f5e'), figue: leaf('#5f7f45'), nopal: leaf('#86a56c'), agave: leaf('#7f9a8c'), thym: leaf('#8f84a0'),
-        noir: lime('#30333a'), verre: lime('#4a6a80'), filet: lime('#d2a23c'), feu: h.mat('lampObj', { emis: 1 }) };
-      const kit = new THREE.Group(); h.scene.add(kit);
+      const tinted = (label, base) => c => { const m = h.mat(label, { c }, base); m.userData.family = label; return m; }, lime = tinted('chauxEgee', '#ffffff'), leaf = tinted('feuillageEgee', '#ffffff'), planks = tinted('boisEgee', '#ffffff'), // one family each: all the tints of a texture in one draw pass
+         MAT = { lime: h.mat('facadeEgee'), limeV: h.mat('facadeEgee', {}, '#2f7d6b'), blanc: lime('#e4dccb'), bleu: lime('#1c6eb0'), corail: lime('#ed7956'), vert: lime('#2f7d6b'),
+        pierre: h.mat('pierreEgee'), ocre: h.mat('stone'), roche: h.mat('rocheEgee', {}, ROCK), cap: h.mat('rocheEgee', {}, '#bfa684'), loin: h.mat('rocheEgee', {}, '#76879a', 0.4), pavage: h.mat('pavageEgee', DS), bois: planks('#8a6a48'), boisB: planks('#3f7fb0'),
+        tronc: planks('#5a4632'), toile: h.mat('toileEgee', DS), toileR: h.mat('toileEgee', DS, '#ed7956'), chaume: h.mat('thatch'), olive: leaf('#76815a'), cypres: leaf('#3f5a44'), fleur: leaf('#d74e92'), buisson: leaf('#8a8f5e'), figue: leaf('#5f7f45'), nopal: leaf('#86a56c'), agave: leaf('#7f9a8c'), thym: leaf('#8f84a0'),
+        marbre: lime('#d8d2c2'), peau: lime('#b9805a'), chemise: lime('#e6ddca'), pantalon: lime('#3a4a66'), noir: lime('#30333a'), verre: lime('#4a6a80'), filet: lime('#d2a23c'), feu: h.mat('lampObj', { emis: 1 }) };
+      const kit = new THREE.Group(); h.scene.add(kit); h.scene.userData.skin = MAT; // skin: read by pages/gallery.html
       const smp = pk => S[((Math.round(pk / LAP * N) % N) + N) % N];
       // pos(pk, sd, off): the point `off` metres beyond the road wall at chainage pk, side sd (-1 island, 1 sea): its ground altitude and the rotation that turns a shape's front (+X) to the road
       const pos = (pk, sd, off) => { const s = smp(pk), [x, z] = edgePt(s, sd, s.w + off); return { s, x, z, y: g.hAt(x, z), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
@@ -68,11 +70,11 @@
         h.pose('boxMesh', MAT[m], G, [0, -(ht + 6) / 2, 0], th, ht + 6, 8.6 + off * 0.05); if (cap) h.pose('boxMesh', MAT.blanc, G, [0, 0.12, 0], th + 0.3, 0.25, 8.6 + off * 0.05); } };
       // trees and bushes, placed in number at the end (one draw pass per kind). plant(kind, pk, sd, off, scale): one of them, on the ground, unless it would stand in the water, on a cliff or within reach of any stretch of road
       const PLANTS = { olive: [], figue: [], cypres: [], buisson: [], fleur: [], thym: [], nopal: [], agave: [], caillou: [] }; // figue: a fig tree, the olive shape in a darker green; thym: a low mauve cushion; caillou: a stone of the scree
-      const plant = (kind, pk, sd, off, sc = 1, dy = 0) => { const p = pos(pk, sd, off), q = pos(pk, sd, off + 3); if (p.y < SEA + 1 || Math.abs(q.y - p.y) > 2.4 || g.dAt(p.x, p.z) < p.s.w + 2.5) return; PLANTS[kind].push([p.x, p.y - 0.2 + dy, p.z, hsh(pk, off) * 6.28, sc, sc * (0.85 + 0.3 * hsh(off, pk)), sc]); };
+      const plant = (kind, pk, sd, off, sc = 1, dy = 0) => { const p = pos(pk, sd, off), q = pos(pk, sd, off + 3); if (p.y < SEA + 1 || Math.abs(q.y - p.y) > 2.4 || g.dAt(p.x, p.z) < p.s.w + 2.5) return; PLANTS[kind].push([p.x, p.y - 0.2 + dy, p.z, hsh(pk, off) * 6.28, sc, sc * (0.85 + 0.3 * hsh(off, pk)), sc, g.dAt(p.x, p.z) > 32]); }; // last: far from every stretch of road
       // grove(kind, pk0, pk1, sd, off0, off1, step, scale): a loose grid of plants, one about every `step` metres, each moved and scaled a little
       const grove = (kind, pk0, pk1, sd, off0, off1, step, sc = 1) => { for (let pk = pk0; pk < pk1; pk += step) for (let o = off0; o < off1; o += step) plant(kind, pk + (hsh(pk, o) - 0.5) * step * 0.7, sd, o + (hsh(o, pk) - 0.5) * step * 0.7, sc * (0.8 + 0.4 * hsh(pk + 1, o))); };
       // mill(pk, sd, off, s, ry): a windmill, its wheel turned by ry from the road side (white round tower, thatch cap, 12 spars)
-      const MILLS = [], mill = (pk, sd, off, s = 1, ry = 0) => { const o = { s }; set('tourEgee', pk, sd, off, { ...o, a: [4, 3.3, 10, 10, 6], skin: MAT.blanc }); set('coneEgee', pk, sd, off, { ...o, a: [3.9, 3.6], skin: MAT.chaume, dy: 10 * s }); MILLS.push({ p: pos(pk, sd, off), s, ry }); }; // the wheel turns: it is built by the life file, outside the weld
+      const MILLS = [], mill = (pk, sd, off, s = 1, ry = 0) => { const o = { s }; set('tourEgee', pk, sd, off, { ...o, a: [4, 3.3, 10, 10, 6], skin: MAT.blanc }); set('coneEgee', pk, sd, off, { ...o, a: [3.9, 3.6], skin: MAT.chaume, dy: 10 * s }); set('ouvertureEgee', pk, sd, off, o); MILLS.push({ p: pos(pk, sd, off), s, ry }); }; // the wheel turns: it is built by the life file, outside the weld
       // boat(pk, off, s, ry, c, o): a fishing boat on the water, off metres beyond the sea-side wall, scale s, turned by ry from the quay frame (o.abs: ry is a world heading), hull colour c (a MAT key). The boats rock: one moving batch, built by the life file
       const BOATS = [], boat = (pk, off, s, ry, c, o = {}) => { const p = pos(pk, 1, off); BOATS.push({ x: p.x, z: p.z, y: SEA - 0.15 * s, ry: o.abs ? ry : p.ry + ry, s, c, pont: o.pont || 0 }); };
       // small things of the country road. shrine(pk, sd): a roadside shrine, a lime box under a blue cap; hut(pk, sd, off): a dry-stone field hut with a lime roof
@@ -106,7 +108,10 @@
       // far islands on the horizon, [bearing °, distance, width, height, depth]: long dark backs of dry land, low on the water, greyed by distance (fog). Not pale peaks: they read as icebergs
       [[100, 1700, 1300, 80, 420], [150, 2100, 900, 60, 300], [215, 1900, 1500, 95, 500], [290, 2000, 1000, 70, 380], [10, 1900, 1100, 75, 400], [55, 2200, 800, 55, 300]].forEach(([b, r, w, ht, d], i) => { const a = b * Math.PI / 180;
         const m = h.pose('ileEgee', MAT.loin, kit, [60 + Math.sin(a) * r, SEA - 1, -550 - Math.cos(a) * r], w, ht, d, i); m.rotation.y = -a; });
-      const ctx = { h, g, THREE, MAT, kit, S, N, SEA, LAP, smp, pos, grp, set, box, house, wall, plant, grove, mill, shrine, hut, path, cross, aire, pen, hsh, boat, wire, up, sea, MILLS, BOATS, ISLETS };
+      // people(pose, pk, sd, off, { ry, y, c }): an islander, c = which clothes. diners(pk, sd, off, n): guests on about half the chairs of a terrasseEgee of n tables, facing their table
+      const CLOTHES = [[MAT.chemise, MAT.pantalon], [MAT.bleu, MAT.chemise], [MAT.corail, MAT.pantalon], [MAT.vert, MAT.tronc], [MAT.chemise, MAT.noir]], people = (pose, pk, sd, off, { c = 0, ...o } = {}) => set('habitantEgee', pk, sd, off, { a: [pose], skin: { ...MAT, chemise: CLOTHES[c % 5][0], pantalon: CLOTHES[c % 5][1] }, ...o });
+      const diners = (pk, sd, off, n, y) => { for (let i = 0; i < n; i++) for (const k of [-1, 1]) if (hsh(pk + i, k + 5) < 0.6) people(1, pk + (i - (n - 1) / 2) * 3 + k * 0.95, sd, off, { c: Math.floor(hsh(i, pk + k) * 5), ry: k * sd * -Math.PI / 2, y }); };
+      const ctx = { h, g, people, diners, THREE, MAT, kit, S, N, SEA, LAP, smp, pos, grp, set, box, house, wall, plant, grove, mill, shrine, hut, path, cross, aire, pen, hsh, boat, wire, up, sea, MILLS, BOATS, ISLETS };
       for (const z of ZONES) EGEE[z](ctx);
       const tick = EGEE.life(ctx); // what moves and sounds (scenery-egee-life.js): its fixed pieces (poles, posts) go into kit before the weld, the rest lives outside it
       // the island's power network: it leaves the substation at the end of the harbour town (PK 556, island side) and every line ends at a building it feeds. No pole without a wire.
@@ -130,9 +135,10 @@
             hit = Math.hypot(s.x - v.x, s.z - v.z) < s.w + 1.5 && v.y + B.max.y * G.scale.y > s.y - 1 && v.y + B.min.y * G.scale.y < s.y + (G.name.startsWith('wire') ? 6 : 16); } // a wire may cross 6 m or more above the lane
           if (hit) { kit.remove(G); out.push(G.name || 'box'); } } if (out.length) console.info('egee: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
       weld(h, kit); // one mesh per material
-      inst(h, h.geo('olivierEgee'), MAT.olive, PLANTS.olive); inst(h, h.geo('troncEgee'), MAT.tronc, PLANTS.olive); inst(h, h.geo('cypress'), MAT.cypres, PLANTS.cypres);
-      inst(h, h.geo('bush'), MAT.buisson, PLANTS.buisson); inst(h, h.geo('bush'), MAT.fleur, PLANTS.fleur); inst(h, h.geo('bush'), MAT.thym, PLANTS.thym);
-      inst(h, h.geo('olivierEgee'), MAT.figue, PLANTS.figue); inst(h, h.geo('troncEgee'), MAT.tronc, PLANTS.figue); inst(h, h.geo('nopalEgee'), MAT.nopal, PLANTS.nopal); inst(h, h.geo('agaveEgee'), MAT.agave, PLANTS.agave); inst(h, h.geo('caillouEgee'), MAT.roche, PLANTS.caillou);
+      for (const v of [0, 1, 2]) for (const [kind, m] of [['olive', MAT.olive], ['figue', MAT.figue]]) { const l = PLANTS[kind].filter((p, i) => (p[7] ? 2 : i % 2) === v); inst(h, h.geo('olivierEgee', v), m, l); inst(h, h.geo('troncEgee', v), MAT.tronc, l); }
+      inst(h, h.geo('cypresEgee'), MAT.cypres, PLANTS.cypres); inst(h, h.geo('piedCypresEgee'), MAT.tronc, PLANTS.cypres);
+      inst(h, h.geo('buissonEgee'), MAT.buisson, PLANTS.buisson); inst(h, h.geo('buissonEgee'), MAT.fleur, PLANTS.fleur); inst(h, h.geo('buissonEgee'), MAT.thym, PLANTS.thym);
+      inst(h, h.geo('nopalEgee'), MAT.nopal, PLANTS.nopal); inst(h, h.geo('agaveEgee'), MAT.agave, PLANTS.agave); inst(h, h.geo('caillouEgee'), MAT.roche, PLANTS.caillou);
       return tick;
     },
   });

@@ -69,6 +69,12 @@ Performance: prefer instancing and merging. Share one material per tint across n
 
 **To add one:** define it in `shapes-<map>.js` at real size, reusing shapes from other maps before creating new ones (Paris birds, touge pines). Place it from the race camera, then check `--view=` for the model and `--step=15` for visibility (see `docs/ART-STYLE.md`). A new map starts as a block mock-up: plain boxes, cylinders and cones at final size, labelled, then replaced zone by zone (`docs/methods/`).
 
+### Sculpted shapes (Blender)
+
+Rocks, trunks, boats, animals, people and statues are modelled by a script, `tools/blender/<map>.py` (command at the top of the file). It writes `src/maps/<map>/shapes-<map>-blender.js`, generated, never edited by hand. A second file wraps each model with `SHAPES.sculpt(model, { tile, s, foot })`, which returns one geometry per material zone with flat normals, texture coordinates in metres and foot shading. Example: `src/maps/egee/shapes-egee-sculpt.js`. Give a repeated shape a low-detail version for the ones far from the road (`olivierEgee(2)`).
+
+`pages/gallery.html?map=<map>` shows every shape of a map in its real materials with its size and triangle count. The map's scenery must leave its materials in `scene.userData.skin`.
+
 ## Cars
 
 - **Shape**: `src/render/shapes-cars.js`. Each model in `MODELS` (`gtr`, `fd`, `a80`, `peykan`, `r5`, `gts`, `zil`, `onca`, `buggy`, `berlinette`, `groupeb`, `pickup`, and for the six new maps `delorean`, `molab`, `giulia`, `sw22`, `delta`, `heron`) has a side profile extruded across the width, with wheel arches cut out and chamfered edges, a narrower cabin, and parts (bumpers, wing, mirrors, lights). These are merged into one geometry per zone: `carBody` (body, takes the livery), `blackM` (plastics), `headlight`, `fire`. Frame: metres, **X forward, Y up, origin on the ground at the car's centre**. Wheels are separate (`wheelCar`) because they spin and steer.

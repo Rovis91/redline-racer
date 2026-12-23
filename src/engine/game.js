@@ -307,24 +307,26 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   };
   const geo = (label, ...a) => SHAPES[label](...a); // the geometry of a simple shape
   // places a shape at (x, y, z) in parent. skin = one material (simple shape, returns the Mesh) or { zone: material } (assembly, returns its Meshes)
+  const shaded = m => m && m.isMeshLambertMaterial && !m.transparent; // th.bevel: which materials take the vertex shading of the shapes
   const pose = (label, skin, parent = scene, [x, y, z] = [0, 0, 0], ...a) => {
     const f = SHAPES[label](...a);
-    if (f.isBufferGeometry) { const m = new THREE.Mesh(clothe(f, skin), skin); m.position.set(x, y, z); parent.add(m); return m; }
+    if (f.isBufferGeometry) { const d = TH.bevel && label === 'boxMesh' && a[1], m = new THREE.Mesh(d ? SHAPES.bevelBox(clothe(f, skin), d / 2, shaded(skin) ? d : undefined) : clothe(f, skin), skin); m.position.set(x, y, z); parent.add(m); return m; }
     return Object.entries(zones(f, skin)).map(([zn, g]) => { const m = new THREE.Mesh(g, skin[zn]); m.position.set(x, y, z); m.castShadow = !!g.userData.shadows; parent.add(m); return m; });
   };
   // an assembly merged into one geometry per zone (a single draw pass per zone); f = shape name + settings, or the list of boxes already computed
   const EUL = new THREE.Euler(), QUA = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UN = new V3(1, 1, 1);
   const zones = (f, skin, ...a) => {
     if (typeof f === 'string' && typeof SHAPES[f] !== 'function') throw new Error('Missing shape: ' + f);
-    const via = {};
-    for (const [zn, w, h, d, px, py, pz, r, shadows] of typeof f === 'string' ? SHAPES[f](...a) : f) {
-      const g = clothe(geo('boxMesh', w, h, d), skin[zn]).toNonIndexed(); M4.compose(new V3(px, py, pz), QUA.setFromEuler(EUL.set(...(r || [0, 0, 0]))), UN); g.applyMatrix4(M4);
+    const via = {}, L = typeof f === 'string' ? SHAPES[f](...a) : f; if (!Array.isArray(L)) return L; // a model: already one geometry per zone
+    const top = TH.bevel && Math.max(...L.map(b => b[5] + b[2] / 2));
+    for (const [zn, w, h, d, px, py, pz, r, shadows] of L) {
+      const q = clothe(geo('boxMesh', w, h, d), skin[zn]), g = TH.bevel ? SHAPES.bevelBox(q, py, shaded(skin[zn]) ? top : undefined) : q.toNonIndexed(); M4.compose(new V3(px, py, pz), QUA.setFromEuler(EUL.set(...(r || [0, 0, 0]))), UN); g.applyMatrix4(M4);
       (via[zn] = via[zn] || { l: [], shadows: 0 }).l.push(g); if (shadows) via[zn].shadows = 1;
     }
     const out = {};
     for (const zn in via) {
       const l = via[zn].l, n = l.reduce((s, g) => s + g.attributes.position.count, 0), g = new THREE.BufferGeometry();
-      for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(n * sz); let o = 0; for (const p of l) { A.set(p.attributes[k].array, o); o += p.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
+      for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2], ...(l[0].attributes.color ? [['color', 3]] : [])]) { const A = new Float32Array(n * sz); let o = 0; for (const p of l) { A.set(p.attributes[k].array, o); o += p.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
       g.userData.shadows = via[zn].shadows; out[zn] = g;
     }
     return out;
@@ -491,14 +493,14 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
         sh.uniforms.uCr = { value: new THREE.Vector4(...[0, 1, 2, 3].map(i => co[i] ? co[i].rep : 1)) }; co.forEach((c, i) => sh.uniforms['uC' + i] = { value: c.map });
         sh.vertexShader = 'attribute vec4 layer; varying vec4 vCo;\n' + sh.vertexShader.replace('#include <fog_vertex>', 'vCo = layer;\n#include <fog_vertex>');
         sh.fragmentShader = 'varying vec4 vCo; uniform vec4 uCr;\n' + co.map((c, i) => 'uniform sampler2D uC' + i + ';\n').join('') + sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment)
-          .replace('diffuseColor *= sampledDiffuseColor;', co.map((c, i) => `sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(uC${i}, vMapUv * uCr[${i}]), vCo[${i}]);\n`).join('') + 'diffuseColor *= sampledDiffuseColor;');
+          .replace('diffuseColor *= sampledDiffuseColor;', (co.some(c => c.side) ? 'vec3 sN = abs(cross(dFdx(vLw), dFdy(vLw))); vec2 sUv = sN.y > 1.2 * max(sN.x, sN.z) ? vMapUv : (sN.x > sN.z ? vLw.zy : vLw.xy) / 10.;\n' : '') + co.map((c, i) => `sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(uC${i}, ${c.side ? 'sUv' : 'vMapUv'} * uCr[${i}]), vCo[${i}]);\n`).join('') + 'diffuseColor *= sampledDiffuseColor;');
       }
       if (readQ) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FOG_F);
       if (m.userData.hz) sh.fragmentShader = 'uniform vec3 uHz, uSunD, uCam; varying vec3 vLw;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `{ vec3 hd = normalize(vLw - uCam); float hh = 1. - clamp(hd.y, 0., 1.); gl_FragColor.rgb += uHz * (${HZ_F} * hh * hh); }`); // on the sky: full at the horizon (where it meets the fogged scenery), gone at the zenith
       if (m.userData.mo) sh.fragmentShader = '#define MOUILLE\n' + (MV ? '#define MOUVIS\n' : '') + sh.fragmentShader; // at the top, before LU_H which uses it
       sh.fragmentShader = '#undef OPAQUE\n' + sh.fragmentShader; // r151+ forces the alpha of opaques to 1 before fog_fragment: the puddles (texture alpha) and the wetness read it
     };
-    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.length : '');
+    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
   };
   const gloss = (m, g) => { m.userData.gloss = g; return m; }, retroRefl = (m, r = 1.5) => { m.userData.retroRefl = r; return m; };
 
@@ -544,7 +546,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const road = ribbon(T.t1, cO, -W, 0, W, 0, mat(TH.roadTex || 'roadway', { // th.roadTex: another roadway drawing, same th.road settings (roadwayFine: textures.js)
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1;
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
-  const barrier = mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
+  const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
   const WALL_SIDES = { '-1': [], 1: [] }; // the guardrails on each side (-1 and +1), bands { M, i0, n } that keep the shape of impacts (see damage-walls.js); h.guardM adds those of the scenery to them
   const wallStrip = (sg, i0, n, ...r) => { const M = ribbon(i0, n, ...r); WALL_SIDES[sg].push({ M, i0, n }); return M; };
   if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
@@ -1115,6 +1117,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const dirtyReset = () => { for (const g of [carG, ...opps]) { const sl = dirtyDe(g); sl.n = 0; sl.u.uDirty.value = 0; } };
 
   backdrop && await whoosh();
+  // th.bevel: a material that has one shaded mesh reads the vertex colours of all its meshes; those that carry none get white
+  if (TH.bevel) { const lit = new Set(), all = f => scene.traverse(o => { if (o.isMesh && shaded(o.material)) f(o, o.geometry); }); all((o, g) => { if (g.attributes.color) lit.add(o.material); });
+    all((o, g) => { if (!lit.has(o.material)) return; o.material.vertexColors = true; if (!g.attributes.color) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }); }
   // ---------- merging of the fixed scenery: one draw call per material, instead of one per object ----------
   // Every simple, opaque and static mesh is merged with those of the same material (same shadows) into a single geometry, in world coordinates: the image is the same,
   // but Ville goes from 950 draw calls to 150. Anything that moves, or shows and hides, must carry userData.dyn = 1 (itself or a parent):

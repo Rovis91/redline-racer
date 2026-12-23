@@ -17,10 +17,12 @@
     entrepotEgee: (w = 20, ht = 9, d = 40) => [['ocre', w, ht + 6, d, 0, ht / 2 - 3, 0, null, 1], ['blanc', w + 0.6, 0.6, d + 0.6, 0, ht + 0.3, 0], ...[-1, 1].map(k => ['bois', 0.3, 5.2, 7, w / 2 + 0.05, 2.6, k * d * 0.24]),
       ['boisB', 1.6, 1.6, 1.6, w / 2 + 1.6, 0.8, 0], ['bois', 1.4, 1.4, 1.4, w / 2 + 1.7, 0.7, 1.9], ['bois', 1.4, 1.4, 1.4, w / 2 + 1.6, 2.3, 0.6], ['boisB', 1.2, 1.2, 2.4, w / 2 + 1.5, 0.6, -d * 0.44]],
     // chapel: nave along Z with a stepped west front, a bell wall on the road side (two piers, an arch stone, the bell), a blue door; the drum and the dome are posed on it by the placement (tourEgee, domeEgee)
-    chapelleEgee: () => [['ocre', 12, 8, 18, 0, -4, 0], ['blanc', 12, 8, 18, 0, 4, 0, null, 1], ['blanc', 12.5, 0.5, 18.5, 0, 8.25, 0], ['blanc', 8, 5, 5, 0, 2.5, -11], ['bleu', 0.25, 3, 1.8, 6.03, 1.5, 3],
+    chapelleEgee: () => [['ocre', 12, 8, 18, 0, -4, 0], ['blanc', 12, 8, 18, 0, 4, 0, null, 1], ['blanc', 12.5, 0.5, 18.5, 0, 8.25, 0], ['blanc', 8, 5, 5, 0, 2.5, -11], ['bleu', 0.25, 3, 1.8, 6.03, 1.5, 3], ...[-6, -2, 7].map(z => ['bleu', 0.25, 1.8, 0.8, 6.03, 4.4, z]), ...[-1, 1].flatMap(k => [['bleu', 1.8, 2.6, 0.25, 0, 1.3, 9.03 * k], ['bleu', 0.8, 1.5, 0.25, 0, 5.6, 9.03 * k]]), ['pierre', 12.3, 0.7, 18.3, 0, 0.35, 0], ...[-4, 1].map(z => ['blanc', 0.8, 5, 0.9, 6.3, 2.5, z]),
       ['blanc', 1, 4.2, 1.2, 5.4, 10.6, 4.4], ['blanc', 1, 4.2, 1.2, 5.4, 10.6, 1.6], ['blanc', 1, 1.2, 4.6, 5.4, 13.3, 3], ['bois', 0.7, 1, 0.9, 5.4, 11.9, 3], ['blanc', 0.25, 1.8, 0.25, 5.4, 14.8, 3], ['blanc', 0.25, 0.25, 1.1, 5.4, 15.1, 3]],
     // round tower (simple shape): radius r0 at the foot, r1 at height ht, n sides; mill, lighthouse, dome drum. Its foot goes `under` metres down
     tourEgee: (r0, r1, ht, n = 10, under = 0) => SHAPES.ringsEgee(n, [[-under, r0, r0], [ht, r1, r1]], true),
+    // door and windows of a mill, on the road side and on both flanks of its tower (tourEgee 4, 3.3, 10)
+    ouvertureEgee: () => [['bleu', 0.5, 2.2, 1.2, 3.75, 1.1, 0], ['bleu', 0.5, 0.9, 0.7, 3.45, 5, 0], ['bleu', 0.7, 0.9, 0.5, 0, 6.5, 3.35], ['bleu', 0.7, 0.9, 0.5, 0, 6.5, -3.35]],
     // dome (simple shape): half sphere of radius r in 10 sides, 4 rings, origin at its base
     domeEgee: (r = 4) => SHAPES.ringsEgee(10, [0, 0.42, 0.78, 1.15, 1.45].map(a => [Math.sin(a) * r, Math.cos(a) * r, Math.cos(a) * r]), true),
     // cone (simple shape): mill thatch, lighthouse cap

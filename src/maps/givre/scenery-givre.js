@@ -11,10 +11,10 @@
       const xG = (S[pt(h, 22)].x + S[pt(h, 23)].x) / 2, gorge = (x, z) => 30 * Math.max(0, 1 - ((x - xG) / 50) ** 2) * Math.min(1, Math.max(0, (z - 330) / 70));
       const g = terrain(h, { stepSec: 8, margin: 420, isFar: 80, waterfall: -0.25, hollow: gorge, mat: snowSurf });
       // the drawn edge = real wall: the game draws the roadway and guardrail at a constant ±W (maps without relief), whereas the walls are at the variable half-width s.w (M.wide:
-      // lake, hamlet, snowfield, pass). th.wallH = 0 buries its guardrail; this scenery rests the roadway and guardrail at ±s.w, same materials and same texture coordinates
+      // lake, hamlet, snowfield, pass). th.wallH = 0 buries its guardrail; this scenery rests the roadway at ±s.a and the guardrail at ±s.w, same materials and same texture coordinates
       // (a single ribbon from T.t1, like the game's own: the dashes do not jump), the roadway a little above the game's, the ice still above
-      h.ribbon(T.t1, N, s => -s.w, 0, s => s.w, 0, h.mat('roadway', { side: THREE.DoubleSide, gloss: 0.08, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
-      const guardM = h.mat('guardrail', { side: THREE.DoubleSide }, h.TH.intoWall); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.4, s => sd * s.w, -2, guardM); // h.guardM: wears down on impacts
+      h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat('roadway', { side: THREE.DoubleSide, gloss: 0.08, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
+      const guardM = h.TH.wall ? h.mat(h.TH.wall[0], { side: THREE.DoubleSide }, ...h.TH.wall.slice(1)) : h.mat('guardrail', { side: THREE.DoubleSide }, h.TH.intoWall); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.4, s => sd * s.w, -2, guardM); // h.guardM: wears down on impacts
       const iG = S.findIndex(s => gorge(s.x, s.z) > 1), nG = S.filter(s => gorge(s.x, s.z) > 1).length;
       h.ribbon(iG, nG, s => -s.w, -2, s => s.w, -2, concretePart, 8); // the deck (its sides are the road's low walls), on two piers
       inst(h, h.geo('pierViaduct'), concretePart, [1, 2].map(k => { const s = S[iG + Math.round(nG * k / 3)], y0 = g.hAt(s.x, s.z) - 2; return [s.x, (s.y - 2 + y0) / 2, s.z, h.across(s), 1, s.y - 2 - y0, 0.5]; }));
@@ -24,7 +24,7 @@
       const grp = (x, y, z, ry, k = 1) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(k); h.scene.add(o); return o; }; // a placed, rotated object (local X = rotation ry)
       const plate = h.mat('iceVivid', opt, 0), startMat = h.mat('iceVivid', opt, 1), ending = h.mat('iceVivid', { ...opt, rep: [1, -1] }, 1), B = 5; // B samples (10 m) per end
       for (let i = 0; i < N; i++) if (lively(i) && !lively(i - 1)) { let n = 1; while (lively(i + n)) n++;
-        const pose = (i0, cnt, m, v) => h.ribbon((i0 + N) % N, cnt, s => -s.w + 0.3, 0.03, s => s.w - 0.3, 0.03, m, v);
+        const pose = (i0, cnt, m, v) => h.ribbon((i0 + N) % N, cnt, s => 0.3 - s.a, 0.03, s => s.a - 0.3, 0.03, m, v);
         pose(i, B, startMat, 2 * B); pose(i + B, n - 2 * B, plate, 32); pose(i + n - B, B, ending, 2 * B); plates.push(i); }
       // each plate is announced at 150 m (75 samples) then at 40 m (20, a reminder at the exit of the hairpins, where the first is hidden by the bend): a VERGLAS sign on each side, blue light lit; a cold glow above its entrance makes the ice shine from afar
       // (the plates at the exit of the hairpins, 13-14 and 18-19, were only seen once on them); on the plate, the waymarker rings turn blue (lower)

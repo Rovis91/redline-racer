@@ -59,8 +59,8 @@
     R.moT = 0;
   }
   // Nitro: one gauge per car (c.nitro, 0 to 1) that the input inp.nitro spends, throttle open and wheels on the ground. c.boost = 1 while it pushes.
-  //   dur = seconds of thrust from a full gauge; acc = thrust (m/s²) at TOP and beyond, up to (1 + rep) times more at standstill: it also serves to restart after a mistake
-  //   filling, in gauge per second: gl = held drift (at TOP, full rate after 0.6 s of drift); intoWall = rubbing a wall without hitting it; plucked = driving within a metre of the wall without touching it, where the map says so (M.racingLine); cam = overtaking a truck close; asp = in the slipstream of a rival
+  //   dur = seconds of thrust from a full gauge; acc = thrust (m/s²) at KT.top (TOP, or less on a map at true speeds) and beyond, up to (1 + rep) times more at standstill: it also serves to restart after a mistake
+  //   filling, in gauge per second: gl = held drift (at KT.top, full rate after 0.6 s of drift); intoWall = rubbing a wall without hitting it; plucked = driving within a metre of the wall without touching it, where the map says so (M.racingLine); cam = overtaking a truck close; asp = in the slipstream of a rival
   //   a solid impact (wall or truck) halves it, once per contact
   // Slipstream (race): behind a car, from 3 to ad m, in a cone that opens by ac per metre: up to acx less drag, when very close
   const NI = { dur: 3, sec: 0.1, acc: 6, rep: 1, gl: 0.3, intoWall: 0.5, racingLine: 0.5, cam: 0.6, asp: 0.12, ad: 30, ac: 0.08, acx: 0.5 };
@@ -104,7 +104,8 @@
 
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
   function buildTrack(THREE, M) {
-    const W = M.W, CARD = M.car, SC = M.sc, HGT = M.pts.map(p => p[2]), PTS = M.pts.map(p => [p[0] * SC, p[1] * SC]), KT = { ...KT0 };
+    const W = M.W, CARD = M.car, SC = M.sc, HGT = M.pts.map(p => p[2]), PTS = M.pts.map(p => [p[0] * SC, p[1] * SC]), KV = M.dial[0] === M.dial[1] ? M.dial[1] / 280 : 1, // a map at true speeds (the others peak around 280 km/h): on the same bends, accelerations go with the square of the speed; without this, a drift costs more than it pays
+      KT = { ...KT0, kv: KV, top: TOP * KV, scrub: KT0.scrub * KV * KV, tv: KT0.tv * KV, kIn: KT0.kIn / KV ** 0.75, kN: KT0.kN / KV ** 0.75 }; // top: reference speed of the nitro; kv: its thrust, held for 1 / kv longer; kIn, kN: tyres at true speeds hold less (car.grip), a drift turns that much tighter than they do
     const curve = new THREE.CatmullRomCurve3(PTS.map((p, i) => new THREE.Vector3(p[0], HGT[i], p[1])), true, 'centripetal');
     curve.arcLengthDivisions = 4000;
     const len = curve.getLength(), n = Math.round(len / 2), P = curve.getSpacedPoints(n), S = [];
@@ -123,10 +124,11 @@
     S.forEach(s => { s.pl = s.w; s.rc = 0; });
     for (const [a, b, B, R] of M.trough || []) { const i0 = at(a), l = (at(b) - i0 + n) % n; for (let k = 0; k <= l; k++) { const f = Math.min(1, k / 20, (l - k) / 20), s = S[(i0 + k) % n]; s.rc = R; s.w = W + B * f * f * (3 - 2 * f); } }
     // shoulder: M.shoulder = [width, surface = 'verge'] pushes the walls back by `width` metres on each side; between the asphalt (s.a, its half-width) and the wall (s.w), the car drives on that surface. The flat of the
-    // autopilot (s.pl) stays the asphalt: reference laps and rivals never use the shoulder. None in the tunnel nor along rollable walls: it closes over 60 m before them
+    // autopilot (s.pl) stays the asphalt: reference laps and rivals never use the shoulder. None in the tunnel nor along rollable walls: it closes over 60 m before them. Without the option s.a = s.w
+    S.forEach(s => s.a = s.w);
     if (M.shoulder) { const shut = S.map((s, i) => s.rc > 0 || (M.tun && (i - at(TUN[0]) + n) % n <= (at(TUN[1]) - at(TUN[0]) + n) % n)), far = new Float32Array(n).fill(30);
       for (let i = 0; i < 2 * n; i++) far[i % n] = shut[i % n] ? 0 : Math.min(far[i % n], far[(i - 1 + n) % n] + 1); for (let i = 2 * n; i-- > 0;) far[i % n] = Math.min(far[i % n], far[(i + 1) % n] + 1);
-      S.forEach((s, i) => { const f = Math.min(1, far[i] / 30); s.a = s.w; s.w += M.shoulder[0] * f * f * (3 - 2 * f); }); }
+      S.forEach((s, i) => { const f = Math.min(1, far[i] / 30); s.w += M.shoulder[0] * f * f * (3 - 2 * f); }); }
     // jumps: M.jumps = [[point, length, height, pit, depth], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks
     for (const [p, L, h, F = 0, P = 0] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2);
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
@@ -238,7 +240,7 @@
     const traction = (1 - Q.gripCoef) * (CARD.grip || 1) * (ca ? ca.grip : 1); // grip = ground × car (so that the speed follows the nose)
     if (!c.dd && inp.hand && sp > 12 * (1 - Q.gl) && Math.abs(inp.steer) > 0.3 * (1 - Q.gl)) { c.dd = Math.sign(inp.steer); c.nDrift++; }
     if (c.dd && (!inp.hand || sp < 10 * (1 - Q.gl))) { c.dd = 0; c.driftT = 0; }
-    if (c.dd) gains(c, NI.gl * Math.min(1, c.driftT / 0.6) * Math.min(1, sp / TOP) * dt); // held drift fills the gauge, all the more the longer and faster it goes
+    if (c.dd) gains(c, NI.gl * Math.min(1, c.driftT / 0.6) * Math.min(1, sp / KT.top) * dt); // held drift fills the gauge, all the more the longer and faster it goes
     c.frA = !!(inp.hand && !c.dd && sp > 8); // drift button without wheel: rear brake
     c.aq = Q.aq ? clamp((sp - Q.vaq) / 4, 0, 1) : 0; // route glissante : moins de lacet, encore moins en aquaplaning
     const ks = (1 - Q.corner) * (1 - Q.aq * c.aq) * (ca ? ca.grip : 1), om = omega(sp, KT) * ks, sd = c.steer * (c.dd || 0), a = Math.min(1, traction); // ks: ground grip for turning (the car is in w0, w1)
@@ -271,7 +273,7 @@
     }
     if (ca && acc > 0) acc *= ca.p; // damaged engine: less thrust
     c.boost = spacer; // (on the last gear nitro goes past the limiter: it also pushes a car at the end of a straight; on the others the limiter holds, otherwise a 1st gear held in a manual gearbox would keep all its torque beyond max rpm)
-    if (spacer) { c.nitro = Math.max(0, c.nitro - dt / NI.dur); acc += NI.acc * (rup ? 1 : 1 + NI.rep * Math.max(0, 1 - av / TOP)); } // at the limiter, the base thrust only: it always holds
+    if (spacer) { c.nitro = Math.max(0, c.nitro - dt * KT.kv / NI.dur); acc += NI.acc * KT.kv * (rup ? 1 : 1 + NI.rep * Math.max(0, 1 - av / KT.top)); } // at the limiter, the base thrust only: it always holds
     if (c.nitro <= 0) c.sec = 1; else if (c.nitro >= NI.sec) c.sec = 0; // dry gauge: nitro waits for a segment (NI.sec); otherwise drift, slipstream or the wall would make it push endlessly on a net, with the gauge shown empty
     if (c.stun > 0) { c.stun -= dt; if (acc > 0) acc *= 0.2; }
     vf += acc * dt;

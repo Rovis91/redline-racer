@@ -187,6 +187,8 @@
         "src/maps/egee/shapes-egee-bati.js",
         "src/maps/egee/shapes-egee-port.js",
         "src/maps/egee/shapes-egee-vie.js",
+        "src/maps/egee/shapes-egee-blender.js",
+        "src/maps/egee/shapes-egee-sculpt.js",
         "src/maps/egee/scenery-egee.js",
         "src/maps/egee/scenery-egee-port.js",
         "src/maps/egee/scenery-egee-ascension.js",

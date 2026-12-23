@@ -2,6 +2,7 @@
 // Two kinds of entries, all functions of their settings:
 //   simple shape — returns a three geometry, placed as is or in number (inst)
 //   assembly     — returns a list of boxes [zone, width, height, depth, x, y, z, rotation [rx, ry, rz], casts a shadow];
+//   model        — returns { zone: geometry }, sculpted in Blender (sculpt below); placed like an assembly
 //                  the zone names the part, so that placement gives it its texture: pose('station', { steelMat: …, lampObj: … }, parent, [x, y, z])
 // Textures are in textures.js. The track itself (carriageway, walls, tunnel) is a ribbon generated along the path in game.js, and the car stays there too.
 (function () {
@@ -11,9 +12,43 @@
   const wheels = (xs, z, d = 1, w = 0.5) => xs.flatMap(x => pair(sd => [0, 0.785].map(a => [a ? 'tire' : 'wheelPart', d, d, w, x, d / 2, sd * z, [0, 0, a]])).flat()); // wheel = two crossed boxes, the rim and the tyre: an octagon in profile
   // common to all trailers: tandem axles, stands, rear lights, anti-underrun bar
   const trailer = [...wheels([-4.4, -5.6], 0.95), ...pair(sd => ['chassis', 0.2, 0.9, 0.2, 1.4, 0.6, sd * 0.8]), ...pair(sd => ['fire', 0.1, 0.25, 0.5, -6.45, 1.2, sd * 0.85]), ['chassis', 0.15, 0.15, 2.2, -6.3, 0.8, 0]];
+  // th.bevel: a dressed box g (24 vertices, dim = its real size) with its edges cut (15 % of the thinnest side, 0.25 m at most; under 0.35 m thick nothing would show) and, with y0 and top, vertex colours: darker at the foot,
+  // lighter at the top (y0 = height of the box centre in the assembly, top = height of the assembly). Unindexed, each face keeps its own texture coordinates
+  // Every box has the same 132 vertices, so BEVEL lists them once: [axis of the face that places the vertex, its corner (signs), corner index of the box for the texture, its two neighbours on that face and their axes, normal]
+  let BEVEL = null;
+  const bevelList = () => {
+    const g = new THREE.BoxGeometry(2, 2, 2), P = g.attributes.position, corner = i => [P.getX(i), P.getY(i), P.getZ(i)], out = [], V = (f, s, t = f) => ({ f, s, t }); // t: the face whose texture it takes
+    const find = (f, s) => { for (let i = f * 8; i < f * 8 + 8; i++) if (corner(i).every((v, k) => v === s[k])) return i; }, flip = (s, k) => s.map((v, j) => j === k ? -v : v);
+    const tri = (n, ...T) => { const q = T.map(v => v.s.map((x, k) => x * (k === v.f ? 1 : 0.8))), u = q[1].map((x, k) => x - q[0][k]), w = q[2].map((x, k) => x - q[0][k]);
+      if ((u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] < 0) T = [T[0], T[2], T[1]]; const l = Math.hypot(...n);
+      for (const v of T) { const [a, b] = [0, 1, 2].filter(k => k !== v.t); out.push([v.f, v.s, find(v.t, v.s), find(v.t, flip(v.s, a)), a, find(v.t, flip(v.s, b)), b, n.map(x => x / l), v.t]); } };
+    const S = [-1, 1], vec = o => { const s = [0, 0, 0]; for (const k in o) s[k] = o[k]; return s; };
+    for (const f of [0, 1, 2]) for (const x of S) { const [a, b] = [0, 1, 2].filter(k => k !== f), c = (y, z) => V(f, vec({ [f]: x, [a]: y, [b]: z })), n = vec({ [f]: x }); tri(n, c(-1, -1), c(1, -1), c(-1, 1)); tri(n, c(1, -1), c(1, 1), c(-1, 1)); }
+    for (const [f, o] of [[0, 1], [0, 2], [2, 1]]) for (const x of S) for (const y of S) { const l = 3 - f - o, c = (e, z) => V(e, vec({ [f]: x, [o]: y, [l]: z }), f), n = vec({ [f]: x, [o]: y }); tri(n, c(f, -1), c(f, 1), c(o, -1)); tri(n, c(f, 1), c(o, 1), c(o, -1)); } // the edge takes the texture of one of its faces
+    for (const x of S) for (const y of S) for (const z of S) { const s = [x, y, z]; tri(s, V(0, s), V(1, s, 0), V(2, s, 0)); }
+    return out;
+  };
+  const bevelBox = (g, y0, top) => {
+    const D = g.userData.dim.map(v => v / 2), thin = Math.min(...D) * 2, cut = thin >= 0.35, c = Math.min(0.15 * thin, 0.25), G = cut ? new THREE.BufferGeometry() : g.toNonIndexed();
+    if (cut) { const L = BEVEL = BEVEL || bevelList(), U = g.attributes.uv.array, n = L.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) { const [f, s, i0, ia, a, ib, b, N, t] = L[i], j = i * 3, k = i * 2, ra = a === f && f !== t ? 0 : c / (2 * D[a]), rb = b === f && f !== t ? 0 : c / (2 * D[b]);
+        for (let e = 0; e < 3; e++) { pos[j + e] = s[e] * (e === f ? D[e] : D[e] - c); nor[j + e] = N[e]; }
+        for (let e = 0; e < 2; e++) uv[k + e] = U[i0 * 2 + e] + (U[ia * 2 + e] - U[i0 * 2 + e]) * ra + (U[ib * 2 + e] - U[i0 * 2 + e]) * rb; }
+      G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.userData = g.userData; }
+    if (top !== undefined) { const p = G.attributes.position.array, C = new Float32Array(p.length); for (let i = 0; i < p.length; i += 3) C[i] = C[i + 1] = C[i + 2] = 0.68 + 0.4 * Math.max(0, Math.min(1, (p[i + 1] + y0) / Math.max(top, 0.5))); G.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+    return G;
+  };
+  // a model made in Blender (tools/blender/*.py) as geometries by zone: { zone: geometry }, flat faces, its contact shadow in the vertex colours, texture coordinates in metres along the dominant axis of each face, `tile` m per tile
+  // (a number, or { zone: metres }). s = scale [x, y, z]; foot = what lies under y = 0 goes down to -foot (a rock on a slope)
+  const sculpt = (model, { tile = 8, s = [1, 1, 1], foot = 0 } = {}) => Object.fromEntries(Object.entries(model.z).map(([zn, { v, s: shade, f }]) => {
+    const n = f.length, P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), g = new THREE.BufferGeometry(), t = tile[zn] || (tile > 0 ? tile : 8);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const y = v[f[i] * 3 + k] / model.u; P[i * 3 + k] = k === 1 && y < 0 && foot ? -foot : y * s[k]; C[i * 3 + k] = shade[f[i]] / 100; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); const N = g.attributes.normal.array;
+    for (let i = 0; i < n; i++) { const [x, y, z] = [0, 1, 2].map(k => Math.abs(N[i * 3 + k])), a = y > x && y > z ? [0, 2] : x > z ? [2, 1] : [0, 1]; U[i * 2] = P[i * 3 + a[0]] / t; U[i * 2 + 1] = P[i * 3 + a[1]] / t; }
+    return [zn, g]; }));
   window.SHAPES = {
     // ---------- formes simples ----------
-    boxMesh: (w, h, d) => B(w, h, d),                                   // single piece with free dimensions: water slab, distant tower, bridge pier
+    bevelBox, sculpt, boxMesh: (w, h, d) => B(w, h, d),                                   // single piece with free dimensions: water slab, distant tower, bridge pier
     blk: () => B(1, 1, 1),                     // unit cube, scaled per instance: buildings, towers, warehouses
     building: (w, H, d) => {                    // city tower: the window texture repeats every 28 m
       const g = B(w, H, d), uv = g.attributes.uv;

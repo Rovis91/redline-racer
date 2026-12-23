@@ -18,16 +18,20 @@ captures.html?map=chapada&step=10&size=1920x1080&game=1&opt=<URL-encoded JSON>
 
 | Group | Options |
 |---|---|
-| Textures | `th.smooth`, `th.roadTex` |
+| Textures and shapes | `th.smooth`, `th.roadTex`, `th.bevel` |
 | Terrain | `th.layerSet` |
 | Light and sky | `th.shadows`, `th.skySeg`, `th.orb.spokes` |
 | Fog | `th.haze`, `th.isFar`, `th.headlightsHaze` |
-| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.startLine[3]` |
+| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `th.wall`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.startLine[3]` |
 | Tunnel and hall | `th.tun.h`, `vault`, `opn`, `spokes`, `raysK`, `ambient`, `day`, `without`, `skyDay`, `gloss`, `tex`, `th.eye`, `tick.indoor`, `tick.indoorW`, `tick.indoorH` |
 | Water | `h.water(y, o)`, `th.waterMirror` |
 | Feedback and particles | `th.graze`, `th.seaSpray`, `th.leaves`, `th.dustBallistic`, `th.vacuum`, `h.emis` |
 
 ## Textures
+
+### `th.bevel`: chamfered edges and foot shading
+
+`th.bevel: 1` cuts the edges of every box the scenery poses (15 % of the thinnest side, 0.25 m at most, nothing under 0.35 m) and darkens its foot with vertex colours (`SHAPES.bevelBox`). Off by default. It adds vertices (about 10 % on `egee`), and no draw call as long as the tints of one texture share a `material.userData.family`.
 
 ### `th.smooth`, `mat(..., { smooth: 1 })`: linear texture filtering
 
@@ -77,6 +81,7 @@ Layer fields:
 | `weight: (x, z, y, slope, d) => 0..1` | free criterion |
 | `noise` | random offset per vertex, to break edges |
 | `rep` | texture scale relative to the terrain's |
+| `side: 1` | on steep faces, lays the texture against the face (10 m per tile / `rep`) instead of from above: a cliff keeps its texels instead of stretching them into streaks |
 | `tex: [name, ...settings]` | a catalogue texture; or `map:` for an already-built texture |
 
 ```js
@@ -188,10 +193,20 @@ Use a value below `W` only under a free-form tunnel (see "Tunnel and hall"), whe
 `M.shoulder = [width, surface]` pushes the walls back by `width` metres on each side of the road. The strip is drivable and slows the car (`surface` is an entry of `SURF` in `sim.js`, `'verge'` by default). The reference lap and the rivals stay on the asphalt, so times do not change. The shoulder closes over 60 m before a tunnel or a rollable wall. `th.shoulder = [texture, ...settings]` draws it.
 
 ```js
-{ id: 'egee', shoulder: [4], th: { shoulder: ['terreEgee'] } }
+{ id: 'egee', shoulder: [4], th: { shoulder: ['shoulder', '#c09c72', '#a5845e', '#d6b68c', '#e4d4ae'] } } // base, dark, light, edge line; a sixth value 1 = 2 m slabs
 ```
 
+A scenery that draws the road itself must lay it at `s.a`, not `s.w`, or it covers the shoulder.
+
 The scenery receives `h.W` with the shoulder included, so what it places from `W` or `s.w` moves back by itself; objects at fixed coordinates do not. The asphalt half-width is `s.a`. Compare two widths with `node tools/novice.js <map>`.
+
+### `th.wall`: material of the walls along the road
+
+`th.wall = [texture, ...settings]` replaces the `guardrail` texture, with the top of the wall on the left of the drawing. `capWall` (`cap, face, joint`) is a low wall with a continuous pale cap and a darker face. Default: `guardrail`. A scenery that draws its own walls (`egee`, `givre`) must read it itself.
+
+```js
+th: { wall: ['capWall', '#ffffff', '#5c6c8c', '#3e4a66'] }
+```
 
 ### `M.obst`: solid boxes on the drivable ground
 
