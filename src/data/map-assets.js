@@ -45,8 +45,12 @@
       ],
       "stade": [
         "src/maps/stade/textures-stade.js",
+        "src/maps/stade/shapes-stade-blender.js",
+        "src/maps/stade/shapes-stade-sculpt.js",
         "src/maps/stade/shapes-stade.js",
-        "src/maps/stade/scenery-stade.js"
+        "src/maps/stade/scenery-stade.js",
+        "src/maps/stade/scenery-stade-hall.js",
+        "src/maps/stade/scenery-stade-show.js"
       ],
       "givre": [
         "src/maps/givre/textures-givre.js",
