@@ -147,6 +147,10 @@
       "plage": [
         "src/maps/plage/textures-plage.js",
         "src/maps/plage/shapes-plage.js",
+        "src/maps/plage/shapes-plage-blender.js",
+        "src/maps/plage/shapes-plage-sculpt.js",
+        "src/maps/plage/shapes-plage-bati.js",
+        "src/maps/plage/scenery-plage-fill.js",
         "src/maps/plage/scenery-plage.js"
       ],
       "ville": [
