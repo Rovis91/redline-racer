@@ -7,7 +7,7 @@
   const { S, T, THREE } = h, TOP = 2.4, iM = T.t0 - 3, fw = s => Math.min(10, s.w - 0.3), RAME = (s, sd) => sd > 0 && s.x > 70 && s.x < 109; // fw: half-width of the cave at a sample: the banks' inner faces stand 0.3 m inside the road's walls
   // the banks: each a slope of rubble then of earth rising away from the lane, from under the floor to the street; slabs of the roadway lie tipped on them, and grass has taken at their foot
   { const i0 = I.bord + 4, n = iM - i0; for (const sd of [-1, 1]) { h.ribbon(i0, n, s => sd * fw(s), -0.6, s => sd * fw(s), 1.4, MAT.rubble, 8); h.ribbon(i0, n, s => sd * fw(s), 1.4, s => sd * (fw(s) + 1.6), s => Math.min(5, TOP - s.y - 0.5), MAT.rubble, 8); h.ribbon(i0, n, s => sd * (fw(s) + 1.6), s => Math.min(5, TOP - s.y - 0.5), s => sd * (fw(s) + 3.2), s => TOP - s.y, MAT.earth, 8);
-      for (let i = i0 + 4; i < iM - 3; i += 7) { const s = S[i], d = sd * (fw(s) + 1.5); if (RAME(s, sd)) continue; set('eboulisAutoroute', s.x - s.tz * d, s.z + s.tx * d, { y: s.y - 0.3, ry: (sd > 0 ? 0 : Math.PI) + (HH(i, 8) - 0.5), a: [6, Math.min(3 + 3 * HH(i, 9), TOP - s.y + 0.4), 3, i] }); } // heaps of the fallen street against the banks, their foot at the wall line
+      for (let i = i0 + 4; i < iM - 3; i += 7) { const s = S[i], d = sd * (fw(s) + 1.5); if (RAME(s, sd)) continue; set('eboulisAutoroute', s.x - s.tz * d, s.z + s.tx * d, { y: s.y - 0.3, ry: (sd > 0 ? 0 : Math.PI) + (HH(i, 8) - 0.5), a: [6, Math.min(3 + 3 * HH(i, 9), TOP - s.y + 0.4), 3, i, 0] }); } // heaps of the fallen street against the banks, their foot at the wall line
       for (let i = i0 + 2, q = 0; i < iM - 2; i += 5, q++) { const s = S[i], d = sd * (fw(s) + 1.4), x = s.x - s.tz * d, z = s.z + s.tx * d; tuft(s.x - s.tz * sd * (fw(s) - 0.4), s.z + s.tx * sd * (fw(s) - 0.4), s.y, i);
         if (q % 3 !== 1 && !RAME(s, sd)) set('dalleAutoroute', x, z, { y: s.y + 0.4 + 2 * HH(i, 3), ry: (sd > 0 ? Math.PI : 0) + (HH(i, 4) - 0.5) * 0.8, a: [3 + 3 * HH(i, 5), 4 + 3 * HH(i, 6), 0.9 + 0.3 * HH(i, 7)] }); } } }
   // the ledge: the cut of the street (asphalt crust, then earth), the slabs hanging from it into the hole, and the street's surface up to the edge (the ground is dug out from x = 146 on)
@@ -18,7 +18,7 @@
     for (let i = 0; i < 3; i++) slab('rust', 149.2, 1.2 - i * 0.5, z - 1.4 + i * 1.4, 2.2 + HH(z, i), 0.08, 0.08); }
   // the sides of the hole are no straight line: what is left of each pavement is a row of slabs of uneven width, some gone, some tipped into the hole, and two lengths of kerb hang from their bars
   for (const sd of [-1, 1]) for (let x = 119.5, k = 0; x < 151; x += 4.5, k++) { const q = HH(k, sd), wd = 0.5 + 3.4 * HH(k + 7, sd), zf = 220 + sd * 11; if (q < 0.18) continue;
-    if (q < 0.45) set('dalleAutoroute', x, zf - sd * (0.3 + wd / 2 * Math.cos(0.6)), { y: 2.5 - Math.sin(0.6) * wd - 0.3, ry: sd > 0 ? Math.PI : 0, a: [4.3, wd + 1, 0.5 + 0.4 * HH(k, 3)], skin: { ...MAT, asphalt: MAT.pave } });
+    if (q < 0.45) set('dalleAutoroute', x, zf - sd * (0.3 + wd / 2 * Math.cos(0.6)), { y: 2.5 - Math.sin(0.6) * wd - 0.3, ry: sd > 0 ? Math.PI : 0, a: [4.3, wd + 1, 0.5 + 0.4 * HH(k, 3), 0x9a9484] });
     else slab('pave', x, 2, zf - sd * wd / 2, 4.4, 0.6, wd, (HH(k, 5) - 0.5) * 0.12); }
   // what is left of the street beyond the hole: its slab over the end of the cave, its broken edge facing the fall (slabs hanging from it too), and the rubble that buries it further on
   slab('asphalt', 73, 1.8, 220, 46, 0.6, 22); slab('concrete', 73, 1.5, 220, 45.6, 0.3, 21.6);
