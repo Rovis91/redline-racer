@@ -31,7 +31,11 @@
     "maps": {
       "paris": [
         "src/maps/paris/textures-paris.js",
+        "src/maps/paris/textures-paris-bati.js",
         "src/maps/paris/shapes-paris.js",
+        "src/maps/paris/shapes-paris-bati.js",
+        "src/maps/paris/shapes-paris-blender.js",
+        "src/maps/paris/shapes-paris-sculpt.js",
         "src/maps/paris/scenery-paris.js"
       ],
       "canal": [
