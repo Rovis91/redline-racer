@@ -2,17 +2,15 @@
 // Tunnel: th.tun.tex = ['tunMurLune', 'tunVouteLune']. Walls: 64 x 64 px, x = from the top of the wall (0) to its foot, y = along the track, 8 m per tile.
 (() => {
   Object.assign(TEXTURES, {
-    // the track of the outpost, 2W x 32 m (3.5 px per metre across, 8 along): regolith sintered into dark plates 4 m long laid in staggered rows, no asphalt and no painted lane. Each plate has its own tone, a dark joint and a lit edge;
-    // two pairs of paler bands where rover wheels have tracked dust, with their tread marks; loose dust blown in from both sides; along each edge a pale composite kerb plate with an amber marker every 8 m.
-    // It reads against the regolith by value (plates #2b2e37, ground about #7c8292), the kerb draws the edge
-    pisteLune: () => [64, 256, (g, o) => { const { R, rand, veil } = o; R(g, '#2b2e37', 0, 0, 64, 256);
-      for (let y = 0; y < 256; y += 32) for (let k = -1; k < 4; k++) { const x = 6 + k * 17 + (y & 32 ? 9 : 0), t = rand(); veil(g, 0.07 + 0.1 * t, () => R(g, rand() < 0.55 ? '#000' : '#8a90a0', x, y, 17, 32)); // plates
-        veil(g, 0.55, () => { R(g, '#000', x, y, 17, 1); R(g, '#000', x, y, 1, 32); }); veil(g, 0.16, () => { R(g, '#aab0c0', x + 1, y + 1, 16, 1); R(g, '#aab0c0', x + 1, y + 1, 1, 31); }); }
-      veil(g, 0.2, () => { for (let i = 0; i < 900; i++) R(g, rand() < 0.6 ? '#000' : '#9aa0b0', rand() * 64 | 0, rand() * 256 | 0, 1, 1); });
-      for (const x of [15, 24, 38, 47]) { veil(g, 0.3, () => { for (let y = 0; y < 256; y += 2) R(g, '#7c8292', x + (rand() < 0.15 ? 1 : 0), y, 3, 2); }); veil(g, 0.3, () => { for (let y = 1; y < 256; y += 4) R(g, '#000', x, y, 3, 1); }); } // wheel tracks and their tread
-      for (let i = 0; i < 7; i++) { const x = 9 + rand() * 44 | 0, y = rand() * 250 | 0; veil(g, 0.5, () => R(g, '#000', x, y, 3, 2)); veil(g, 0.35, () => R(g, '#aab0c0', x, y - 1, 3, 1)); } // pits left by small impacts
-      veil(g, 0.4, () => { for (let y = 0; y < 256; y += 2) { R(g, '#7c8292', 0, y, 7 + (rand() * 5 | 0), 2); const w = 7 + (rand() * 5 | 0); R(g, '#7c8292', 64 - w, y, w, 2); } }); // dust blown in
-      for (const x of [3, 58]) { R(g, '#b8b2a2', x, 0, 3, 256); for (let y = 0; y < 256; y += 16) R(g, '#55524a', x, y, 3, 1); for (let y = 28; y < 256; y += 64) R(g, '#d78a40', x, y, 3, 6); } }], // kerb plates, their joints, the amber markers
+    // the track of the outpost, 2W x 32 m (7 px per metre across, 8 along): regolith sintered into dark plates 4 m long laid in staggered rows, no asphalt and no painted lane. Each plate a close tone of its own and a thin joint; separate flecks and small pits that give the
+    // speed, no streak along the road; along each edge a pale composite kerb plate, straight, with an amber marker every 8 m. It reads against the regolith by value (plates #2b2e37, ground about #7c8292), the kerb draws the edge
+    pisteLune: () => [128, 256, (g, o) => { const { R, rand, veil } = o; R(g, '#2b2e37', 0, 0, 128, 256);
+      for (let y = 0; y < 256; y += 32) for (let k = -1; k < 4; k++) { const x = 12 + k * 35 + (y & 32 ? 17 : 0), t = rand(); veil(g, 0.05 + 0.07 * t, () => R(g, rand() < 0.55 ? '#000' : '#8a90a0', x, y, 35, 32)); // plates
+        veil(g, 0.42, () => { R(g, '#000', x, y, 35, 1); R(g, '#000', x, y, 1, 32); }); veil(g, 0.1, () => R(g, '#aab0c0', x + 1, y + 1, 34, 1)); }
+      veil(g, 0.16, () => { for (let i = 0; i < 2600; i++) R(g, rand() < 0.62 ? '#000' : '#9aa0b0', rand() * 128 | 0, rand() * 256 | 0, 1, 1); });
+      for (let i = 0; i < 150; i++) { const x = 14 + rand() * 98 | 0, y = rand() * 254 | 0; veil(g, 0.3 + 0.3 * rand(), () => R(g, i % 3 ? '#6a7080' : '#14161c', x, y, 1 + (rand() * 3 | 0), 1 + (rand() * 2 | 0))); } // dust caught in the grain, chips
+      for (let i = 0; i < 9; i++) { const x = 18 + rand() * 88 | 0, y = rand() * 250 | 0; veil(g, 0.55, () => R(g, '#000', x, y, 5, 3)); veil(g, 0.4, () => R(g, '#aab0c0', x + 1, y + 3, 5, 1)); } // pits left by small impacts
+      for (const [x, e] of [[0, 1], [116, -1]]) { R(g, '#5c616e', x, 0, 12, 256); R(g, '#a8a292', x + (e > 0 ? 4 : 0), 0, 8, 256); R(g, '#14161c', x + (e > 0 ? 12 : -1), 0, 1, 256); for (let y = 0; y < 256; y += 16) veil(g, 0.45, () => R(g, '#55524a', x + (e > 0 ? 4 : 0), y, 8, 1)); for (let y = 26; y < 256; y += 64) R(g, '#d78a40', x + (e > 0 ? 4 : 0), y, 8, 10); } }], // dust against the bank, kerb plates, their joints, the amber markers
     // pressurised tube wall, ivory composite panels: 2 m x 1 m panels with staggered bolted seams, an orange guidance band (x 24..30), dark gasket at the foot, scuffs and a few dust streaks
     tunMurLune: () => [64, 64, (g, o) => {
       const { R, rand, veil } = o; R(g, '#cfc9b6', 0, 0, 64, 64);
