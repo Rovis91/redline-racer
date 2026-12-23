@@ -69,7 +69,7 @@ const PAGE = `(() => {
     },
     // one object of each family (name | material), the most frequent first: struck by the car if it stands on the drivable side, else by a 24 m/s blow against the wall in front of it; before, 0.2 s and 2.5 s after
     async objects(most) {
-      const V = 1000 / 60, fam = new Map(), out = []; for (const p of g.scenery.pieces) { const k = p.name + ' | ' + p.mat, inside = !p.far && Math.abs(p.d) - p.w / 2 < T.S[p.i].w - 0.8 && p.gap < 0 && p.box[1] < T.S[p.i].y + 1.2, q = fam.get(k) || fam.set(k, { k, n: 0, p, inside }).get(k); q.n++; if (inside && !q.inside || inside === q.inside && p.gap < q.p.gap && !inside) { q.p = p; q.inside = inside; } }
+      const V = 1000 / 60, fam = new Map(), out = []; for (const p of g.scenery.pieces) { if (p.behind) continue; /* behind a wall: it never breaks */ const k = p.name + ' | ' + p.mat, inside = !p.far && Math.abs(p.d) - p.w / 2 < T.S[p.i].w - 0.8 && p.gap < 0 && p.box[1] < T.S[p.i].y + 1.2, q = fam.get(k) || fam.set(k, { k, n: 0, p, inside }).get(k); q.n++; if (inside && !q.inside || inside === q.inside && p.gap < q.p.gap && !inside) { q.p = p; q.inside = inside; } }
       g.start(); while (g.state !== 'race') g.frame(t += 100); if (g.race) g.race.cars.forEach((c, j) => { if (j) { const s = T.S[(n / 2 + j * 8) | 0]; Object.assign(c, { x: s.x, y: s.y, z: s.z, idx: (n / 2 + j * 8) | 0 }); } });
       const shot = label => { const cv = R.domElement, c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(cv, 0, 0, 640, 360); views.push({ c, fileName: label }); };
       for (const { k, n: count, p, inside } of [...fam.values()].sort((a, b) => b.n - a.n).slice(0, most)) {
