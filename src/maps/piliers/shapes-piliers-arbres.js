@@ -1,35 +1,40 @@
-// Shapes specific to "piliers", family "trees": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Simple shapes (three geometries, faceted), made to be instanced (PLACERS.inst): a tree is a trunk shape plus a foliage shape.
-// See docs/proposals/sky-pillars/AMBIANCE-V2.html, zone 1: dark trunks close to the road, angular pines in spaced silhouettes, dense undergrowth at ground level. Not a jungle (no palms, no lianas).
+// Shapes specific to "piliers", family "plants": completes the shapes.js catalogue. Every shape returns { zone: geometry }; zones bark, leaf (the mass), lit (what the sun reaches). Metres, origin at the foot, Y up.
+// v = seed of the variant; far = 1: the same silhouette with few faces, for what stands more than about 150 m away. The drawing tools (tube, pad, frond, tri) are those of shapes-chapada-flora.js, loaded before this file.
+// A mountain forest of central China: flat-tiered pines with bent trunks, broadleaf trees, China firs, bamboo. Not a jungle (no palms, no lianas).
 (function () {
-  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
-  // several geometries as one, faceted; each is [geometry, x, y, z, u scale, v scale]
-  const join = (...parts) => { const P = [], UV = []; for (const [g0, x = 0, y = 0, z = 0, su = 1, sv = 1] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, u = g.attributes.uv;
-      for (let k = 0; k < p.count; k++) { P.push(p.getX(k) + x, p.getY(k) + y, p.getZ(k) + z); UV.push(u.getX(k) * su, u.getY(k) * sv); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals(); return g; };
-  const blob = (r, sy) => new THREE.IcosahedronGeometry(r, 0).scale(1, sy, 1);
+  const make = window.CHAPADA_MAKE, TAU = Math.PI * 2, { cos, sin } = Math;
+  // a leaf mass for the far versions: n faces above, n below
+  const lump = (tri, z, x, y, w, r, flat, n, a0) => { const R = Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU, k = r * (0.85 + 0.3 * sin(i * 2.7 + a0 * 5)); return [x + cos(a) * k, y, w + sin(a) * k]; }); for (let i = 0; i < n; i++) { const A = R[i], B = R[(i + 1) % n]; tri(z, [x, y + r * flat, w], B, A, [1.2, 0.95, 0.95]); tri(z, [x, y - r * flat * 0.45, w], A, B, [0.55, 0.8, 0.8]); } };
+  // the pads of a pine: [height share, distance from the trunk line, radius share] from the lowest up; the top one is centred
+  const TIERS = [[0.44, 0.24, 0.17], [0.56, 0.26, 0.2], [0.68, 0.2, 0.2], [0.8, 0.13, 0.17], [0.93, 0, 0.15]];
   Object.assign(SHAPES, {
-    // trunk of a big broadleaf, 22 m to the first branches, 1.1 m in radius at the foot with a root flare: the thing the car slaloms between
-    troncPiliers: (ht = 22, r = 1.1) => join([new THREE.CylinderGeometry(r * 0.55, r, ht, 6, 1, true), 0, ht / 2, 0, 2, ht / 4], [new THREE.CylinderGeometry(r, r * 1.8, 2.6, 6, 1, true), 0, 0.8, 0, 2, 0.6]),
-    // its crown: three flattened faceted masses, 16 m across, origin at the centre of the crown
-    houppierPiliers: (r = 8) => join([blob(r, 0.6), 0, 0, 0, 5, 3], [blob(r * 0.7, 0.6), r * 0.75, -r * 0.15, r * 0.3, 4, 2], [blob(r * 0.62, 0.65), -r * 0.6, r * 0.2, -r * 0.5, 4, 2]),
-    // thin leaning trunk of a pine, 14 m
-    futPiliers: (ht = 14) => join([new THREE.CylinderGeometry(0.16, 0.34, ht * 0.9, 5, 1, true).rotateZ(0.05), 0.3, ht * 0.45, 0, 0.5, ht / 4]),
-    // the foliage of a pine clinging to the rock: three flat tiers pushed to one side by the wind, 14 m high in all
-    pinPiliers: (ht = 14) => join(...[[0.5, 0.36, -0.1], [0.72, 0.28, 0.5], [0.93, 0.17, 0.2]].map(([y, r, x]) => [new THREE.ConeGeometry(ht * r, ht * r * 0.5, 6), x + 0.6, ht * y, x * 0.5, 3, 1])),
-    // a fir, 18 m: four stacked cones on a short bare trunk (one shape, foliage; its trunk is futPiliers)
-    sapinPiliers: (ht = 18) => join(...[[0.2, 0.26, 0.34], [0.42, 0.21, 0.3], [0.62, 0.15, 0.26], [0.8, 0.09, 0.22]].map(([y, r, hh]) => [new THREE.ConeGeometry(ht * r, ht * hh, 6), 0, ht * (y + hh / 2), 0, 3, 2])),
-    // a tall narrow crown, 10 m across and 14 high: a slender broadleaf; origin at the centre of the crown
-    houppierHautPiliers: (r = 5) => join([blob(r, 1.3), 0, 0, 0, 4, 4], [blob(r * 0.7, 1.1), r * 0.5, -r * 0.7, 0.3 * r, 3, 3]),
-    // a shrub 3 m across: three small masses at different heights, origin on the ground
-    arbustePiliers: () => join([blob(1.2, 0.8), 0, 0.8, 0, 2, 1], [blob(0.9, 0.9), 0.9, 1.3, 0.4, 2, 1], [blob(0.8, 0.8), -0.7, 0.6, -0.6, 2, 1]),
-    // a pine leaning out of a cliff toward +X, 10 m: its bent trunk (bark), then its foliage, three flat pads carried out over the void
-    futPenchePiliers: (ht = 10) => join([new THREE.CylinderGeometry(0.2, 0.4, ht * 0.5, 5, 1, true).rotateZ(-0.5), ht * 0.12, ht * 0.22, 0, 0.5, ht / 8], [new THREE.CylinderGeometry(0.13, 0.2, ht * 0.5, 5, 1, true).rotateZ(-0.15), ht * 0.277, ht * 0.687, 0, 0.5, ht / 8]),
-    pinPenchePiliers: (ht = 10) => join(...[[0.5, 0.52, 0.26, 0.3], [0.3, 0.78, 0.33, -0.2], [0.36, 0.96, 0.2, 0.1]].map(([x, y, r, z]) => [new THREE.ConeGeometry(ht * r, ht * r * 0.36, 6), ht * x, ht * y, ht * z * 0.5, 3, 1])),
-    // a clump of ferns 3 m across: six fronds arching out from the foot
-    fougerePiliers: () => join(...[0, 1, 2, 3, 4, 5].map(k => [new THREE.ConeGeometry(0.34, 1.7, 3).translate(0, 0.85, 0).rotateZ(-0.75 - 0.3 * noise(k, 1)).rotateY(k * 1.047 + noise(k, 2)), 0, 0, 0, 1, 1])),
-    // ivy hanging down a rock face: 1 m wide (Z) and 1 m high below its origin, 0.35 m thick (X, the normal of the face): scaled per instance
-    lierrePiliers: () => join([blob(0.5, 1).scale(0.35, 1, 1), 0, -0.45, 0, 2, 2], [blob(0.32, 1).scale(0.35, 1, 1), 0.05, -0.75, 0.3, 1, 2]),
-    // a mound of undergrowth, 1 m across and 1 m high: scaled per instance; its lower part is in the ground
-    taillisPiliers: () => join([blob(0.6, 1.1), 0, 0.35, 0, 2, 1]),
+    // mountain pine, 14 m: a trunk that bends twice, level limbs, each holding a flat plate of needles; the plates lean to one side, the wind's
+    pinPiliers: (v = 0, far = 0) => make(501 + v, ({ tube, pad, tri, rd }) => { const H = 14, b = rd(0.5, 1.3), axis = t => [b * sin(t * 4.2) * (0.4 + t), H * t, 0.7 * b * sin(t * 3 + 1.5) - 0.7 * b], P = t => { const q = axis(t); return [...q, 0.34 * (1 - 0.72 * t)]; };
+      tube('bark', far ? [[0, -1.5, 0, 0.4], P(0.5), P(0.9)] : [[0, -1.5, 0, 0.5], P(0.06), P(0.25), P(0.45), P(0.68), P(0.9)], far ? 3 : 5, [0.6, 1.05]);
+      TIERS.forEach(([y, d, r], i) => { if (far && i === 1) return; const a = i * 2.5 + v * 1.3 + rd(0.5), q = axis(y - 0.06), k = d * H, x = q[0] + cos(a) * k + 0.6, w = q[2] + sin(a) * k * 0.9, Y = H * y; if (far) return lump(tri, i > 2 ? 'lit' : 'leaf', x, Y, w, H * r * 1.15, 0.3, 4, a);
+        if (k) tube('bark', [[...q, 0.13], [x * 0.55 + q[0] * 0.45, Y - 0.25, w * 0.55 + q[2] * 0.45, 0.1], [x, Y, w, 0.05]], 3, [0.7, 0.6]); pad(i > 2 ? 'lit' : 'leaf', x, Y, w, H * r, 0.2, 6, 1); if (i % 2) pad('leaf', q[0] - cos(a) * k * 0.6, Y - 0.6, q[2] - sin(a) * k * 0.6, H * r * 0.66, 0.24, 5, 1); }); }),
+    // pine that leans out of a cliff toward +X, 10 m: its foot runs along the rock, then the trunk bends up; three plates carried over the void
+    pinFalaisePiliers: (v = 0, far = 0) => make(531 + v, ({ tube, pad, tri, rd }) => { const s = rd(0.85, 1.15); tube('bark', far ? [[-1, -0.8, 0, 0.36], [2.4 * s, 2.6, 0, 0.26], [3.4 * s, 7, 0, 0.1]] : [[-1.2, -1, 0, 0.44], [0.8, 0.5, 0.1, 0.36], [2.4 * s, 1.9, 0.3, 0.3], [3.2 * s, 4.4, 0, 0.22], [3.1 * s, 7.6, 0.4, 0.09]], far ? 3 : 5, [0.6, 1.05]);
+      for (const [x, y, w, r] of [[5.4, 4.2, 0.9, 2.5], [1.2, 5.6, -1.2, 1.9], [4.4, 6.5, -0.8, 2.3], [3.2, 8.3, 0.4, 1.9]]) { if (far) { if (r > 1.95 || y > 8) lump(tri, y > 6 ? 'lit' : 'leaf', x * s, y, w, r * 1.2, 0.3, 4, x); continue; } tube('bark', [[2.9 * s, y - 1.2, 0.1, 0.13], [x * s, y, w, 0.05]], 3, [0.7, 0.6]); pad(y > 6 ? 'lit' : 'leaf', x * s, y, w, r, 0.22, 6, 1); } }),
+    // big broadleaf, 22 m: a flared trunk 1.1 m thick that forks into limbs, leaf masses from 13 m up; v = 2: the tall narrow one
+    feuilluPiliers: (v = 0, far = 0) => make(561 + v, ({ tube, pad, tri, fin, rd }) => { const slim = v === 2, H = slim ? 12 : 11.5, bx = rd(-0.9, 0.9), bz = rd(-0.9, 0.9), a0 = rd(TAU), n = slim ? 4 : 5;
+      tube('bark', far ? [[0, -1.5, 0, 0.9], [bx, H + 2, bz, 0.4]] : [[0, -1.5, 0, 1.25], [0, 1.1, 0, 0.78], [bx * 0.5, H * 0.55, bz * 0.6, 0.6], [bx, H, bz, 0.48], [bx * 1.3, H + 5, bz, 0.18]], far ? 3 : 6, [0.55, 1]); if (!far) for (let i = 0; i < 4; i++) fin('bark', a0 + i * 1.57 + rd(0.4), rd(1.2, 2), rd(0.7, 1.2), 0.7, 0.2);
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, d = slim ? rd(1.6, 2.4) : rd(4, 5.6), y = H + (slim ? 1 + i * 2.1 : rd(2.2, 5)), x = bx + cos(a) * d, z = bz + sin(a) * d, r = slim ? rd(2.7, 3.2) : rd(3.4, 4.2); if (far) { if (i % 2 === 0) lump(tri, 'leaf', x * 0.8, y, z * 0.8, r * 1.45, 0.75, 5, a); continue; }
+        tube('bark', [[bx * 0.8, H * (0.7 + 0.05 * i), bz * 0.8, 0.3], [bx + cos(a) * d * 0.5, y - 1.8, bz + sin(a) * d * 0.5, 0.2], [x, y, z, 0.08]], 4, [0.65, 0.5]); pad(i % 3 === 1 ? 'lit' : 'leaf', x, y, z, r, 0.7, 7, 1); }
+      const y = H + (slim ? 9.4 : 7.2); far ? lump(tri, 'lit', bx, y - 0.6, bz, slim ? 3.4 : 5, 0.75, 5, 1) : pad('lit', bx, y, bz, slim ? 2.7 : 4, 0.75, 7, 1); }),
+    // China fir, 18 m: a straight trunk, whorls of drooping branches with ragged ends, shorter as they rise, gaps between them
+    sapinPiliers: (v = 0, far = 0) => make(591 + v, ({ tube, tri, rd }) => { const H = 18; tube('bark', [[0, -1.5, 0, 0.36], [rd(-0.3, 0.3), H * 0.92, 0, 0.05]], far ? 3 : 5, [0.6, 0.9]); const n = far ? 3 : 7, m = far ? 5 : 7;
+      for (let i = 0; i < n; i++) { const f = i / n, y = H * (0.17 + 0.8 * f), r = (4.6 * (1 - f) + 0.7) * rd(0.9, 1.1), a0 = rd(TAU), up = H * (far ? 0.3 : 0.16) * (1 - 0.35 * f); for (let k = 0; k < m; k++) { const a = a0 + k / m * TAU, e = TAU / m * 0.52, q = r * rd(0.8, 1.15), z = i > n * 0.6 ? 'lit' : 'leaf', T = [0, y + up, 0], E = [cos(a) * q, y - r * 0.18, sin(a) * q], A = [cos(a - e) * q * 0.6, y + up * 0.32, sin(a - e) * q * 0.6], B = [cos(a + e) * q * 0.6, y + up * 0.32, sin(a + e) * q * 0.6]; if (far) { tri(z, T, B, A, [1.1, 0.85, 0.85]); tri(z, A, B, E, [0.85, 0.85, 1]); } else { tri(z, T, E, A, [0.75, 1.15, 0.8]); tri(z, T, B, E, [0.75, 0.95, 1.15]); tri(z, A, E, [0, y + up * 0.1, 0], [0.55, 0.7, 0.4]); tri(z, E, B, [0, y + up * 0.1, 0], [0.7, 0.55, 0.4]); } } } }),
+    // bamboo clump, 12 m: canes that arch outward, sprays of leaves along their upper half
+    bambouPiliers: (v = 0, far = 0) => make(611 + v, ({ tube, tri, rd }) => { const n = far ? 4 : 9; for (let i = 0; i < n; i++) { const a = i / n * TAU + rd(0.4), H = rd(8.5, 12.5), l = rd(1.8, 3.6), x = cos(a) * 0.8, z = sin(a) * 0.8; tube('cane', far ? [[x, -0.5, z, 0.14], [x + cos(a) * l, H, z + sin(a) * l, 0.06]] : [[x, -0.5, z, 0.12], [x + cos(a) * l * 0.2, H * 0.6, z + sin(a) * l * 0.2, 0.1], [x + cos(a) * l, H, z + sin(a) * l, 0.03]], 3, [0.7, 1.15]);
+        for (let k = 0; k < (far ? 2 : 7); k++) { const t = far ? 0.6 + 0.35 * k : 0.42 + k * 0.09, px = x + cos(a) * l * t * t, pz = z + sin(a) * l * t * t, b = rd(TAU), q = (far ? 2.4 : 1.3) * rd(0.8, 1.2), y = H * t; for (const e of [-0.5, 0.5]) tri(k % 2 ? 'lit' : 'leaf', [px, y, pz], [px + cos(b + e) * q, y - q * 0.45, pz + sin(b + e) * q], [px + cos(b) * q * 0.5, y + 0.25, pz + sin(b) * q * 0.5], [0.75, 1.15, 0.95]); } } }),
+    // a shrub 3 m across, a mound of undergrowth 1 m across and 1 m high (scaled per plant), a clump of ferns 3 m across (no far version)
+    arbustePiliers: (v = 0, far = 0) => make(631 + v, ({ pad, tri, tube, rd }) => { if (far) return lump(tri, 'leaf', 0, 0.8, 0, 1.6, 0.8, 4, v); tube('bark', [[0, -0.3, 0, 0.12], [0.2, 1, 0, 0.05]], 3, [0.6, 0.8]); pad('leaf', 0, 0.8, 0, 1.15, 0.85, 6, 1); pad('lit', 0.8, 1.35, 0.35, 0.85, 0.8, 5, 2); pad('leaf', -0.75, 0.6, -0.6, 0.8, 0.8, 5, 1); }),
+    taillisPiliers: (v = 0, far = 0) => make(651 + v, ({ pad, tri, rd }) => { if (far) return lump(tri, 'leaf', 0, 0.35, 0, 0.58, 1.1, 4, v); pad('leaf', -0.1, 0.3, 0.05, 0.42, 1, 6, 2); pad('lit', 0.24, 0.48, -0.12, 0.28, 1.1, 5, 2); }),
+    fougerePiliers: (v = 0) => make(671 + v, ({ frond, rd }) => { for (let i = 0; i < 8; i++) frond(i % 2 ? 'leaf' : 'lit', [0, 0, 0], i / 8 * TAU + rd(0.4), rd(1.2, 1.7), rd(0.75, 1.1), 0.8, 0.3, 4, 0.6); }),
+    // the tufts that crown a far pillar (aiguilleLointainePiliers, 40 × 40 × 250): one leaf mass in the middle and four round the rim of each summit, two lower down; form = its silhouette
+    touffesPiliers: (seed = 0, form = 0) => make(711 + seed, ({ tri, rd }) => { for (const [x, z, k] of [[[0, 0, 1]], [[0, 0, 0.86]], [[0, 0, 1]], [[-0.3, 0, 1], [0.42, -0.1, 0.72]], [[0.24, 0.05, 1]], [[0, 0, 1.12], [-0.44, -0.3, 0.55]]][form]) for (let i = 0; i < 6; i++) { const a = i * 1.257, d = i > 4 ? 0 : rd(9, 14) * (form > 2 ? 0.62 : 1); lump(tri, 'leaf', x * 40 + cos(a) * d, 250 * k + (i > 3 ? 1 : rd(-9, 1)), z * 40 + sin(a) * d, rd(5, 8), 0.75, 4, a); } }),
+    // a curtain hanging down a rock face: 1 m wide (Z), 1 m high below its origin, its face toward +X; scaled per plant. Strands of uneven length
+    lierrePiliers: (v = 0, far = 0) => make(691 + v, ({ tri, rd }) => { const n = far ? 2 : 6; for (let i = 0; i < n; i++) { const z = (i + 0.5) / n - 0.5, w = 0.62 / n, l = rd(0.45, 1), x = rd(0.06, 0.2); tri(i % 3 ? 'leaf' : 'lit', [0, 0.05, z - w], [0, 0.05, z + w], [x, -l * 0.55, z + w * 0.9], [1.15, 1.15, 0.9]); tri(i % 3 ? 'leaf' : 'lit', [0, 0.05, z - w], [x, -l * 0.55, z + w * 0.9], [x * 0.5, -l, z - w * 0.3], [1.15, 0.9, 0.65]); if (!far) tri('lit', [x, -l * 0.3, z - w], [x + 0.12, -l * 0.42, z], [x, -l * 0.5, z + w], [1.2, 0.95, 1]); } }),
   });
 })();
