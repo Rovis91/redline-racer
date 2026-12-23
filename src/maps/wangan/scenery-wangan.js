@@ -6,8 +6,21 @@
     // ---------- Wan-9: the city to the north, the channel, the port island to the south. Seafront expressway, cable-stayed bridge, container quays,
     // trench and submerged tunnel under the channel, back into the city. Water exists only where the road passes over it (bridge) or under it (tunnel). ----------
     wangan(h) {
-      const { THREE, S, N, W, rnd, T } = h; const puts = (label, skin, list, o = {}) => Object.entries(h.zones(label, skin, ...(o.a || []))).forEach(([zn, g]) => { const G = indexed(h, g), t = zn === o.tintMat, mt = t && Object.assign(skin[zn].clone(), { vertexColors: true }); for (const p of list) { const Gp = t ? G.clone() : G; if (t) { const c = new THREE.Color(p[7]), n = Gp.attributes.position.count, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) A.set([c.r, c.g, c.b], i * 3); Gp.setAttribute('color', new THREE.BufferAttribute(A, 3)); } const m = new THREE.Mesh(Gp, t ? mt : skin[zn]); m.position.set(p[0], p[1], p[2]); m.rotation.y = p[3] || 0; m.scale.set(p[4] || 1, p[5] || p[4] || 1, p[6] || p[4] || 1); m.castShadow = m.receiveShadow = h.TH.sun[1] > 0.6; h.scene.add(m); } }); // like insts, but one mesh per instance: the merge cuts them into 500 m blocks, and those out of view are no longer drawn (a merged instance stays whole)
+      const { THREE, S, N, W, rnd, T } = h;
       const mm = new Map(), M = (n, o = {}, ...a) => { const m = h.mat(n, o, ...a), k = JSON.stringify([n, o, a]); if (n === 'metalPale') m.userData.mc = 1, m.userData.family = 'metalPale'; return o.emis ? m : mm.get(k) || mm.set(k, m).get(k); }; // non-luminous materials shared with equal settings: same image, fewer merged batches (the luminous ones stay apart: rhythm.js modulates them). h.mat is still called: its textures draw on rnd, the scenery must not move
+      // ---------- the shapes of the map (shapes-wangan-*.js): one geometry per zone, already shaded in its vertex colours. DSK: what each zone is made of; a number is a paint, multiplied into the vertex colours of the one white sheet metal (PAINT), so all the paints share a draw call; [paint, material]: the same on another drawing ----------
+      const PAINT = h.mat('metalPale'), CONT = h.mat('conteneurWangan'), litMat = (n, ...a) => h.mat(n, { emissive: 0xffffff, emissiveMap: h.tx(n, 1, ...a) }, 0, ...a); // litMat: a surface that takes the light of the street, and its own lit windows
+      const dyed = (g, c) => { const G = g.clone(), A = G.attributes.color.array, k = new THREE.Color(c); for (let i = 0; i < A.length; i += 3) { A[i] *= k.r; A[i + 1] *= k.g; A[i + 2] *= k.b; } return G; };
+      const AUTO = [0xe8e4dc, 0x34343e, 0x9a9ea6, 0xc8302c, 0x34569a, 0xd8d4cc, 0x55555e, 0xb09a6a]; // paints of the parked cars
+      const LEAF = h.mat('feuilleWangan', { side: THREE.DoubleSide }, '#2a4430', '#44664a', '#64864e'), HOUSES = litMat('cabinesWangan'), DSK = { structure: 0xe0b020, machinery: 0x9a9ea6, cabin: 0xe8e8e4, noir: 0x24262c, jante: 0xa8acb2, mat: 0x7c828c, steelMat: 0xc8ccd2, whiteN: 0xf2f0ea, craneEdge: 0xe0b020, chock: 0x8a3a2a, orange: 0xf06a1a, keel: 0x9a2c1e, hull: 0x1a2a4a, chimney: 0xc8442c, radiator: 0x3a3e46, vat: 0x9aa4ac, coil: 0x8a94a0, strap: 0xe08a1a, counterweight: 0x3a3e46, carBody: 0xe0a020, redTone: 0xc8202a, stripe: 0x1a2a4a, veil: 0x2a4a7a, peau: 0xd8a888, rimPart: 0xe8ecf4, arcRadius: 0xb8bcc8, hub: 0x5a5e66,
+        concretePart: M('concretePart'), beton: M('concretePart'), quay: M('concreteGray'), plinth: M('concreteGray'), toit: M('concreteGray'), pane: 0x12161e, lampObj: M('lampObj', GLOW), headlight: M('lampObj', GLOW), lightWhite: 0xd8dce0, lightRed: M('lightRed', GLOW), fire: M('lightRed', GLOW), balise: M('lightRed', GLOW), blinker: M('blinker', GLOW), lightOrange: M('blinker', GLOW), striping: M('striping', GLOW),
+        bridge: [0xc8a070, M('boards')], platform: M('boards'), house: HOUSES, portholes: M('lampObj', { emis: 1, c: 0xffd890 }), cargo: h.mat('cargaisonWangan', {}, 0), cargoEnd: h.mat('cargaisonWangan', {}, 1), trunk: 0x5a4636, leaf: LEAF, frond: LEAF, roche: M('concreteGray') };
+      h.scene.userData.skin = Object.fromEntries(Object.entries({ ...DSK, facade: litMat('facadeWangan', 0), rez: litMat('rezWangan', 'SFHNG', '#1f8f5a'), carBody: CONT, front: litMat('entrepotWangan'), cote: h.mat('bardageWangan'), vitrine: h.mat('vitrineWangan', GLOW), enseigne: M('sodium', GLOW), hall: 0xe8e4dc, filet: 0x3a7a8a, chemise: 0x2c4a8a, pantalon: 0x4a4a52, cabine: 0xff4a8a, vitre: M('lampObj', GLOW), c: CONT }).map(([zn, m]) => [zn, typeof m === 'number' ? Object.assign(PAINT.clone(), { color: new THREE.Color(m), vertexColors: true }) : m.length ? m[1] : m])); // read by pages/gallery.html
+      // dress(shape, skin, ...settings) → its [geometry, material] pairs; set(parts, list, parent): copies at [x, y, z, rotationY, scaleX, scaleY, scaleZ], one mesh each, merged in blocks by game.js
+      const dress = (label, skin = {}, ...a) => Object.entries(SHAPES[label](...a)).map(([zn, g]) => { const m = skin[zn] ?? DSK[zn]; if (m === undefined) throw new Error(label + ': no material for ' + zn); if (typeof m === 'number' || Array.isArray(m)) { const [c, mt] = [].concat(m, PAINT); return [indexed(h, dyed(g, c)), mt]; } if (m.isMeshBasicMaterial) g.deleteAttribute('color'); return [indexed(h, g), m]; });
+      const set = (parts, list, parent = h.scene) => { for (const p of list) for (const [g, m] of parts) { const o = new THREE.Mesh(g, m); o.position.set(p[0], p[1], p[2]); o.rotation.y = p[3] || 0; o.scale.set(p[4] || 1, p[5] || p[4] || 1, p[6] || p[4] || 1); parent.add(o); } };
+      const sets = (label, zone, tints, list, skin = {}, a = []) => tints.forEach((c, i) => { const l = list.filter((p, k) => (p[7] ?? k) % tints.length === i); if (l.length) set(dress(label, { ...skin, [zone]: c }, ...a), l); }); // the same shape in several paints: element 7 picks the paint
+      const CLOTHES = [[0xc8c4bc, 0x3a4256], [0x2c4a8a, 0x2a2a30], [0xb8323a, 0x4a4a52], [0x3a7a5a, 0xa89a80], [0xe0a030, 0x34405a]], crowd = (list, parent) => CLOTHES.forEach(([a, b], i) => [0, 2].forEach(pose => { const l = list.filter((p, k) => k % 5 === i && (k % 3 === 0) === (pose === 2)); if (l.length) set(dress('passantWangan', { chemise: a, pantalon: b }, pose), l, parent); }));
       const CH0 = 62, CH1 = 520, ISLAND = [-880, 1650, 1045], PH = [1568, 958]; // channel between z = CH0 and CH1; the island runs from x = ISLAND[0] to ISLAND[1], up to z = ISLAND[2]; PH: the lighthouse, at the tip of the island, in the hairpin (points 11 to 16)
       const sea = (x, z) => (z > CH0 && z < CH1) || (z >= CH1 && (x < ISLAND[0] || x > ISLAND[1] || z > ISLAND[2]));
       const tun = i => h.zone(i, 0) === 1;
@@ -37,30 +50,35 @@
       boxMesh(h, plain, 16000, 1, 8000, 0, -1, g.box[1] - 4000); boxMesh(h, plain, 8000, 1, CH0 - g.box[1], g.box[0] - 4000, -1, (CH0 + g.box[1]) / 2); boxMesh(h, plain, 8000, 1, CH0 - g.box[1], g.box[2] + 4000, -1, (CH0 + g.box[1]) / 2);
       // streetlights: one every 40 m, on both sides; their steady passing gives the speed without any softPuffs.
       // Not in the marina (points 0 to 3: low bollards along the quay) nor in the port (points 9 to 29: the port's floodlight masts, a wild race, not a motorway)
-      const masts = [], heads = [], withoutLamp = i => i < pt(h, 3) || (i >= pt(h, 9) && i < pt(h, 29));
+      const masts = [], withoutLamp = i => i < pt(h, 3) || (i >= pt(h, 9) && i < pt(h, 29));
       for (let i = 0; i < N; i += 20) {
         if (h.zone(i, 0) === 1 || withoutLamp(i)) continue;
-        const s = S[i], ry = h.across(s);
-        for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 0.8), [tx, tz] = edgePt(s, sd, W - 0.7); masts.push([x, s.y + 5, z, ry]); heads.push([tx, s.y + 10, tz, ry]); }
+        const s = S[i];
+        for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 0.8); masts.push([x, s.y, z, Math.atan2(s.tx * sd, s.tz * sd)]); }
         { const [lx, lz] = edgePt(s, (i / 20) & 1 ? 1 : -1, W - 0.7); h.emis(i, lx, s.y + 9.6, lz, 0xffa040, 31, 3.2); } // sodium: one orange patch per streetlight, on one side then the other
       }
-      inst(h, h.geo('mastLamppost'), M('matGray'), masts);
-      inst(h, h.geo('headLamppost'), M('sodium', GLOW), heads);
+      set(dress('lampadaireWangan', { lampObj: M('sodium', GLOW) }), masts);
       // green retroreflective expressway signs: each announces what comes next (bridge, port, tunnel under the channel, center)
       const gray = M('gantryGray'), pan = t => M('signRoad', { emis: 1, retroRefl: 0.7 }, t);
       for (const [ip, a, b] of [[1, '湾岸線 ↑', '橋 BRIDGE 1km'], [3, '橋 BRIDGE', '港 PORT →'], [17, '港 PORT', '出口 EXIT'], [27, '海底トンネル', 'UNDERSEA 1.4km'], [29, '水深 -25m', '危険物 ✕ HAZMAT'], [39, '湾岸線 WAN-9', '都心 CENTER']])
-        h.pose('gantryHighway', { structure: gray, signLeft: pan(a), signRight: pan(b) }, marker(h, S[pt(h, ip)]), [0, 0, 0], W);
+        set(dress('portiqueRoute', { structure: 0x8a9098, signLeft: pan(a), signRight: pan(b) }, W), [[0, 0, 0]], marker(h, S[pt(h, ip)]));
       // cable-stayed bridge over the channel: two H-shaped pylons, cables running to the deck
-      const whiteN = M('whiteBridge'), wires = [], beaconList = [];
+      const wires = [], beaconList = [], pylon = dress('pyloneWangan', { concretePart: M('whiteBridge') }), legX = y => 11.6 - (y - 4) * 0.08, cableM = new THREE.MeshBasicMaterial({ color: 0x6e7480 }), cables = [];
       for (const [px, pz] of [[1407, 215], [1402, 430]]) {
         const i0 = near(h, px, pz), s = S[i0];
-        h.pose('pylonBridge', { concretePart: whiteN }, marker(h, s), [0, 0, 0], W);
+        set(pylon, [[0, -46, 0]], marker(h, s));
         for (const sd of [-1, 1]) {
-          const [ax, az] = edgePt(s, sd, W + 3.5); beaconList.push(ax, s.y + 51, az);
-          for (let j = 8; j <= 48; j += 8) for (const dir of [-1, 1]) { const q = S[(i0 + dir * j + N) % N], [bx, bz] = edgePt(q, sd, W + 1); wires.push(ax, s.y + 48 - j * 0.25, az, bx, q.y + 1.4, bz); }
+          { const [ax, az] = edgePt(s, sd, 8.2); beaconList.push(ax, s.y + 51, az); }
+          for (let j = 6; j <= 50; j += 4) for (const dir of [-1, 1]) { const y = 20 + (j - 6) * 0.58, [ax, az] = edgePt(s, sd, legX(y)), q = S[(i0 + dir * j + N) % N], [bx, bz] = edgePt(q, sd, W + 1); wires.push(ax, s.y + y, az, bx, q.y + 0.6, bz); cables.push([[ax, s.y + y, az], [bx, q.y + 0.6, bz]]); }
         }
       }
-      const fgm = new THREE.BufferGeometry(); fgm.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); h.scene.add(new THREE.LineSegments(fgm, new THREE.LineBasicMaterial({ color: 0xc9ced6 })));
+      // each stay is a bar 10 cm thick, and a line one pixel wide inside it: from afar the bar is thinner than a pixel and would break into dashes, the line holds
+      const fgm = new THREE.BufferGeometry(); fgm.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); h.scene.add(new THREE.LineSegments(fgm, new THREE.LineBasicMaterial({ color: 0x8a909c })));
+      { const g = SHAPES.forgeWangan(f => { for (const [a, b] of cables) f.beam('c', a, b, 0.1, 0.1, 1, { skip: 'xX' }); }).c; g.deleteAttribute('color'); h.scene.add(new THREE.Mesh(g, cableM)); }
+      { const i0 = near(h, 1340, 150), n = (near(h, 1410, 640) - i0 + N) % N, steel = h.mat('metalPale', { c: 0x8a929c, side: THREE.DoubleSide }), lamps = []; // the deck: steel box girder under the road, walkway along each wall, a row of small lamps on its edge
+        for (const sd of [-1, 1]) { h.ribbon(i0, n, sd * W, 0.25, sd * (W + 1.6), 0.25, steel, 8); h.ribbon(i0, n, sd * (W + 1.6), 0.45, sd * (W + 1.3), -1.4, steel, 8); h.ribbon(i0, n, sd * (W + 1.3), -1.4, sd * (W - 2.4), -3.2, steel, 8); for (let k = 0; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = edgePt(s, sd, W + 1.65); lamps.push(x, s.y + 0.2, z); } }
+        h.ribbon(i0, n, -(W - 2.4), -3.2, W - 2.4, -3.2, steel, 8);
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3)); const lp = new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: 2, sizeAttenuation: false })); lp.frustumCulled = false; h.scene.add(lp); }
 
       // ---------- the submerged tunnel: access trenches, tunnel portals, ventilation towers, buoys marking the tube across the channel ----------
       const concretePart = M('concretePart'), berm = [];
@@ -124,12 +142,12 @@
         if (rnd() < 0.45 && free(x, z, 18)) riders.push([x, g.hAt(x, z), z, Math.PI / 2 + (rnd() - 0.5) * 0.2]);
         x0 += L + walkway;
       }
-      const structure = M('metalPale', { c: 0xe0b020 }), cabin = M('metalPale', { c: 0xe8e8e4 }), pane = M('paneDark'), wheelPart = M('wheelPart'), tire = M('tire'), machinery = M('metalPale', { c: 0x8a8e96 });
-      puts('straddleCarrier', { structure, cabin, pane, wheelPart }, riders);
-      puts('cranePark', { structure: M('metalPale', { c: 0x2c6ab8 }), cabin, pane, wheelPart, machinery }, gantries, { a: [24] });
+      const cabin = M('metalPale', { c: 0xe8e8e4 }), pane = M('paneDark');
+      const lodOf = p => g.dAt(p[0], p[2]) > 80 ? 1 : 0; // the machines deep in the yard: few faces
+      for (const lo of [0, 1]) { [0, 1].forEach(v => set(dress('cavalierWangan', { carBody: [cols[v ? 1 : 0], CONT] }, v, lo), riders.filter((p, k) => k % 2 === v && lodOf(p) === lo))); set(dress('portiqueParc', { structure: 0x2c6ab8 }, 24, 1, lo), gantries.filter(p => lodOf(p) === lo)); }
       // the quay: gantries over the moored ships, quay tractors waiting under the gantries
-      const minium = M('minium'), lattice = M('lattice', { alphaTest: 0.5, side: THREE.DoubleSide }, '#c8442c');
-      for (const cx of [-150, -40, 70, 620, 740, 930]) { h.pose('crane', { structure: minium, lattice, tieRod: gray, machinery: cabin, cabin, pane, wheelPart }, h.scene, [cx, 0, CH1]); beaconList.push(cx, 69, CH1 + 41); }
+      const crane = [0, 1].map(v => dress('portiqueQuai', { structure: 0xd0482e, carBody: [cols[2], CONT] }, v));
+      for (const cx of [-150, -40, 70, 620, 740, 930]) { set(crane[cx % 20 ? 1 : 0], [[cx, 0, CH1]]); beaconList.push(cx, 70.5, CH1 + 26); }
       const tractors = [];
       for (let k = 0; k < 16; k++) { const x = -260 + rnd() * 1250, z = CH1 + 8 + rnd() * 14; if (Math.abs(x - 280) > 180) tractors.push([x, 0, z, (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.3]); }
       // ---------- the port verges (points 9 to 29), between the low wall and the blocks: the port is working, the race passes at the midpoint. Parked trucks, forklifts, pallets, site barriers ----------
@@ -141,12 +159,22 @@
             else if (u < 0.2) carts.push([x, 0, z, al() * 6.3]);
             else if (u < 0.48) { const n = 1 + (al() * 4 | 0); for (let k = 0; k < n; k++) { const f = al() < 0.5 ? 1 : 0; pallet[f].push([x + (al() - 0.5) * 3, 0, z + (al() - 0.5) * 3, al() * 0.4, 1, f ? 1 : 1 + (al() * 6 | 0), 1]); } } // stacks of empty pallets (stretched upward) or wrapped
             else if (u < 0.56) for (let k = -1; k <= 1; k++) barr.push([x + s.tx * k * 2.7, 0, z + s.tz * k * 2.7, h.across(s)]); } }
-        insts(h, 'trolley', { carBody: M('metalPale', { c: 0xe0a020 }), counterweight: M('matGray'), steelMat: M('steelMat'), wheelPart: M('wheelPart') }, carts);
+        set(dress('chariotWangan', { steelMat: 0x6a6e76 }), carts);
+        // larger groups behind the verge, in turn: a reach stacker setting a container down, refrigerated containers behind their walkways, a pair of fuel tanks, the site offices (containers with windows, their stair), chassis in a row
+        { const taken = [], room = (x, z, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]].every(([a, b]) => free(x + a, z + b, 4) && outsideBlock(x + a, z + b)) && taken.every(([a, b, q]) => Math.hypot(a - x, b - z) > r + q), KIND = [['s', 10, 14], ['r', 9, 12], ['o', 9, 13], ['c', 9, 12], ['t', 18, 26]], G = { s: [[], []], r: [], o: [], t: [], c: [] }, boxes = [[], [], []]; let q = 0;
+          for (let j = 10; j < n9; j += 9) for (const sd of j % 2 ? [-1, 1] : [1, -1]) { const s = S[(i09 + j) % N], [kd, r, off] = KIND[q % KIND.length], [x, z] = edgePt(s, sd, W + off), ry = Math.atan2(-s.tz, s.tx), at = (a, b) => [x + s.tx * a - s.tz * sd * b, z + s.tz * a + s.tx * sd * b]; // at(along the road, away from it)
+            if (!room(x, z, r)) continue; taken.push([x, z, r]); q++;
+            if (kd === 's') { G.s[0].push([x, 0, z, ry]); boxes[q % 3].push([x + Math.cos(ry) * 7.4, 3.85, z - Math.sin(ry) * 7.4, ry + Math.PI / 2]); }
+            else if (kd === 'r') { const [px, pz] = at(0, -2.2), face = Math.atan2(s.tz * sd, -s.tx * sd); G.r.push([px, 0, pz, face]); for (let k = 0; k < 3; k++) { const [bx, bz] = at(0, 0); boxes[2].push([bx, 1.3 + k * 2.6, bz, ry]); } h.emis((i09 + j) % N, px, 5, pz, 0xe8f0ff, 24, 1.6); }
+            else if (kd === 'o') { const [bx, bz] = at(0, 2); G.o.push([bx, 0, bz, Math.atan2(s.tz * sd, -s.tx * sd)]); h.emis((i09 + j) % N, x, 4, z, 0xffe0a8, 24, 0.9); }
+            else if (kd === 't') for (const a of [-8.6, 8.6]) { const [bx, bz] = at(a, 0); G.t.push([bx, 0, bz, a]); }
+            else for (const b of [-4, 0, 4]) { const [bx, bz] = at(b, b); G.c.push([bx, 0, bz, ry]); } }
+          set(dress('stackerWangan', { structure: 0xd8402a }), G.s[0]); set(dress('passerelleReefer'), G.r); set(dress('bureauxWangan', { front: litMat('bureauxWangan') }), G.o); set(dress('cuveWangan', { structure: 0x7a828c }), G.t); set(dress('remorquePlateau', {}, 0), G.c);
+          boxes.forEach((l, i) => { if (l.length) set([[dyed(SHAPES.conteneurWangan(12.2, ''), [cols[1], cols[3], 0xa8b0b6][i]), CONT]], l); }); }
         insts(h, 'pallets', { wood: M('boards', { c: 0xc8a878 }) }, pallet[0], { a: [1, false] }); insts(h, 'pallets', { wood: M('boards', { c: 0xc8a878 }), film: M('metalPale', { c: 0xc8d4dc }) }, pallet[1], { a: [1, true] });
         insts(h, 'barrierRail', { striping: M('striping', GLOW), blinker: M('blinker', GLOW) }, barr); }
-      const chassis = M('matGray'), lampObj = M('lampObj', GLOW), lightRed = M('lightRed', GLOW), blinkMat = M('blinker', GLOW);
-      puts('tractor', { chassis, tire, cabin: M('metalPale', { c: 0xe0b020 }), pane, radiator: M('radiator'), headlight: lampObj, lightOrange: blinkMat, wheelPart }, tractors);
-      puts('trailerContainer', { chassis, carBody: M('tin', { c: 0x5a5e66 }), wheelPart, tire, fire: lightRed }, tractors.filter((p, k) => k % 3));
+      sets('tracteurWangan', 'cabin', [0xe0b020, 0xe8e4dc, 0x2c6ab8], tractors);
+      sets('remorqueConteneur', 'carBody', cols.slice(0, 5).map(c => [c, CONT]), tractors.filter((p, k) => k % 3));
       // lighting masts: white light over the parks; those along the road light it
       const masts35 = [];
       for (let x = ISLAND[0] + 60; x < ISLAND[1] - 40; x += 130) for (const z of [CH1 + 30, 700, 818, 1000]) {
@@ -156,29 +184,25 @@
       // ---------- crossing the port (points 9 to 29): no container walls along the road, the park blocks stop dead behind the low wall;
       // two park gantries straddle the road (a third one rolls, lower down), low white floodlight masts (the hard white of the quays against the orange of the sodium)
       { const cranes = jCranes.map(j => { const s = S[(i0E + j) % N]; return [s.x, s.y, s.z, h.across(s)]; });
-        puts('cranePark', { structure: M('metalPale', { c: 0xe0b020 }), cabin: M('metalPale', { c: 0xe8e8e4 }), pane: M('paneDark'), wheelPart: M('wheelPart'), machinery: M('metalPale', { c: 0x8a8e96 }) }, cranes, { a: [32] });
+        set(dress('portiqueParc', {}, 32), cranes);
         const i09 = pt(h, 9), n9 = (pt(h, 29) - i09 + N) % N;
         for (let j = 18; j < n9; j += 36) { const i = (i09 + j) % N, s = S[i], sd = (j / 36) & 1 ? 1 : -1, [x, z] = edgePt(s, sd, W + 2.5); // one floodlight every 72 m, alternating sides
           masts35.push([x, g.hAt(x, z), z]); h.emis(i, x - s.tz * sd * -4, s.y + 20, z + s.tx * sd * -4, 0xe8f0ff, 48, 2.2); } }
-      // a container without its hidden faces (BoxGeometry: faces ±x, ±y, ±z of 4 vertices; 2 = top, 3 = bottom): half the vertices of the map are containers
-      const without = (g, f) => { const gv = [...Array(24).keys()].filter(i => !f.includes(i >> 2)); for (const n in g.attributes) { const a = g.attributes[n]; g.setAttribute(n, new THREE.Float32BufferAttribute(gv.flatMap(i => Array.from(a.array.slice(i * a.itemSize, (i + 1) * a.itemSize))), a.itemSize)); }
-        g.setIndex(Array.from(g.index.array).filter((_, k) => !f.includes(Math.floor(k / 6))).map(i => gv.indexOf(i))); g.clearGroups(); return g; };
-      { let mt = null; piers.forEach((l, i) => { const m = M('tin', { c: cols[i] }); mt = mt || Object.assign(m.clone(), { vertexColors: true, color: new THREE.Color(0xffffff) }); [[], [3], [2], [2, 3]].forEach((f, v) => { const lv = l.filter(p => (p[7] || 0) === v); if (!lv.length) return; const G = without(h.clothe(h.geo('container'), m), f), c = new THREE.Color(cols[i]), n = G.attributes.position.count, A = new Float32Array(n * 3); for (let k = 0; k < n; k++) A.set([c.r, c.g, c.b], k * 3); G.setAttribute('color', new THREE.BufferAttribute(A, 3)); for (const p of lv) { const o = new THREE.Mesh(G, mt); o.position.set(p[0], p[1], p[2]); o.rotation.y = p[3] || 0; o.scale.set(p[4] || 1, p[5] || p[4] || 1, p[6] || p[4] || 1); o.castShadow = o.receiveShadow = h.TH.sun[1] > 0.6; h.scene.add(o); } }); }); } // one mesh per container, which the merge cuts into slabs (those out of view are no longer drawn); a single material: the 7 sheet panels share the same texture (randomness seeded by their name), the tint goes into the vertices
-      insts(h, 'mastLighting', { steelMat: M('steelMat'), lampObj }, masts35);
+      // the containers: one mesh each, which the merge cuts into slabs (those out of view are no longer drawn), without the faces a neighbour hides; one drawing for all, the company's paint goes into the vertices. A half (p[4] = 0.5) is a pair of 6.1 m boxes, the second in the next paint
+      cols.forEach((c, i) => ['', 'y', 'Y', 'yY'].forEach((skip, v) => { const l = piers[i].filter(p => (p[7] || 0) === v); if (!l.length) return; const full = [[dyed(SHAPES.conteneurWangan(12.2, skip), c), CONT]], half = [c, cols[(i + 2) % cols.length]].map(q => [[dyed(SHAPES.conteneurWangan(6.06, skip), q), CONT]]);
+        for (const p of l) if (p[4] !== 0.5) set(full, [p.slice(0, 4)]); else half.forEach((q, k) => { const d = k ? 3.07 : -3.07; set(q, [[p[0] + Math.cos(p[3]) * d, p[1], p[2] - Math.sin(p[3]) * d, p[3]]]); }); }));
+      set(dress('matPort', { mat: 0x9aa0a8 }), masts35);
 
       // ---------- ships: two container ships at the quay, tugs, ships at anchor offshore, and two passing through the channel above the tunnel ----------
-      let windowMat = null; // the portholes, shared between ships (drawn each time for rnd, see M): the fixed ships blend together
-      const nav = (L, type, hull, chimney, bays) => ({ keel: minium, hull: M('metalPale', { c: hull }), whiteN: cabin, portholes: (m => windowMat || (windowMat = m))(M('towerWindows', { emis: 1, fog: false }, ['#ffe2a0', '#f4f1e0'])), chimney: M('metalPale', { c: chimney }),
-        cargo: M('cargo'), chock: M('metalPale', { c: 0x8a3a2a }), craneEdge: structure, defense: M('defense'), pane });
-      const bays = (L, f) => Array.from({ length: Math.floor((L - 50) / 24) }, () => Math.max(1, Math.min(6, Math.round(f + (rnd() - 0.5) * 3))));
-      const famShip = { test: m => m.userData.mc }; // the painted plates of a passing ship (same texture, different tints): a single pass, the tint as vertex colour
-      const lightsNav = [], ship = (L, type, hull, funnel, x, z, ry, f = 4, dyn) => { const p = new THREE.Group(); p.userData.dyn = dyn; p.position.set(x, -3, z); p.rotation.y = ry; h.scene.add(p); h.pose('ship', nav(L, type, hull, funnel), p, [0, 0, 0], L, type, type === 'bulk' ? [] : bays(L, f)); if (dyn) weld(h, p, famShip); return p; }; // only the passing ships move: the others are merged into the scenery
+      const nav = (hull, chimney) => ({ hull, chimney, whiteN: 0xe8e8e4 });
+      const bays = (L, f) => Array.from({ length: Math.floor((L - 48) / 13.2) }, () => Math.max(1, Math.min(6, Math.round(f + (rnd() - 0.5) * 3))));
+      const lightsNav = [], ship = (L, type, hull, funnel, x, z, ry, f = 4, dyn) => { const p = new THREE.Group(); p.userData.dyn = dyn; p.position.set(x, -3, z); p.rotation.y = ry; h.scene.add(p); set(dress('navireWangan', nav(hull, funnel), L, type, type === 'containers' ? bays(L, f) : []), [[0, 0, 0]], p); if (dyn) weld(h, p); return p; }; // only the passing ships move: the others are merged into the scenery
       for (const [L, x, hull, funnel, f] of [[250, -40, 0x1a2a4a, 0xc8442c, 4.5]]) { ship(L, 'containers', hull, funnel, x, CH1 - 16, 0, f); lightsNav.push(x + L / 2 - 6, 19, CH1 - 16, x - L / 2 + 14, 36, CH1 - 16); }
       // ---------- the coaster that moves on from lap to lap (3-lap cycle): at the quay on lap 1, it passes under the cable-stayed bridge on lap 2 (seen from the road, on the approach and on the bridge),
       // offshore on lap 3; back at the quay during the lap-3 tunnel, where no one sees it. Its position depends only on the laps of the car the view follows (tick.view, below):
       // nothing changes for the physics or for the ghost. It stays in the channel, under the bridge between two piers (z = 342: piers at 312 and 372) ----------
       const cabo = new THREE.Group(); cabo.userData.dyn = 1; h.scene.add(cabo); cabo.position.y = -3;
-      h.pose('coaster', nav(170, 'containers', 0x2a3a2a, 0xe8e4dc), cabo, [0, 0, 0], 170, bays(170, 3).map(n => Math.min(4, n))); weld(h, cabo, famShip);
+      set(dress('navireWangan', nav(0x2e5a3a, 0xe8e4dc), 170, 'containers', bays(170, 3).map(n => Math.min(4, n)), 24 / 26, 0.68), [[0, 0, 0]], cabo); weld(h, cabo);
       { const lp = [79, 16, 0, -73, 25.5, 0, -85, 9, 0]; for (let x = -60; x <= 70; x += 6) lp.push(x, 8.2, -12.2, x, 8.2, 12.2); // masthead and stern lights, bridge ramps: the coaster is seen at night, from afar
         const fc = new THREE.BufferGeometry(); fc.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const pc = new THREE.Points(fc, new THREE.PointsMaterial({ color: 0xfff2d0, size: 2.5, sizeAttenuation: false, fog: false })); pc.frustumCulled = false; cabo.add(pc);
@@ -198,7 +222,7 @@
         let e = lapCount.get(car); if (!e) lapCount.set(car, e = { n: 0, prev: car.dist }); if (car.dist < e.prev - N / 2) e.n++; e.prev = car.dist;
         const d = trackPath(Math.max(0, e.n + car.dist / N)), [x, z] = overPath(d), [x2, z2] = overPath(d + 30), [x1, z1] = overPath(d - 30);
         cabo.position.x = x; cabo.position.z = z; cabo.rotation.y = d > 0 ? Math.atan2(-(z2 - z1), x2 - x1) : 0; };
-      const tug = (x, z, ry, dyn) => { const p = new THREE.Group(); p.userData.dyn = dyn; p.position.set(x, -3, z); p.rotation.y = ry; h.scene.add(p); h.pose('tug', nav(30, '', 0xc8302c, 0x1a1a20), p); if (dyn) weld(h, p, famShip); return p; };
+      const tug = (x, z, ry, dyn) => { const p = new THREE.Group(); p.userData.dyn = dyn; p.position.set(x, -3, z); p.rotation.y = ry; h.scene.add(p); set(dress('remorqueurWangan', nav(0xc8302c, 0x3a3a44)), [[0, 0, 0]], p); if (dyn) weld(h, p); return p; };
       tug(330, CH1 - 22, 0.3); tug(360, CH1 - 40, -0.2); // away from the coaster's path (below)
       for (let k = 0; k < 7; k++) { // at anchor, south of the island: the bow faces the current, anchor lights
         const L = 160 + rnd() * 110, x = -900 + k * 420 + rnd() * 150, z = ISLAND[2] + 260 + rnd() * 900, ry = 0.6 + (rnd() - 0.5) * 0.3;
@@ -221,32 +245,36 @@
       const pnav = new THREE.Points(nf, new THREE.PointsMaterial({ color: 0xfff2d0, size: 2, sizeAttenuation: false, fog: false })); pnav.frustumCulled = false; h.scene.add(pnav);
 
       // ---------- the city, to the north: towers with lit windows lining the expressway, taller toward the inside ----------
-      const lapRun = cols2 => M('towerWindows', GLOW, cols2);
-      const tm = [lapRun(['#ffb85a', '#ffd27a']), lapRun(['#f4f1e0', '#9fd0ff']), lapRun(['#ffb85a', '#f4f1e0', '#ff7a5a'])], tl = tm.map(() => []);
+      const FACADES = [0, 1, 2].map(k => litMat('facadeWangan', k)), REZ = [['SFHNG', '#1f8f5a'], ['BFNFBG', '#3a7ac8'], ['HFFSG', '#e07a1a']].map(a => litMat('rezWangan', ...a)), tl = [[], [], []], signs = [];
+      const tower = (x, y, z, w, d, n, kind, seed, near) => set(dress('tourWangan', { facade: FACADES[kind], rez: REZ[seed % 3], beton: [[0xc8c4c0, 0x8a96a6, 0xb8a090][kind], M('concretePart')] }, w, d, n, kind, seed, near), [[x, y, z]]);
       for (let gx = g.box[0] + 30; gx < g.box[2] - 30; gx += 58) for (let gz = g.box[1] + 30; gz < CH0 - 60; gz += 58) {
         const x = gx + rnd() * 16, z = gz + rnd() * 16, d = g.dAt(x, z);
         if (d < W + 26 || g.hAt(x, z) < -1.5 || Math.hypot(x - 860, z + 70) < 70) continue; // the crane worksite square (lower down)
-        const hh = 26 + rnd() * 40 + Math.min(120, d * 0.35) * rnd(), w = 26 + rnd() * 16; tl[rnd() * 3 | 0].push([x, hh / 2 - 1, z, 0, w, hh, w]);
+        const hh = 26 + rnd() * 40 + Math.min(120, d * 0.35) * rnd(), w = 24 + 6 * Math.round(rnd() * 3), k = rnd() * 3 | 0, seed = rnd() * 97 | 0, n = Math.round((hh - 4.5) / 3), nearby = d < 85; // whole bays of 3 m and storeys of 3 m
+        if (d < W + 4 + w * 0.75) continue; tl[k].push([x, hh / 2, z, 0, w, hh, w]); tower(x, -0.4, z, w, w, n, k, seed, nearby ? 1 : 0);
+        if (nearby) { const s = S[near(h, x, z)], dx = s.x - x, dz = s.z - z, ax = Math.abs(dx) > Math.abs(dz), ox = ax ? Math.sign(dx) : 0, oz = ax ? 0 : Math.sign(dz), e = (seed & 1 ? 1 : -1) * w * 0.38; signs.push([x + ox * (w / 2 + 2.1) + (ax ? 0 : e), 5.4 + seed % 3, z + oz * (w / 2 + 2.1) + (ax ? e : 0), Math.atan2(-oz, ox), seed]); }
       }
-      tl.forEach((l, i) => inst(h, h.geo('blk'), tm[i], l));
+      // vertical shop signs across the pavement of the towers along the road: common words only (sushi, pharmacy, karaoke, parking, bath house, coffee)
+      { const board = h.mat('enseignesWangan', GLOW); [2, 3, 4, 3, 3, 2].forEach((n, i) => { const l = signs.filter(p => p[4] % 6 === i).map(p => p.slice(0, 4)); if (l.length) set(dress('enseigneWangan', { enseigne: board }, i, n), l); }); }
       // ---------- at ground level between the towers, now that the road runs there (points 36 to 3: tunnel return and straight): kerbed pavements, parked cars, pallets, trolleys, site barriers ----------
-      { const i0 = pt(h, 36), n = (pt(h, 3) - i0 + N) % N, walk = M('sidewalk');
+      { const i0 = pt(h, 36), n = (pt(h, 3) - i0 + N) % N, walk = M('slabsQuay', { c: 0x8c909a, rep: [0.55, 1] });
         for (const sd of [-1, 1]) { h.ribbon(i0, n, sd * (W + 0.6), 0.15, sd * (W + 5), 0.15, walk, 8); h.ribbon(i0, n, sd * (W + 5), 0.15, sd * (W + 5), -2, concretePart, 8); } // the pavement and its kerb, down to the ground
         const insideTower = (x, z, m) => tl.some(l => l.some(t => Math.abs(x - t[0]) < t[4] / 2 + m && Math.abs(z - t[2]) < t[6] / 2 + m)),
           avoid = [[-450, -245, 45], [-175, -95, 30], [CG0[0] - 20, CG0[1], 50]], // toll, hotel sign, crane worksite
           ok = (x, z, m) => z < -2 && g.hAt(x, z) > -1.5 && !insideTower(x, z, m) && avoid.every(([ex, ez, r]) => Math.hypot(x - ex, z - ez) > r);
-        const autoList = [], carts = [], pallet = [], barr = [], tints = [0xe8e4dc, 0x1a1a20, 0x8a8e96, 0xc8302c, 0x2c4a8a, 0xd8d4cc, 0x3a3a40, 0x9a8a6a]; let hz = 23; const al = () => (hz = hz * 16807 % 2147483647) / 2147483647;
+        const autoList = [], carts = [], pallet = [], barr = [], tints = AUTO; let hz = 23; const al = () => (hz = hz * 16807 % 2147483647) / 2147483647;
         for (let k = 0; k < n; k += 3) { const s = S[(i0 + k) % N], ry = h.across(s) + Math.PI / 2;
           for (const sd of [-1, 1]) { const u = al(), [x, z] = edgePt(s, sd, W + 7.2); if (!ok(x, z, 2.5)) continue;
-            if (u < 0.5) autoList.push([x, g.hAt(x, z), z, ry + (al() < 0.5 ? 0 : Math.PI) + (al() - 0.5) * 0.06, 1, 1, 1, tints[al() * tints.length | 0]]); // parked along, in a line
+            if (u < 0.5) autoList.push([x, g.hAt(x, z), z, ry + (al() < 0.5 ? 0 : Math.PI) + (al() - 0.5) * 0.06, 1, 1, 1, al() * tints.length | 0]); // parked along, in a line
             else if (u < 0.56) { const [x2, z2] = edgePt(s, sd, W + 11 + al() * 6); if (ok(x2, z2, 1.5)) { const nbr = 1 + (al() * 3 | 0); for (let q = 0; q < nbr; q++) pallet.push([x2 + (al() - 0.5) * 3, g.hAt(x2, z2), z2 + (al() - 0.5) * 3, al() * 0.5, 1, 1 + (al() * 5 | 0), 1]); } } // in front of the warehouses
             else if (u < 0.58) { const [x2, z2] = edgePt(s, sd, W + 12); if (ok(x2, z2, 3)) carts.push([x2, g.hAt(x2, z2), z2, al() * 6.3]); }
             else if (u < 0.62) for (let q = -1; q <= 1; q++) barr.push([x + s.tx * q * 2.7, g.hAt(x, z), z + s.tz * q * 2.7, h.across(s)]); } } // a hole in the pavement, blocked off
-        puts('carParked', { carBody: M('paint', { c: 0xffffff }), pane: M('paneDark'), lightRed: M('lightRed'), lightWhite: M('matGray'), chassis: M('matGray'), wheelPart: M('wheelPart'), tire: M('tire') }, autoList, { tintMat: 'carBody' });
+        sets('autoWangan', 'carBody', AUTO, autoList, { lightRed: 0x8a1a20 });
         insts(h, 'pallets', { wood: M('boards', { c: 0xc8a878 }) }, pallet, { a: [1, false] });
-        insts(h, 'trolley', { carBody: M('metalPale', { c: 0xe0a020 }), counterweight: M('matGray'), steelMat: M('steelMat'), wheelPart: M('wheelPart') }, carts);
+        set(dress('chariotWangan', { steelMat: 0x6a6e76 }), carts);
         insts(h, 'barrierRail', { striping: M('striping', GLOW), blinker: M('blinker', GLOW) }, barr);
         // street furniture: lit drink vending machines, bins, benches, turned toward the road; 6 m street lamps on the straight (city side), no motorway lamps
+        { const l = []; for (let k = 9; k < n; k += 9) { if (k % 15 === 0 || k % 12 === 6) continue; const s = S[(i0 + k) % N]; for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 4); if (ok(x, z, 2)) l.push([x, s.y + 0.15, z, k, 0.85 + k % 4 * 0.08]); } } set(dress('arbreWangan'), l); } // street trees along the kerb, between the lamps and the furniture
         const dis = [], binList = [], benches = [], rev = [], face = (s, sd) => Math.atan2(s.tz * sd, -s.tx * sd);
         for (let k = 6; k < n; k += 12) { const s = S[(i0 + k) % N];
           for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 3.6), u = al(); if (!ok(x, z, 1)) continue; const y = s.y + 0.15, r = face(s, sd);
@@ -256,10 +284,10 @@
           const [x, z] = edgePt(s, sd, W + 4.8); if (!ok(x, z, 0.5)) continue; rev.push([x, s.y + 0.15, z, Math.atan2(s.tx * sd, s.tz * sd)]); const [lx, lz] = edgePt(s, sd, W + 3.7); h.emis(i, lx, s.y + 6, lz, 0xffd8a0, 24, 1.6); } }
         // what the lit fronts spill at street level: the ground-floor windows of the towers nearest the road, in the colour of their panes, then a cold pool in front of each group of vending machines; never two within 12 samples
         { const lit = [], spill = (x, y, z, c, r, k) => { const i = near(h, x, z); if (lit.some(j => Math.min((i - j + N) % N, (j - i + N) % N) < 12)) return; lit.push(i); h.emis(i, x, y, z, c, r, k); };
-          tl.forEach((l, q) => l.forEach(([x, , z, , w]) => { const s = S[near(h, x, z)], dx = s.x - x, dz = s.z - z, ax = Math.abs(dx) > Math.abs(dz), o = w / 2 + 1.5, lx = x + (ax ? Math.sign(dx) * o : 0), lz = z + (ax ? 0 : Math.sign(dz) * o);
-            if (Math.hypot(dx, dz) < W + 46 && Math.abs(s.y - g.hAt(lx, lz)) < 2.5) spill(lx, g.hAt(lx, lz) + 2.5, lz, [0xffc070, 0xcfe0ff, 0xffb070][q], 14, 1.4); }));
+          tl.forEach((l, q) => l.forEach(([x, , z, , w]) => { const s = S[near(h, x, z)], dx = s.x - x, dz = s.z - z, ax = Math.abs(dx) > Math.abs(dz), o = w / 2 + 5, lx = x + (ax ? Math.sign(dx) * o : 0), lz = z + (ax ? 0 : Math.sign(dz) * o);
+            if (Math.hypot(dx, dz) < W + 46 && Math.abs(s.y - g.hAt(lx, lz)) < 2.5) spill(lx, g.hAt(lx, lz) + 2.5, lz, [0xffc070, 0xcfe0ff, 0xffb070][q], 18, 1.1); }));
           dis.forEach(([x, y, z, r], q) => { if (!q || dis[q - 1][3] !== r || Math.hypot(x - dis[q - 1][0], z - dis[q - 1][2]) > 3) spill(x + Math.sin(r) * 1.4, y + 1.6, z + Math.cos(r) * 1.4, 0xcfe4ff, 10, 1.3); }); }
-        insts(h, 'dispenser', { carBody: M('metalPale', { c: 0xe8e8ec }), facade: M('towerWindows', GLOW, ['#f4f8ff', '#ff4a5a', '#4ab0ff']) }, dis);
+        insts(h, 'dispenser', { carBody: M('metalPale', { c: 0xe8e8ec }), facade: M('dispenser', GLOW) }, dis);
         insts(h, 'trashcan', { binOf: M('metalPale', { c: 0x2a6a3a }), bin2: M('metalPale', { c: 0x2a4a8a }) }, binList);
         insts(h, 'bench', { vert: M('boards', { c: 0x9a7a5a }), iron: M('matGray') }, benches);
         insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, rev); }
@@ -270,44 +298,54 @@
         for (let a = 0; a <= nx; a++) for (let b = 0; b <= nz; b++) for (const [dx, dz] of [[-9, -9], [9, 9]]) { const x = x0 + a * 58 + dx, z = z0 + b * 58 + dz, d = g.dAt(x, z);
           if (d < W + 4 || d > 150 || tl.some(l => l.some(t => Math.abs(x - t[0]) < t[4] / 2 + 1 && Math.abs(z - t[2]) < t[6] / 2 + 1))) continue; rv.push([x, -0.3, z, Math.atan2(-dz, dx)]); if (d < 60) h.emis(near(h, x, z), x, 6, z, 0xffd8a0, 26, 1.4); }
         insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, rv); }
+      // ---------- noise barriers, where the road passes closest to the flats: the left side of the climb to the bridge, then both ends of the last bend. Perforated panels, tinted glazing, leaning posts every 4 m ----------
+      { const panel = h.mat('ecranWangan', { side: THREE.DoubleSide }), posts = [], span = (a, b, sd) => { const i0 = near(h, ...a), n = (near(h, ...b) - i0 + N) % N; h.ribbon(i0, n, sd * (W + 1.2), 0, sd * (W + 1.2), 3, panel, 4); h.ribbon(i0, n, sd * (W + 1.2), 3, sd * (W + 0.6), 3.9, h.mat('metalPale', { c: 0x9aa4ac, side: THREE.DoubleSide }), 4); for (let k = 0; k <= n; k += 2) { const s = S[(i0 + k) % N], [x, z] = edgePt(s, sd, W + 1.35); posts.push([x, s.y, z, Math.atan2(s.tx * sd, s.tz * sd)]); } };
+        span([1090, 22], [1260, 86], -1); span([-350, -245], [-255, -190], -1); span([-130, -52], [-40, -14], -1); set(dress('poteauEcran'), posts); }
+      // ---------- the boatyard, between the city and the marina (right of the last straight): a shed, boats on their cradles, the travel lift with its boat, low lamps ----------
+      { const X = -62, lampY = []; boxMesh(h, M('slabsQuay', { c: 0x8c909a }), 150, 0.3, 48, X + 5, -0.12, 36);
+        set(dress('hangarWangan', { front: litMat('entrepotWangan'), cote: h.mat('bardageWangan', { c: 0x9ab0c0 }) }, 32, 9, 20), [[X - 30, 0, 46, Math.PI]]);
+        const hulls = [[-32, 24, 0.2], [-20, 24, 1], [-8, 25, 0], [4, 24, 1], [-20, 44, 0], [-6, 45, 1]]; set(dress('berWangan', { structure: 0x4a6a8a }), hulls.map(([x, z]) => [x, 0, z, -Math.PI / 2]));
+        for (const v of [0, 1]) set(dress(v ? 'vedetteWangan' : 'voilierWangan', { hull: v ? 0xe8e4dc : 0x24406e }), hulls.filter(p => (p[2] === 1) === !!v).map(([x, z]) => [x, 1.75, z, -Math.PI / 2]));
+        set(dress('cavalierWangan', { structure: 0x2c6ab8 }, 0), [[16, 0, 42, Math.PI / 2, 0.8]]); set(dress('vedetteWangan', { hull: 0x9a2430 }), [[16, 2.6, 42, Math.PI / 2, 0.95]]);
+        for (const x of [-100, -44, -14, 12]) { lampY.push([x, 0, 15.5, -Math.PI / 2]); h.emis(near(h, x, -20), x, 6, 18, 0xffd8a0, 30, 1.8); } insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, lampY); }
       // ---------- the east seafront, from the marina to the bridge (under the big climbing bend, points 3 to 5): seen from above, it was a large flat black area between the road and the lapCount.
       // Quay and lit promenade along the channel, palm trees, and behind, plots: terrace restaurants, low warehouses, car parks ----------
       { const X0 = 1040, X1 = 1720, ZQ = CH0 - 2; let hz = 31; const al = () => (hz = hz * 16807 % 2147483647) / 2147483647;
         const insideTower = (x, z, m) => tl.some(l => l.some(t => Math.abs(x - t[0]) < t[4] / 2 + m && Math.abs(z - t[2]) < t[6] / 2 + m));
         const terre = (x, z, m = 6) => g.dAt(x, z) > W + m && g.hAt(x, z) > -1.5 && z < ZQ - 1 && !insideTower(x, z, 2);
-        boxMesh(h, M('slabsQuay'), X1 - X0, 0.3, ZQ + 230, (X0 + X1) / 2, -0.4, (ZQ - 230) / 2); // light slabs across the whole district (above the streets, under the rising road)
+        boxMesh(h, M('slabsQuay', { c: 0x8c909a }), X1 - X0, 0.3, ZQ + 230, (X0 + X1) / 2, -0.4, (ZQ - 230) / 2); // light slabs across the whole district (above the streets, under the rising road)
         boxMesh(h, concretePart, X1 - X0, 4, 3, (X0 + X1) / 2, -2, ZQ + 1.5); // the quay
-        const palmT = [], palmP = [], benches = [], rev = [], bollards = [], lights = [], autoList = [], awnings = [], terr = [], people = [], brightF = [], brightC = [];
+        const palmT = [], benches = [], rev = [], bollards = [], lights = [], autoList = [], awnings = [], terr = [], people = [], brightF = [], brightC = [];
         for (let x = X0 + 8; x < X1; x += 16) { if (!terre(x, ZQ - 4, 3)) continue; bollards.push([x, -0.25, ZQ - 2]); lights.push(x, 0.8, ZQ - 2); // quay bollards, as at the marina
-          if (x % 32 < 16 && terre(x, ZQ - 12)) { const ht = 9 + al() * 4; palmT.push([x, ht / 2 - 0.25, ZQ - 12, 0, 1, ht, 1]); palmP.push([x, ht - 0.25, ZQ - 12, al() * 6.3]); }
+          if (x % 32 < 16 && terre(x, ZQ - 12)) { const ht = 9 + al() * 4; palmT.push([x, -0.25, ZQ - 12, al() * 6.3, ht / 9.5]); }
           if (x % 48 < 16 && terre(x, ZQ - 20)) { rev.push([x, -0.25, ZQ - 20, 0]); h.emis(near(h, x, ZQ - 20), x, 6, ZQ - 19, 0xffd8a0, 30, 1.6); }
           else if (terre(x, ZQ - 18)) benches.push([x, -0.25, ZQ - 18, Math.PI]); }
-        const drumset = [[], []], warehouses = [], signboards = [], parks = [];
+        let plots = 0; const halls = [], warehouses = [], signboards = [], parks = [];
         for (let lz = ZQ - 64; lz > -230; lz -= 44) for (let lx = X0 + 4 + al() * 10; lx < X1 - 40; lx += 52) { // plots of 44 × 34 m, facade toward the channel (+z)
           if (![[0, 0], [44, 0], [0, 34], [44, 34], [22, 17]].every(([dx, dz]) => terre(lx + dx, lz + dz))) continue;
-          const u = al(), cx = lx + 22, cz = lz + 17;
+          al(); const u = [0.2, 0.5, 0.9][plots++ % 3], cx = lx + 22, cz = lz + 17; // restaurant, warehouse, car park in turn
           if (u < 0.38) { // restaurant: hall with warm windows, striped awning, terrace and its garland, customers
-            drumset[al() < 0.5 ? 0 : 1].push([cx, 3.5 - 0.25, cz - 4, 0, 22, 7, 12]); awnings.push([cx, -0.25, cz + 2, 0, 1, 1, 1, [0xc8304a, 0x2a6a4a, 0xe8a020][al() * 3 | 0]]);
+            al(); halls.push([cx, -0.25, cz - 4]); awnings.push([cx, -0.25, cz + 2, 0, 1, 1, 1, [0xc8304a, 0x2a6a4a, 0xe8a020][al() * 3 | 0]]);
             for (const dz of [4, 7.5]) terr.push([cx, -0.25, cz + dz, 0]);
             for (let k = 0; k < 6; k++) people.push([cx - 6 + al() * 12, -0.25, cz + 4 + al() * 6, al() * 6.3, 0.95 + al() * 0.1]);
             for (let x = cx - 11; x <= cx + 11; x += 1) { brightF.push(x, 4.2 - Math.abs(Math.sin((x - cx) / 5.5 * Math.PI)) * 0.6, cz + 9); brightC.push(...[[1, 0.85, 0.4], [1, 0.5, 0.3]][x & 1]); }
             h.emis(near(h, cx, cz), cx, 4, cz + 6, 0xffb860, 28, 1.8); }
           else if (u < 0.72) { // low warehouse: cladding, illuminated sign, lamp above the doors
-            warehouses.push([cx, 4.5 - 0.25, cz - 2, 0, 40, 9, 26]); signboards.push([cx, 7.6, cz + 11.1]); h.emis(near(h, cx, cz), cx, 6, cz + 13, 0xe8f0ff, 22, 1.2); }
-          else { parks.push([cx, cz]); for (const dz of [-8, 8]) for (let x = lx + 3; x < lx + 42; x += 3) if (al() < 0.65) autoList.push([x, -0.25, cz + dz, Math.PI / 2 + (al() < 0.5 ? 0 : Math.PI), 1, 1, 1, [0xe8e4dc, 0x1a1a20, 0x8a8e96, 0xc8302c, 0x2c4a8a, 0x3a3a40][al() * 6 | 0]]);
+            warehouses.push([cx, -0.25, cz - 2]); signboards.push([cx, 7.6, cz + 11.1]); h.emis(near(h, cx, cz), cx, 6, cz + 13, 0xe8f0ff, 22, 1.2); }
+          else { parks.push([cx, cz]); for (const dz of [-8, 8]) for (let x = lx + 3; x < lx + 42; x += 3) if (al() < 0.65) autoList.push([x, -0.25, cz + dz, Math.PI / 2 + (al() < 0.5 ? 0 : Math.PI), 1, 1, 1, al() * 6 | 0]);
             rev.push([lx + 1, -0.25, cz, 0]); h.emis(near(h, lx, cz), lx + 2, 6, cz, 0xffd8a0, 26, 1.2); } }
         for (const [cx, cz] of parks) boxMesh(h, M('park'), 44, 0.3, 34, cx, -0.3, cz);
-        drumset.forEach((l, i) => inst(h, h.geo('blk'), M('towerWindows', GLOW, i ? ['#ffd27a', '#ffb85a'] : ['#ffe8c0', '#ff9a5a']), l));
-        inst(h, h.geo('blk'), M('warehouse'), warehouses);
+        set(dress('restoWangan', { front: litMat('restoWangan'), enseigne: h.mat('written', GLOW, 80, 14, '#3a0e14', '#ffd070', '海 SEAFOOD', 10) }), halls);
+        set(dress('hangarWangan', { front: litMat('entrepotWangan'), cote: h.mat('bardageWangan') }, 40, 9, 26), warehouses);
         inst(h, h.geo('boxMesh', 14, 1.6, 0.3), M('written', GLOW, 96, 12, '#0e3a5a', '#f4f1e0', '湾岸倉庫  BAY WAREHOUSE', 9), signboards);
-        inst(h, h.geo('trunkPalmtree'), M('trunkPalmtree'), palmT); insts(h, 'fronds', { frond: M('frond', { side: THREE.DoubleSide }) }, palmP);
+        set(dress('palmierWangan'), palmT);
         insts(h, 'store', { cloth: M('clothStriped', { side: THREE.DoubleSide }), iron: M('castiron') }, awnings, { tintMat: 'cloth' });
         insts(h, 'terrace', { platform: M('chalk'), iron: M('castiron'), cane: M('noise', {}, '#b8925a', ['#8a6a3a', '#d0b080']) }, terr);
-        insts(h, 'partygoer', { payload: M('paneDark') }, people);
+        crowd(people);
         insts(h, 'bench', { vert: M('boards', { c: 0x9a7a5a }), iron: M('matGray') }, benches);
         insts(h, 'bollardQuay', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, bollards);
         insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, rev);
-        puts('carParked', { carBody: M('paint', { c: 0xffffff }), pane: M('paneDark'), lightRed: M('lightRed'), lightWhite: M('matGray'), chassis: M('matGray'), wheelPart: M('wheelPart'), tire: M('tire') }, autoList, { tintMat: 'carBody' });
+        sets('autoWangan', 'carBody', AUTO, autoList, { lightRed: 0x8a1a20 });
         const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(lights.concat(brightF), 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(lights.map((v, k) => [1, 0.88, 0.66][k % 3]).concat(brightC), 3));
         const pf = new THREE.Points(fg, new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true })); pf.frustumCulled = false; h.scene.add(pf); }
       // in the distance, beyond the fog: the city behind, a headland across the bay, the industrial zone to the east, a large suspension bridge to the west
@@ -328,17 +366,16 @@
       const bp = new THREE.Points(bg, new THREE.PointsMaterial({ color: 0xff2030, size: 2, sizeAttenuation: false, fog: false })); bp.frustumCulled = false; h.scene.add(bp);
 
       // ---------- Ferris wheel on the seafront: A-frame support, rotor (double rim, spokes, hub) carrying the lights, gondolas that stay plumb ----------
-      const HR = 78, RR = 70, wheelG = new THREE.Group(); wheelG.userData.dyn = 1; wheelG.position.set(620, g.hAt(620, 40) + HR, 40); wheelG.rotation.y = 0.5; h.scene.add(wheelG);
-      const steelR = M('metalPale', { c: 0xe8ecf4 });
-      h.pose('wheelSupport', { steelMat: steelR, plinth: M('warehouse') }, wheelG, [0, 0, 0], HR);
-      const rotor = new THREE.Group(); wheelG.add(rotor); h.pose('wheelRotor', { rimPart: steelR, arcRadius: steelR, hub: M('matGray') }, rotor, [0, 0, 0], RR);
+      const HR = 80, RR = 70, wheelG = new THREE.Group(); wheelG.userData.dyn = 1; wheelG.position.set(620, g.hAt(620, 40) + HR, 40); wheelG.rotation.y = 0.5; h.scene.add(wheelG);
+      set(dress('supportWangan', { steelMat: 0xe8ecf4, hall: 0xe8e4dc, vitrine: h.mat('vitrineWangan', GLOW) }, HR), [[0, -HR, 0]], wheelG); weld(h, wheelG);
+      const rotor = new THREE.Group(); wheelG.add(rotor); set(dress('rotorWangan', {}, RR), [[0, 0, 0]], rotor); weld(h, rotor);
       const rp = [], rc = [];
       for (const z of [-4.2, 4.2]) for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283; rp.push(Math.cos(a) * RR, Math.sin(a) * RR, z); rc.push(...[[1, 0.3, 0.6], [0.3, 0.9, 1], [1, 0.9, 0.3]][i % 3]); if (i % 6 === 0) for (let r = 10; r < RR; r += 12) { rp.push(Math.cos(a) * r, Math.sin(a) * r, z); rc.push(1, 1, 1); } }
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3));
       const wheel2 = new THREE.Points(rg, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, fog: false })); wheel2.frustumCulled = false; rotor.add(wheel2);
       // the foot of the wheel: paved esplanade, ticket booths, a turning carousel, a queue, garlands; the wheel rises from the ground kept between the two basins of the marina
       const carousel = new THREE.Group(); carousel.userData.dyn = 1; carousel.position.set(672, 0.05, 46); h.scene.add(carousel);
-      { boxMesh(h, M('slabsQuay'), 150, 0.3, 46, 620, -0.1, 37);
+      { boxMesh(h, M('slabsQuay', { c: 0x8c909a }), 150, 0.3, 46, 620, -0.1, 37);
         h.pose('carouselRide', { plinth: M('boards', { c: 0xd8b07a }), mat: M('metalPale', { c: 0xe8c040 }), roofM: M('metalPale', { c: 0xc8304a }), barLine: M('metalPale', { c: 0xe8c040 }), horse: M('metalPale', { c: 0xf4f0ea }) }, carousel);
         const lm = [], lc = []; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; lm.push(Math.cos(a) * 8, 6.4, Math.sin(a) * 8); lc.push(...[[1, 0.85, 0.3], [1, 0.3, 0.6], [0.3, 0.9, 1]][k % 3]); }
         const mg2 = new THREE.BufferGeometry(); mg2.setAttribute('position', new THREE.Float32BufferAttribute(lm, 3)); mg2.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
@@ -346,17 +383,18 @@
         const gu = [[562, 20], [574, 20], [666, 22], [678, 22]].map(([x, z]) => [x, 0.05, z, Math.PI]);
         insts(h, 'ticketDesk', { hut: M('metalPale', { c: 0xf4ece0 }), pane: M('towerWindows', GLOW, ['#ffe2a0']), awning: M('striping', GLOW), signboard: M('written', GLOW, 64, 14, '#c8304a', '#ffffff', 'TICKETS', 9) }, gu);
         const file = []; for (let k = 0; k < 14; k++) file.push([560 + (k % 7) * 2.2 + (k > 6 ? 108 : 0), 0.05, 15.5 + (rnd() - 0.5), rnd() * 6.3, 0.95 + rnd() * 0.1]);
-        insts(h, 'partygoer', { payload: M('paneDark') }, file);
+        crowd(file);
         const gl = [], gc = []; for (let x = 548; x <= 692; x += 2) { gl.push(x, 4 - Math.abs(Math.sin((x - 548) / 12 * Math.PI)) * 1.2, 15); gc.push(...[[1, 0.85, 0.3], [1, 0.4, 0.7]][(x / 2) & 1]); } // scalloped garland along the esplanade
         const gg2 = new THREE.BufferGeometry(); gg2.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)); gg2.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
         const pg2 = new THREE.Points(gg2, new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true })); pg2.frustumCulled = false; h.scene.add(pg2);
         for (const x of [560, 620, 680]) h.emis(near(h, x, 0), x, 5, 24, x === 620 ? 0xff6ab0 : 0xffd890, 30, 1.8); }
-      const NN = 24, gondolas = new THREE.InstancedMesh(h.geo('gondola'), M('gondola', GLOW, '#e8e8e8'), NN), dn = new THREE.Object3D(); gondolas.frustumCulled = false; wheelG.add(gondolas);
-      for (let k = 0; k < NN; k++) gondolas.setColorAt(k, new THREE.Color([0xff4a8a, 0x4ac8ff, 0xffd84a, 0x6aff8a][k % 4]));
+      const NN = 24, dn = new THREE.Object3D(), cabM = new THREE.MeshBasicMaterial({ vertexColors: true }), gondolas = Object.entries(SHAPES.nacelleWangan()).map(([zn, g]) => { const m = new THREE.InstancedMesh(g, zn === 'vitre' ? M('lampObj', { emis: 1, c: 0xffe6b8 }) : cabM, NN); m.frustumCulled = false; wheelG.add(m); return m; }); // the lit panes, and the painted cabin that carries its colour
+      for (let k = 0; k < NN; k++) for (const m of gondolas) if (m.material === cabM) m.setColorAt(k, new THREE.Color([0xff4a8a, 0x4ac8ff, 0xffd84a, 0x6aff8a][k % 4]));
 
       // ---------- the red and white lighthouse at the tip of the island, at the water's edge: the hairpin (points 11 to 16) goes round it; its beam turns, short and discreet ----------
-      const whiteP = M('metalPale', { c: 0xf2f0ea }), redP = M('metalPale', { c: 0xc8202a }), yPH = g.hAt(PH[0], PH[1]);
-      h.pose('headlight', { concretePart, redTone: redP, whiteN: whiteP, steelMat: gray, lampObj: M('lampObj', GLOW) }, h.scene, [PH[0], yPH, PH[1]]);
+      const whiteP = M('metalPale', { c: 0xf2f0ea }), yPH = g.hAt(PH[0], PH[1]);
+      set(dress('phareWangan'), [[PH[0], yPH, PH[1], 0.6]]);
+      for (let k = 0; k < 15; k++) { const a = k * 2.4, r = 7 + k % 4 * 2.6, q = 1.6 + k * 7 % 5 * 0.5; if (Math.abs(a % 6.283 - 3.7) > 0.7) set(dress('enrochementWangan', {}, q * 1.7, q, q * 1.4), [[PH[0] + Math.cos(a) * r, yPH - 0.1, PH[1] + Math.sin(a) * r, a * 3]]); } // riprap around its base, open on the side of the cottage
       const lightHeadlight = new THREE.Group(); lightHeadlight.userData.dyn = 1; lightHeadlight.position.set(PH[0], yPH + 27.8, PH[1]); h.scene.add(lightHeadlight);
       const mBeam = h.addMat(h.tx('gradient', '#fff2c0', true), { opacity: 0.18 });
       for (const sd of [-1, 1]) { const b = new THREE.Mesh(h.geo('beam'), mBeam); b.rotation.z = sd * Math.PI / 2; b.scale.set(0.1, 0.15, 1); lightHeadlight.add(b); } // two opposed beams of 135 m, one vertical plane each: crossed, they covered the screen when passing over the hairpin (bench: worst frames at 60 ms)
@@ -365,9 +403,10 @@
       // ---------- the marina, along the start straight (points 0 to 3, at water level): promenade, quay with low lit bollards (no lamp posts),
       // main pontoon along the quay and comb pontoons, sailing boats and motor boats in place, and a yacht at the quay at the end of the basin, where the party is in full swing ----------
       const party = []; // yacht garland groups, which tick makes blink in turn
-      { const edges = [[30, 540], [700, 1040]], whiteB = M('metalPale', { c: 0xf2f0ea }), windowMat = M('towerWindows', GLOW, ['#ffd27a', '#f4f1e0']), boards = M('boards', { c: 0xb89a70 });
+      { const edges = [[30, 540], [700, 1040]], boards = M('boards', { c: 0xb89a70 });
         for (const [x0, x1] of edges) { boxMesh(h, water, x1 - x0, 1, CH0 - MQ, (x0 + x1) / 2, -3.5, (MQ + CH0) / 2); boxMesh(h, concretePart, x1 - x0, 4, 3, (x0 + x1) / 2, -2, MQ); // the basin water and its quay
-          boxMesh(h, M('slabsQuay'), x1 - x0, 0.3, MQ - W - 6.5, (x0 + x1) / 2, -0.1, (MQ - 1.5 + W + 5) / 2); } // the promenade, from the road to the quay
+          boxMesh(h, M('slabsQuay', { c: 0x8c909a }), x1 - x0, 0.3, MQ - W - 6.5, (x0 + x1) / 2, -0.1, (MQ - 1.5 + W + 5) / 2); } // the promenade, from the road to the quay
+        { const l = []; for (const [x0, x1] of edges) for (let x = x0 + 14, k = 0; x < x1 - 4; x += 28, k++) { const s = S[near(h, x, 19)]; if (Math.hypot(s.x - x, s.z - 19) > W + 4.5) l.push([x, 0, 19, k * 1.7, 0.78 + k % 3 * 0.1]); } set(dress('palmierWangan'), l); } // palms along the promenade, the boats show between them
         const bollards = [], lights = [], pontoons = [], sailboats = [], motorboats = [];
         for (const [x0, x1] of edges) {
           for (let x = x0 + 6; x < x1; x += 15) { bollards.push([x, 0, MQ - 2]); lights.push(x, 1.05, MQ - 2); if ((x - x0) % 30 < 15) h.emis(near(h, x, 0), x, 3, MQ + 4, 0xffe0a8, 36, 2.2); } // quay bollards; one in three lit (up to the road)
@@ -377,18 +416,16 @@
             if (fx + 24 >= x1 - 6) continue;
             // the berths: along each pontoon, on both sides of the water lane (16 m in the middle), from the quay to the end; one in four free, at random
             for (const [cx, direction] of [[fx + 3.4, 1], [fx + 20.6, -1]]) for (let bz = MQ + 8; bz < MQ + 52;) { const L = 8 + rnd() * 8; if (bz + L > MQ + 54) break;
-              if (rnd() > 0.26) { const v = rnd() < 0.55; (v ? sailboats : motorboats).push([cx + direction * (L * 0.16 - 2.4), -3.45, bz + L / 2, (rnd() < 0.7 ? -1 : 1) * Math.PI / 2 + (rnd() - 0.5) * 0.04, L, L, L]); }
+              if (rnd() > 0.26) { const v = rnd() < 0.55; (v ? sailboats : motorboats).push([cx + direction * (L * 0.16 - 2.4), -3.02, bz + L / 2, (rnd() < 0.7 ? -1 : 1) * Math.PI / 2 + (rnd() - 0.5) * 0.04, L / 10, L / 10, L / 10]); }
               bz += L + 1.5; } } }
         insts(h, 'bollardQuay', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, bollards);
         insts(h, 'pontoon', { boards, floater: M('matGray') }, pontoons, { a: [1] }); // 1 m pontoon stretched to its length (the planks follow)
-        const skinB = { hull: whiteB, bridge: boards, portholes: windowMat, mat: M('steelMat'), rubStrip: M('metalPale', { c: 0x1a2a4a }), deckhouse: M('metalPale', { c: 0xe8e4dc }), veil: M('metalPale', { c: 0x2a4a7a }), whiteN: whiteB };
-        puts('sailboat', skinB, sailboats); puts('motorboat', { ...skinB, hull: M('metalPale', { c: 0xe8e4dc }) }, motorboats);
+        for (const [label, l, tints] of [['voilierWangan', sailboats, [0xf2f0ea, 0xf2f0ea, 0x24406e, 0xe8e4dc]], ['vedetteWangan', motorboats, [0xf2f0ea, 0xe8e4dc, 0x9a2430]]]) [0, 1].forEach(lo => sets(label, 'hull', tints, l.map((p, k) => [...p, k]).filter(p => (p[2] > MQ + 28 ? 1 : 0) === lo), { mat: 0xc8ccd2 }, [lo])); // simpler ones beyond 28 m of the quay
         // the party yacht: at the quay at the end of the west main pontoon, parallel to the quay; partygoers on the aft deck and on the flybridge, garlands flashing, pink and cyan light
-        const YX = 470, YZ = MQ + 14, yacht = new THREE.Group(); yacht.position.set(YX, -2.7, YZ); yacht.rotation.y = Math.PI; h.scene.add(yacht);
-        h.pose('yacht', { hull: whiteB, bridge: boards, whiteN: whiteB, portholes: M('towerWindows', GLOW, ['#ffb0e0', '#ffe8c0', '#a0e8ff']) }, yacht);
-        const people = []; for (let k = 0; k < 34; k++) { const fly = k > 20, x = fly ? -12 + rnd() * 16 : -20 + rnd() * 10, z = (rnd() - 0.5) * (fly ? 5.6 : 6.8); people.push([x, fly ? 7.48 : 2.38, z, rnd() * 6.3, 0.9 + rnd() * 0.2]); }
-        { const mC = M('paneDark'), d = new THREE.Object3D(), mF = new THREE.InstancedMesh(h.zones('partygoer', { payload: mC }).payload, mC, people.length); mF.frustumCulled = false; // in the yacht's frame
-          people.forEach((p, k) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, p[3], 0); d.scale.setScalar(p[4]); d.updateMatrix(); mF.setMatrixAt(k, d.matrix); }); yacht.add(mF); }
+        const YX = 470, YZ = MQ + 14, yacht = new THREE.Group(); yacht.position.set(YX, -3, YZ); yacht.rotation.y = Math.PI; h.scene.add(yacht);
+        set(dress('yachtWangan', { hull: 0xf2f0ea, keel: 0x1a2a4a, portholes: M('lampObj', { emis: 1, c: 0xffc8d8 }) }), [[0, 0, 0]], yacht); weld(h, yacht);
+        const people = []; for (let k = 0; k < 34; k++) { const fly = k > 20, x = fly ? -12 + rnd() * 8 : -20 + rnd() * 10, z = (rnd() - 0.5) * (fly ? 5.6 : 6.8); people.push([x, fly ? 7.65 : 2.52, z, rnd() * 6.3, 0.9 + rnd() * 0.2]); }
+        { const hands = new THREE.Group(); yacht.add(hands); crowd(people, hands); weld(h, hands); } // in the yacht's frame
         for (const [cols2, y, x0, x1, zz] of [[[1, 0.2, 0.7], 3.3, -21, -1, 4], [[0.2, 0.9, 1], 8.4, -14, 8, 3.5], [[1, 0.85, 0.2], 3.3, -21, -1, -4], [[1, 0.2, 0.7], 8.4, -14, 8, -3.5]]) { // garlands along the railings
           const lp = []; for (let x = x0; x <= x1; x += 0.8) lp.push(x, y + Math.sin(x * 0.7) * 0.15, zz);
           const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
@@ -401,8 +438,9 @@
       // ---------- opposite the marina, city side: a lit construction crane ----------
       const CG = CG0, craneC = new THREE.Group(); craneC.userData.dyn = 1; craneC.position.set(CG[0], g.hAt(CG[0], CG[1]), CG[1]); h.scene.add(craneC);
       const yellow = M('metalPale', { c: 0xe8b020 });
-      h.pose('towerCrane', { concretePart, lattice: M('lattice', { alphaTest: 0.5, side: THREE.DoubleSide }, '#e8b020'), steelMat: yellow, cabin, pane }, craneC);
-      boxMesh(h, concretePart, 30, 34, 30, CG[0] - 34, g.hAt(CG[0], CG[1]) + 17, CG[1] - 10); // the tower under construction: a concrete core, no facade yet
+      h.pose('towerCrane', { concretePart, lattice: M('treillisWangan', { alphaTest: 0.5, side: THREE.DoubleSide }, '#e8b020'), steelMat: yellow, cabin, pane }, craneC);
+      set(dress('chantierWangan', { filet: M('metalPale', { c: 0x3a7a8a }) }), [[CG[0] - 34, g.hAt(CG[0], CG[1]), CG[1] - 10]]); // the tower under construction: bare storeys, no facade yet
+      { const l = []; for (let x = CG[0] - 62; x < CG[0] + 24; x += 4) l.push([x, g.hAt(x, -19) - 0.1, -19]); set(dress('palissadeWangan'), l); h.emis(near(h, CG[0] - 40, 0), CG[0] - 40, 4, -16, 0xfff0d0, 26, 1.6); h.emis(near(h, CG[0] + 4, 0), CG[0] + 4, 4, -16, 0xfff0d0, 26, 1.6); } // hoarding of the worksite along the pavement
       { const lp = [], lc = []; // lamp garland along the mast and the jib (white), red lamps at the tip and end of the jib
         for (let y = 3; y < 60; y += 2.5) lp.push(1, y, 1), lc.push(1, 0.95, 0.85);
         for (let x = -16; x <= 50; x += 2) lp.push(x, 62, 0), lc.push(1, 0.95, 0.85);
@@ -412,7 +450,7 @@
 
       // ---------- the moving gantry of the straddle: one of the park gantries rolls over the road, back and forth (see the straddle, above) ----------
       const gantryM = new THREE.Group(); gantryM.userData.dyn = 1; h.scene.add(gantryM);
-      h.pose('cranePark', { structure: M('metalPale', { c: 0xe0b020 }), cabin, pane, wheelPart, machinery }, gantryM, [0, 0, 0], 36);
+      set(dress('portiqueParc', {}, 36), [[0, 0, 0]], gantryM); weld(h, gantryM);
       { const s = S[iPm], [x, z] = edgePt(s, 1, 18); h.emis(iPm, x, s.y + 22, z, 0xffc040, 40, 1.4); } // beacon and gantry lighting
 
       // ---------- the abandoned toll (points 30 to 31): platform on a slab on each side of the viaduct, booths switched off but with sodium-lit glass, canopy across the full width ----------
@@ -426,15 +464,15 @@
       // ---------- the love hotel sign (point 32): the city's first pink light, on a mast at the viaduct edge, in front of the hotel ----------
       { const i = near(h, -175, -95), s = S[i], [x, z] = edgePt(s, -1, W + 9), r = marker(h, s); r.position.set(x, s.y - 2, z);
         h.pose('signboardHotel', { steelMat: gray, signboard: M('written', GLOW, 128, 52, '#2a0418', '#ff4ab0', 'HOTEL ♥ LOVE', 30), heart: M('lampObj', { emis: 1, c: 0xff3a8a }), vacant: M('written', GLOW, 64, 14, '#08200e', '#5aff8a', '空室 VACANT', 10) }, r);
-        const [hx, hz] = edgePt(s, -1, W + 40); boxMesh(h, lapRun(['#ff4ab0', '#ffb0d8', '#b05aff']), 26, 30, 22, hx, g.hAt(hx, hz) + 14, hz);
+        const [hx, hz] = edgePt(s, -1, W + 40); tower(hx, g.hAt(hx, hz), hz, 24, 24, 9, 2, 5, 1);
         h.emis(i, x, s.y + 14, z, 0xff4ab0, 30, 1.8); }
 
       // ---------- trucks: a cab-forward tractor and a trailer (container, tank or reel flatbed), following the traffic of sim.js ----------
-      const nt = h.M.traffic, dc = new THREE.Object3D(), types = ['trailerContainer', 'trailerTank', 'trailerPlatform'];
-      const fleet = (label, skin, n) => Object.entries(h.zones(label, skin)).map(([zn, geo]) => { const m = new THREE.InstancedMesh(geo, skin[zn], Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; });
-      const cabinC = M('metalPale'), bodyC = M('tin');
-      const tractorsC = fleet('tractor', { chassis, tire, cabin: cabinC, pane, radiator: M('radiator'), headlight: lampObj, lightOrange: blinkMat, wheelPart }, nt);
-      const trailers = types.map((label, t) => fleet(label, { chassis, wheelPart, tire, fire: lightRed, carBody: bodyC, vat: M('stainless'), platform: M('boards'), coil: M('coil'), strap: M('strap') }, Math.ceil((nt - t) / 3)));
+      const nt = h.M.traffic, dc = new THREE.Object3D(), types = ['remorqueConteneur', 'remorqueCiterne', 'remorquePlateau'];
+      const fleet = (label, skin, n) => { const grp = new THREE.Group(); set(dress(label, skin), [[0, 0, 0]], grp); weld(h, grp); return grp.children.map(({ geometry: geo, material: mt }) => { const m = new THREE.InstancedMesh(geo, mt, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; }); }; // zones of one material welded: one draw call per material
+      const cabinC = h.mat('metalPale'), bodyC = CONT.clone(); // their own materials: each truck has its paint, instance by instance
+      const tractorsC = fleet('tracteurWangan', { cabin: cabinC }, nt);
+      const trailers = types.map((label, t) => fleet(label, { carBody: bodyC, vat: M('stainless'), coil: M('coil') }, Math.ceil((nt - t) / 3)));
       const tintsCab = [0x2c6ab8, 0xe8e4dc, 0xc8302c, 0x1f8f5a, 0xd8a02c, 0x5a5e66, 0xe86a1a, 0x2a2a34, 0x7a9ac8].map(c => new THREE.Color(c));
       for (let i = 0; i < nt; i++) {
         for (const m of tractorsC) if (m.material === cabinC) m.setColorAt(i, tintsCab[i % tintsCab.length]);
@@ -448,8 +486,8 @@
         { const u = iPm + N + Math.sin(now * 0.00025) * 10, j = Math.floor(u), f = u - j, a = S[j % N], b = S[(j + 1) % N]; // ±20 m along the road, one round trip in 25 s
           gantryM.position.set(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f); gantryM.rotation.y = h.across(a); }
         carousel.rotation.y = now * 0.0006; rotor.rotation.z = now * 0.00012; bp.visible = (now / 700 & 1) === 1; ptsBuoys.visible = (now / 1100 & 3) === 0;
-        for (let k = 0; k < NN; k++) { const a = k / NN * 6.2832 + rotor.rotation.z; dn.position.set(Math.cos(a) * RR, Math.sin(a) * RR - 2.2, 0); dn.updateMatrix(); gondolas.setMatrixAt(k, dn.matrix); } // the gondola hangs below the rim, always plumb
-        gondolas.instanceMatrix.needsUpdate = true;
+        for (let k = 0; k < NN; k++) { const a = k / NN * 6.2832 + rotor.rotation.z; dn.position.set(Math.cos(a) * RR, Math.sin(a) * RR - 0.4, 0); dn.updateMatrix(); for (const m of gondolas) m.setMatrixAt(k, dn.matrix); } // the gondola hangs below the rim, always plumb
+        for (const m of gondolas) m.instanceMatrix.needsUpdate = true;
         for (const [p, ph] of passers) loopSec(now * 0.007 / LB + ph, p); // 7 m/s
         const vis = h.time() >= 0; for (const m of viewed) m.visible = vis; if (!vis) return; // no trucks in race mode
         traffic(T, h.time()).forEach((k, i) => {

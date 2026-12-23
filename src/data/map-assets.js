@@ -62,6 +62,10 @@
       "wangan": [
         "src/maps/wangan/textures-wangan.js",
         "src/maps/wangan/shapes-wangan.js",
+        "src/maps/wangan/shapes-wangan-port.js",
+        "src/maps/wangan/shapes-wangan-ville.js",
+        "src/maps/wangan/shapes-wangan-blender.js",
+        "src/maps/wangan/shapes-wangan-sculpt.js",
         "src/maps/wangan/scenery-wangan.js"
       ],
       "barrage": [
