@@ -200,8 +200,11 @@
       "lune": [
         "src/maps/lune/textures-lune.js",
         "src/maps/lune/textures-lune-route.js",
+        "src/maps/lune/shapes-lune-blender.js",
+        "src/maps/lune/shapes-lune-atelier.js",
         "src/maps/lune/shapes-lune-relief.js",
         "src/maps/lune/shapes-lune-base.js",
+        "src/maps/lune/shapes-lune-site.js",
         "src/maps/lune/shapes-lune-guidage.js",
         "src/maps/lune/scenery-lune.js",
         "src/maps/lune/scenery-lune-base.js",
