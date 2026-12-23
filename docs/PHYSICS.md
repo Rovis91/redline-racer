@@ -92,8 +92,6 @@ Order in `stepRace`: car-car collisions first, then `step()` (walls have the las
 
 ## Nitro
 
-Maps at true speeds (`M.dial` with two equal values, `egee`) scale it: see `KV` in `buildTrack`. With `KV` = peak / 280 km/h, the thrust is `KV` times as strong and lasts `1 / KV` longer, the gauge fills at full rate from `KT.top`, the drift costs `KV²` times as much speed and turns tighter. Without this, a drift cost more than it paid. `KV` = 1 on every other map.
-
 Gauge `c.nitro` 0..1 per car, `inp.nitro` spends it with gas open and wheels on the ground; `c.boost = 1` while pushing. `NI` (l.61): `dur` 3 s for a full gauge, `acc` 6 m/s^2 at `TOP` and above, up to `(1 + rep)` x more at standstill (`rep` 1, also helps restart), `sec` 0.1 (after running dry the gauge must reach 0.1 before pushing again: `c.sec`, avoids endless push at an empty gauge).
 
 Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoWall` 0.5 (rubbing a wall), `racingLine` 0.5 (within 1 m of the wall without touching, in `T.racingLine`), `cam` 0.6 (overtaking a truck closely, less than 1.2 m between flanks, 8 m/s faster), `asp` 0.12 (slipstream). A hard wall/truck hit halves it, once per contact. At the rev limiter nitro only adds base thrust; in top gear it also overrides the limiter. No nitro in the air.

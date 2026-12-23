@@ -15,7 +15,7 @@ for (const M of MAPS) {
   g.sort(up); at.sort();
   assert(Math.abs(peak / M.dial[1] - 1) < 0.03, `${M.id} : true peak ${peak.toFixed(0)} km/h, dial says ${M.dial[1]}`);
   assert(M.dial[0] >= 90 && M.dial[0] <= 220, `${M.id} : peak reading ${M.dial[0]} km/h`);
-  assert(slow > 20 && slow < (M.grip > 22 || M.dial[0] >= 150 || M.dial[0] === M.dial[1] ? 115 : 70), `${M.id} : slowest 200 m read at ${slow.toFixed(0)} km/h`); // city expressway, motorway, speedway, desert, or a map that shows true speeds: 115; village, mountain and track roads: 70
+  assert(slow > 20 && slow < (M.grip > 22 || M.dial[0] >= 150 ? 115 : 70), `${M.id} : slowest 200 m read at ${slow.toFixed(0)} km/h`); // city expressway, motorway, speedway, desert: 115; village, mountain and track roads: 70
   assert(pc(g, 0.95) < 1.8, `${M.id} : bends read at ${pc(g, 0.95).toFixed(2)} g, the speedometer is too high for their radius`);
   console.log(`OK  ${M.id.padEnd(9)} slowest 200 m ${slow.toFixed(0)}, typical ${pc(at, 0.5).toFixed(0)}, peak ${M.dial[0]} km/h`);
 }

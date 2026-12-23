@@ -78,9 +78,8 @@ for (const M of MAPS) {
   const cap = c => Math.atan2(c.vz, c.vx), lst = c => deg(Math.atan2(Math.abs(c.vl), Math.abs(c.vf))), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   // radius of the path (signed: positive if it turns toward the side of the first steering input), measured between 0.7 and 1.2 s after the start of the command
   const arcRadius = (c, inp) => { go(c, inp, 0.7); let d = 0, tw = 0, p = cap(c); for (let i = 0; i < 60; i++) { go(c, inp, H); d += Math.hypot(c.vx, c.vz) * H; tw += wrap(cap(c) - p); p = cap(c); } return d / tw; };
-  const vtop = Math.hypot(launcher(999).vx, launcher(999).vz), ext = rmin + W, KV = M.dial[0] === M.dial[1] ? M.dial[1] / 280 : 1, v120 = KV * 120 / 3.6, v200 = KV * 200 / 3.6, // KV: a map at true speeds is tested at the same shares of its top speed as the others (they peak around 280 km/h); the speeds in the messages below are for KV = 1
-     glisse = v => go(launcher(v), I(1, 0, 0, true), 0.3);
-  const r120 = arcRadius(launcher(v120), I(1, 1)), r120l = arcRadius(launcher(v120), I(1, 0)), rtop = arcRadius(launcher(vtop - 0.5), I(1, 1)), r240 = arcRadius(launcher(KV * 240 / 3.6), I(1, 1));
+  const vtop = Math.hypot(launcher(999).vx, launcher(999).vz), ext = rmin + W, v120 = 120 / 3.6, v200 = 200 / 3.6, glisse = v => go(launcher(v), I(1, 0, 0, true), 0.3);
+  const r120 = arcRadius(launcher(v120), I(1, 1)), r120l = arcRadius(launcher(v120), I(1, 0)), rtop = arcRadius(launcher(vtop - 0.5), I(1, 1)), r240 = arcRadius(launcher(240 / 3.6), I(1, 1));
   const gin120 = arcRadius(go(launcher(v120), I(1, 1, 0, true), 0.3), I(1, 1, 0, true)), gin = arcRadius(glisse(v200), I(1, 1, 0, true)), gn = arcRadius(glisse(v200), I(0, 1, 0, true)), gout = arcRadius(glisse(v200), I(-1, 1, 0, true)), g200 = arcRadius(launcher(v200), I(1, 1));
   // the steering commands a rotation, the same for all cars: at 120 km/h off the throttle, wheel at full lock, you get round the tightest bend of the map widened by half the road; lifting off tightens it
   assert(r120l < ext && r120l < 0.9 * r120, `${M.id} : at 120 km/h, radius ${r120} m on the throttle, ${r120l} m off the throttle (bend of ${rmin} m, ${ext} m with the half-width)`);
@@ -89,13 +88,13 @@ for (const M of MAPS) {
   // but at top speed, without sliding, the tightest bend does not get through: you have to lift off, brake or slide
   assert(rtop > ext, `${M.id} : at ${vtop * 3.6} km/h the radius (${rtop} m) gets round the tightest bend without doing anything`);
   // slide (button held): at 200 km/h, steering inward it tightens much more than on grip; at neutral then outward it opens, without ever changing direction; at 120 km/h it gets round the tightest bend
-  assert(gin120 < ext && gin < 0.8 * g200 && gin < gn && gn < gout && gout > 0, `${M.id} : slide at 200 km/h, radii ${gin120} (KV * 120 km/h, bend ${ext}), ${gin} / ${gn} / ${gout} m (grip ${g200} m)`);
+  assert(gin120 < ext && gin < 0.8 * g200 && gin < gn && gn < gout && gout > 0, `${M.id} : slide at 200 km/h, radii ${gin} / ${gn} / ${gout} m (grip ${g200} m)`);
   // steering response: at 120 km/h, 0.2 s after the steering input the car is already turning at 85% of its rate
   const y02 = go(launcher(v120), I(1, 1), 0.2).yaw, y06 = go(launcher(v120), I(1, 1), 0.6).yaw;
   assert(y02 > 0.85 * y06, `${M.id} : volant trop lent (${deg(y02)} °/s at 0.2 s, ${deg(y06)} at 0.6 s)`);
-  // slide held 1 s: sideways at 10 to 42°, losing almost no speed, and the nitro gauge has risen; handbrake released: nothing pushes on its own, and the car is straight again in under 0.5 s. A 0.3 s slide fills almost nothing
+  // slide held 1 s: sideways at 10 to 40°, losing almost no speed, and the nitro gauge has risen; handbrake released: nothing pushes on its own, and the car is straight again in under 0.5 s. A 0.3 s slide fills almost nothing
   c = go(glisse(v200), I(1, 1, 0, true), 0.7); const dhold = lst(c), vskid = Math.hypot(c.vx, c.vz);
-  assert(c.drift && dhold > 10 && dhold < 42 && vskid > 0.9 * v200, `${M.id} : glisse non tenue (${dhold}°, ${vskid * 3.6} km/h)`);
+  assert(c.drift && dhold > 10 && dhold < 40 && vskid > 0.9 * v200, `${M.id} : glisse non tenue (${dhold}°, ${vskid * 3.6} km/h)`);
   assert(c.nitro > 0.12 && c.nitro < 0.4, `${M.id} : 1 s of slide at 200 km/h must fill the gauge by a good notch (${c.nitro})`);
   go(c, I(0, 1), H); assert(!c.drift && !c.boost, M.id + ' : the exit of the slide still pushes on its own');
   let rat = H; while (lst(c) > 3 && rat < 3) { go(c, I(0, 1), H); rat += H; }
@@ -143,11 +142,11 @@ for (const M of MAPS) {
     const f = {}, r = {}; for (const k in SURF) { f[k] = brakes(SURF[k]); r[k] = ray(SURF[k]); }
     const txt = Object.keys(SURF).map(k => `${k} ${f[k].toFixed(0)} m / ${r[k].toFixed(0)} m`).join(', ');
     assert(f.damp > 1.2 * f.sec, M.id + ' : braking in the rain must be longer (' + txt + ')');
-    assert(f.iceSurf > (KV < 1 ? 2.2 : 2.5) * f.sec && r.iceSurf > 2 * r.sec, `${M.id} : on ice, braking and radius must be clearly larger than dry (${txt})`);
+    assert(f.iceSurf > 2.5 * f.sec && r.iceSurf > 2 * r.sec, `${M.id} : on ice, braking and radius must be clearly larger than dry (${txt})`);
     assert(f.snowSurf > 1.3 * f.sec && f.snowSurf < 0.8 * f.iceSurf && r.snowSurf > 1.2 * r.sec && r.snowSurf < 0.8 * r.iceSurf, `${M.id} : packed snow must sit between dry and ice (${txt})`);
     // dirt: braking a little worse, turning almost as tight, the car slows on its own, and the slide starts earlier (at 36 km/h, handbrake and steering: nothing when dry)
     const part = q => over(q, 36 / 3.6, c => go(c, I(1, 1, 0, true), 0.15).drift);
-    assert(f.terre > 1.1 * f.sec && f.terre < f.snowSurf && r.terre < 1.15 * r.sec && wheelPart(SURF.terre) > wheelPart(SURF.sec) + 0.5 * KV && part(SURF.terre) && !part(SURF.sec), `${M.id} : terre (${txt}, roue libre ${wheelPart(SURF.terre)} contre ${wheelPart(SURF.sec)} m/s, slide at 36 km/h ${part(SURF.terre)})`);
+    assert(f.terre > 1.1 * f.sec && f.terre < f.snowSurf && r.terre < 1.15 * r.sec && wheelPart(SURF.terre) > wheelPart(SURF.sec) + 0.5 && part(SURF.terre) && !part(SURF.sec), `${M.id} : terre (${txt}, roue libre ${wheelPart(SURF.terre)} contre ${wheelPart(SURF.sec)} m/s, slide at 36 km/h ${part(SURF.terre)})`);
     surfTxt = txt; }
   // a square where you can drive everywhere: you cross the arch along its axis without touching; launched at a pier, you hit it without going into it; you rejoin the track on exit
   if (M.place) {
