@@ -230,6 +230,10 @@ let styleTxt = '';
   const brush = [0, 1, 2].map(diff => { let hard = 0;
     for (const k of [1, 2, 3]) for (const d of [-3, 3]) { let there = false; scene(k, diff, 40, 40, c => (there = there || Math.abs(c.d - d) > 4) ? [0, d] : [-30, d], c => { hard = Math.max(hard, c.bump); }); assert(there, 'styles: the player never got alongside'); } return hard; });
   assert(brush[0] < 0.3 && brush[1] < 3 && brush[2] < 6, 'styles: a car held alongside is hit, in m/s by difficulty: ' + brush);
+  // jammed for the third time at the same place, a rival is put back on the ideal line, but only once no car stands there
+  const putBack = away => { const c = newCar(T), o = newCar(T), s = S[bendAt]; at(c, bendAt, s.dl + 4, 0); at(o, wrapS(bendAt + away), s.dl, 0); Object.assign(c, { slow: 2, jams: 2, jamAt: c.dist });
+    autopilot(c, T, 1, [c, o], { line: s.dl, room: 3.4, brk: 40, gauge: 0.3 }); return Math.hypot(c.x - s.x + s.tz * s.dl, c.z - s.z - s.tx * s.dl) < 0.01; };
+  assert(!putBack(0) && !putBack(-2) && putBack(6), 'styles: a jammed rival is put back on a car, or not at all');
   // the same race twice gives the same cars, and a race with styles leaves the plain lap on the same track untouched
   const race = () => { const R = newRace(T, 1, AI_LVL, 0.015, { diff: DIFF[2] }); while (!R.done && R.t < 100) stepRace(R, null, H); return R.cars.map(c => [c.ending, c.x, c.z, c.nitro]); }, first = race();
   assert(first.every(c => c[0]), 'race with styles not finished'); assert.deepStrictEqual(race(), first, 'styles: two identical races differ');

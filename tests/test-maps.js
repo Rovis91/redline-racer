@@ -26,14 +26,16 @@ const H = 1 / 120, deg = r => r * 180 / Math.PI; let surfTxt = '', surfMap = '',
 // Remove a map from this list once its layout is settled: the full run then says what is left to fix.
 const BLOCKOUT = { lune: 'a crater-rim jump with a hard landing, a track that passes 22 m from itself, a drivable crater (place) without the arch of Paris',
   autoroute: 'a minimum radius of 14 m, a track that passes 2 m from itself, a hard landing' };
-// the race as the game runs it, rivals with their style, at the hardest difficulty: everybody finishes, nobody leaves the road, no rival stands still for 20 s (stuck)
-function raceStyles(M, T) {
-  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[2].k), DIFF[2].el, { diff: DIFF[2] }), last = R.cars.map(c => c.dist); let tl = 0;
+// the race as the game runs it, rivals with their style (d = difficulty, pl = level of the player's car, grid: see newRace): everybody finishes, nobody leaves the road, no rival stands still for 20 s (stuck)
+function raceStyles(M, T, d = 2, pl = 1, grid) {
+  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
   while (!R.done && R.t < 900) { stepRace(R, null, H);
     for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= T.S[c.idx].w || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
     if (R.t - tl > 20) { tl = R.t; R.cars.forEach((c, i) => { assert(c.ending || c.dist > last[i] + 25, `${M.id} : styles, car ${i} stuck at ${R.t | 0} s`); last[i] = c.dist; }); } }
   assert(R.done, M.id + ' : styles, the race does not end');
 }
+// a rival stopped behind the double-parked truck drives on (in this race one used to wait there for good, off the gas)
+{ const M = MAPS.find(M => M.id === 'paris'); raceStyles(M, buildTrack(THREE, M), 0, 0.92, [3, 1, 2, 0]); }
 for (const M of MAPS) {
   raceStyles(M, buildTrack(THREE, M));
   if (BLOCKOUT[M.id]) { const T = buildTrack(THREE, M), { S, n } = T, c = newCar(T); let t = 0;

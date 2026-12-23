@@ -401,9 +401,10 @@
   function autopilot(c, T, lvl = 1, others = [], P = null) {
     const S = T.S, n = T.n, sp = Math.hypot(c.vx, c.vz), look = 3 + Math.floor(sp * 0.1);
     // pinned against a box or another car (gas held under 2 m/s for 1.5 s, counted by step()): back up for 1.2 s, nose swinging toward the road
-    // third time at the same place (walled in between solid boxes, no way out by itself): a rival is put back on the ideal line, which avoids them, at a standstill
+    // third time at the same place (walled in between solid boxes, no way out by itself): a rival is put back on the ideal line, which avoids them, at a standstill, once no car is within 5 m of that spot
     if (c.slow > 1.5) { c.slow = 0; c.rev = 1.2; c.jams = Math.abs(c.dist - c.jamAt) < 5 ? c.jams + 1 : 1; c.jamAt = c.dist;
-      if (P && c.jams > 2) { const s = S[c.idx]; c.jams = c.rev = c.vx = c.vz = 0; c.x = s.x - s.tz * s.dl; c.z = s.z + s.tx * s.dl; c.th = Math.atan2(s.tz, s.tx); } }
+      const s = S[c.idx], x = s.x - s.tz * s.dl, z = s.z + s.tx * s.dl;
+      if (P && c.jams > 2 && others.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 5)) { c.jams = c.rev = c.vx = c.vz = 0; c.x = x; c.z = z; c.th = Math.atan2(s.tz, s.tx); } }
     if (c.rev > 0) { const la = S[(c.idx + 6) % n]; return { steer: -clamp(wrap(Math.atan2(la.z - c.z, la.x - c.x) - c.th) * 3, -1, 1), gas: 0, brake: 1, hand: false }; }
     const line = P ? P.line : 0, room = P ? P.room : 3.4; let off = 0, vcap = 1e9, best = 1e9;
     for (const o of T.cam ? [...others, lorry(T, c)] : others) {
@@ -418,6 +419,7 @@
       // tight against the wall at its height: give way; stuck behind it: brake in time and match its speed
       vcap = g > 0 && Math.abs(want) > 5.5 ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < 2.4 && g * 2 - 7 < (sp * sp - so * so) / 28 ? so : 1e9;
     }
+    if (P) vcap = Math.max(vcap, 4); // a rival keeps creeping: stopped behind a parked truck, it would wait for good, off the gas, and never count as pinned
     const la = S[(c.idx + look) % n];
     // at the start, keep its grid lane and rejoin the trajectory only within 300 m: otherwise all the cars dive together towards the same line (often against a wall)
     const base = P ? line : la.dl; let tgt = off || (c.file ? base + (c.file - base) * clamp(1 - c.dist / 150, 0, 1) : base);
