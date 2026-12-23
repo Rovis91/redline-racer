@@ -74,9 +74,21 @@
         if (!ok) { out.push(...l); continue; }
         for (let i = 1; i < ring.length - 1; i++) { const q = [ring[0], ring[i], ring[i + 1]]; out.push({ n: l[0].n, p: q.flatMap(k => pos.get(k)), u: q.flatMap(k => uv.get(k)) }); } }
       return out; };
+    // a point in the middle of a neighbour's side opens a slit there once the body bends: that side is cut at the same point. A side already shared as it is needs nothing; a face without width is dropped, its neighbours then meet
+    const flat = ({ p }) => { const [u, v] = [3, 6].map(j => [0, 1, 2].map(k => p[j + k] - p[k])), w = v.map((e, k) => e - u[k]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 5e-4 * Math.max(Math.hypot(...u), Math.hypot(...v), Math.hypot(...w)); };
+    const stitch = list => { const pts = new Map(), sides = new Set(), side = (t, i, j) => key(t.p, i * 3) + '|' + key(t.p, j * 3);
+      for (const o of list) { o.tris = o.tris.filter(t => !flat(t)); for (const t of o.tris) for (let i = 0; i < 3; i++) { pts.set(key(t.p, i * 3), t.p.slice(i * 3, i * 3 + 3)); sides.add(side(t, i, (i + 1) % 3)); } } const all = [...pts.values()];
+      const on = (t, i) => { const j = (i + 1) % 3, l = []; if (sides.has(side(t, j, i))) return l; const a = t.p.slice(i * 3, i * 3 + 3), d = a.map((v, k) => t.p[j * 3 + k] - v), L = Math.hypot(...d); if (L > 2e-3) for (const q of all) { const x = q[0] - a[0], y = q[1] - a[1], z = q[2] - a[2], k = (x * d[0] + y * d[1] + z * d[2]) / (L * L); if (k * L > 1e-3 && (1 - k) * L > 1e-3 && Math.hypot(x - d[0] * k, y - d[1] * k, z - d[2] * k) < 5e-4) l.push([k, q]); } return l.sort((a, b) => a[0] - b[0]); };
+      for (const o of list) { const out = [], set = (l, at, v) => l.map((e, n) => n === at ? v : e);
+        for (const t of o.tris) { const todo = [[t, [0, 1, 2].map(i => on(t, i)), [0, 0, 0], [1, 1, 1]]]; // a face, the points on each side, and the stretch of the first side it keeps
+          while (todo.length) { const [c, l, from, to] = todo.pop(), i = l.findIndex(e => e.length); if (i < 0) { out.push(c); continue; }
+            const j = (i + 1) % 3, m = l[i].length >> 1, [k, q] = l[i][m], s = (k - from[i]) / (to[i] - from[i]), uv = [0, 1].map(n => c.u[i * 2 + n] + (c.u[j * 2 + n] - c.u[i * 2 + n]) * s);
+            for (const [e, kept, gone] of [[i, l[i].slice(m + 1), (i + 2) % 3], [j, l[i].slice(0, m), j]]) { const p = [...c.p], u = [...c.u]; p.splice(e * 3, 3, ...q); u.splice(e * 2, 2, ...uv); todo.push([{ n: c.n, p, u }, set(set(l, i, kept), gone, []), e === i ? set(from, i, k) : from, e === i ? to : set(to, i, k)]); } } }
+        o.tris = out; } };
     const fill = (lines, a, b, gap) => { const l = [a, ...lines.filter(v => v > a + 0.02 && v < b - 0.02), b].sort((x, y) => x - y), out = []; l.forEach((v, i) => { if (i) { const k = Math.ceil((v - l[i - 1]) / gap - 0.01); for (let j = 1; j < k; j++) out.push(l[i - 1] + (v - l[i - 1]) * j / k); } if (i && i < l.length - 1) out.push(v); }); return out; };
     const X = fill([...new Set(panels.flatMap(q => [q.x0, q.x1]))], tail, nose, 0.42), zs = [...new Set(panels.map(q => q.z).filter(Boolean))], Z = fill([0, ...zs, ...zs.map(v => -v)], -W, W, 0.6);
     for (const o of islands) { const big = o === hull || o === cabin, L = o === hull ? [X, [yd[0], yd[1], yb], Z] : big ? [X, [], Z] : [o.s[0] > 0.7 ? X : [], [], o.s[2] > 0.9 ? Z : []]; L.forEach((l, axis) => { for (const v of l) o.tris = cut(o.tris, axis, v); }); o.tris = tidy(o.tris, L); }
+    stitch(paint);
 
     // ---------- the geometries: each triangle with its part and its kind ----------
     const out = {}, box = NAMES.map(() => [[9, 9, 9], [-9, -9, -9]]), dark = [p.dark[0] / 128, 1 - p.dark[1] / 128];
