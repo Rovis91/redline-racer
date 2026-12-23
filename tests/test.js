@@ -80,11 +80,11 @@ assert(c.nitro > 0.02 && c.nitro < 0.5, 'a held skid must fill the nitro gauge, 
   // manual gearbox: nitro only goes past the rev limiter on the top gear; held in 1st, it does not push past the limiter's 72 km/h
   const m1 = newCar(T); m1.manual = true; m1.nitro = 1; run(m1, { ...I(0, 1), nitro: true }, 3);
   assert(m1.gear === 0 && m1.vf * 3.6 < 80, `nitro en 1re : ${m1.vf * 3.6} km/h, the rev limiter no longer holds`);
-  // a hard impact against the wall empties the gauge
+  // a hard impact against the wall costs half of the gauge, never more
   const c = newCar(T); c.nitro = 1; run(c, I(0, 1), 4);
   const s = S[c.idx], th = Math.atan2(s.tz, s.tx) + 0.9, v0 = c.vf, o = W - 1.3 - c.d; c.x += -s.tz * o; c.z += s.tx * o; c.th = th; c.vx = Math.cos(th) * v0; c.vz = Math.sin(th) * v0;
   let stun = 0; for (let i = 0; i < 60; i++) { step(c, I(0, 1), T, H); stun = Math.max(stun, c.stun); }
-  assert(stun > 0 && c.nitro < 0.2, 'a hard impact must empty the gauge: ' + c.nitro);
+  assert(stun > 0 && c.nitro >= 0.5 && c.nitro < 0.8, 'a hard impact must halve the gauge: ' + c.nitro);
 }
 
 // ---------- Skid mode: the score (c.score), the points of the current skid (c.ongoing) and the chain multiplier (c.mult), computed apart from the physics ----------
