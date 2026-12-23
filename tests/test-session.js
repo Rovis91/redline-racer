@@ -38,9 +38,20 @@ const session = (store = memStore(), prefs = settings(), auto = false) => freshS
   assert(ev.glisse && !S.glEnd.valid && !S.glEnd.rec && S.bestG === 1234, 'Skid: over the time limit, the score does not count');
 }
 
+// ---------- put back on the track (sim.js, c.helped): the lap in progress counts for nothing, the next one does ----------
+{
+  const st = memStore(), S = session(st), c = newCar(T), lap = t => { S.tRace = t; c.dist = N; return S.stepSec(c, 0); };
+  S.start({ mode: 'solo', diff: 1 }); lap(50); const kept = JSON.stringify(st.o), f = S.ghostIdx, last = S.lastIdx;
+  c.helped = true; const ev = lap(1); assert(ev.lapRun.void && !ev.lapRun.rec && !ev.ghostRun, 'a lap with a return is not a record');
+  assert(S.best === 50 && JSON.stringify(st.o) === kept && S.ghostIdx === f && S.lastIdx === last, 'nothing saved: no time, medal ghost or challenge link');
+  assert(lap(49).lapRun.rec && S.best === 49, 'the next lap counts again');
+  S.start({ mode: 'glisse', diff: 1 }); Object.assign(c, { dist: 2 * N, score: 1e6, helped: true }); S.stepSec(c, H); assert(S.glEnd && !S.glEnd.valid && S.bestG === 0, 'Drift: score not counted');
+}
+
 // ---------- two humans: each has their own end, the race ends when both have finished ----------
 {
   const S = session(), R = S.start({ mode: 'raceCase', diff: 1, nj: 2, ia: true });
+  assert(R.diff === DIFF[1], 'the race must know the difficulty played: the rivals\' aggression follows it');
   assert(R && R.h === 2 && R.cars.length === 4, 'two players: two humans and two rivals');
   for (const c of R.cars) c.manual = true;
   R.cars[1].ending = 50; R.cars[1].pos = 1; let ev = S.stepSec(R.cars[0], H);

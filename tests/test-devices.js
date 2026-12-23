@@ -24,11 +24,15 @@ const MENU = { menu: true, home: false, two: false };
   { const { P, pads, win } = rises(), a = controller(0); pads.push(a);
     const tape = code => P.keyboard({ code }), letGo = code => win.emits('keyup', { code });
     tape('KeyW'); tape('ArrowRight'); P.poll(MENU);
-    assert.deepStrictEqual(P.entering(''), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('keyboardLeft'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: false, nitro: false });
-    letGo('KeyW'); tape('Slash'); tape('ShiftRight'); assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: true, nitro: true });
-    win.emits('blur'); assert.deepStrictEqual(P.entering(''), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false }, 'everything is released when leaving the window');
+    assert.deepStrictEqual(P.entering(''), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('keyboardLeft'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: false, nitro: false, back: false });
+    letGo('KeyW'); tape('Slash'); tape('ShiftRight'); assert.deepStrictEqual(P.entering('keyboardRight'), { steer: 1, gas: 0, brake: 0, hand: true, nitro: true, back: false });
+    win.emits('blur'); assert.deepStrictEqual(P.entering(''), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'everything is released when leaving the window');
+    // back on track: B (solo and left), Backspace (right); on a gamepad the right stick click, which is no longer the radio
+    tape('KeyB'); assert.deepStrictEqual(['', 'keyboardLeft', 'keyboardRight'].map(id => P.entering(id).back), [true, true, false], 'B'); letGo('KeyB');
+    tape('Backspace'); assert.deepStrictEqual(['', 'keyboardLeft', 'keyboardRight'].map(id => P.entering(id).back), [false, false, true], 'Backspace'); letGo('Backspace');
+    press(a, 11); assert.deepStrictEqual(codes(P.poll({ menu: false })), [], 'right stick click: not a command'); assert.deepStrictEqual([P.entering('').back, P.entering('keyboardLeft').back], [true, false]); press(a, 11, 0);
     press(a, 14); press(a, 12); P.poll({ menu: false }); assert.deepStrictEqual([P.entering('').steer, P.entering('').gas], [-1, 1], 'gamepad d-pad in solo');
     assert.strictEqual(P.entering('keyboardLeft').gas, 0, "the gamepad does not drive the left keyboard");
   }
@@ -74,40 +78,41 @@ const MENU = { menu: true, home: false, two: false };
     press(b, 5); press(b, 0); a.axes[0] = 1;
     const l = codes(P.poll(TWO)); // the lead is always 0 (it still has one input): 1 goes through the presses
     assert.deepStrictEqual(l.sort(), ['Enter@controller1', 'KeyE@controller1']);
-    assert.deepStrictEqual(P.entering('controller0'), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false });
-    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false });
+    assert.deepStrictEqual(P.entering('controller0'), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: false });
+    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false });
     assert.deepStrictEqual(said, [], "in two-player, no lead gamepad announcement");
     const c = controller(2); pads.push(c); press(c, 5); assert.deepStrictEqual(codes(P.poll(TWO)), [], "a gamepad with no seat sends nothing");
     pads.splice(pads.indexOf(b), 1); win.emits('gamepaddisconnected', { gamepad: b }); P.poll(TWO);
     assert(!P.branch('controller1') && P.branch('controller0') && P.branch('keyboardRight'), 'gamepad 1 has left');
-    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false });
+    assert.deepStrictEqual(P.entering('controller1'), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false });
     P.enroll(); assert.deepStrictEqual(P.places, ['controller0', ''], 'a gamepad that leaves gives back its seat');
     pads.splice(pads.indexOf(a), 1); win.emits('gamepaddisconnected', { gamepad: a }); assert.deepStrictEqual(said, ['MANETTE DÉCONNECTÉE'], 'the leaving lead is announced');
   }
   // touch: zones as game.js gives them while driving (CSS px); a finger down stays in e.touches until the browser takes it away
-  const ZONES = { half: 400, buttons: [{ k: 'nitro', x: 760, y: 140, r: 30 }, { k: 'hand', x: 760, y: 206, r: 30 }, { k: 'brake', x: 694, y: 206, r: 30 }, { k: 'pause', x: 620, y: 30, r: 20 }] };
+  const ZONES = { half: 400, buttons: [{ k: 'nitro', x: 760, y: 140, r: 30 }, { k: 'hand', x: 760, y: 206, r: 30 }, { k: 'brake', x: 694, y: 206, r: 30 }, { k: 'back', x: 694, y: 140, r: 24 }, { k: 'pause', x: 620, y: 30, r: 20 }] };
   const DRIVE = { menu: false, two: false, zones: ZONES };
   const hand = win => { const down = new Map(); let kept = 0; // the fingers on the glass; emits what a browser emits
     const emits = (ev, ids) => win.emits(ev, { type: ev, touches: [...down.values()], changedTouches: ids.map(id => down.get(id) || { identifier: id }), preventDefault: () => { kept++; } });
     return { down: (id, x, y) => { down.set(id, { identifier: id, clientX: x, clientY: y }); emits('touchstart', [id]); }, move: (id, x, y) => { down.set(id, { identifier: id, clientX: x, clientY: y }); emits('touchmove', [id]); },
       up: (id, ev = 'touchend') => { down.delete(id); emits(ev, [id]); }, lost: id => down.delete(id), get kept() { return kept; } }; };
   { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); };
-    assert.deepStrictEqual(read(), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false }, 'no touch yet: nothing accelerates by itself'); assert(!P.touch);
-    F.down(1, 120, 250); assert(P.touch, 'the first touch shows the controls'); assert.deepStrictEqual(read(), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false }, 'automatic acceleration, no steering where the thumb lands');
+    assert.deepStrictEqual(read(), { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'no touch yet: nothing accelerates by itself'); assert(!P.touch);
+    F.down(1, 120, 250); assert(P.touch, 'the first touch shows the controls'); assert.deepStrictEqual(read(), { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false }, 'automatic acceleration, no steering where the thumb lands');
     F.move(1, 150, 250); const half = read().steer; assert(half > 0.3 && half < 0.6, 'half travel: finer than its travel'); F.move(1, 90, 200); assert.strictEqual(read().steer, -half, 'the same to the left, whatever the height');
     F.move(1, 300, 250); assert.strictEqual(read().steer, 1, 'full lock'); F.move(1, 270, 250); assert(read().steer < 0.6, 'past full lock the centre follows the thumb: coming back answers at once');
     F.up(1); assert.strictEqual(read().steer, 0, 'released: straight'); assert.strictEqual(read().gas, 1); }
   // touch: several fingers at once, a thumb between two buttons, a finger sliding from one to the next; the pause button is a menu command, once per press
   { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); };
     P.poll(DRIVE); F.down(1, 120, 250); F.move(1, 180, 250); F.down(2, 760, 206); F.down(3, 760, 140);
-    assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true }, 'steering + handbrake + nitro');
-    F.up(2); F.up(3); F.down(4, 760, 173); assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true }, 'one thumb between the two holds both');
-    F.move(4, 694, 206); assert.deepStrictEqual(read(), { steer: 1, gas: 0, brake: 1, hand: false, nitro: false }, 'slid onto the brake: the throttle is released');
+    assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true, back: false }, 'steering + handbrake + nitro');
+    F.up(2); F.up(3); F.down(4, 760, 173); assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: true, nitro: true, back: false }, 'one thumb between the two holds both');
+    F.move(4, 694, 206); assert.deepStrictEqual(read(), { steer: 1, gas: 0, brake: 1, hand: false, nitro: false, back: false }, 'slid onto the brake: the throttle is released');
     F.down(5, 200, 100); F.move(5, 100, 100); assert.strictEqual(read().steer, 1, 'a second finger on the left does not take the wheel');
     F.down(6, 500, 300); assert.strictEqual(read().brake, 1, 'a finger beside the buttons does nothing');
+    F.up(4); F.down(4, 694, 140); assert.deepStrictEqual(read(), { steer: 1, gas: 1, brake: 0, hand: false, nitro: false, back: true }, 'back on track, held');
     F.down(7, 620, 30); assert.deepStrictEqual(codes(P.poll(DRIVE)), ['Escape@touch']); assert.deepStrictEqual(P.poll(DRIVE), [], 'held: once'); }
   // touch: nothing stays held, however the finger leaves
-  { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); }, FREE = { steer: 0, gas: 1, brake: 0, hand: false, nitro: false }, grab = () => { F.down(1, 120, 250); F.move(1, 180, 250); F.down(2, 694, 206); };
+  { const { P, win } = rises(), F = hand(win), read = () => { P.poll(DRIVE); return P.entering(''); }, FREE = { steer: 0, gas: 1, brake: 0, hand: false, nitro: false, back: false }, grab = () => { F.down(1, 120, 250); F.move(1, 180, 250); F.down(2, 694, 206); };
     P.poll(DRIVE); grab(); assert.strictEqual(read().brake, 1); F.up(1, 'touchcancel'); F.up(2, 'touchcancel'); assert.deepStrictEqual(read(), FREE, 'cancelled by the system');
     grab(); F.lost(1); F.lost(2); F.down(3, 500, 300); assert.deepStrictEqual(read(), FREE, 'an end that never came: the next touch clears it'); F.up(3);
     grab(); win.emits('blur'); assert.deepStrictEqual(read(), FREE, 'window left'); F.up(1); F.up(2);
@@ -115,7 +120,7 @@ const MENU = { menu: true, home: false, two: false };
     F.down(1, 120, 250); const n = F.kept; assert(n > 0, 'driving: the browser keeps its gestures to itself'); F.up(1); P.poll(MENU); assert.strictEqual(P.entering('').gas, 0, 'outside driving nothing accelerates'); const m = F.kept; F.down(1, 120, 250); assert.strictEqual(F.kept, m, 'menus: a tap stays a click'); }
   // touch gives way to a key or a gamepad, and comes back with the next finger
   { const { P, pads, win } = rises(), F = hand(win), a = controller(0); pads.push(a); P.poll(DRIVE);
-    F.down(1, 180, 250); P.keyboard({ code: 'ArrowLeft' }); assert(!P.touch); assert.deepStrictEqual(P.entering(''), { steer: -1, gas: 0, brake: 0, hand: false, nitro: false }, 'the keyboard drives as without a touch screen'); win.emits('keyup', { code: 'ArrowLeft' }); F.up(1);
+    F.down(1, 180, 250); P.keyboard({ code: 'ArrowLeft' }); assert(!P.touch); assert.deepStrictEqual(P.entering(''), { steer: -1, gas: 0, brake: 0, hand: false, nitro: false, back: false }, 'the keyboard drives as without a touch screen'); win.emits('keyup', { code: 'ArrowLeft' }); F.up(1);
     F.down(1, 120, 250); assert(P.touch); press(a, 7, 0.5); P.poll(DRIVE); assert(!P.touch); assert.strictEqual(P.entering('').gas, 0.5, 'the gamepad too');
     F.up(1); assert(!P.touch, 'lifting a finger does not bring the buttons back'); }
   // Joy-Con (WebHID): report 0x3f, throttle, radio on Home / Capture, stick in 8 directions, then unplugged
@@ -127,6 +132,7 @@ const MENU = { menu: true, home: false, two: false };
     sendMsg(8, 0, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['Enter@joycon0'], 'throttle and confirm');
     assert.strictEqual(P.entering('joycon0').gas, 1);
     sendMsg(0, 16, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Home = radio');
+    assert(P.entering('joycon0').back, 'Home held: back on track');
     sendMsg(0, 32, 8); P.poll(MENU); sendMsg(0, 0, 8); P.poll(MENU); sendMsg(0, 32, 8); assert.deepStrictEqual(codes(P.poll(MENU)), ['c@joycon0'], 'Capture = radio');
     sendMsg(0, 0, 2); P.poll({ menu: false }); assert.strictEqual(P.entering('joycon0').steer, 1, 'stick to the right');
     const sends = []; dev.sendReport = async (id, b) => sends.push([id, b[9], b[10]]);

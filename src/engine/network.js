@@ -15,13 +15,13 @@
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
   if (!G.stepRace) require('./sim.js');
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '2.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '3.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
   const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
 
   // ---------- pure functions: car state and what comes from the network (never put on the race without bounding it) ----------
   const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : 0;
-  const clean = m => m && typeof m === 'object' ? { steer: num(m.steer, -1, 1), gas: num(m.gas, 0, 1), brake: num(m.brake, 0, 1), hand: !!m.hand, nitro: !!m.nitro } : null;
+  const clean = m => m && typeof m === 'object' ? { steer: num(m.steer, -1, 1), gas: num(m.gas, 0, 1), brake: num(m.brake, 0, 1), hand: !!m.hand, nitro: !!m.nitro, back: !!m.back } : null;
   // every number or boolean field of the car is sent, except those that game.js sets itself on each car (livery, displayed laps, manual gearbox)
   const LOCAL = new Set(['k', 'rl', 'rlT', 'bl', 'manual']), carried = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean';
   const wraps = R => ({ t: 'curState', rt: R.t, done: R.done, cars: (R.glob || R.cars).map(c => { const o = {}; for (const k in c) if (!LOCAL.has(k) && carried(c[k])) o[k] = c[k]; return o; }) });

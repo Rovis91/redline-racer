@@ -39,7 +39,7 @@
     S.start = ({ mode, diff, nj = 1, ia = false, duel = false, lapCount = 3 }) => { // laps: per round of Tournée (the other modes keep 3)
       S.mode = mode; S.diff = diff; S.tnEnd = null;
       S.race = duel ? G.newRace(T, 2, [], 0, { humans: nj, timedOut: GLT }) // two-player Drift: the two players alone on track, the solo time limit for each
-        : ia ? G.newRace(T, mode === 'tourAll' ? lapCount : 3, G.AI_LVL.slice(0, 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { elim: mode === 'elim', broken: mode === 'broken', grid: mode === 'tourAll' && G.tourAll(S.tnOu(diff).pts).grid, humans: nj }) : null; // two players: always four cars
+        : ia ? G.newRace(T, mode === 'tourAll' ? lapCount : 3, G.AI_LVL.slice(0, 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { diff: G.DIFF[diff], elim: mode === 'elim', broken: mode === 'broken', grid: mode === 'tourAll' && G.tourAll(S.tnOu(diff).pts).grid, humans: nj }) : null; // two players: always four cars
       S.raceEnd = false; S.glEnd = null; finished = []; si = 0; cur = []; recG = []; S.tRace = 0; S.lapN = 1;
       return S.race;
     };
@@ -61,14 +61,14 @@
       return ev;
     };
     function endSkidding(car) {
-      const score = Math.round(car.score), valid = S.tRace <= GLT, rec = valid && score > S.bestG; S.glEnd = { score, valid, rec }; S.raceEnd = ev.glisse = ev.ending = true; car.manual = false;
+      const score = Math.round(car.score), helped = car.helped, valid = S.tRace <= GLT && !helped, rec = valid && score > S.bestG; S.glEnd = { score, valid, rec, void: helped }; S.raceEnd = ev.glisse = ev.ending = true; car.manual = false;
       if (rec && !AUTO) { S.bestG = score; store.set('glisse', score); }
     }
     function endLap(car) { // lap completed: we record it, and the timer restarts straight away for a new lap
-      const t = S.tRace, b = S.best, rec = !b || t < b, res = { rec, first: !b, diff: b ? t - b : 0, t, n: S.lapN, challenge: CHALLENGE_DEF && t - CHALLENGE_DEF.t }; S.lastIdx = { t, trace: recG };
+      const t = S.tRace, b = S.best, helped = car.helped, rec = !helped && (!b || t < b), res = { rec, void: helped, first: !b, diff: b ? t - b : 0, t, n: S.lapN, challenge: CHALLENGE_DEF && t - CHALLENGE_DEF.t }; if (!helped) S.lastIdx = { t, trace: recG }; car.helped = false; // helped: put back on the track during this lap (sim.js), it counts for nothing
       if (rec && AUTO) S.best = t; else if (rec) { // the autopilot (?auto) records nothing
         S.best = t; bestSpl = cur; ghost = recG; store.set('best', t); store.set('splits', cur); store.set('ghost', ghost); }
-      const f = S.ghostIdx; if (f > 1 && f < 5 && t <= REF * MED[f - 2]) { S.chooseF(f < 4 ? f + 1 : 1); ev.ghostRun = true; } // targeted medal beaten: switch to the ghost of the next one
+      const f = S.ghostIdx; if (!helped && f > 1 && f < 5 && t <= REF * MED[f - 2]) { S.chooseF(f < 4 ? f + 1 : 1); ev.ghostRun = true; } // targeted medal beaten: switch to the ghost of the next one
       S.lapN++; car.dist -= N; S.tRace = 0; si = 0; cur = []; recG = [];
       return res;
     }

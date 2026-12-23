@@ -22,11 +22,38 @@ require('../src/data/map-assets.js');
 // the Ocres ford quickly washes the car (game.js, dirtyFrame: aq threshold > 0.08): the wettest road on the map must cross it
 { const q = buildTrack(THREE, MAPS.find(M => M.id === 'terre')).surf; assert(Math.max(...q.map(s => s.aq)) > 0.08, 'terre: the ford does not reach the wash threshold (0.08)'); }
 const H = 1 / 120, deg = r => r * 180 / Math.PI; let surfTxt = '', surfMap = '', linkMax = [0], goldTxt = [];
-// Maps still in blockout whose layout breaks, on purpose or for now, what the full run below takes for granted. They get the short run: two autopilot laps on the road, and a gold trace under its threshold.
+// Maps still in blockout whose layout breaks, on purpose or for now, what the full run below takes for granted. They get the race with styles, then the short run: two autopilot laps on the road, and a gold trace under its threshold.
 // Remove a map from this list once its layout is settled: the full run then says what is left to fix.
 const BLOCKOUT = { lune: 'a crater-rim jump with a hard landing, a track that passes 22 m from itself, a drivable crater (place) without the arch of Paris',
   autoroute: 'a minimum radius of 14 m, a track that passes 2 m from itself, a hard landing' };
+// back on track, all along every map (jumps, plazas, solid boxes, parked truck, traffic): never forward, never inside a wall, an obstacle or another vehicle, and it can drive on
+const backEverywhere = (T, M) => {
+  const { S, n } = T, held = { steer: 0, gas: 0, brake: 0, hand: false, back: true }, none = { ...held, back: false }; let far = 0;
+  for (let i = 0; i < n; i += 3) for (const lap of [0, 1]) { const s = S[i], d = (i % 2 ? 1 : -1) * (s.w - 1.1), c = Object.assign(newCar(T), { idx: i, dist: lap * n + i, x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, th: i, back: 0.499, hp: wallFace(s, d) });
+    const others = traffic(T, i), was = c.dist; backOnTrack(c, held, T, others, H);
+    const why = `${M.id}, sample ${i}: `; const behind = (i - c.idx + n) % n; assert(c.helped && c.dist < was && behind > 0 && behind < 60 && behind === was - c.dist, why + 'put forward'); far = Math.max(far, was - c.dist);
+    assert(others.every(o => Math.abs(o.y - c.y) > 3 || Math.hypot(o.x - c.x, o.z - c.z) > 7), why + 'inside a truck');
+    const x = c.x, z = c.z, k = c.idx; assert(Math.hypot(x - S[k].x, z - S[k].z) < 0.01, why + 'not at the centre');
+    for (const [hx, hz, r] of (T.obst ? T.obst[k] : []).map(o => { const qx = x - o.x, qz = z - o.z; return [Math.max(0, Math.abs(qx * o.c - qz * o.s) - o.hx), Math.max(0, Math.abs(qx * o.s + qz * o.c) - o.hz), 1.1]; })) assert(Math.hypot(hx, hz) > r, why + 'inside a box');
+    step(c, none, T, H); assert(Math.hypot(c.vx, c.vz) < 5.5, why + 'speed gained from the height it had on a wall'); assert(!c.rub && Math.abs(c.idx - k) < 2 && Math.abs(c.y - ground(T, c)) < 0.5, why + 'touches something, or is not on the road'); }
+  // nothing to gain at the start, where there is no nitro to lose: held from GO, the button never gets the car anywhere sooner
+  const sprint = back => { const R = newRace(T, 3, []), c = R.cars[0]; let t = 0; while (c.dist < 100 && t < 60) { stepRace(R, { ...autopilot(c, T), back }, H); t += H; } return t; };
+  assert(sprint(true) > sprint(false), M.id + ': a return at the start gains time');
+  assert(far < 60, `${M.id}: put back ${far * 2} m behind`); return far * 2;
+};
+console.log('OK  back on track everywhere, m back at most: ' + MAPS.map(M => M.id + ' ' + backEverywhere(buildTrack(THREE, M), M)).join(' · '));
+// the race as the game runs it, rivals with their style (d = difficulty, pl = level of the player's car, grid: see newRace): everybody finishes, nobody leaves the road, no rival stands still for 20 s (stuck)
+function raceStyles(M, T, d = 2, pl = 1, grid) {
+  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
+  while (!R.done && R.t < 900) { stepRace(R, null, H);
+    for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= T.S[c.idx].w || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
+    if (R.t - tl > 20) { tl = R.t; R.cars.forEach((c, i) => { assert(c.ending || c.dist > last[i] + 25, `${M.id} : styles, car ${i} stuck at ${R.t | 0} s`); last[i] = c.dist; }); } }
+  assert(R.done, M.id + ' : styles, the race does not end');
+}
+// a rival stopped behind the double-parked truck drives on (in this race one used to wait there for good, off the gas)
+{ const M = MAPS.find(M => M.id === 'paris'); raceStyles(M, buildTrack(THREE, M), 0, 0.92, [3, 1, 2, 0]); }
 for (const M of MAPS) {
+  raceStyles(M, buildTrack(THREE, M));
   if (BLOCKOUT[M.id]) { const T = buildTrack(THREE, M), { S, n } = T, c = newCar(T); let t = 0;
     while (c.dist < 2 * n && t < 900) { step(c, autopilot(c, T), T, H); t += H; assert((Math.abs(c.d) <= S[c.idx].w || insidePlace(T, c.x, c.z)) && Number.isFinite(c.x), M.id + ' : the autopilot leaves the road'); }
     assert(c.dist >= 2 * n, M.id + ' : the autopilot does not complete the lap');

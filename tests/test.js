@@ -199,6 +199,50 @@ assert(arr[3].ending - arr[0].ending < 8, 'race too spread out: ' + arr.map(c =>
 R = newRace(T, 1); while (!R.cars.slice(1).every(c => c.ending) && R.t < 100) stepRace(R, I(0, 0), H);
 assert(R.cars[0].pos === 4 && !R.cars[0].ending && !R.done && R.t < 60, '1-lap race with idle player');
 
+// ---------- rivals' styles (STYLES, DIFF): defender, attacker, steady ----------
+let styleTxt = '';
+{
+  const K = 1 / 150, wrapS = i => (i + n) % n, bendAt = S.findIndex((s, i) => i > 200 && Math.abs(s.k) > K && Array.from({ length: 90 }, (_, j) => S[i - 1 - j]).every(q => Math.abs(q.k) < K)), side = Math.sign(S[bendAt].k); // a bend after 180 m without one
+  assert(bendAt > 0, 'styles: no bend after a straight on this map');
+  // rival k (1 to 3) alone on track with the player, launched 120 m before that bend at v m/s for sec seconds. pin(c) = where to hold the player: [samples ahead of the rival, offset from the axis], at the rival's speed; see(c) at each step, false stops
+  const nobody = () => [n >> 1, 0];
+  const scene = (k, diff, v, sec, pin, see) => { const R = newRace(T, 3, AI_LVL, 0, { diff: DIFF[diff], elim: true }), c = R.cars[k], p = R.cars[0], i0 = bendAt - 60;
+    for (const o of R.cars) if (o !== c && o !== p) o.out = 1; at(c, i0, S[i0].dl, v); c.file = 3; // (c.file: as on the grid)
+    for (let i = 0; i < sec / H; i++) { const [g, d] = pin(c); at(p, wrapS(c.idx + g), d, Math.hypot(c.vx, c.vz)); p.dist = c.dist + g; stepRace(R, I(0, 0), H); if (see(c) === false) break; } };
+  const follows = c => [-6, c.d];
+  // a car behind it: the defender goes inside before the bend, in one move; not in Détente, and nobody else does it
+  const inside = (k, diff, pin) => { let most = -1e9, moves = 0, way = 0; // moves: times it crosses the road at more than 5 m/s, one way or the other (settling into the bend stays under that)
+    scene(k, diff, 45, 3, pin, c => { if (Math.abs(S[c.idx].k) > K) return false; const s = S[c.idx], v = (c.vz * s.tx - c.vx * s.tz) * side, w = Math.abs(v) > 5 ? Math.sign(v) : 0; most = Math.max(most, (c.d - s.dl) * side); if (w && w !== way) { moves++; way = w; } }); return { most, moves }; };
+  const gain = (k, diff) => inside(k, diff, follows).most - inside(k, diff, nobody).most, cov = [0, 1, 2].map(d => gain(1, d));
+  assert(Math.abs(cov[0]) < 0.3 && cov[1] > 1.5 && cov[2] > cov[1] + 0.5, 'defender: metres moved inside, by difficulty: ' + cov);
+  for (const d of [1, 2]) assert(inside(1, d, follows).moves === 1, 'defender: one change of line before the bend, no more');
+  assert(Math.abs(gain(2, 2)) < 0.3 && Math.abs(gain(3, 2)) < 0.3, 'only the defender covers the inside');
+  // pressure: seconds with a car 8 m behind before the first bend taken at least 1 m wider than the same rival alone does (0: none in 60 s)
+  const outBy = c => (S[c.idx].dl - c.d) * Math.sign(S[c.idx].k); // metres outside the ideal line
+  const err = [1, 2, 3].map(k => { const alone = new Float64Array(n).fill(-1e9); scene(k, 1, 45, 60, nobody, c => { alone[c.idx] = Math.max(alone[c.idx], outBy(c)); });
+    let t = 0, wide = 0; scene(k, 1, 45, 60, c => [-4, c.d], c => { t += H; if (Math.abs(S[c.idx].k) > K && outBy(c) > alone[c.idx] + 1) wide = t; return !wide; }); return wide; });
+  assert(err[1] > 3 && err[0] > err[1] && err[2] > err[0], 'mistakes under pressure: the attacker first, the steady one last: ' + err);
+  // behind a car, the attacker brakes later as the difficulty rises: the most it exceeds the plain braking speed, in m/s; the steady one never does
+  const over = (k, diff) => { let m = 0; scene(k, diff, 60, 40, () => [12, 6], c => { m = Math.max(m, Math.hypot(c.vx, c.vz) - vAllowed(T, c.idx)); }); return m; };
+  const late = [0, 1, 2].map(d => over(2, d));
+  assert(late[1] > late[0] + 1 && late[2] > late[1] + 0.5 && over(3, 2) < late[0] + 1, 'attacker: speed above the plain braking curve, by difficulty: ' + late);
+  // a car held alongside, 3 m off the axis on either side, wherever the ideal line goes: never touched in Détente, only brushed above
+  const brush = [0, 1, 2].map(diff => { let hard = 0;
+    for (const k of [1, 2, 3]) for (const d of [-3, 3]) { let there = false; scene(k, diff, 40, 40, c => (there = there || Math.abs(c.d - d) > 4) ? [0, d] : [-30, d], c => { hard = Math.max(hard, c.bump); }); assert(there, 'styles: the player never got alongside'); } return hard; });
+  assert(brush[0] < 0.3 && brush[1] < 3 && brush[2] < 6, 'styles: a car held alongside is hit, in m/s by difficulty: ' + brush);
+  // jammed for the third time at the same place, a rival is put back on the ideal line, but only once no car stands there
+  const putBack = away => { const c = newCar(T), o = newCar(T), s = S[bendAt]; at(c, bendAt, s.dl + 4, 0); at(o, wrapS(bendAt + away), s.dl, 0); Object.assign(c, { slow: 2, jams: 2, jamAt: c.dist });
+    autopilot(c, T, 1, [c, o], { line: s.dl, room: 3.4, brk: 40, gauge: 0.3 }); return Math.hypot(c.x - s.x + s.tz * s.dl, c.z - s.z - s.tx * s.dl) < 0.01; };
+  assert(!putBack(0) && !putBack(-2) && putBack(6), 'styles: a jammed rival is put back on a car, or not at all');
+  // the same race twice gives the same cars, and a race with styles leaves the plain lap on the same track untouched
+  const race = () => { const R = newRace(T, 1, AI_LVL, 0.015, { diff: DIFF[2] }); while (!R.done && R.t < 100) stepRace(R, null, H); return R.cars.map(c => [c.ending, c.x, c.z, c.nitro]); }, first = race();
+  assert(first.every(c => c[0]), 'race with styles not finished'); assert.deepStrictEqual(race(), first, 'styles: two identical races differ');
+  const solo = T => { const c = newCar(T); let t = 0; while (c.dist < n && t < 100) { step(c, autopilot(c, T), T, H); t += H; } return [t, c.x, c.z]; };
+  assert.deepStrictEqual(solo(T), solo(buildTrack(THREE, T.mapDef)), 'the plain lap changed after a race with styles');
+  const f1 = a => a.map(x => x.toFixed(1)).join(' / ');
+  styleTxt = `OK  styles: defender ${f1(cov)} m inside before a bend, attacker ${f1(late)} m/s above the plain braking curve, car alongside hit at ${f1(brush)} m/s at most (Détente / Normal / Chaud); first mistake under pressure after ${f1(err)} s (defender / attacker / steady)`;
+}
+
 // ---------- Tournée: scoring 10 / 6 / 3 / 1 per round, grid in reverse order of the overall standings (cars designated by their index: 0 = player, 1 to 3 = map rivals) ----------
 {
   // before the first round: everyone at 0, the grid is that of an ordinary race (player last)
@@ -410,6 +454,7 @@ let duoTxt;
   console.log(`OK  terrain (stade): jumps at 108 / 162 / 216 km/h = ${s30.d.toFixed(0)} / ${s45.d.toFixed(0)} / ${s60.d.toFixed(0)} m (${s60.t.toFixed(2)} s, ${s60.hmax.toFixed(1)} m de haut, impact ${s60.land.toFixed(1)} m/s), fosse franchie en ${ok.t.toFixed(1)} s, missed in ${rate.t.toFixed(1)} s; banked bend: clean ${clean.t.toFixed(2)} s (mini ${(clean.vmin * 3.6) | 0} km/h), via the wall ${byWall.t.toFixed(2)} s (mini ${(byWall.vmin * 3.6) | 0} km/h, ${byWall.ymax.toFixed(1)} m de haut)`);
 }
 console.log(`OK  course : IA seules ${laps.map(l => l.toFixed(2)).join(' / ')} s per lap (levels ${AI_LVL.join(' / ')}), overtake in ${tpass.toFixed(1)} s, 3 laps with 4 bots: ${arr.map(c => R0(c) + ' ' + c.ending.toFixed(2)).join(', ')} (${walls} chocs mur, ${bumps} car impacts)`);
+console.log(styleTxt);
 console.log(`OK  elimination: ${elimTxt}`);
 console.log(`OK  glisse : ${skiddingTxt}`);
 console.log(`OK  deux humains : ${duoTxt}`);
@@ -447,7 +492,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   B.mo.set(A.mo); B.moT = A.moT; // (the drying line travels apart, less often)
   for (let i = 0; i < 60; i++) { stepRace(A, [I(0, 1), null], H); stepRace(B, [I(0, 1), null], H); } // and nothing the physics needs was left out: both races go on alike
   B.cars.forEach((c, i) => assert(Math.hypot(c.x - A.cars[i].x, c.z - A.cars[i].z) < 1e-6, 'the copy drives on like the original, car ' + i));
-  assert.deepStrictEqual(NET.clean({ steer: 9, gas: -1, brake: 'x', hand: 1, nitro: 0, cheat: 1 }), { steer: 1, gas: 0, brake: 0, hand: true, nitro: false });
+  assert.deepStrictEqual(NET.clean({ steer: 9, gas: -1, brake: 'x', hand: 1, nitro: 0, cheat: 1 }), { steer: 1, gas: 0, brake: 0, hand: true, nitro: false, back: false });
   assert(NET.clean('x') === null && NET.clean(null) === null, 'invalid input: the autopilot');
   console.log('OK  online: state packed and set, the race goes on alike; input bounded');
 }
@@ -462,6 +507,34 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   const s = T.surf[100], q = T.surfDry[100];
   assert(q.corner < s.corner && q.corner > 0 && newCar(T).mo === undefined, 'on the dry line, less slippery but not dry; outside a race, no wetness');
   console.log(`OK  drying line: city, after 60 s of racing, line ${line.toFixed(2)}, bord ${edgePt.toFixed(2)} ; virage perdu ${s.corner.toFixed(3)} wet, ${q.corner.toFixed(3)} on the line`);
+}
+
+// back on track: held 0.5 s, the car is put back behind, at the centre, facing the right way, slow, half of its nitro lost; never forward, never into something. (tests/test-maps.js: all along every map)
+{
+  const back = { ...I(0, 0), back: true }, put = (R, i, extra) => { const c = R.cars[0], s = S[i]; return Object.assign(c, { idx: i, dist: i, x: s.x - s.tz * 5, z: s.z + s.tx * 5, d: 5, th: Math.atan2(s.tz, s.tx) + 2.5 }, extra); };
+  const hold = (R, sec, inp = back) => { for (let i = 0; i < Math.round(sec / H); i++) stepRace(R, inp, H); };
+  { const R = newRace(T, 3, []), c = put(R, 300, { nitro: 0.8, mult: 4, ongoing: 500 }); hold(R, 0.45); assert(c.d > 4, 'before 0.5 s nothing moves'); hold(R, 0.1);
+    const s = S[c.idx], v = Math.hypot(c.vx, c.vz);
+    assert(Math.abs(c.d) < 0.3 && Math.cos(c.th - Math.atan2(s.tz, s.tx)) > 0.99, 'centre of the road, facing the right way'); assert(c.dist < 300 && c.dist > 290, 'just behind: ' + c.dist);
+    assert(v > 2 && v < 8, 'low speed: ' + v); assert.strictEqual(c.nitro, 0.4, 'half of the nitro, never more'); assert(c.mult === 1 && !c.ongoing, 'the drift chain is lost');
+    hold(R, 2); assert.strictEqual(c.nitro, 0.4, 'one return per press'); hold(R, 0.1, I(0, 0)); hold(R, 0.6); assert.strictEqual(c.nitro, 0.2, 'pressed again, it works again'); }
+  { const R = newRace(T, 3, [1]), [c, o] = R.cars; for (let k = 0; k < 8; k++) { put(R, 300); const s = S[300 - k]; Object.assign(o, { idx: 300 - k, dist: 300 - k, x: s.x, z: s.z, d: 0, vx: 0, vz: 0, vf: 0 }); c.back = 0; o.lvl = 0; hold(R, 0.51);
+      assert(sep(c, o) > 4.6, `put inside another car, ${k} samples behind: ${sep(c, o)}`); } }
+  { const R = newRace(T, 3, [1]), [c, o] = R.cars; put(R, 300); Object.assign(o, { idx: 100, dist: 100, x: S[100].x, z: S[100].z }); hold(R, 0.51); const v = c.vf, ram = () => Object.assign(o, { idx: c.idx, dist: c.dist, y: c.y, x: c.x - Math.cos(c.th) * 2, z: c.z - Math.sin(c.th) * 2, th: c.th, vx: Math.cos(c.th) * 40, vz: Math.sin(c.th) * 40, vf: 40 });
+      ram(); hold(R, 0.1, I(0, 0)); assert(!c.bump && !o.bump && Math.abs(c.vf - v) < 1, 'just put back, a car goes through it'); 
+      Object.assign(o, { x: S[100].x, z: S[100].z, idx: 100 }); hold(R, 3, I(0, 0)); ram(); stepRace(R, I(0, 0), H); assert(c.bump > 2, 'the protection is brief'); }
+  { const R = newRace(T, 1, []), c = put(R, 300, { ending: 9 }); hold(R, 1); assert(c.dist >= 295 && c.nitro === 0, 'finished: no return'); const Q = newRace(T, 1, []); hold(Q, 1, null); assert(!Q.cars[0].helped);
+    const L = newRace(T, 3, []), l = put(L, 300); hold(L, 0.3); hold(L, 1, null); hold(L, 0.3); assert(!l.helped, 'input lost in the middle of the press: it starts again'); }
+  { const run2 = () => { const R = newRace(T, 3, AI_LVL); hold(R, 5, I(0.2, 1)); hold(R, 0.6); hold(R, 5, I(0, 1)); return JSON.stringify(R.cars.map(c => [c.x, c.z, c.th, c.nitro])); }; assert.strictEqual(run2(), run2(), 'deterministic'); }
+  { const R = newRace(T, 3, [], 0, { humans: 2 }); hold(R, 4, [I(0, 1), I(0, 1)]); hold(R, 0.6, [I(0, 1), back]); assert(R.cars[1].helped && !R.cars[0].helped && R.cars[0].vf > 20, 'split screen: only the player who holds the button'); }
+  // wrong way: after a second of driving against the track, not while reversing out of a wall
+  { const c = newCar(T), s = S[300], aim = (turn, v) => Object.assign(c, { idx: 300, x: s.x, z: s.z, th: Math.atan2(s.tz, s.tx) + turn, vx: s.tx * v, vz: s.tz * v, vf: Math.abs(v), wrongT: 0 });
+    aim(Math.PI, -15); run(c, I(0, 0.5), 0.8); assert(c.wrongT < 1); run(c, I(0, 0.5), 0.4); assert(c.wrongT > 1, 'wrong way: ' + c.wrongT);
+    aim(0, 15); run(c, I(0, 1), 2); assert.strictEqual(c.wrongT, 0); aim(0, 0); run(c, I(0, 0, 1), 3); assert(c.vf < -5 && !c.wrongT, 'reversing, nose the right way, is not the wrong way'); }
+  // off the road, on a plaza, you go round as you like: no warning there, but there is one on the road that crosses it
+  { const P = buildTrack(THREE, MAPS.find(m => m.id === 'paris')), i = P.S.findIndex(s => insidePlace(P, s.x, s.z)), s = P.S[i + 5], c = Object.assign(newCar(P), { idx: i + 5, x: s.x, z: s.z, y: s.y, th: Math.atan2(-s.tz, -s.tx), vx: -s.tx * 10, vz: -s.tz * 10 }), off = { ...c }, o = s.w + 6; assert(insidePlace(P, c.x, c.z)); step(c, I(0, 0), P, H); assert(c.wrongT > 0, 'on the road');
+    const g = [1, -1].map(q => [s.x - s.tz * o * q, s.z + s.tx * o * q]).find(([x, z]) => insidePlace(P, x, z)); assert(g); [off.x, off.z] = g; step(off, I(0, 0), P, H); step(off, I(0, 0), P, H); assert.strictEqual(off.wrongT, 0, 'on the plaza, off the road'); }
+  console.log('OK  back on track and wrong way');
 }
 
 // car wear (docs/PHYSICS.md): scraping breaks nothing; a zone takes at most 0.4 per lap and never more than 0.7 outside CASSE mode; in CASSE, up to the wreck
