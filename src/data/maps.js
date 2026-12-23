@@ -1095,7 +1095,7 @@
       car: car({ label: 'KAIRYU RZ', ratios: [3.827, 2.360, 1.685, 1.312, 1.000, 0.793], final: 3.266, wheel: 0.318, mass: 1585, idle: 800, red: 6800, cd: 0.32, area: 1.95,
         tq: [0, 180, 300, 400, 427, 420, 400, 340, 260], sound: 0.95, engine: 'l6', turbo: 1, look: { type: 'a80', col: 0x4a4e5c, l: 1.02, w: 1, h: 0.96, nose: 0.66, cab: [-0.45, 2.1, 0.5], tailFin: 2 } }),
       radio: RADIO.wangan,
-      th: { scenery: 'wangan', rainFx: [[9, 31, 3]], fog: 0x0c1424, fogD: [90, 1300], isFar: 3000, sky: [[0, '#02030a'], [0.38, '#0a1024'], [0.47, '#4a2c18'], [0.5, '#0c1424'], [1, '#0c1424']], stars: 40,
+      th: { scenery: 'wangan', bevel: 1, wall: ['parapetWangan'], rainFx: [[9, 31, 3]], fog: 0x0c1424, fogD: [90, 1300], isFar: 3000, sky: [[0, '#02030a'], [0.38, '#0a1024'], [0.47, '#4a2c18'], [0.5, '#0c1424'], [1, '#0c1424']], stars: 40,
         orb: { dir: [0.5, 0.7, -0.4], col: '#e8e0d0', shadows: '#b8b0a0', imgSize: 120 }, hemi: [0x4a5a8a, 0xff9a2e, 0.55], sun: [0x8fa0d0, 0.25], headlights: 2.4, bloom: 0.1, scan: 0.1,
         chev: 1, piers: -14, wallH: 0.8, road: ['#24262e', '#30323c', '#f4f1e0', '#f4f1e0', '#24262e', '#24262e', false], intoWall: ['#3a3e46', '#c9ced6', '#ff9a2e', '#16181e'], startLine: [0x1f8f5a, 0xc9ced6, '#f4f1e0'],
         tun: { ground: ['#3e3426', '#524432', '#f4f1e0', '#f4f1e0', '#3e3426', '#3e3426'], wallMeshes: ['#ffc878', '#ffc878'], wallFace: ['#6a5434', '#a8844a', '#c8a464', '#2a2010'], ceiling: ['#3a2e1c', '#ffc878', '#ffc878', '#5a4a34'], // brightened after testing: the walls could not be seen
