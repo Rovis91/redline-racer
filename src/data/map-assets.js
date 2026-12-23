@@ -63,7 +63,13 @@
       "terre": [
         "src/maps/terre/textures-terre.js",
         "src/maps/terre/shapes-terre.js",
-        "src/maps/terre/scenery-terre.js"
+        "src/maps/terre/shapes-terre-ocres.js",
+        "src/maps/terre/shapes-terre-blender.js",
+        "src/maps/terre/shapes-terre-sculpt.js",
+        "src/maps/terre/scenery-terre.js",
+        "src/maps/terre/scenery-terre-nature.js",
+        "src/maps/terre/scenery-terre-village.js",
+        "src/maps/terre/scenery-terre-rallye.js"
       ],
       "touge": [
         "src/maps/touge/textures-touge.js",

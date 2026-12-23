@@ -1,47 +1,48 @@
 // Shapes specific to "terre" (Spéciale des Ocres): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
 (function () {
-  const A = 0.9; // slope of the spectator bank
   Object.assign(SHAPES, {
-    // ochre butte: seven-sided truncated cone with flat top, 1 m radius at the base and as tall, to be scaled; origin at base
-    knoll: () => { const g = new THREE.CylinderGeometry(0.62, 1, 1, 7); g.translate(0, 0.5, 0); return g; },
-    // umbrella pine crown: flattened ball of 1 m radius, to be scaled (also serves, very small, as a garrigue bush)
-    pineParasol: () => { const g = new THREE.IcosahedronGeometry(1, 0); g.scale(1, 0.42, 1); return g; },
-    // round hay bale lying down, axis across (X); origin at ground
-    bale: () => { const g = new THREE.CylinderGeometry(0.75, 0.75, 1.3, 8); g.rotateZ(Math.PI / 2); g.translate(0, 0.75, 0); return g; },
-    // spectator bank, L m along X: an earth mound, a banner on each flank, and the spectators in two back-to-back panels (each faces its side)
-    embankPublic: (L = 14) => [['embank', L, 1.6, 4.4, 0, 0.8, 0, null, 1], ...[-1, 1].map(sd => ['ribbonFn', L, 1.1, 0.1, 0, 0.95, sd * 2.25]),
-      ['crowd', L, 0.3, 2.6, 0, 2.6, -0.85, [-A, 0, 0], 1], ['crowd', L, 0.3, 2.6, 0, 2.6, 0.85, [A, Math.PI, 0], 1]],
-    // hamlet farmhouse, ridge along Z (the road): stone walls, two-pitch tile roof, shutters and door on both facades; origin at ground, to be sunk half a meter
-    farm: () => [['intoWall', 7, 5.5, 11, 0, 2.75, 0, null, 1], ['intoWall', 3.4, 1.2, 11, 0, 6, 0], ...[-1, 1].flatMap(sd => [['roofM', 4.7, 0.35, 11.8, sd * 1.85, 6.2, 0, [0, 0, -sd * 0.38], 1],
-      ...[-3.4, 0, 3.4].map(z => ['shutter', 0.15, 1.5, 1, sd * 3.5, 3.9, z]), ['shutter', 0.15, 2.2, 1.2, sd * 3.5, 1.6, 1.7]])],
-    // 6 m square service marquee: four posts, two-tier canvas roof, a tarpaulin at the back (-Z); origin at ground
-    marquee: () => [...[-1, 1].flatMap(a => [-1, 1].map(b => ['pole', 0.12, 2.8, 0.12, a * 2.9, 1.4, b * 2.9])), ['cloth', 6.2, 0.5, 6.2, 0, 3.05, 0, null, 1], ['cloth', 3.6, 0.5, 3.6, 0, 3.5, 0], ['cloth', 6, 2.6, 0.08, 0, 1.5, -2.95]],
-    // service van, front toward +X: high body, windshield and cab windows, roof rack
-    van: () => [['carBody', 5.4, 2.1, 2.1, 0, 1.55, 0, null, 1], ['pane', 0.1, 0.8, 1.9, 2.72, 2, 0], ['pane', 1.1, 0.7, 2.14, 1.9, 2.05, 0], ['chassis', 5.3, 0.3, 2, 0, 0.45, 0], ['chassis', 3, 0.1, 1.6, -0.8, 2.7, 0],
-      ...[-1.7, 1.7].flatMap(x => [-1, 1].map(sd => ['tire', 0.75, 0.75, 0.3, x, 0.38, sd * 0.95]))],
-    // chapel: nave along Z, two-pitch tile roof, square bell tower at the apse (-Z) topped with tiles, door in the gable (+Z); origin at ground
-    chapelTerre: () => [['intoWall', 6, 5, 11, 0, 2.5, 0, null, 1], ['intoWall', 2.6, 1.2, 11, 0, 5.4, 0], ...[-1, 1].map(sd => ['roofM', 4.2, 0.35, 11.6, sd * 1.6, 5.7, 0, [0, 0, -sd * 0.5], 1]),
-      ['intoWall', 3.2, 12, 3.2, 0, 6, -6.5, null, 1], ['roofM', 3.8, 0.5, 3.8, 0, 12.2, -6.5], ['roofM', 2.2, 1.2, 2.2, 0, 13, -6.5], ['shutter', 1.2, 2.4, 0.15, 0, 1.2, 5.5], ...[-1, 1].map(sd => ['shutter', 0.15, 1.4, 0.8, sd * 1.6, 10, -6.5])],
     // TV helicopter, nose toward +X: glazed cabin, fuselage, tail boom, fin and tail rotor, skids, camera ball under the nose; the main rotor is separate (rotorHeli) so it can turn. Origin at the center of the cabin
     chopper: () => [['carBody', 3.6, 1.8, 1.9, 0, 0, 0, null, 1], ['pane', 1.4, 1.3, 1.7, 1.9, 0.2, 0, [0, 0, -0.35]], ['pane', 1.6, 0.8, 1.95, 0.4, 0.35, 0], ['carBody', 2, 0.7, 1.2, -0.4, 1.1, 0],
       ['carBody', 5.6, 0.45, 0.45, -4.4, 0.35, 0, [0, 0, 0.06], 1], ['carBody', 1.3, 1.6, 0.12, -7, 1.05, 0, [0, 0, -0.35]], ['carBody', 1.6, 0.1, 0.6, -6.6, 0.45, 0], ['chassis', 0.5, 0.5, 0.5, 2.2, -0.95, 0],
       ...[-1, 1].flatMap(sd => [['chassis', 3.4, 0.12, 0.12, 0.2, -1.6, sd * 1], ['chassis', 0.1, 0.7, 0.1, 1, -1.25, sd * 0.9], ['chassis', 0.1, 0.7, 0.1, -0.7, -1.25, sd * 0.9]])],
     // main rotor: two crossed 10 m blades and the hub; origin at the hub
     rotorHeli: () => [['rotorBlade', 10, 0.06, 0.3, 0, 0, 0], ['rotorBlade', 0.3, 0.06, 10, 0, 0, 0], ['chassis', 0.3, 0.4, 0.3, 0, -0.2, 0]],
-    // ruined windmill: round stone tower, slightly conical, topless (the roof has fallen in); origin at ground
-    millTower: () => { const g = new THREE.CylinderGeometry(3.1, 3.8, 9, 10, 1, true); g.translate(0, 4.5, 0); return g; },
-    // what remains of the mechanism, on the 9 m tower, sails toward +X: the shaft, one whole sail and one broken (wooden frames without canvas), two beams of the collapsed roof, the door frame, fallen stones
-    millRuin: () => [['wood', 1.6, 0.35, 0.35, 3.5, 8.2, 0, [0, 0, -0.15]], ['wood', 0.35, 0.35, 15, 4.3, 8.1, 0, [0.5, 0, 0]], ['wood', 0.3, 0.06, 2, 4.4, 9.8, -1.1, [0.5, 0, 0]], ['wood', 0.3, 0.06, 2, 4.4, 6.5, 2.9, [0.5, 0, 0]],
-      ['wood', 0.35, 0.35, 5, 4.3, 6.2, -1.2, [-1.05, 0, 0]], ['wood', 7, 0.3, 0.3, 0, 8.6, 1, [0, 0.4, 0.25]], ['wood', 6.6, 0.3, 0.3, -0.4, 8.3, -1.4, [0, -0.3, -0.12]],
-      ['stone', 0.5, 2.4, 1.8, 3.6, 1.2, 0], ['stone', 1.4, 0.8, 1.2, 4.6, 0.4, 2.2, [0, 0.6, 0]], ['stone', 1, 0.6, 0.9, -4.4, 0.3, -1.5, [0, 0.3, 0]]],
-    // sheep, muzzle toward +X: fleece, dark head, legs; origin at ground
-    sheep: () => [['wool', 1.15, 0.7, 0.65, 0, 0.75, 0, null, 1], ['headEl', 0.35, 0.36, 0.3, 0.68, 0.9, 0], ['headEl', 0.1, 0.12, 0.3, 0.58, 1.05, 0], ...[-1, 1].flatMap(a => [-1, 1].map(b => ['headEl', 0.1, 0.45, 0.1, a * 0.38, 0.22, b * 0.2]))],
-    // shepherd facing +X: clothing, head, hat, staff; the waving arm is separate (armShepherd, so it can wave). Origin at ground
-    shepherd: () => [['clothes', 0.35, 0.95, 0.5, 0, 1.1, 0, null, 1], ['clothes', 0.18, 0.8, 0.18, 0, 0.4, -0.12], ['clothes', 0.18, 0.8, 0.18, 0, 0.4, 0.12], ['skin', 0.22, 0.26, 0.24, 0, 1.75, 0],
-      ['hat', 0.55, 0.05, 0.55, 0, 1.9, 0], ['hat', 0.28, 0.16, 0.28, 0, 1.98, 0], ['clothes', 0.13, 0.7, 0.13, 0.05, 1.15, 0.32], ['wood', 0.05, 1.7, 0.05, 0.12, 0.95, 0.4]],
-    // shepherd's raised arm: origin at the shoulder, hand at the top
-    armShepherd: () => [['clothes', 0.13, 0.62, 0.13, 0, 0.31, 0], ['skin', 0.12, 0.14, 0.12, 0, 0.68, 0]],
+    // what is left of the sails and the roof of the ruined windmill (the tower is in tools/blender/terre.py), on the 9 m tower, sails towards +X: the shaft, one whole sail and one broken (wooden frames without canvas), two beams of the collapsed roof
+    millRuin: () => [['wood', 1.6, 0.35, 0.35, 3.5, 7.9, 0, [0, 0, -0.15]], ['wood', 0.35, 0.35, 15, 4.3, 7.8, 0, [0.5, 0, 0]], ...[2.4, 3.6, 4.8, 6, 7.2].flatMap(r => [-1, 1].map(k => ['wood', 0.12, 1.5, 0.16, 4.35, 7.8 - k * r * 0.479, k * r * 0.878, [0.5, 0, 0]])),
+      ['wood', 0.35, 0.35, 5, 4.3, 5.9, -1.2, [-1.05, 0, 0]], ['wood', 7, 0.3, 0.3, 0, 8.3, 1, [0, 0.4, 0.25]], ['wood', 6.6, 0.3, 0.3, -0.4, 8.0, -1.4, [0, -0.3, -0.12]]],
     // pasture fence, L m along X: a post about every 2.5 m, two rails
     fence: (L = 10) => { const nbr = Math.round(L / 2.5); return [...Array.from({ length: nbr + 1 }, (_, k) => ['wood', 0.12, 1.1, 0.12, -L / 2 + k * L / nbr, 0.55, 0]), ['wood', L, 0.08, 0.05, 0, 0.95, 0], ['wood', L, 0.08, 0.05, 0, 0.55, 0]]; },
+    // village house: w m along the street (Z), d m deep, n storeys of 2.9 m; the front stands at x = 0 and looks towards +X, the roof is apart (toitTerre). Openings on the four faces: door 2.2 m, windows 0.95 x 1.3 m with open shutters, sills;
+    // shop = 1: a shop front under an awning (zone store); far = 1: openings on the front only, without frames. Zones crepi, claire (plinth, frames, corner stones), volet, vitre, bois, store
+    maisonTerre: (w = 8, d = 8, n = 2, shop = 0, seed = 1, far = 0) => { const H = n * 2.9 + 0.4, L = [['crepi', d, H + 1, w, -d / 2, H / 2 - 0.5, 0, null, 1], ['claire', d + 0.12, 1.5, w + 0.12, -d / 2, -0.15, 0]], bays = Math.max(2, Math.round(w / 2.7)), step = w / bays;
+      const win = (x, y, z, ax) => { const P = (a, dw, h, o, y0) => ax ? [dw, h, a, x + o, y0, z] : [a, h, dw, x, y0, z + o], put = (zn, a, dw, h, o, y0) => L.push([zn, ...P(a, dw, h, o, y0)]), s = ax ? Math.sign(x + d / 2) : Math.sign(z); if (!far) put('claire', 1.2, 0.1, 1.56, s * 0.02, y); put('vitre', 0.94, 0.1, 1.3, s * 0.05, y); if (!far) { put('volet', 0.06, 0.1, 1.3, s * 0.07, y); put('claire', 1.35, 0.22, 0.12, s * 0.08, y - 0.78); }
+        for (const k of [-1, 1]) { const o = k * 0.78; L.push(ax ? ['volet', 0.09, 1.36, 0.54, x + s * 0.07, y, z + o] : ['volet', 0.54, 1.36, 0.09, x + o, y, z + s * 0.07]); } };
+      const door = (seed * 7) % bays | 0; for (let f = 0; f < n; f++) for (let b = 0; b < bays; b++) { const z = (b + 0.5) * step - w / 2, y = f * 2.9 + 1.75; if (f) win(0, y, z, 1); else if (b === door) L.push(['claire', 0.14, 2.5, 1.4, 0.02, 1.25, z], ['bois', 0.14, 2.2, 1.06, 0.06, 1.1, z], ['claire', 0.5, 0.16, 1.5, 0.2, 0.06, z]); else if (!shop) win(0, y, z, 1); }
+      if (shop) { const a = -w / 2 + (door ? 0 : step), b = door === bays - 1 || !door ? (door ? w / 2 - step : w / 2) : door * step - w / 2, z = (a + b) / 2, ww = Math.max(1.9, b - a - 0.5); L.push(['bois', 0.16, 2.6, ww + 0.3, 0.04, 1.3, z], ['etal', 0.16, 1.7, ww - 0.1, 0.08, 1.45, z], ['bois', 0.2, 1.7, 0.1, 0.1, 1.45, z], ['store', 1.7, 0.08, ww + 0.5, 0.85, 2.62, z, [0, 0, -0.32]], ['store', 0.06, 0.28, ww + 0.5, 1.64, 2.24, z]); }
+      if (far) return L; for (const s of [-1, 1]) for (let f = 1; f < n; f++) win(-d * 0.42, f * 2.9 + 1.75, s * w / 2, 0); win(-d, 2.9 * (n - 1) + 1.75, 0, 1); if (n > 1) win(-d, 1.75, step / 2, 1); return L; },
+    // chimney of a village house, on the roof: stem, tiles on edge
+    souche: () => [['crepi', 0.6, 1.5, 0.9, 0, 0.5, 0, null, 1], ['tuile', 0.75, 0.16, 1.05, 0, 1.3, 0], ['noir', 0.3, 0.2, 0.6, 0, 1.45, 0], ['tuile', 0.7, 0.08, 1, 0, 1.58, 0]],
+    // village church, door towards +X, nave of 17 m behind its front: buttresses, round window, square bell tower of 17 m at the front corner, open belfry, iron cage and bell on top. The roof of the nave is a toitTerre
+    egliseTerre: () => [['seche', 17, 9.5, 9, -8.5, 4, 0, null, 1], ...[-3, -8, -13].flatMap(x => [-1, 1].map(s => ['claire', 0.9, 6.5, 0.9, x, 2.6, s * 4.8, null, 1])), ...[-5.5, -10.5].flatMap(x => [-1, 1].map(s => ['vitre', 0.9, 2.6, 0.1, x, 5, s * 4.5])),
+      ['claire', 0.3, 4, 3, 0.05, 2, 0], ['bois', 0.3, 3.1, 1.9, 0.12, 1.55, 0], ['claire', 0.8, 0.3, 3.6, 0.3, 4.1, 0], ['claire', 0.2, 2, 2, 0.02, 6.6, 0, [0.785, 0, 0]], ['vitre', 0.22, 1.4, 1.4, 0.05, 6.6, 0, [0.785, 0, 0]], ['claire', 1.2, 0.2, 4, 0.6, 0.05, 0],
+      ['seche', 4.4, 18, 4.4, -2.4, 7.5, 6.4, null, 1], ['claire', 4.8, 0.35, 4.8, -2.4, 11.6, 6.4], ['claire', 4.9, 0.4, 4.9, -2.4, 16.6, 6.4], ...[-1, 1].flatMap(s => [['noir', 4.5, 2.9, 1.5, -2.4, 14, 6.4], ['noir', 1.5, 2.9, 4.5, -2.4, 14, 6.4]].slice(s > 0 ? 0 : 1, s > 0 ? 1 : 2)), ['blanc', 0.12, 1.7, 1.7, -0.16, 9.8, 6.4], ['noir', 0.14, 0.7, 0.1, -0.12, 10.1, 6.4], ['noir', 0.14, 0.1, 0.5, -0.12, 9.8, 6.6],
+      ...[-1, 1].flatMap(a => [-1, 1].map(b => ['noir', 0.14, 2.6, 0.14, -2.4 + a * 1.1, 18, 6.4 + b * 1.1])), ...[17.3, 19.2].flatMap(y => [-1, 1].flatMap(a => [['noir', 2.3, 0.12, 0.12, -2.4, y, 6.4 + a * 1.1], ['noir', 0.12, 0.12, 2.3, -2.4 + a * 1.1, y, 6.4]])), ...[-1, 1].flatMap(a => [['noir', 0.12, 1.7, 0.12, -2.4 + a * 0.55, 19.9, 6.4, [0, 0, a * 0.72]], ['noir', 0.12, 1.7, 0.12, -2.4, 19.9, 6.4 + a * 0.55, [-a * 0.72, 0, 0]]]), ['bande', 0.9, 0.9, 0.9, -2.4, 18, 6.4], ['noir', 0.12, 1.3, 0.12, -2.4, 21, 6.4], ['noir', 0.12, 0.12, 0.7, -2.4, 21.2, 6.4]],
+    // table of the cafe with its two chairs and a parasol (zones store, bois, blanc)
+    tableCafe: (open = 1) => [['blanc', 0.75, 0.05, 0.75, 0, 0.74, 0], ['noir', 0.08, 0.72, 0.08, 0, 0.37, 0], ...[-1, 1].flatMap(s => [['bois', 0.42, 0.06, 0.42, 0, 0.45, s * 0.8], ['bois', 0.42, 0.5, 0.05, 0, 0.72, s * 1.0], ['noir', 0.34, 0.44, 0.34, 0, 0.21, s * 0.8]]), ...(open ? [['bois', 0.06, 2.4, 0.06, 0.45, 1.2, 0], ['store', 2.3, 0.1, 2.3, 0.45, 2.3, 0], ['store', 1.4, 0.16, 1.4, 0.45, 2.42, 0]] : [])],
+    // scaffold stand, 14 m along Z, four steps of 0.45 m going up away from the road (towards -X), front at x = 0, guardrail and roofless back
+    tribuneTerre: () => [...[0, 1, 2, 3].flatMap(k => [['bois', 0.95, 0.1, 14, -0.5 - k * 0.95, 0.9 + k * 0.5, 0, null, 1], ['jante', 0.08, 0.4, 14, -0.98 - k * 0.95, 1.12 + k * 0.5, 0]]), ...[-6.9, -2.3, 2.3, 6.9].flatMap(z => [['jante', 0.1, 1.9, 0.1, -0.1, 0.6, z], ['jante', 0.1, 4.2, 0.1, -3.9, 1.7, z], ['jante', 4.4, 0.08, 0.08, -2, 1.3, z, [0, 0, -0.48]]]), ['jante', 0.08, 0.08, 14, -3.95, 3.7, 0], ['jante', 0.08, 0.08, 14, -3.95, 3.2, 0], ['coque', 0.06, 0.9, 14, -4, 2.8, 0], ['boue', 3.6, 0.6, 13.8, -2, 0.2, 0]],
+    // red and white tape between stakes, 6 m along Z
+    rubanTerre: () => [...[-3, 0].map(z => ['bois', 0.09, 1.25, 0.09, 0, 0.5, z]), ...Array.from({ length: 8 }, (_, k) => [k & 1 ? 'blanc' : 'rouge', 0.03, 0.15, 0.76, 0, 0.98 + Math.abs(k % 4 - 1.5) * 0.02, -2.63 + k * 0.75])],
+    // feather flag of the service park, 4.2 m; picnic table with its benches; stack of rally tyres; crate; fuel cans and jack; time control: a post, its clock, a table under a parasol
+    oriflamme: () => [['jante', 0.07, 4.4, 0.07, 0, 2.1, 0], ['coque', 0.04, 3.1, 0.85, 0, 2.7, 0.45], ['blanc', 0.05, 0.5, 0.86, 0, 2.6, 0.45]],
+    pileGommes: () => [...[0, 1, 2, 3].map(k => ['noir', 0.6, 0.22, 0.6, 0, 0.12 + k * 0.24, 0, [0, k * 0.4, 0]]), ...[0, 1].map(k => ['noir', 0.6, 0.22, 0.6, 0.1, 0.12 + k * 0.24, 0.75, [0, k * 0.6, 0]]), ['rouge', 0.5, 0.45, 0.7, -0.9, 0.23, 0.2], ['noir', 0.4, 0.5, 0.25, -0.85, 0.25, 0.95]],
+    pointageTerre: () => [['bois', 0.12, 3, 0.12, 0, 1.5, 0], ['rouge', 0.1, 0.9, 0.9, 0.08, 2.7, 0], ['blanc', 0.12, 0.6, 0.6, 0.09, 2.7, 0], ['noir', 0.13, 0.3, 0.07, 0.1, 2.8, 0], ['noir', 0.13, 0.07, 0.24, 0.1, 2.7, 0.08], ['blanc', 0.7, 0.05, 1.6, -0.2, 0.75, 1.6], ['bois', 0.6, 0.7, 1.5, -0.2, 0.37, 1.6]],
+    // slab of paving, w along X, d along Z, its top at y = 0; roadside chapel, door towards +X, its bell in an opening of the front wall (the roof is a toitTerre, 5 x 8 m at 3.6 m)
+    dalleTerre: (w = 6, d = 6, ht = 1) => [['calade', w, ht, d, 0, -ht / 2, 0]],
+    chapelleTerre: () => [['seche', 8, 4.6, 5, -4, 1.3, 0, null, 1], ['seche', 0.7, 6.2, 5.4, 0, 2.6, 0, null, 1], ['seche', 0.7, 2.6, 0.7, 0, 6.6, -0.8, null, 1], ['seche', 0.7, 2.6, 0.7, 0, 6.6, 0.8, null, 1], ['claire', 0.9, 0.4, 2.7, 0, 8, 0, null, 1], ['claire', 0.7, 0.5, 1.4, 0, 8.4, 0], ['bande', 0.5, 0.7, 0.6, 0, 7, 0], ['noir', 0.12, 1.2, 0.12, 0, 9.2, 0], ['noir', 0.12, 0.12, 0.7, 0, 9.4, 0], ['claire', 0.3, 2.9, 1.9, 0.3, 1.4, 0], ['bois', 0.3, 2.4, 1.3, 0.36, 1.2, 0], ['claire', 0.2, 1.1, 1.1, 0.3, 4.2, 0], ['vitre', 0.24, 0.8, 0.8, 0.32, 4.2, 0], ...[-2.5, -5.5].flatMap(x => [-1, 1].map(k => ['vitre', 0.5, 1.5, 0.1, x, 2.2, k * 2.5]))],
+    // glazed jar of the footways, 0.6 m, planted with geraniums (zones gres, buisson, rouge)
+    potTerre: () => [['gres', 0.62, 0.55, 0.62, 0, 0.28, 0], ['gres', 0.74, 0.12, 0.74, 0, 0.58, 0], ['buisson', 0.8, 0.45, 0.8, 0, 0.8, 0, [0, 0.4, 0]], ['rouge', 0.5, 0.2, 0.5, 0.1, 1.06, 0.05, [0, 0.9, 0]]],
+    // milestone of the rally and stone post of a gate
+    borneTerre: () => [['blanc', 0.35, 0.8, 0.5, 0, 0.3, 0], ['bande', 0.36, 0.25, 0.51, 0, 0.72, 0]],
   });
 })();

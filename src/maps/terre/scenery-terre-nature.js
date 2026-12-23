@@ -1,0 +1,48 @@
+// Plants, fields and stones of "terre", called by scenery-terre.js after everything built is in place: vines and lavender in rows, umbrella pines, cypresses, olive trees, scrub, dry grass, boulders. ctx = the shared context.
+(function () {
+  window.TERRE = window.TERRE || {};
+  TERRE.nature = ctx => {
+    const { h, S, N, g, m, al, hsh, put, side, ground, empty, takes, clear, near, nearby, inside, n3, park, flatPart, stream, street, cut, CL, occ, GR, between, iG, vx, vz } = ctx;
+    // a planted row, n pieces of 3.6 m along the heading `ry` (the row runs along local Z), from the road outwards: the first `fine` pieces sculpted, the others a plain ridge
+    const LAV = [0x8a66d0, 0x7a58c4, 0x9672d8], VINE = [0x76983a, 0x6a8c34, 0x84a040];
+    const row = (kind, x, z, ry, n, fine, q) => { const c = -Math.sin(ry), d = -Math.cos(ry); for (let k = 0; k < n; k++) { const X = x + c * 3.6 * (k + 0.5), Z = z + d * 3.6 * (k + 0.5), tint = (kind ? VINE : LAV)[(q + k) % 3]; if (!clear(X, Z, 2) || !empty(X, Z, 0.5)) continue;
+      if (k < fine) put(kind ? '@vigne' : '@lavande', X, ground(X, Z, -0.12), Z, ry, { s: kind ? 1 : 1.25, c: kind ? { vigne: tint } : { lavande: tint }, near: 1, flat: !kind }); else put('rangTerre', X, ground(X, Z, -0.1), Z, ry, { a: kind ? [0.9, 1.45] : [1.25, 0.8], c: { rang: tint }, flat: 1 }); } };
+    // fields along the road: rows square to it (they open and close as the car passes), a dry-stone wall in front, a hut or a tree at a corner
+    const fieldAt = (i, sd, kind, L = 44, D = 32, off = 12) => { for (const a of [-L / 2, 0, L / 2]) for (const o of [off, off + D / 2, off + D]) { const [x, z] = side(i, sd, o, a); if (!clear(x, z, 3) || !empty(x, z, 3)) return false; }
+      const gap = kind ? 2.7 : 2.3, spots = []; for (let a = -L / 2, q = 0; a <= L / 2; a += gap, q++) { const [x, z, ry] = side(i, sd, off, a); row(kind, x, z, ry + Math.PI * 1.5, Math.round(D / 3.6), 2, q); }
+      for (let a = -L / 2 + 3; a < L / 2; a += 6) { const [x, z, ry] = side(i, sd, off - 2.4, a); if (clear(x, z, 1)) put('muretTerre', x, ground(x, z, -0.1), z, ry, { a: [6.1, 0.85, Math.abs(Math.round(a)) % 4], near: 1 }); }
+      const [cx, cz, ry] = side(i, sd, off + D / 2); spots.push([cx, cz, Math.max(L, D) * 0.6]); occ.push(...spots);
+      const [bx, bz] = side(i, sd, off + 5, L / 2 + 6); if (clear(bx, bz, 4) && takes(bx, bz, 3)) put('@borie', bx, ground(bx, bz, -0.3), bz, ry + 0.4); return true; };
+    let nF = 0; for (const [i, sd, kind] of [[352, 1, 0], [330, 1, 0], [506, 1, 1], [512, -1, 0], [150, 1, 1], [208, 1, 0], [288, 1, 1], [418, 1, 0], [640, 1, 1], [712, 1, 1], [782, -1, 1], [806, 1, 0], [846, -1, 1], [870, 1, 1], [918, 1, 0], [964, 1, 0], [1024, 1, 1], [1036, -1, 0], [1126, -1, 0], [1160, -1, 1], [1184, 1, 1], [1230, 1, 0], [100, -1, 0]]) for (const di of [0, 10, -10, 20]) if (fieldAt(i + di, sd, kind)) { nF++; break; }
+    // fields on the slopes, seen from afar: larger ridges
+    for (let k = 0, n = 0; k < 3000 && n < 20; k++) { const x = g.box[0] + al() * (g.box[2] - g.box[0]), z = g.box[1] + al() * (g.box[3] - g.box[1]), d = g.dAt(x, z); if (d < 60 || d > 240 || Math.hypot(x - vx, z - vz) < 85 || Math.max(...[[22, 0], [-22, 0], [0, 22], [0, -22]].map(([q, w]) => Math.abs(g.hAt(x + q, z + w) - g.hAt(x, z)))) > 3 || !takes(x, z, 30)) continue;
+      const a = al() * 3.14, kind = n++ & 1, c = Math.cos(a), s = Math.sin(a); for (let r = -5; r <= 5; r++) for (let q = -6; q <= 6; q++) { const X = x + c * r * 3.8 - s * q * 3.6, Z = z - s * r * 3.8 - c * q * 3.6; put('rangTerre', X, ground(X, Z, 0.05), Z, a, { a: kind ? [1.6, 1.5] : [2.2, 1], c: { rang: (kind ? VINE : LAV)[(r + 6) % 3] }, flat: 1 }); } }
+
+    // trees: [model near the road, model from 34 m on]; a tint of its own for each
+    const TINT = { pin: [0x5e7c34, 0x55722e, 0x6a863c, 0x4c6a30], olivier: [0x93a276, 0x86966a, 0xa0ae84], cypres: [0x36562e, 0x2e4c2a, 0x3e5e34] }, pick = l => l[al() * l.length | 0];
+    const tree = (kind, x, z, s) => { const far = g.dAt(x, z) > 34, name = kind === 'pin' ? (far ? '@pin2' : al() < 0.55 ? '@pin0' : '@pin1') : '@' + kind + (far ? 1 : 0); const e = kind === 'cypres' ? s * 0.78 : s; put(name, x, ground(x, z, -0.15), z, al() * 6.28, { s: [e, s * (0.92 + al() * 0.2), e], c: { [kind]: pick(TINT[kind]) } }); };
+    const POP = al2 => al2 < 0.62 ? 'pin' : al2 < 0.84 ? 'olivier' : 'cypres', size = k => k === 'pin' ? 0.85 + al() * 0.5 : k === 'olivier' ? 0.8 + al() * 0.4 : 0.75 + al() * 0.45;
+    // first row, seen from the race camera: by groups of two to four, bare stretches between them
+    for (let i = 0; i < N; i += 7) for (const sd of [-1, 1]) { if (hsh(i, sd) < 0.42 || flatPart(i) && !between(i, 1112, 40)) continue; const kind = POP(hsh(i >> 5, sd * 5)), n = kind === 'cypres' ? 3 : 1 + (al() * 2.4 | 0); for (let k = 0; k < n; k++) { const off = kind === 'cypres' ? 9 : 7 + al() * 14, [x, z] = side(i, sd, off, kind === 'cypres' ? k * 3.4 : (al() - 0.5) * 12); if (clear(x, z, 3.2) && takes(x, z, 2.6)) tree(kind, x, z, size(kind)); } }
+    // groves on the slopes
+    for (let k = 0, n = 0; k < 9000 && n < 900; k++) { const x = g.box[0] + 40 + al() * (g.box[2] - g.box[0] - 80), z = g.box[1] + 40 + al() * (g.box[3] - g.box[1] - 80), d = g.dAt(x, z); if (d < 28 || Math.hypot(x - vx, z - vz) < 47 || Math.sin(x * 0.021) + Math.cos(z * 0.026) + al() * 0.9 < (d < 150 ? 0.6 : 0.95) || !takes(x, z, 3)) continue; n++; const kind = al() < 0.78 ? 'pin' : POP(al()); tree(kind, x, z, size(kind) * (d > 150 ? 1.25 : 1)); }
+    // plants on the cliffs: they hang on to the crest and the back slope, read from the shape itself
+    for (const [x, z, ry, L, H, , y0, top] of CL) { const P = top.attributes.position.array, c = Math.cos(ry), s = Math.sin(ry); for (let k = 0; k < L / 4.5; k++) { const t = (al() * P.length / 9 | 0) * 9, px = (P[t] + P[t + 3] + P[t + 6]) / 3, py = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, pz = (P[t + 2] + P[t + 5] + P[t + 8]) / 3; if (py < H * 0.45) continue;
+      const X = x + px * c + pz * s, Z = z - px * s + pz * c, q = al(); if (q < 0.7) { const r = 1.1 + al() * 1.3; put('@buisson1', X, y0 + py - 0.4, Z, al() * 6, { s: r, c: { buisson: pick([0x6c7a3c, 0x5a6a34, 0x7e8650]) }, flat: 1 }); } else put(q < 0.9 ? '@pin2' : '@cypres1', X, y0 + py - 0.8, Z, al() * 6, { s: 0.55 + al() * 0.35, c: { pin: pick(TINT.pin) } }); } }
+    // scrub: rosemary, broom, kermes oak
+    const SCRUB = [0x6c7a3c, 0x5a6a34, 0x7e8650, 0x8c8a48, 0xb09a34];
+    for (let k = 0, n = 0; k < 9000 && n < 3000; k++) { const x = g.box[0] + al() * (g.box[2] - g.box[0]), z = g.box[1] + al() * (g.box[3] - g.box[1]), d = g.dAt(x, z); if (d > 260 || !clear(x, z, 4) || !empty(x, z, 1.4)) continue; n++; const r = 0.8 + al() * 1.2; put('@buisson1', x, ground(x, z, -0.2), z, al() * 6.28, { s: [r, r * (0.8 + al() * 0.5), r], c: { buisson: pick(SCRUB) }, flat: 1 }); }
+    const crowd = (i, sd) => GR.some(([c, s2, k]) => s2 === sd && between(i, c - k * 4 - 1, k * 8 + 2));
+    for (let i = 0; i < N; i++) for (const sd of [-1, 1]) { const busy = crowd(i, sd) || park(i) || street(i);
+      // the bank: tufts of dry grass on its crest and behind, bushes, stones that came out of the earth
+      for (let k = 0; k < 2; k++) if (!stream(i) && !street(i) && hsh(i * 2 + k, sd) < (busy ? 0.35 : 0.8)) { const o = k ? 1.6 + al() * 5 : 0.25 + al() * 0.5, [x, z] = side(i, sd, o, al() * 2 - 1); if (!empty(x, z, 0.2)) continue; const y = o < 1.3 ? S[i].y + 0.95 : ground(x, z, -0.05), e = 1.1 + al() * 0.9; put('touffeTerre', x, y, z, al() * 6, { a: [k + (i & 1) * 2], s: [e * 1.3, e, e * 1.3], c: { herbe: pick([0xc8ac62, 0xb4a058, 0x9a9450, 0xd8bc74]) }, near: 1, flat: 1 }); }
+      if (busy) continue; const q = hsh(i, sd + 9); if (q < 0.17) { const [x, z] = side(i, sd, 2 + al() * 5); if (empty(x, z, 0.8)) { const r = 0.6 + al() * 0.7; put('@buisson0', x, ground(x, z, -0.15), z, al() * 6, { s: r, c: { buisson: pick(SCRUB) }, near: 1, flat: 1 }); } }
+      else if (q < 0.3) { const [x, z] = side(i, sd, 1.2 + al() * 5), r = 0.4 + al() * 0.7; put('@stone', x, ground(x, z, -0.1), z, al() * 6, { s: r, c: { gres: pick([0xc07a4c, 0xd8b088, 0xa85a34]) }, near: 1, flat: 1 }); }
+      else if (q < 0.335) { const [x, z] = side(i, sd, 5 + al() * 5), l = 2 + al() * 2.6; if (clear(x, z, l * 0.7) && takes(x, z, l * 0.6)) put(al() < 0.5 ? '@rock0' : '@rock1', x, ground(x, z, -0.2), z, al() * 6, { s: [l * 1.2, l * 0.7, l], c: { gres: pick([0xb8642e, 0xc88a4c, 0xa04a24]) } }); } }
+    // the stream: pebbles on the edge of its bed, a line of boulders where the banks stop, reeds
+    { const s = S[iG], at = (sd, off, a) => side(iG, sd, off, a); for (const sd of [-1, 1]) { for (let a = -9; a <= 9; a += 1.5) { const [x, z] = at(sd, 0.45, a), e = 1.5 + al() * 0.5; put('@rock' + (Math.round(a) & 1), x, s.y - 0.3, z, al() * 6, { s: [e * 0.8, 1.3 + al() * 0.35, e], c: { gres: pick([0xd8c4a0, 0xc8a880, 0xb89470]) } }); }
+      for (let k = 0; k < 34; k++) { const [x, z] = at(sd, 1.6 + al() * 34, (al() < 0.5 ? -1 : 1) * (6.4 + al() * 2)), e = 0.5 + al() * 0.9; put('@stone', x, ground(x, z, -0.1), z, al() * 6, { s: e, c: { gres: 0xdcc8a4 }, near: 1, flat: 1 }); }
+      for (let k = 0; k < 60; k++) { const [x, z] = at(sd, 3 + al() * 34, (al() < 0.5 ? -1 : 1) * (7.6 + al() * 3)); put('touffeTerre', x, ground(x, z, -0.1), z, al() * 6, { a: [k & 3], s: [1.6, 3.2 + al() * 1.6, 1.6], c: { herbe: pick([0x7c8c3c, 0x94983e, 0x6a7c34]) }, near: 1, flat: 1 }); }
+      for (const a of [-11, 12, 15]) { const [x, z] = at(sd, 10 + al() * 14, a); if (takes(x, z, 3)) put('@platane', x, ground(x, z, -0.2), z, al() * 6, { s: 0.7 + al() * 0.25, c: { platane: 0x86a04c } }); } } }
+  };
+})();
