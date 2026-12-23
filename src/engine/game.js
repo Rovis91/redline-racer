@@ -341,7 +341,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   if (veilHaze) { veilHaze.renderOrder = 50; veilHaze.visible = false; veilHaze.frustumCulled = false; veilHaze.userData.dyn = 1; scene.add(veilHaze); }
 
   const hemi = new THREE.HemisphereLight(TH.hemi[0], TH.hemi[1], TH.hemi[2] * Math.PI); scene.add(hemi); // blue from above, magenta bounce of the city
-  const sun = new THREE.DirectionalLight(TH.sun[0], TH.sun[1] * Math.PI); sun.castShadow = true; const SHDD = 2, SHDI = 3, SHDF = 4, shdM = []; // shdM: the objects of the SHDD and SHDI layers (see shadows) // moonlight; SHDD, SHDI: layers of the moving objects that cast a shadow, simple and instanced (see shadows)
+  const sun = new THREE.DirectionalLight(TH.sun[0], TH.sun[1] * Math.PI); sun.castShadow = true; const SHDD = 2, SHDI = 3, SHDF = 4, SHDC = 5, shdM = []; // SHDC: the shadow of the cars, drawn with their own material (damage-car.js); shdM: the objects of the SHDD and SHDI layers (see shadows) // moonlight; SHDD, SHDI: layers of the moving objects that cast a shadow, simple and instanced (see shadows)
   // th.shadows = { imgSize, field, soft } (docs/methods/MAP-ENGINE-OPTIONS.md): side of the shadow map in texels (2048), half-side covered in m (390), bilinear edge filtering (4 reads instead of one)
   const SHDO = TH.shadows || {}, OTX = SHDO.imgSize || 2048, OCH = SHDO.field || 300 * FAR;
   sun.shadow.mapSize.set(OTX, OTX); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.5;
@@ -963,7 +963,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     hist.unshift([car.x + fx * ENC.min.x, carY + 0.72, car.z + fz * ENC.min.x, rx, rz]); if (hist.length > TN) hist.length = TN;
     const bst = car.boost > 0, glow = Math.min(1, sp / 15) * (inp.brake || car.frA || bst ? 1 : 0.4) * Math.min(1, headlightsV / 0.4);
     for (let l = 0; l < 2; l++) for (let k = 0; k < TN; k++) {
-      const h = hist[Math.min(k, hist.length - 1)], sd = l ? 0.78 : -0.78, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * glow;
+      const h = hist[Math.min(k, hist.length - 1)], sd = l ? 0.78 : -0.78, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
       P.set([h[0] + h[3] * sd, h[1] + 0.1, h[2] + h[4] * sd, h[0] + h[3] * sd, h[1] - 0.1, h[2] + h[4] * sd], a);
       C.set(bst ? [f * 0.2, f * 0.8, f, f * 0.2, f * 0.8, f] : [f, f * 0.08, f * 0.16, f, f * 0.08, f * 0.16], a);
     }
@@ -1067,15 +1067,16 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
   // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
-  const DK = { THREE, scene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, VO, carG, opps, ENC, ENCt, ENCc, SHDD, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, T, S, N, M, TH, cO, WALL_SIDES, BREAKABLES, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
     OFF: s => T.vert ? s.w : W, // half-width where the wall is
     ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
     get race() { return race; }, get time() { return dmgT; } }; // time: seconds of simulation; DK.fragments: the pool, added below once the scenery is lit
   const damage = { walls: DESTRUCTION.walls(DK), scenery: DESTRUCTION.scenery(DK), car: DESTRUCTION.car(DK) }, DMGS = Object.values(damage);
-  function dmgReset() { for (const D of DMGS) D.reset(); DK.fragments.reset(); dirtyReset(); for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0; }
+  let slowT = 0; const slows = () => { if (state === 'race' && VIEWS.length === 1 && !online() && !demo && !calm.matches) slowT = 0.9; }; // a takedown given or taken: 0.9 s in slow motion, for a lone player only (the others share the clock)
+  function dmgReset() { slowT = 0; for (const D of DMGS) D.reset(); DK.fragments.reset(); dirtyReset(); for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0; }
   function dmgFrame(dt) { const cars = race ? race.cars : VIEWS.map(v => v.car); DK.fragments.frame(dt); for (const D of DMGS) D.frame(dt, cars); for (const c of cars) if (!c.out) dirtyFrame(c, dt);
     if (race && race.broken) { // CASSE: takedown messages
-      for (let i = race.tdVu || 0; i < race.td.length; i++) { const e = race.td[i]; for (const vu of VIEWS) if (e.via === vu.self) vu.brokenMsg = { t: 'TAKEDOWN ! ' + pierBuf(e.vic)[0], T: 2.5, c: Y }; else if (e.vic === vu.self) vu.brokenMsg = { t: 'TAKEDOWN PAR ' + pierBuf(e.via)[0], T: 2.5, c: RD }; }
+      for (let i = race.tdVu || 0; i < race.td.length; i++) { const e = race.td[i]; for (const vu of VIEWS) { if (e.via === vu.self || e.vic === vu.self) slows(); if (e.via === vu.self) vu.brokenMsg = { t: 'TAKEDOWN ! ' + pierBuf(e.vic)[0], T: 2.5, c: Y }; else if (e.vic === vu.self) vu.brokenMsg = { t: 'TAKEDOWN PAR ' + pierBuf(e.via)[0], T: 2.5, c: RD }; } damage.car.flips(e.vic); }
       race.tdVu = race.td.length; } }
   // tail lights of opponents and trucks: two red points outside the fog (beyond 60 m the body is only a few pixels and nothing lights it);
   // their size follows the distance (a light about 0.5 m): from afar, never larger than the vehicle, and never under 1 pixel (WebGL's minimum), so always visible;
@@ -1195,7 +1196,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     for (const c of cand.reverse()) { const o = c.realMesh || c; if (o.userData.fade && !c.virt) { if (o.children.length) o.layers.set(31); else o.parent.remove(o); } } // children first; a parent that keeps some stays in the tree without being drawn (layer 31)
   }
   { const fixed = o => { for (let p = o; p; p = p.parent) if (p.userData.dyn || !p.visible) return false; return true; }; // moving shadows (see shadows): anything that casts a shadow without being fixed
-    scene.traverse(o => { if (o.isLight) { o.layers.enable(SHDD); o.layers.enable(SHDI); } else if (o.castShadow && !fixed(o)) { o.layers.set(o.isInstancedMesh ? SHDI : SHDD); shdM.push(o); } }); } // the lights too: without them, the moving-shadow pass changed three's lighting, which then recompiled the key of each material every frame
+    scene.traverse(o => { if (o.isLight) { o.layers.enable(SHDD); o.layers.enable(SHDI); o.layers.enable(SHDC); } else if (o.castShadow && !fixed(o)) { o.layers.set(o.isInstancedMesh ? SHDI : SHDD); shdM.push(o); } }); } // the lights too: without them, the moving-shadow pass changed three's lighting, which then recompiled the key of each material every frame
   const moves = o => { for (let p = o; p; p = p.parent) if (p.userData.dyn) return true; return false; };
   scene.traverse(o => { if (o.isInstancedMesh) { if (moves(o) && !o.userData.broken) o.frustumCulled = false; else { o.computeBoundingSphere(); if (o.userData.broken) o.boundingSphere.radius += 30; } } if (o.material) illuminates(o.material); }); for (const sc of [scene, fallbackScene]) sc.traverse(o => { for (const m of [].concat(o.material || [])) m.forceSinglePass = true; }); // r149+: a double-sided transparent drew in two passes (glint doubled as additive); the scenery placed in number is culled off-screen over the extent of its instances (sphere computed once)  ; what moves always stays drawn, except the breakable scenery (h.breakable), culled over the extent of its placement plus 30 m (shortcut: a copy projected farther out can disappear with its off-screen batch; revisit if a map launches them farther)
   for (const g of [carG, ...opps]) dirtyPainted(g); // the dirt is grafted onto the illuminates shader of each livery
@@ -1907,7 +1908,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       shdS.copy(sp).applyMatrix4(o.matrixWorld); tmp.copy(shdS.center).applyMatrix4(S.matrix); const rp = shdS.radius / TX;
       if (tmp.x * W + rp < b[0] || tmp.x * W - rp > b[2] || tmp.y * W + rp < b[1] || tmp.y * W - rp > b[3]) { o.visible = false; caches.push(o); } }
     renderer.autoClear = false; renderer.setRenderTarget(S.map);
-    for (const [c, m] of [[SHDD, shadeDeep], [SHDI, shadeDeepI]]) { S.camera.layers.set(c); scene.overrideMaterial = m; renderer.render(scene, S.camera); }
+    for (const [c, m] of [[SHDD, shadeDeep], [SHDI, shadeDeepI], [SHDC, null]]) { S.camera.layers.set(c); scene.overrideMaterial = m; renderer.render(scene, S.camera); }
     renderer.autoClear = true; scene.overrideMaterial = null; S.map.scissorTest = false; for (const o of caches) o.visible = true;
   }
 
@@ -1953,7 +1954,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const renders = dec => { if (!(dec > 0)) return; tTraffic -= decT;
     for (let i = 0; i < SHOWNV.length; i += 7) { const c = SHOWNV[i]; if (c.x === SHOWNV[i + 4] && c.z === SHOWNV[i + 5] && c.th === SHOWNV[i + 6]) { c.x = SHOWNV[i + 1]; c.z = SHOWNV[i + 2]; c.th = SHOWNV[i + 3]; } } SHOWNV.length = 0; };
   function frame(now) {
-    const dt = state === 'pause' ? 0 : clamp((now - last) / 1000 || 0, 0, 0.1); last = Math.max(last, now); // paused, time stops, the image stays
+    const real = state === 'pause' ? 0 : clamp((now - last) / 1000 || 0, 0, 0.1), dt = slowT > 0 ? real * (1 - 0.7 * Math.min(1, slowT / 0.25)) : real; slowT -= real; last = Math.max(last, now); // paused, time stops, the image stays
     if (state === 'count') {
       count = online() ? NET.countdown() : count - dt; const k = Math.ceil(count); // one second per digit; online, shared, and 4 while waiting for someone
       if (count <= 0) { state = 'race'; goT = 0.8; SOUND.beep(880); SOUND.crash(); }
@@ -2240,7 +2241,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // stop (map change): no more loop or listeners; then frees() gives back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
   const ending = () => { cancelAnimationFrame(raf); halt.abort(); clearTimeout(padNoteT); padNote.remove(); if (COM) COM.c.remove(); };
   const frees = () => {
-    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
+    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
     VIEWS.forEach(renderView); WATERS.forEach(w => w.rt && w.rt.dispose()); if (WNORM) WNORM.dispose(); CUBE.dispose(); refRT.dispose(); post.dispose(); ssr.dispose(); quad.geometry.dispose(); if (sun.shadow.map) sun.shadow.map.dispose();
   };
   // arrival on this map (first display or return): what the previous map left in sessionStorage
@@ -2278,7 +2279,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     return E[c.id];
   };
-  const api = { get scenery() { return { dz: damage.walls.dz, obj: damage.scenery.objects, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, pane: w => damage.car.pane(carG, w, 0, 0), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
+  const api = { get scenery() { return { dz: damage.walls.dz, obj: damage.scenery.objects, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, hit: (lx, lz, f) => damage.car.hit(carG, lx, lz, f, VIEWS[0].self.vx, VIEWS[0].self.vz), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get com() { return COM; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
   if (/[?&]hitbox\b/.test(location.search)) import('./hitbox.js').then(h => h.watch(THREE, T, scene)); // debug: collision limits in transparent red
   if (backdrop) { // Upload every resource once, but rasterize only 8 × 8 pixels instead of the full menu with all culling disabled.
     await whoosh(); const vu = VIEWS[0], caches = [], triIdx = [];

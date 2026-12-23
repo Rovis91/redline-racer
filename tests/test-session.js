@@ -51,6 +51,7 @@ const session = (store = memStore(), prefs = settings(), auto = false) => freshS
 // ---------- two humans: each has their own end, the race ends when both have finished ----------
 {
   const S = session(), R = S.start({ mode: 'raceCase', diff: 1, nj: 2, ia: true });
+  assert(R.diff === DIFF[1], 'the race must know the difficulty played: the rivals\' aggression follows it');
   assert(R && R.h === 2 && R.cars.length === 4, 'two players: two humans and two rivals');
   for (const c of R.cars) c.manual = true;
   R.cars[1].ending = 50; R.cars[1].pos = 1; let ev = S.stepSec(R.cars[0], H);
