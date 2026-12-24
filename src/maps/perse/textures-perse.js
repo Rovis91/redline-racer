@@ -159,6 +159,8 @@
     latticePerse: (on = 0) => [32, 32, (g, { R }) => { R(g, on ? '#ffc860' : '#3a2416', 0, 0, 32, 32); const w = on ? '#8a5228' : '#b07a48'; for (const [x, y] of [[0, 0], [16, 0], [0, 16], [16, 16]]) { R(g, w, x, y, 16, 2); R(g, w, x, y, 2, 16); for (let k = 0; k < 8; k++) { R(g, w, x + 1 + k, y + 8 - k, 1, 2); R(g, w, x + 8 + k, y + 1 + k, 1, 2); R(g, w, x + 1 + k, y + 8 + k, 1, 2); R(g, w, x + 8 + k, y + 15 - k, 1, 2); } if (on) R(g, '#fff0b0', x + 7, y + 7, 4, 4); } }, 1.2],
     // stone of the carved walls: large plain panel between a band of rosettes on top and a ground line below (the figures are in relief); one wall height by 4 m
     friezeStone: () => [64, 32, (g, { R, rand }) => { R(g, '#d8b888', 0, 0, 64, 32); for (let i = 0; i < 60; i++) R(g, rand() < 0.5 ? '#e4c698' : '#c8a876', rand() * 64 | 0, 5 + (rand() * 22 | 0), 2, 1); for (const x of [0, 32]) R(g, '#b89868', x, 5, 1, 22); R(g, '#a88a58', 0, 0, 64, 5); for (let x = 2; x < 64; x += 6) { R(g, GOLD_COL, x, 1, 3, 3); R(g, '#a88a58', x + 1, 2, 1, 1); } R(g, '#b89464', 0, 27, 64, 5); R(g, '#e8d0a4', 0, 27, 64, 1); }],
+    // the thin roadway without its puddles (under the setting sun they threw back hard white patches): the same drawing, the alpha holes filled in with the paving colour
+    roadwayPerse: (...a) => { const [w, ht, drawing, ...r] = TEXTURES.roadwayFine(...a); return [w, ht, (g, o) => { drawing(g, o); g.globalCompositeOperation = 'destination-over'; o.R(g, a[0], 0, 0, w, ht); g.globalCompositeOperation = 'source-over'; }, ...r]; },
     // REFS §15: nomad black tent (goat hair), light panels
     tent: () => [16, 16, (g, { R }) => { R(g, '#242020', 0, 0, 16, 16); for (let x = 0; x < 16; x += 4) R(g, '#3a3430', x, 0, 1, 16); R(g, '#7a6a58', 0, 14, 16, 2); }],
   });

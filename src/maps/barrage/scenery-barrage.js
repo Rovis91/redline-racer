@@ -146,12 +146,12 @@
         put(solid(P), [[0, 0, 0]]); inst(h, h.geo('blk'), mat('lampObj', GLOWI), lit); }
 
       // ---------- the bottom outlets and the basin: four sluices in the west half, 12 m above the water; each jet is an arc-shaped volume that falls back into the basin ----------
-      { const XS = [-136, -115, -94], whiteN = mat('foamGES', { c: 0xffffff, emissive: 0x9aa8ac }), haze = mat('hazeGES', { emis: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide }), P3 = [], UV = [], I = [], haz = [];
+      { const XS = [-136, -115, -94], whiteN = mat('jetWaterGES', { emissive: 0x2a3236 }), haze = mat('hazeGES', { emis: 1, c: 0xc8d2d4, opacity: 0.6, transparent: true, depthWrite: false, side: THREE.DoubleSide }), P3 = [], UV = [], I = [], haz = [];
         for (const x of XS) { const [, , z0] = pF(x, 22); blk(blackM, x - 3.4, x + 3.4, z0 - 5, z0 + 0.8, 19, 25); blk(orange, x - 3.8, x + 3.8, z0 - 3.4, z0 - 2.6 + 3.2, 25.4, 28.6); blk(concS, x - 4.6, x + 4.6, z0 - 2, z0 + 3, 16.5, 18.8); // the outlet, its gate raised, its lip
           const n = 12, m = 8, b0 = P3.length / 3; // the jet: a tube with an elliptical section, leaving horizontally and falling 12 m in 52 m
           for (let k = 0; k <= n; k++) { const t = k / n, zc = z0 + 1 + t * 52, yc = 22 - 12.5 * t * t, a = Math.atan2(-25 * t, 52), rx = 2.6 + 3.6 * t, ry = 2.2 + 3 * t;
             for (let j = 0; j <= m; j++) { const u = j / m * Math.PI * 2, cy = Math.cos(u) * ry, cx = Math.sin(u) * rx; P3.push(x + cx, yc + cy * Math.cos(a), zc - cy * Math.sin(a)); UV.push(j / m * 2, t * 5); if (k < n && j < m) { const c = b0 + k * (m + 1) + j; I.push(c, c + 1, c + m + 1, c + 1, c + m + 2, c + m + 1); } } }
-          haz.push([x, 15, z0 + 60, rnd() * 3, 30, 15, 30], [x + 10, 13.5, z0 + 78, rnd() * 3, 26, 11, 26]); puffFn(x, 13, z0 + 56, [0.93, 0.96, 0.97], 0.2, 6, 4, 6, 4, 4); }
+          haz.push([x, 15, z0 + 60, rnd() * 3, 30, 15, 30], [x + 10, 13.5, z0 + 78, rnd() * 3, 26, 11, 26]); puffFn(x, 13, z0 + 56, [0.76, 0.81, 0.83], 0.1, 6, 5, 6, 4, 4); }
         buildMesh(P3, UV, I, whiteN); flows(whiteN, 1.5); // V-50, V-51: the foam of the jets streams in the direction of the fall; a spray plume rises from each landing point
         haz.push([-115, 13, 170, 0, 60, 9, 40]);
  inst(h, h.geo('haze'), haze, haz).renderOrder = 3; }
@@ -630,7 +630,7 @@
         B.wires(pts, 0.07); for (const [x, y, z] of [A, E]) put(geo('towerGES', 24, 1.8, 1.2, 0x8a4634, 0.26, 5), [[x, y - 24, z]]);
         const tipper = mb(mb(mob(), 0, -3.2, 0, 0, 3.4, 2.4, 2.6, 0xd8a020), 0, -1, 0, 0, 0.2, 2.4, 0.2, 0x2a2c2e); TICK.push((dt, car, t) => { const u = 0.5 + 0.42 * Math.sin(t * 0.06); mobA(tipper, A[0] + (E[0] - A[0]) * u, A[1] + (E[1] - A[1]) * u - 60 * u * (1 - u), A[2], 0); }); }
       { // V-06: sheets of mist cross the crest, from the lake into the drop
-        const NB = 9, im = inst(h, h.geo('haze'), mat('hazeGES', { emis: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide }), Array.from({ length: NB }, () => [0, -99, 0])), d = new THREE.Object3D(); im.userData.dyn = 1; im.renderOrder = 3; im.castShadow = im.receiveShadow = false;
+        const NB = 9, mist = mat('hazeGES', { emis: 1, c: 0xd2d8d8, transparent: true, depthWrite: false, side: THREE.DoubleSide }), im = inst(h, h.geo('haze'), mist, Array.from({ length: NB }, () => [0, -99, 0])), d = new THREE.Object3D(); im.userData.dyn = 1; mist.userData.lu = 1; im.renderOrder = 50.5; im.castShadow = im.receiveShadow = false; // after the bank's veil (50) and unlit by the headlights: drawn before it, the sheets stayed white only where something stood closer than the veil, and cut it out
         TICK.push((dt, car, t) => { for (let k = 0; k < NB; k++) { const x = -232 + k * 58, u = ((t * 3.5 + k * 23) % 80) - 40; const f = Math.max(0.02, Math.min(1, (40 - Math.abs(u)) / 14)); d.position.set(x, YC + 3, CZ - Math.sqrt(RA * RA - x * x) + u); d.scale.set(28 * f, 8 * f, 28 * f); d.rotation.set(0, k, 0); d.updateMatrix(); im.setMatrixAt(k, d.matrix); } im.instanceMatrix.needsUpdate = true; }); }
       { // V-07: an orange light turning at the top of each crest gantry; V-68: two pairs of fans under the tunnel vault
         const lapRun = [], orangeL = mat('lampObj', { emis: 1, c: 0xff9a20 });

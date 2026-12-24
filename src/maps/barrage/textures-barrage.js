@@ -51,6 +51,14 @@
       for (let x = 3; x < 30; x += 1) { const k = Math.abs(((x - 3) % 9) - 4.5); R(g, '#7e7e76', x, 8 + k | 0, 1, 1); R(g, '#7e7e76', x, 8 - k + 16 | 0, 1, 1); R(g, '#c8c8be', x, 24 - k | 0, 1, 1); } veil(g, 0.2, () => scatter(g, o, 60, '#000', 32, 32)); }, 4],
     // REFS 2 — eddies of the dissipation basin: white foam, grey-blue boils (scrolls in scenery-barrage.js)
     foamGES: () => [64, 64, (g, o) => { const { R, rand } = o; R(g, '#cfe2e6', 0, 0, 64, 64); for (let i = 0; i < 220; i++) R(g, rand() < 0.5 ? '#f4fafa' : '#9cbcc6', rand() * 64 | 0, rand() * 64 | 0, 2 + (rand() * 8 | 0), 1 + (rand() * 2 | 0)); }, 14],
+    // water of the bottom outlets: long threads in the direction of the fall (y), blue-grey between them, white only on the crests
+    jetWaterGES: () => [64, 64, (g, o) => { const { R, rand } = o; R(g, '#9db6be', 0, 0, 64, 64); for (let i = 0; i < 190; i++) { const c = ['#7f9ca6', '#6a8995', '#b9cdd3', '#d3e1e4', '#eef5f6'][rand() * 5 | 0], x = rand() * 64 | 0, y = rand() * 64 | 0, w = 1 + (rand() * 2 | 0), l = 8 + rand() * 26 | 0; R(g, c, x, y, w, l); R(g, c, x, y - 64, w, l); } }, 14],
+    // wall of the abutment tunnel, laid out as wallFace (x = the height, 0 at the top; y = along; same arguments): cast panels, thin damp runs that narrow downwards
+    tunnelWallGES: (light, p) => [64, 128, (g, o) => { const { R, rand, veil } = o; TEXTURES.wallFace(light, p)[2](g, o); R(g, p[0], 0, 0, 64, 128); // wallFace is drawn first, then covered: it uses the shared draw of chance, on which the placement of the scenery depends
+      for (let y = 0; y < 128; y += 32) for (let x = 0; x < 64; x += 16) veil(g, 0.02 + rand() * 0.05, () => R(g, rand() < 0.5 ? '#000' : '#fff', x, y, 16, 32)); veil(g, 0.07, () => { scatter(g, o, 260, '#000', 64, 128); scatter(g, o, 120, '#fff', 64, 128); });
+      veil(g, 0.22, () => { for (let y = 32; y < 128; y += 32) R(g, '#000', 24, y, 34, 1); R(g, '#000', 40, 0, 1, 128); }); veil(g, 0.35, () => { for (let y = 16; y < 128; y += 32) for (const x of [30, 46]) R(g, '#000', x, y, 1, 1); });
+      for (let i = 0; i < 7; i++) { const y = rand() * 124 | 0, l = 10 + rand() * 18 | 0; veil(g, 0.07, () => { R(g, '#000', 24, y, l, 2); R(g, '#000', 24, y, l * 0.5 | 0, 3); }); }
+      R(g, p[1], 0, 0, 64, 3); R(g, light, 18, 0, 6, 128); R(g, p[2], 50, 0, 2, 128); R(g, p[3], 58, 0, 6, 128); }, 6],
     // REFS 7 — rockfall netting on the face: transparent 1 m mesh (alphaTest)
     netting: () => [32, 32, (g, o) => { const { R } = o; g.clearRect(0, 0, 32, 32); for (let k = 0; k < 32; k++) { R(g, '#4a4e4c', k, k, 3, 2); R(g, '#4a4e4c', 31 - k, k, 3, 2); } R(g, '#2a2c2a', 0, 0, 32, 3); }, 2],
     // orange and black hazard stripes (portals, gantry feet)

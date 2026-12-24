@@ -3,6 +3,8 @@
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {
+    // wrought-iron holder of a wall torch leaning 0.3 rad at scale 1.1: a plate on the wall (behind, -Z), a socket under the foot, an arm and its ring round the stake
+    torchHolderChapada: () => [['iron', 0.34, 2, 0.14, 0, 0.95, -0.08], ['iron', 0.34, 0.24, 0.42, 0, 0.02, 0.06], ['iron', 0.13, 0.13, 0.66, 0, 1.55, 0.2], ['iron', 0.32, 0.18, 0.34, 0, 1.55, 0.48]],
     // expedition torch: a stake, a cup, the flame (lit)
     torch: () => [['wood', 0.14, 2.3, 0.14, 0, 1.15, 0], ['iron', 0.5, 0.22, 0.5, 0, 2.35, 0], ['flame', 0.34, 0.5, 0.34, 0, 2.7, 0], ['flame', 0.18, 0.4, 0.18, 0.03, 3.05, 0, [0, 0.7, 0]]],
     // ---------- the expedition camp (O-10) ----------
