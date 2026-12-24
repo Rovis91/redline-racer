@@ -239,7 +239,7 @@
       const cam = h.T.cam, sCam = S[cam.i], gc = new THREE.Group(), distress = h.mat('paint', { emis: 1, c: 0xffa020 }); h.scene.add(gc); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
       put('camionParis', [0, 0, 0], { to: gc, skin: { ...SKIN, orange: distress } }); gc.userData.dyn = 1;
       { const sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22); for (const sz of [-1, 1]) h.pose('boxMesh', sign, gc, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); }
-      { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // egee/shapes-egee-cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
+      { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // src/render/cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
       return (dt, now, car) => {
         if (!car) return;
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car
