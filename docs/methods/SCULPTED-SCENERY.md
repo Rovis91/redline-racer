@@ -13,7 +13,9 @@ How `egee`, the reference map, was redone, and how to redo another one. The rule
 5. **Straight things** (buildings, furniture) stay in code: real door, storey and window sizes, a plinth, a cornice, openings on every face the player sees.
 6. **Fill** the empty sides with groups that have a reason to be there, seen from the race camera.
 7. **Gallery.** The scenery leaves its materials in `h.scene.userData.skin`; `pages/gallery.html?map=<map>` then shows every shape beside a 1.75 m post.
-8. **Check**: a sceptical reviewer on the boards, close views (`--view=90,12,4`) of what may float, tests, bench.
+8. **Weight.** `const pack = CELLS(h)` at the top of the scenery function, `pack({ plain, drawn, skip })` at the end, `CELLS.ground(h, g, 500)` for the terrain (header of `src/render/cells.js`): blocks with light versions, chosen by each camera. What the tick moves or dims goes in `skip`. In split screen the GPU time follows the triangles (about 7 µs per 1,000 and per view on the reference laptop), not the draw calls.
+9. **Destruction.** `node tools/plan.js <map> inventory`: not fewer pieces than before. A merge done by the map leaves `geometry.userData.parts`, its light copy `twin` (`docs/ARCHITECTURE.md`).
+10. **Check**: a sceptical reviewer on the boards, close views (`--view=90,12,4`) of what may float, tests, bench.
 
 ## Limits
 
