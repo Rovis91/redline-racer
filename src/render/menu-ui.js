@@ -177,7 +177,7 @@
       if (m.touch && m.back && m.screen !== 'pause') { plate(W - 92, 8, 84, 30, false, t); body('RETOUR', W - 50, 19, '#fff', 9, 'center', 70); hit(W - 92, 8, 84, 30, -1); } // no Esc nor right click under a finger; the pause has its own line
       g.setTransform(1, 0, 0, 1, 0, 0); post();
     }
-    const hide = () => { if (!cv.hidden) { cv.hidden = true; last = ''; playOnly([]); } };
+    const hide = () => { if (!cv.hidden) { cv.hidden = true; model = null; last = ''; playOnly([]); } }; // (model: its actions belong to a map, which could not leave memory)
     const at = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return hits.slice().reverse().find(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h); };
     cv.addEventListener('click', e => { const h = at(e); if (!h || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (model && model.back) model.back(); });
