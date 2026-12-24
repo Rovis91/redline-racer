@@ -11,7 +11,7 @@ window.DESTRUCTION.walls = K => {
 
   // ---------- rows ----------
   const place = M.place, round = place ? Math.round(2 * Math.PI * place.r / 2) : 0, rows = [], heightOf = s => s.y + (T.vert ? wallFace(s, s.w) : 0);
-  const row = (i, x, y, z, nx, nz, first, count) => rows.push({ r: rows.length, i, x, y, z, nx, nz, first, count, hi: 0, deep: false, area: {}, mat: null, skin: null, holds: false, verts: [], tris: [] }); // n: outward; hi: height of the wall, 0 = none; deep: its foot is buried, it moves whole
+  const row = (i, x, y, z, nx, nz, first, count) => rows.push({ r: rows.length, i, x, y, z, nx, nz, first, count, hi: 0, out: 0, deep: false, area: {}, mat: null, skin: null, holds: false, verts: [], tris: [] }); // n: outward; hi: height of the wall, 0 = none; out: how far outward it goes; deep: its foot is buried, it moves whole
   for (const sg of [-1, 1]) for (let i = 0; i < N; i++) { const s = S[i], nx = -s.tz * sg, nz = s.tx * sg; row(i, s.x + nx * s.w, heightOf(s), s.z + nz * s.w, nx, nz, sg < 0 ? 0 : N, N); }
   for (let j = 0; j < round; j++) { const a = j / round * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), x = place.c[0] + nx * place.r, z = place.c[1] + nz * place.r; let i = 0; S.forEach((s, k) => { if ((s.x - x) ** 2 + (s.z - z) ** 2 < (S[i].x - x) ** 2 + (S[i].z - z) ** 2) i = k; }); row(i, x, S[i].y, z, nx, nz, 2 * N, round); }
   const next = (r, k) => { const { first, count } = rows[r]; return first + (r - first + k + count) % count; }, lat = (R, x, z) => (x - R.x) * R.nx + (z - R.z) * R.nz, along = (R, x, z) => (z - R.z) * R.nx - (x - R.x) * R.nz;
@@ -24,10 +24,10 @@ window.DESTRUCTION.walls = K => {
     const d = l.map(r => (r - l[0] + count * 1.5 | 0) % count - (count / 2 | 0)), lo = Math.min(...d), n = Math.max(...d) - lo; if (n > 4) return null;
     if (T.obst && T.obst[rows[l[0]].i].some(o => { const x = a.x - o.x, z = a.z - o.z; return Math.abs(x * o.c - z * o.s) < o.hx + 0.5 && Math.abs(x * o.s + z * o.c) < o.hz + 0.5; })) return null; // solid for the cars (M.obst): it stays
     return [next(l[0], lo), n + 1]; };
-  const TRIS = []; // the triangles of `solids` that belong to a wall: { id, r, n }
+  const TRIS = []; // the triangles of `solids` that belong to a wall: { id, r, n, at }, at: the row of each corner
   // damage-scenery.js gives each fixed triangle, with its number in `solids`; true: it is part of a wall
-  function found(a, b, c, id, mat, skin) { const l = tri(a, b, c); if (!l) return false; const t = { id, r: l[0], n: l[1], v0: null }, nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), ys = [a.y, b.y, c.y], top = Math.max(...ys), R0 = rows[l[0]], area = Math.hypot(nx, nz) * clamp((top - R0.y) / (top - Math.min(...ys) + 1e-6), 0, 1) * (lat(R0, a.x, a.z) < 0.3 ? 1 : 0.5); TRIS.push(t); // area: what shows of it from the road
-    for (let k = 0; k < t.n; k++) { const R = rows[next(t.r, k)]; R.tris.push(t); R.hi = Math.max(R.hi, top - R0.y); R.area[mat] = (R.area[mat] || 0) + area; if (!R.mat || R.area[mat] >= R.area[R.mat]) { R.mat = mat; R.skin = skin; } } return true; }
+  function found(a, b, c, id, mat, skin) { const l = tri(a, b, c); if (!l) return false; const t = { id, r: l[0], n: l[1], at: [a, b, c].map(p => rowOf(p.x, p.y, p.z)), v0: null }, nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), ys = [a.y, b.y, c.y], top = Math.max(...ys), R0 = rows[l[0]], area = Math.hypot(nx, nz) * clamp((top - R0.y) / (top - Math.min(...ys) + 1e-6), 0, 1) * (lat(R0, a.x, a.z) < 0.3 ? 1 : 0.5); TRIS.push(t); // area: what shows of it from the road
+    for (let k = 0; k < t.n; k++) { const R = rows[next(t.r, k)]; R.tris.push(t); R.hi = Math.max(R.hi, top - R0.y); for (const p of [a, b, c]) if (p.y > R0.y + LOW) R.out = Math.max(R.out, lat(R0, p.x, p.z)); R.area[mat] = (R.area[mat] || 0) + area; if (!R.mat || R.area[mat] >= R.area[R.mat]) { R.mat = mat; R.skin = skin; } } return true; }
   // once all are known: what is too high, or holds back earth as high as itself, never falls
   function done(groundAt) { for (const R of rows) if (R.hi) { const back = [2.6, 4].map(o => groundAt(R.x + R.nx * o, R.z + R.nz * o) - R.y); R.holds = R.hi > highest(R.mat) ? 'high' : back.every(g => g > Math.max(0.6, R.hi - 0.35)) && 'earth'; } }
   // the vertices of a mesh that a wall moves: those that only its own triangles use. src: the geometry of the part, base: where it starts in the mesh, loose: its pieces that break by themselves (damage-scenery.js)
@@ -46,7 +46,7 @@ window.DESTRUCTION.walls = K => {
       for (let k = 0; k < V.length; k += 5) { const C = meshes[V[k]], q = V[k + 1], h = V[k + 3] - R.y, { o, c } = moved(R, V[k + 2], V[k + 4], h), x = V[k + 2] + R.nx * o, y = c > 1e8 ? V[k + 3] : R.y + Math.min(h, c), z = V[k + 4] + R.nz * o, g = C.mesh.geometry, sh = g.userData.shadowAt;
         g.attributes.position.setXYZ(q, x, y, z); if (sh) { sh[0].attributes.position.setXYZ(sh[1] + q, x, y, z); stale = true; } C.lo = Math.min(C.lo, q); C.hi = Math.max(C.hi, q); sent.add(C); } }
     for (const C of sent) { const g = C.mesh.geometry, sh = g.userData.shadowAt, n = (C.hi - C.lo + 1) * 3; for (const [a, b] of sh ? [[g.attributes.position, 0], [sh[0].attributes.position, sh[1]]] : [[g.attributes.position, 0]]) { a.addUpdateRange((b + C.lo) * 3, n); a.needsUpdate = true; } C.lo = 1e9; C.hi = -1; }
-    for (const t of new Set(l.flatMap(r => rows[r].tris))) K.scenery.solid.move(t.id, t.v0 || (t.v0 = K.scenery.solid.corners(t.id)), (x, y, z) => { const R = rows[rowOf(x, y, z)], h = y - R.y, { o, c } = moved(R, x, z, h); return [x + R.nx * o, R.y + Math.min(h, c), z + R.nz * o]; }); // for what hits it
+    for (const t of new Set(l.flatMap(r => rows[r].tris))) K.scenery.solid.move(t.id, t.v0 || (t.v0 = K.scenery.solid.corners(t.id)), (x, y, z, k) => { const R = rows[t.at[k]], h = y - R.y, { o, c } = moved(R, x, z, h); return [x + R.nx * o, R.y + Math.min(h, c), z + R.nz * o]; }); // for what hits it
     marksFollow(l); }
   const around = (r, n) => { const l = []; for (let k = -n; k <= n; k++) l.push(next(r, k)); return l; };
   // the row that a car at (x, z) touches: that of its edge, or of the circle of the plaza

@@ -27,7 +27,7 @@ for (const race of [null, { light: false, broken: false }]) { const w = world(ra
 { const w = world(RACE); w.wall('concrete', 1.2); w.box('ground', 40, 1.2, 20, w.s.w + 11, 0.6); w.done(); for (let k = 0; k < 20; k++) w.blow(40); assert(!w.W.down.some(Boolean), 'it holds the earth back'); }
 // what stands on the wall falls with it
 { const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25); w.done(); w.blow(9); assert(!pot.loose[0].gone); w.blow(30); assert(pot.loose[0].gone, 'a jar on the wall'); }
-{ const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25); w.done(); while (w.top() > 0.98) w.blow(7); assert(!w.W.down[w.row] && pot.loose[0].gone, 'nothing floats over a chipped wall'); }
+{ const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25), behind = w.box('jar', 0.2, 0.5, 0.2, w.s.w + 0.8, 1.25); w.done(); while (w.top() > 0.98) w.blow(7); assert(!behind.loose[0].gone, 'at the same height, behind it'); assert(!w.W.down[w.row] && pot.loose[0].gone, 'nothing floats over a chipped wall'); }
 // a block breaks what is within reach, and bounces off what a wall shelters
 { const w = world(RACE); w.wall('concrete', 1); const crate = w.box('crate', 0.8, 0.8, 0.8, w.s.w + 3, 0.4); w.done(); const p = crate.loose[0], b = { p: new THREE.Vector3(p.x, w.s.y + 0.5, p.z), v: new THREE.Vector3(-w.s.tz * 12, 0, w.s.tx * 12), size: new THREE.Vector3(0.4, 0.3, 0.4) }, from = b.p.clone().addScaledVector(b.v, -0.1); assert(p.behind);
   assert(w.D.struck(from, b) && !p.gone, 'sheltered'); p.behind = false; assert(w.D.struck(from, b) && p.gone, 'within reach'); }
