@@ -28,7 +28,9 @@ window.DESTRUCTION.walls = K => {
   // damage-scenery.js gives every fixed triangle, with its number in `solids`. own: { o, mat, skin }, no mat when it cannot belong to a wall; j: its place in o
   let all = [];
   function found(a, b, c, id, own, j) { const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z), at = new Set(), v = [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z];
-    for (let p = Math.floor(x0 / CELL); p <= x1 / CELL; p++) for (let q = Math.floor(z0 / CELL); q <= z1 / CELL; q++) for (const r of cells.get(p * 65536 + q) || []) at.add(r); if (!at.size) return;
+    const top = Math.max(a.y, b.y, c.y), low = Math.min(a.y, b.y, c.y), P0 = Math.floor(x0 / CELL), Q0 = Math.floor(z0 / CELL), P1 = Math.floor(x1 / CELL), Q1 = Math.floor(z1 / CELL), add = l => { for (const r of l) if (top - rows[r].y > 0.2 && low - rows[r].y < 9) at.add(r); };
+    if ((P1 - P0 + 1) * (Q1 - Q0 + 1) < cells.size) { for (let p = P0; p <= P1; p++) for (let q = Q0; q <= Q1; q++) { const l = cells.get(p * 65536 + q); if (l) add(l); } } else for (const [k, l] of cells) { const p = Math.round(k / 65536), q = k - p * 65536; if (p >= P0 && p <= P1 && q >= Q0 && q <= Q1) add(l); } // a ground of several hundred metres: fewer cells along the edges than under it
+    if (!at.size) return;
     const l = own.mat && tri(a, b, c), t = { at: null, leg: false, id, own, j, v, r: l ? l[0] : -1, n: l ? l[1] : 0, wall: false, bank: false }; let used = l;
     for (const r of at) { const R = rows[r], p = [0, 3, 6].map(k => [along(R, v[k], v[k + 2]), v[k + 1] - R.y, lat(R, v[k], v[k + 2])]), lo = k => Math.min(p[0][k], p[1][k], p[2][k]), hi = k => Math.max(p[0][k], p[1][k], p[2][k]); if (lo(0) < 1.2 && hi(0) > -1.2 && lo(2) < BANK && hi(2) > IN - 0.1 && hi(1) > 0.2 && lo(1) < 9) { R.near.push({ t, p, lo: lo(1), hi: hi(1), end: hi(2) }); used = true; } }
     if (used) all.push(t); }
