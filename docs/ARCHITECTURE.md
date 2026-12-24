@@ -242,6 +242,7 @@ In `src/engine/game.js` (search for it):
 | `emis = (` | one scene light (also `h.emis(` in `scenery-<map>.js`) |
 | `LU_F` | lighting code added to every material |
 | `post.uniforms.amt` | speed blur |
+| `THRILL` (`sim.js`) | full speed effects, vibration included: length of straight that gives them, pace of the gold ghost that earns them |
 | `cam.fov` | speed-dependent field of view |
 | `function drawHUD` | HUD and screens |
 | `pauseItems` | pause menu entries |

@@ -356,8 +356,8 @@
       if (d >= CR) continue;
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + CR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + CR; } d = 1; }
       const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
-      // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on: it is put aside, never stopped dead
-      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const sg = -side || (qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > s.w - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
       const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }
@@ -706,10 +706,20 @@
   }
   // Medal reference lap: the flying lap of the autopilot, started with a full nitro gauge that it spends on straights (what a good lap earns). Returns its time and its trace at 20 Hz.
   function lapRef(T, dt = 1 / 120) {
-    const c = newCar(T), trace = []; let t = 0, t1 = 0, i = 0;
-    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1 && i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); }
-    return { t: t - t1, trace };
+    const c = newCar(T), trace = [], v = new Float32Array(T.n); let t = 0, t1 = 0, i = 0; // v: its speed at each sample (see thrill)
+    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1) { v[c.idx] = Math.hypot(c.vx, c.vz); if (i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); } }
+    for (let k = 1; k < 2 * T.n; k++) if (!v[k % T.n]) v[k % T.n] = v[(k - 1) % T.n]; // (samples jumped over)
+    return { t: t - t1, trace, v };
   }
+  // --- the thrill of speed (tunnel, blur, vibration: viewFrame in game.js), kept rare on purpose ---
+  // longStraights(T): 0 to 1 per sample, for everyone: the straights of THRILL.long m or more (centre line, radius over 400 m), rising from `from` to `full` m after their start, gone over the last 40 m
+  // thrill(c, T, ref, flow, dt): flow, 0 to 1, for a driver without a fault: it fills in THRILL.fill s while the car is as fast as the gold ghost would be there (ref = lapRef(T).v times what the gold lap gains on it, within 4 %), empties in THRILL.empty s when it is slower, at once on a contact
+  const THRILL = { long: 420, from: 100, full: 300, pace: 0.96, fill: 8, empty: 2.5 };
+  function longStraights(T) { const { S, n } = T, R = new Float32Array(n), m = T.len / n, on = i => Math.abs(S[(i + n) % n].k) < 1 / 400; let i0 = 0; while (i0 < n && on(i0)) i0++;
+    for (let i = i0; i < i0 + n; i++) { if (!on(i)) continue; let e = i; while (e < i0 + n && on(e)) e++; const L = (e - i) * m;
+      if (L >= THRILL.long) for (let k = i; k < e; k++) { const u = Math.min(1, Math.max(0, ((k - i) * m - THRILL.from) / (THRILL.full - THRILL.from))); R[k % n] = u * u * (3 - 2 * u) * Math.min(1, (e - k) * m / 40); } i = e; }
+    return R; }
+  const thrill = (c, T, ref, flow, dt) => c.hit > 2 || c.rub ? 0 : Math.min(1, Math.max(0, flow + (Math.hypot(c.vx, c.vz) >= THRILL.pace * ref[c.idx] ? dt / THRILL.fill : -dt / THRILL.empty)));
   // --- challenge by link ---
   // A challenge = "version.mapDef.data": the physics version (the one used by the record keys, vpr7), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
@@ -757,5 +767,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

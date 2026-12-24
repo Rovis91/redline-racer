@@ -20,7 +20,7 @@ Resolution (`resize` in `game.js`):
 - The canvas is upscaled with `image-rendering: pixelated` (`index.html`). Split screen gives each view its own 270-line grid.
 - No antialiasing (`antialias: false`). Shadows use `BasicShadowMap`. Colour management is off (`ColorManagement.enabled = false`): every colour in the code is tuned by eye with no sRGB conversion. Don't turn it back on.
 
-Final pass (`post` in `game.js`), in order: radial speed blur (none at the centre, grows with speed), chromatic aberration, glow and light rays (`th.bloom`), darkening under lens drops, quantise + dither, HUD, scanlines (`th.scan`), and a vignette that tightens with speed and nitro.
+Final pass (`post` in `game.js`), in order: radial speed blur (none at the centre, grows with speed), chromatic aberration, glow and light rays (`th.bloom`), darkening under lens drops, quantise + dither, HUD, scanlines (`th.scan`), and a vignette that tightens with speed and nitro. These speed effects stay light in normal driving. Their full strength (tunnel, blur, aberration, vibration of the camera) is kept for two cases: the great straights of a map (420 m or more), for everyone, and a driver who holds the pace of the gold ghost for several seconds without a contact (`THRILL`, `longStraights` and `thrill` in `sim.js`, `ru` in `viewFrame`).
 
 Textures: `magFilter = Nearest`, `minFilter = NearestMipmapLinear`, maximum anisotropy (`tex()` in `game.js`). Mipmap blending stops banding lines from crawling along the ground. Linear filtering is opt-in per texture (`th.smooth`, `mat(…, { smooth: 1 })`, or `?smooth=1` everywhere). Use it for water and water curtains. Never use it on near rock or walls: they smear and break the pixel look.
 
