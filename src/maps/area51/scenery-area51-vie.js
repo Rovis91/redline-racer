@@ -27,7 +27,7 @@
   const iH0 = idx(1860, 880), iH1 = idx(1560, 880), IN = new Float32Array(N);
   for (const [a, b, lv] of [[iH0, iH1, 0.65], [t0 - 6, t1 + 6, 1]]) for (let i = a - 6; i <= b + 6; i++) IN[i] = Math.max(IN[i], lv * ss(Math.min(i - a + 6, b + 6 - i) / 14));
   // real lamps where lamps are drawn. Hall: under the strip lights, along the lane. B1: one ceiling fitting in three (24 m), at the height of the room it is in
-  for (let i = iH0 + 4; i < iH1; i += 8) h.emis(i, S[i].x, S[i].y + 17, S[i].z, 0xfff4e0, 56, 1.5); // a working hangar: strong, even, white light from the strip runs
+  for (let i = iH0 + 4; i < iH1; i += 8) h.emis(i, S[i].x, S[i].y + 17, S[i].z, 0xfff4e0, 56, 0.6); // a working hangar: even white light from the strip runs; seven of them reach any point of the road, stronger they burn it out
   for (let i = t0 - 2; i <= t1 + 2; i += 12) { const c = Math.min(room(i)[4], 12); h.emis(i, S[i].x, S[i].y + c - 1.5, S[i].z, 0xd8e6ff, 32, 2.2); } // every lamp at the same height over the road, the same range and strength: the level does not jump from one room to the next
   for (const i of [t0 - 10, t1 + 10]) h.emis(i, S[i].x, S[i].y + 9, S[i].z, 0xffb85a, 30, 1.8); // a sodium lamp over each portal: the mouth is lit before the dark
   // hall floor: a pale streak under each run of strip lights, as on a polished floor (no wet pass: the map lays its own roadway). Just above the lane, which crosses them
