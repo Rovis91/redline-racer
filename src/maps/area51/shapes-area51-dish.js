@@ -1,22 +1,27 @@
-// Shapes specific to "area51", family "dishes and radio": completes the shapes.js catalogue. Metres, Y up. For the pilot only D1, the 120 m listening dish, the landmark of the lap.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 3: off-white dish, grey lattice back structure, a massive pale concrete pedestal (the 70 m Goldstone antenna is the model). Not a satellite-TV dish, not a radome.
+// Shapes specific to "area51", family "dishes and radio": completes the shapes.js catalogue. Metres, Y up. D1, the 120 m listening dish, is the landmark of the lap; its smaller sisters are the same shapes at a smaller scale (lo = 1: few pieces, for the 12 m ones).
+// See docs/proposals/area51/AMBIANCE-V2.html, zone 3: off-white dish, grey lattice back structure, a massive pale concrete pedestal. Not a satellite-TV dish, not a radome.
 // The reflector and its back structure have their origin at the vertex of the bowl and open toward +Y: the placement tilts them. The mount has its origin on the ground, its elevation axis at height hs.
 (function () {
-  const pair = f => [-1, 1].map(f);
+  const pair = f => [-1, 1].map(f), W = 0xeceae2, GREY = 0x8e949e, DARKG = 0x5c626e, YEL = 0xe0a83a, ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.2832, i)).flat(), at = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r], noise = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
   Object.assign(SHAPES, {
-    // reflector (simple shape): paraboloid of radius r and depth dp, 16 flat sides, 5 rings. To be given a DoubleSide material
-    dishBowlArea51: (r = 60, dp = 18) => SHAPES.ringsArea51(16, [0.08, 0.3, 0.52, 0.72, 0.88, 1].map(t => [dp * t * t, r * t, r * t])),
-    // what holds the reflector (assembly, same origin): 8 lattice ribs under the bowl, the hub, a ring girder, the four struts of the feed and the sub-reflector with its red light
-    dishBackArea51: (r = 60, dp = 18) => { const b = Math.atan(dp / r), yF = r * 0.5, c = Math.atan2(yF - dp * 0.3, r * 0.55), ls = Math.hypot(yF - dp * 0.3, r * 0.55);
-      return [...Array.from({ length: 8 }, (_, i) => i * 0.7854).flatMap(t => [['lattice', r * 0.96, 7, 0.6, Math.cos(t) * r * 0.48, dp * 0.44 - 5, -Math.sin(t) * r * 0.48, [0, t, b]],
-          ['gray', 6, 2, 1.2, Math.cos(t + 0.3927) * r * 0.62, dp * 0.34 - 3, -Math.sin(t + 0.3927) * r * 0.62, [0, t + 0.3927 + 1.5708, 0]]]),
-        ...Array.from({ length: 16 }, (_, i) => i * 0.3927 + 0.196).map(t => ['gray', r * 0.245, 1.4, 1.4, Math.cos(t) * r * 0.61, dp * 0.36 - 4.5, -Math.sin(t) * r * 0.61, [0, t + 1.5708, 0]]), // ring girder
-        ['gray', 14, 9, 14, 0, -5, 0],
-        ...[0.7854, 2.3562, 3.927, 5.4978].map(t => ['steel', ls, 0.9, 0.9, Math.cos(t) * r * 0.275, (dp * 0.3 + yF) / 2, -Math.sin(t) * r * 0.275, [0, t, -c]]),
-        ['white', 9, 3, 9, 0, yF, 0], ['fire', 1.2, 1.2, 1.2, 0, yF + 2.2, 0]]; },
-    // mount (assembly): stepped concrete pedestal with a lit band of windows, the turning platform, the two arms that carry the elevation axis at height hs, the counterweights behind
-    dishMountArea51: (hs = 50) => [['concrete', 38, 8, 38, 0, 2, 0], ['concrete', 26, hs - 22, 26, 0, 6 + (hs - 22) / 2, 0], ['verriere', 26.4, 2, 26.4, 0, 12, 0], ['gray', 34, 3, 34, 0, hs - 14.5, 0],
-      ...pair(sd => [['steel', 5, 16, 9, sd * 13, hs - 6, 0], ['gray', 3, 6, 14, sd * 13, hs - 9, 0, [0.5, 0, 0]], ['gray', 3, 6, 14, sd * 13, hs - 9, 0, [-0.5, 0, 0]]]).flat(),
-      ['gray', 34, 3.4, 3.4, 0, hs, 0], ['concrete', 10, 7, 6, 0, hs - 9, 12]],
+    // reflector (zone grain, seen from both sides): paraboloid of radius r and depth dp in panels, each a shade apart from its neighbours, a darker ring where the feed's legs stand
+    dishBowlArea51: (r = 60, dp = 18, lo = 0) => { const n = lo ? 14 : 28, R = lo ? [0.05, 0.4, 0.75, 1] : [0.05, 0.2, 0.37, 0.54, 0.7, 0.86, 1], P = [], U = [], C = [], p = (t, k) => { const a = (k % n) / n * 6.2832; return [Math.cos(a) * r * t, dp * t * t, Math.sin(a) * r * t]; };
+      for (let j = 0; j < R.length - 1; j++) for (let k = 0; k < n; k++) { const f = 0.9 + 0.1 * noise(j * 31 + k) - (j === 2 ? 0.07 : 0), q = [p(R[j], k), p(R[j + 1], k), p(R[j + 1], k + 1), p(R[j], k + 1)]; for (const i of [0, 2, 1, 0, 3, 2]) { P.push(...q[i]); U.push(q[i][0] / 4, q[i][2] / 4); C.push(0.925 * f, 0.918 * f, 0.886 * f); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return { grain: g }; },
+    // what holds the reflector (same origin): radial trusses with their posts and diagonals, two ring girders tied to the ribs, the hub, the rim, the four legs of the feed, the sub-reflector and its red light
+    dishBackArea51: (r = 60, dp = 18, lo = 0) => { const n = lo ? 6 : 14, yF = r * 0.5, t = r * (lo ? 0.03 : 0.0125), bowl = f => dp * f * f - 0.4, low = f => dp * f * f - 0.4 - r * 0.125 * (1 - f) - r * 0.012, F = lo ? [0.12, 0.55, 0.98] : [0.12, 0.3, 0.5, 0.7, 0.86, 0.99];
+      return BUILD51([['o', DARKG, r * 0.1, r * 0.16, r * 0.15, 8, 0, -r * 0.09, 0], ...ring(n, a => F.slice(0, -1).flatMap((f, i) => { const g = F[i + 1]; return [['|', GREY, at(r * f, low(f), a), at(r * g, low(g), a), t * 1.35], ...(lo ? [] : [['|', GREY, at(r * f, low(f), a), at(r * g, bowl(g), a), t], ['|', GREY, at(r * g, low(g), a), at(r * g, bowl(g), a), t]])]; })),
+        ...(lo ? [] : [0.5, 0.86].flatMap(f => ring(n, a => [['|', DARKG, at(r * f, low(f), a), at(r * f, low(f), a + 6.2832 / n), t * 1.2]]))), ...ring(lo ? 14 : 28, a => [['|', W, at(r, dp, a), at(r, dp, a + 6.2832 / (lo ? 14 : 28)), t * 1.5]]),
+        ...[0.7854, 2.3562, 3.927, 5.4978].flatMap(a => [['|', 0xb8bcc4, at(r * 0.54, dp * 0.29, a), at(r * 0.045, yF, a), t * 1.25], ...(lo ? [] : [['|', 0xb8bcc4, at(r * 0.38, dp * 0.29 + (yF - dp * 0.29) * 0.32, a), at(r * 0.38, dp * 0.29 + (yF - dp * 0.29) * 0.32, a + 1.5708), t * 0.8]])]),
+        ['o', W, r * 0.025, r * 0.085, r * 0.04, 10, 0, yF, 0], ['o', DARKG, r * 0.035, r * 0.035, r * 0.06, 8, 0, yF + r * 0.04, 0], ['o', W, r * 0.05, r * 0.022, r * 0.16, 10, 0, dp * 0.02 + r * 0.07, 0], [0xff2030, r * 0.02, r * 0.02, r * 0.02, 0, yF + r * 0.09, 0]]); },
+    // mount: a round track on its concrete ring, the turning alidade on it (two braced A-frames that carry the elevation axis at height hs), the machinery house between them, the central tower with its lit windows, stairs, counterweights
+    dishMountArea51: (hs = 50, lo = 0) => { const R = 19, t = lo ? 2.6 : 1.5, cap = hs - 1; if (lo) return BUILD51([['o', 'concrete', 13, 11, 12, 10, 0, 4, 0], ['o', W, 8, 6, hs - 18, 8, 0, 10 + (hs - 18) / 2, 0], ...pair(sd => ['|', GREY, [sd * 10, 9, 0], [sd * 12, hs, 0], 4]), [GREY, 30, 4, 4, 0, hs, 0], [0xb8bcac, 12, 9, 10, 0, 14, 14], [0x3a4048, 3, 5, 0.6, 0, 12.5, 19.2]]);
+      return BUILD51([['o', 'concrete', 24, 23, 9, 24, 0, 0.6, 0], ['o', 'concrete', 10, 8, hs - 24, 12, 0, 5 + (hs - 24) / 2, 0], ['o', DARKG, R + 1, R + 1, 0.8, 24, 0, 5.5, 0], ...[10, 15, 20].map(y => ['o', 'verriere', 10.2 - y * 0.055, 10.2 - y * 0.055, 1.4, 12, 0, y, 0]),
+        ...pair(sd => [...pair(e => [['|', GREY, [sd * 13, 6.4, e * 13], [sd * 13, cap, e * 1.2], t * 1.3], ['o', 0x24262e, 1.6, 1.6, 1.4, 10, sd * 13, 6.6, e * 13, [0, 0, 1.5708]], [YEL, 4, 2, 5, sd * 13, 8.4, e * 13]]).flat(), ...[0.25, 0.5, 0.74].flatMap((f, i, F) => { const w = 13 - 11.8 * f, y = 6.4 + (cap - 6.4) * f, g = F[i + 1] || 0.95, w2 = 13 - 11.8 * g, y2 = 6.4 + (cap - 6.4) * g; return [['|', GREY, [sd * 13, y, -w], [sd * 13, y, w], t], ['|', GREY, [sd * 13, y, -w], [sd * 13, y2, w2], t * 0.75], ['|', GREY, [sd * 13, y, w], [sd * 13, y2, -w2], t * 0.75]]; }),
+          ['o', DARKG, 3.4, 3.4, 4.4, 12, sd * 14, hs, 0, [0, 0, 1.5708]], ['o', W, 1.6, 1.6, 5, 10, sd * 14, hs, 0, [0, 0, 1.5708]]]).flat(),
+        ...pair(e => [['|', GREY, [-13, 6.6, e * 13], [13, 6.6, e * 13], t * 1.3], ['|', GREY, [-13, 6.6, e * 13], [0, 17, e * 9.9], t * 0.75], ['|', GREY, [13, 6.6, e * 13], [0, 17, e * 9.9], t * 0.75]]).flat(), ['|', GREY, [-14, hs, 0], [14, hs, 0], 3.2],
+        ['gray', 24, 1, 16, 0, hs - 17.6, 0], [0xc8ccc4, 17, 6.4, 11, 0, hs - 14, 0], [0x8a9098, 18, 0.7, 12, 0, hs - 10.5, 0], ...pair(e => ['verriere', 14, 1.5, 0.3, 0, hs - 13.4, e * 5.6]), ...pair(e => ['|', YEL, [-12, hs - 16, e * 7.8], [12, hs - 16, e * 7.8], 0.3]),
+        ['|', YEL, [8.4, 5, 9], [-8.4, 14, 9.4], 0.9], ['|', YEL, [-8.4, 14, 9.4], [8, 23, 8.6], 0.9], ['|', YEL, [8, 23, 8.6], [0, hs - 17.6, 8], 0.9], ['concrete', 9, 6.5, 6, 0, hs - 7, 9], ...pair(e => ['|', GREY, [e * 3.6, hs, 0], [e * 3.6, hs - 5, 9], 1.6]),
+        [0x3a4048, 2.4, 3.4, 0.5, 0, 6.8, -9.7], [0xb8bcac, 12, 5, 7, 0, 7.4, -15], ['verriere', 9, 1.4, 0.3, 0, 8, -18.6], [0x8a9098, 13, 0.6, 8, 0, 10.2, -15]]); },
   });
 })();

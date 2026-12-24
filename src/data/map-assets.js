@@ -165,9 +165,11 @@
       "area51": [
         "src/maps/area51/textures-area51.js",
         "src/maps/area51/textures-area51-route.js",
+        "src/maps/area51/shapes-area51-blender.js",
+        "src/maps/area51/shapes-area51-build.js",
+        "src/maps/area51/shapes-area51-sculpt.js",
         "src/maps/area51/shapes-area51-relief.js",
         "src/maps/area51/shapes-area51-hall.js",
-        "src/maps/area51/shapes-area51-avion.js",
         "src/maps/area51/shapes-area51-dish.js",
         "src/maps/area51/shapes-area51-airfield.js",
         "src/maps/area51/shapes-area51-souterrain.js",
@@ -180,6 +182,7 @@
         "src/maps/area51/scenery-area51-bunker.js",
         "src/maps/area51/scenery-area51-antennes.js",
         "src/maps/area51/scenery-area51-collines.js",
+        "src/maps/area51/scenery-area51-sites.js",
         "src/maps/area51/scenery-area51-desert.js",
         "src/maps/area51/scenery-area51-vie.js"
       ],
