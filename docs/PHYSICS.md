@@ -143,7 +143,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Damage and wear
 
-After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
+After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, wherever they stand: `c.edge` is 1 when the last wall touched was the edge of the road, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
 
 ### `wear(Z, Z0, lx, lz, vn, type, broken)` (l.605)
 
@@ -155,6 +155,15 @@ After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messa
 - Split between face (front/rear by sign of `lx`) and flank (sign of `lz`) by the squares of the direction components. Each zone: `+= min(max, k*u*weight) * (1 - Z)` (diminishing returns). Normal mode `k` 0.75, `max` 0.5 per impact; CASSE `kC` 1, `maxC` 0.8.
 - **Caps (not CASSE)**: a zone never exceeds `WEAR.cap` 0.7 and gains at most `WEAR.lapRun` 0.4 per lap (against `Z0`). Heavily damaged, never a wreck.
 - Constants: `WEAR` l.604. Rough scale: 8 m/s gives about 0.007; 20 m/s about 3x 14 m/s squared.
+
+### Light damage (`newRace(..., { light: true })`)
+
+Race, elimination and Tour, for every car; not in time trial, drift or online. `lightImpact` wears `c.light.z` with the model and the caps above, and gives two numbers that the driving reads:
+
+- `c.limp`: loss of top speed, `LIGHT.speed` (5 %) at the cap of the worst zone. It never puts a car out.
+- `c.pull`: steering offset towards the side that was hit, at most `LIGHT.pull` (4 % of full lock), always less than the player's own steering.
+
+A new race, so each Tour round, starts from new cars.
 
 ### CASSE mode (`newRace(..., { broken: true })`)
 
