@@ -5,8 +5,10 @@
   Object.assign(SHAPES, {
     // wrought-iron holder of a wall torch leaning 0.3 rad at scale 1.1: a plate on the wall (behind, -Z), a socket under the foot, an arm and its ring round the stake
     torchHolderChapada: () => [['iron', 0.34, 2, 0.14, 0, 0.95, -0.08], ['iron', 0.34, 0.24, 0.42, 0, 0.02, 0.06], ['iron', 0.13, 0.13, 0.66, 0, 1.55, 0.2], ['iron', 0.32, 0.18, 0.34, 0, 1.55, 0.48]],
-    // expedition torch: a stake, a cup, the flame (lit)
-    torch: () => [['wood', 0.14, 2.3, 0.14, 0, 1.15, 0], ['iron', 0.5, 0.22, 0.5, 0, 2.35, 0], ['flame', 0.34, 0.5, 0.34, 0, 2.7, 0], ['flame', 0.18, 0.4, 0.18, 0.03, 3.05, 0, [0, 0.7, 0]]],
+    // expedition torch: a stake, a cup, the flame (lit); lit = 0: burnt out, its charcoal
+    torch: (lit = 1) => [['wood', 0.14, 2.3, 0.14, 0, 1.15, 0], ['iron', 0.5, 0.22, 0.5, 0, 2.35, 0], ...(lit ? [['flame', 0.34, 0.5, 0.34, 0, 2.7, 0], ['flame', 0.18, 0.4, 0.18, 0.03, 3.05, 0, [0, 0.7, 0]]] : [['dark', 0.34, 0.14, 0.34, 0, 2.5, 0, [0, 0.5, 0]]])],
+    // expedition marker: a stake and its two cloths, orange over white, facing +Z
+    markerChapada: () => [['wood', 0.14, 2.9, 0.14, 0, 1.45, 0], ['trim', 0.95, 0.62, 0.05, 0.5, 2.5, 0], ['cloth', 0.95, 0.34, 0.05, 0.5, 2.02, 0]],
     // ---------- the expedition camp (O-10) ----------
     // bamboo start gantry (th.startLine[4], same zones as "startLine" in shapes.js: ground, checker, concrete, steel, name, box, light0-2, lamp); the line is the width of the camp (2 W half-width)
     startJungle: W => { const xp = 2 * W + 1.4, L = 2 * xp + 1.4;
