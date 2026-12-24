@@ -2,7 +2,7 @@
 // The loop is run clockwise: the left of the road (side -1) is the outside, the right (side 1) the inside. Positions are track samples (2 m each, 0 to 1641). In lap order: the village (1600-130), the frozen cliff and its waterfall (150-262),
 // the larch pastures (270-520), the switchbacks under the avalanche racks (540-820), the pass and its refuge (820-1030), the gorge bridge (1086-1162), the ski slope (1165-1235), the fir wood and its stave church (1240-1460), the frozen lake (1470-1598).
 (function () {
-  const { inst, near, pt, insts, edgePt, marker, weld, terrain } = PLACERS;
+  const { inst, near, pt, insts, edgePt, marker, terrain } = PLACERS;
   const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, win = (i, a, b, r) => ss((i - a) / r) * ss((b - i) / r); // win: 1 between samples a and b, fading over r samples inside them
   const hsh = (i, j = 0) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random: the scenery never calls the shared rnd
   const blot = (x, z, f, ph) => Math.sin(x * f + ph) * Math.sin(z * f * 1.27 + ph * 1.7) + 0.55 * Math.sin(x * f * 2.3 - z * f * 1.9 + ph * 0.6) + 0.3 * Math.sin(x * f * 4.7 + z * f * 5.3 + ph); // fixed blotches, -1.8 to 1.8, about 3 / f metres across
@@ -10,7 +10,7 @@
 
   Object.assign(SCENERY, {
     givre(h) {
-      const { THREE, S, N, W, T } = h, DS = { side: THREE.DoubleSide }, village = i => Math.max(ss((i - 1594) / 8), ss((134 - i) / 14));
+      const pack = CELLS(h), { THREE, S, N, W, T } = h, DS = { side: THREE.DoubleSide }, village = i => Math.max(ss((i - 1594) / 8), ss((134 - i) / 14));
       // MAT: the shared materials, one draw pass each; the keys are the zone names of the givre shapes. nature: trees, animals, people, their colours in the vertices
       const vc = { vertexColors: true }, MAT = { nature: h.mat('natureGivre', DS), snow: h.mat('snowVirgin', DS), paint: h.mat('paintGivre', DS), logs: h.mat('logsGivre', DS), planks: h.mat('planksGivre', DS), shingles: h.mat('shinglesGivre', DS), masonry: h.mat('masonryGivre', DS), rock: h.mat('rocGivre', DS),
         ice: h.mat('fallGivre', { ...DS, emissive: 0x1c3a58 }), glow: h.mat('paint', { emis: 1, c: 0xffffff, ...DS, ...vc }), pane: h.mat('paneGivre', { emis: 1, ...vc }) };
@@ -85,7 +85,7 @@
           const nx = Math.max(1, Math.ceil((B3.max.x - B3.min.x) / 3)), nz = Math.max(1, Math.ceil((B3.max.z - B3.min.z) / 3)); let hit = false;
           for (let i = 0; i <= nx && !hit; i++) for (let j = 0; j <= nz && !hit; j++) { v.set(B3.min.x + (B3.max.x - B3.min.x) * i / nx, 0, B3.min.z + (B3.max.z - B3.min.z) * j / nz).applyMatrix4(G.matrixWorld); const s = S[near(h, v.x, v.z)]; hit = Math.hypot(s.x - v.x, s.z - v.z) < s.w + 0.6 && v.y + B3.max.y * G.scale.y > s.y - 1 && v.y + B3.min.y * G.scale.y < s.y + 8; }
           if (hit) { kit.remove(G); out.push(G.name); } } if (out.length) console.info('givre: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
-      weld(h, kit); // one mesh per material
+
       // ---------- trees, drifts and rocks, placed in number ----------
       const sow = (x, z) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), off = d - s.w, y = g.hAt(x, z); if (off < 6 || gorge(x, z) > 0.5 || lakeAt(x, z) > 0.02 || !free(x, z, 2)) return;
         const sd = sideOf(s, x, z), climb = win(i, 262, 520, 14), r = hsh(x * 1.7, z), q = hsh(z * 1.3, x), w = wood(x, z), clump = blot(x, z, 0.03, 3.1);
@@ -107,6 +107,8 @@
       const far = new THREE.Group(); h.scene.add(far); const tone = (r, s, c) => ({ rock: h.mat('flankGivre', { fog: false, c: r }), snow: h.mat('flankGivre', { fog: false, c: s }), ice: h.mat('flankGivre', { fog: false, c }) }), NEAR = tone(0x5a688e, 0xb4c4ee, 0x7fb4e0), FAR = tone(0x5c6a98, 0x93a5d8, 0x7fa4d8);
       for (const [n, r0, s0, m, off] of [[10, 1180, 960, NEAR, 0], [9, 1850, 1450, FAR, 0.4]]) for (let k = 0; k < n; k++) { const a = (k + off) / n * 6.283 + hsh(k, n) * 0.22, r = r0 + 170 * hsh(k, n + 1), v = [1, 2, 0, 1, 0, 2, 1, 0, 1, 2][k], s = s0 * (v ? 0.85 : 1.05) * (0.85 + 0.3 * hsh(k, n + 2)); for (const q of h.pose('peakGivre', m, far, [250 + Math.cos(a) * r, -20, 250 + Math.sin(a) * r], v, s, 0.8 + 0.3 * hsh(k, n + 3))) q.rotation.y = -a - Math.PI / 2 + (hsh(k, 21) - 0.5) * 0.7; }
       const sky = GIVRE.sky(ctx, SMOKE);
+      pack({ plain: /nature|snow|paintGivre/, drawn: /roc|fall/, block: 300, skip: m => m.material.fog === false }); // blocks with light versions (src/render/cells.js); not the mountains
+      CELLS.ground(h, g, 600);
       return (dt, now) => { for (const f of ticks) f(dt, now); sky(dt, now); };
     },
   });
