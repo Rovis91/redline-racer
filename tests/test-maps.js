@@ -284,7 +284,7 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
 // solid boxes (M.obst, sim.js): a map without them has none; with one set on the autopilot's path of the widest map, the path passes 2 m clear of it, a lap on autopilot never touches it,
 // and a car sent straight at it with the wheel centred is stopped by it and never enters it
 { const M0 = MAPS.reduce((a, b) => b.W > a.W && !b.obst && !b.place ? b : a, MAPS.find(M => !M.obst && !M.place)), T0 = buildTrack(THREE, M0), i = 80, s = T0.S[i], bx = s.x - s.tz * s.dl, bz = s.z + s.tx * s.dl;
-  assert(T0.obst === null && !MAPS.some(M => M.obst), 'obst : no map puts solid boxes on its road');
+  assert(T0.obst === null && MAPS.every(M => !M.obst || M.prow), 'obst : a map puts solid boxes on its road without M.prow: their ends stop a car dead');
   const T1 = buildTrack(THREE, { ...M0, obst: [[bx / M0.sc, bz / M0.sc, 1, 2, Math.atan2(s.tx, s.tz)]] }), away = Math.abs(T1.S[i].dl - s.dl);
   assert(T1.obst[i].length === 1 && away >= 3, `obst : the autopilot's path passes ${away.toFixed(2)} m from the axis of a box 1 m wide (3 m at least)`);
   let c = newCar(T1), t = 0, hit = 0; while (c.dist < T1.n && t < 400) { step(c, autopilot(c, T1), T1, H); t += H; if (c.rub && (c.idx - i + T1.n) % T1.n < 12) hit++; } assert(c.dist >= T1.n && !hit, 'obst : the autopilot touches the box');
@@ -292,20 +292,21 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
   for (let k = 0; k < 3 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T1, H); const o = T1.obst[i][0], qx = c.x - o.x, qz = c.z - o.z; if (Math.abs(qx * o.c - qz * o.s) < o.hx && Math.abs(qx * o.s + qz * o.c) < o.hz) inside++; if (c.hit > 3) stopped++; }
   assert(stopped && !inside, `obst : a car sent at the box enters it (${inside} steps) or does not feel it (${stopped} impacts)`);
   console.log(`OK  solid boxes (${M0.id} + one box on the path): path ${away.toFixed(1)} m aside, lap without contact, head-on impact stops the car`); }
-// autoroute: the road's own walls are the only thing a car touches (the scenery draws them, edge() in scenery-autoroute.js), and nothing of the map's `decor` reaches into the lane: neither a wreck, nor the end of a barrier
+// autoroute: a car touches the road's own walls (the scenery draws them, edge() in scenery-autoroute.js) and the slanted boxes of `obst`, 25 degrees off the road at most, and nothing of the map's `decor` reaches into the lane: neither a wreck, nor the end of a barrier
 // (a block's corner may stand in the thickness of the barrier, 0.5 m, never inside it). The walls have no step: no more than 20 cm of width per metre of road
 { const M = MAPS.find(M => M.id === 'autoroute'), T = buildTrack(THREE, M), { S, n } = T; let step1 = 0;
-  assert(!M.obst && M.decor.length > 100, 'autoroute: solid boxes are back in the lane, or the decor is gone');
+  assert(M.decor.length > 100, 'autoroute: the decor is gone');
+  for (const [x, z, hx, hz, ry, y, label] of M.obst) { let b = null, bd = 1e9; for (const s of S) { const d = Math.hypot(s.x - x, s.z - z); if (Math.abs(s.y - y) < 4 && d < bd) { bd = d; b = s; } } assert(b && hz > hx && Math.abs(Math.sin(ry) * b.tz - Math.cos(ry) * b.tx) < Math.sin(25 * Math.PI / 180), `autoroute: ${label} at ${x}, ${z} stands across the lane`); }
   S.forEach((s, i) => { step1 = Math.max(step1, Math.abs(s.w - S[(i + 1) % n].w) / 2);
     for (const [x, z, hx, hz, ry, y, label] of M.decor) { if (Math.abs(y - s.y) >= 4 || Math.hypot(x - s.x, z - s.z) > Math.hypot(hx, hz) + s.w + 1) continue; const c = Math.cos(ry), q = Math.sin(ry), W = s.w + (label === 'ILOT' ? 0 : 0.5);
       for (let k = -40; k <= 40; k++) { const d = W * k / 40, px = s.x - s.tz * d - x, pz = s.z + s.tx * d - z; assert(Math.abs(px * c - pz * q) >= hx || Math.abs(px * q + pz * c) >= hz, `autoroute: ${label} at ${x}, ${z} stands in the lane (sample ${i})`); } } });
   assert(step1 < 0.2, `autoroute: the edge of the road has a step (${step1.toFixed(2)} m per metre)`);
-  console.log(`OK  autoroute: no solid box, ${M.decor.length} things of the decor all behind the edge of the lane, which widens by ${(step1 * 100).toFixed(0)} cm per metre at most`); }
+  console.log(`OK  autoroute: ${M.obst.length} solid boxes, all along the road, ${M.decor.length} things of the decor all behind the edge of the lane, which widens by ${(step1 * 100).toFixed(0)} cm per metre at most`); }
 // autoroute: a car is never stopped nor trapped. From every 20 m of the lap, at seven places across the lane, up to 60 degrees off its direction, at 5 and 30 m/s, throttle held and plain steering back to the axis:
 // it is never under 2 m/s for more than 1 s, and it has always moved on by 60 m after 10 s
 { const T = buildTrack(THREE, MAPS.find(M => M.id === 'autoroute')), { S, n } = T; let runs = 0, slowest = 0, least = 1e9;
   for (let i0 = 0; i0 < n; i0 += 10) for (const e of [-1, -0.7, -0.35, 0, 0.35, 0.7, 1]) for (const a of [-60, -30, 0, 30, 60]) for (const v of [5, 30]) {
-    const c = newCar(T), s = S[i0], d = e * (s.w - 1.1), th = Math.atan2(s.tz, s.tx) + a * Math.PI / 180; Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, d, th, idx: i0, dist: i0, vx: Math.cos(th) * v, vz: Math.sin(th) * v }); let still = 0; runs++;
+    const c = newCar(T), s = S[i0], d = e * (s.w - 1.1), th = Math.atan2(s.tz, s.tx) + a * Math.PI / 180; Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, d, th, idx: i0, dist: i0, vx: Math.cos(th) * v, vz: Math.sin(th) * v }); let still = 0; if (T.obst[i0].some(o => { const x = c.x - o.x, z = c.z - o.z; return Math.abs(x * o.c - z * o.s) < o.hx + 1.5 && Math.abs(x * o.s + z * o.c) < o.hz + 2.7; })) continue; runs++; // (not from inside a wreck)
     for (let t = 0; t < 10; t += H) { const q = S[(c.idx + 6) % n], h = Math.atan2(q.z - c.z, q.x - c.x) - c.th; step(c, { steer: Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(h), Math.cos(h)))), gas: 1, brake: 0, hand: false }, T, H);
       still = Math.hypot(c.vx, c.vz) < 2 ? still + H : 0; slowest = Math.max(slowest, still); assert(still < 1, `autoroute: a car is stopped at sample ${c.idx}, ${c.d.toFixed(1)} m off the axis (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
     least = Math.min(least, c.dist - i0); assert(c.dist - i0 > 30, `autoroute: a car is trapped at sample ${c.idx} (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
@@ -315,3 +316,10 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
   for (let i0 = 1536; i0 < 1660; i0 += 12) for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { const s = S[i0], c = newCar(T), th = Math.atan2(s.tz, s.tx) + a; Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: i0, dist: i0, th, vx: Math.cos(th) * 40, vz: Math.sin(th) * 40 });
     for (let k = 0; k < 15 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); top = Math.max(top, c.y); } }
   assert(top < 120, `lune: a car leaving the crater floor is thrown ${top.toFixed(0)} m up`); console.log(`OK  lune: from the crater floor, ${top.toFixed(0)} m up at most`); }
+// stade: the car climbs a rollable wall to its very edge and leans there: its centre stops 1.1 m of slope from the top, not 1.1 m of width, which left the last third of the height out of reach
+{ const T = buildTrack(THREE, MAPS.find(M => M.id === 'stade')), { S } = T, out = [];
+  for (const R of [8, 12]) { const i = S.findIndex((s, k) => s.rc === R && S[k + 20].rc === R && s.w - s.pl > 0.95 * R), s = S[i], c = newCar(T), d = s.w - 1.5, a = 0.35, th = Math.atan2(s.tz, s.tx) + a;
+    Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y + wallFace(s, d), d, th, idx: i, dist: i, hp: wallFace(s, d), vx: Math.cos(th) * 45, vz: Math.sin(th) * 45 }); let top = 0, lean = 0;
+    for (let k = 0; k < 0.2 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); const h = wallFace(S[c.idx], c.d); if (h > top) { top = h; lean = Math.atan(Math.abs(slope(S[c.idx], c.d))) * 180 / Math.PI; } }
+    assert(top > 0.8 * wallFace(s, s.w) && lean > 60, `stade: on the wall of radius ${R} the car stops at ${top.toFixed(1)} m of ${wallFace(s, s.w).toFixed(1)}, leaning ${lean.toFixed(0)} degrees`); out.push(`${top.toFixed(1)} / ${wallFace(s, s.w).toFixed(1)} m at ${lean.toFixed(0)} degrees`); }
+  console.log('OK  stade: top of the rollable walls reached, ' + out.join(', ')); }

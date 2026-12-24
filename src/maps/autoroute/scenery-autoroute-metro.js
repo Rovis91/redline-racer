@@ -2,8 +2,8 @@
 // floor 6 m under the street. From the hole in row 2 (x = 66) west under that street, round to the north under column -4, through a stop (two platforms, the hall 21 m wide), then out: from the stop's north end the trench is open to
 // the sky, curves east and climbs 6 % to the boulevard (x = -365), where the rails run on in the roadway, past the start and down the whole boulevard to the water.
 // The walls, the platform edges and the low walls of the sidings are drawn on the road's own walls (M.wide): nothing stands between them. th.tun.without 'walls': the engine only lays the floor.
-(window.AUTOROUTE = window.AUTOROUTE || {}).metro = ({ h, g, I, O, MAT, LAMPS, chevrons, set, slab, quad, mesh, tuft, vine, HH, cityY }) => {
-  const { S, N, T, THREE } = h, { near } = PLACERS, iM = T.t0 - 3, iA = I.station, iB = T.t1, iT = I.tremie, at = (s, d, y) => [s.x - s.tz * d, s.y + y, s.z + s.tx * d], ryOf = s => Math.atan2(s.tx, s.tz);
+(window.AUTOROUTE = window.AUTOROUTE || {}).metro = ({ h, g, I, O, MAT, LAMPS, set, slab, quad, mesh, decal, tuft, vine, HH, cityY }) => {
+  const { S, N, T, THREE, M } = h, { near } = PLACERS, iM = T.t0 - 3, iA = I.station, iB = T.t1, iT = I.tremie, at = (s, d, y) => [s.x - s.tz * d, s.y + y, s.z + s.tx * d], ryOf = s => Math.atan2(s.tx, s.tz);
   const HW = 6.5, H = 5, PQ = HW, PB = 10.4, PH = 0.95, BK = 10.9, TR = 2.4, up = s => cityY(s.x) - s.y; // half-width, height under the roof, platform edge, back wall and height, back wall of a siding, track offset; up: the street above a sample
   // the box: walls, a haunch, the flat roof and a beam across it every 6 m (self-lit in the tones of old concrete, dark: the light is the lamps' and the day's, see scenery-autoroute-vie.js)
   const DS = { side: THREE.DoubleSide, emis: 1 }, WALL = h.mat('tunnelAutoroute', { ...DS, c: 0x74766e }), ROOF = h.mat('tunVouteAutoroute', { ...DS, c: 0x50524c });
@@ -55,11 +55,22 @@
         if (k % 4 === 3) { const [x, y, z] = P(PB - 0.6, PH); slab('stripe', x, y, z, 0.7, 1.7, 0.9, ry); }
         if (k === 3) { const q = S[i + 2], d = sd * (PB - 0.07); quad('dark', at(s, d, PH), at(q, d, PH), at(q, d, 3), at(s, d, 3)); const [x, y, z] = at(S[i + 1], sd * (PB - 0.1), 3.1); slab('stripe', x, y, z, 0.1, 0.5, 4.4, ry); }
         if (k % 2 === 1) { const [x, y, z] = P(8, H - 0.14); slab('lamp', x, y, z, 0.5, 0.1, 4, ry); LAMPS.push([i, x, y - 0.6, z, sd > 0 ? 1 : 2]); } } } }
+  // (no polygon offset on the bed: seen at a grazing angle it came in front of the rails, which only showed under the nose of the car)
   // the track bed under cover and in the open trench: ballast from wall to wall, four rails rusted orange that come out of the rubble in the hole; an emergency lamp in its housing on the wall every 14 m, on alternate sides
-  h.ribbon(iM, iT - 8 - iM, s => -s.w, 0.03, s => s.w, 0.03, h.mat('ballastAutoroute', { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, rep: [2, 1], emis: 1, c: 0xb8b8b0 }), 8);
+  h.ribbon(iM, iT - 8 - iM, s => -s.w, 0.03, s => s.w, 0.03, h.mat('ballastAutoroute', { side: THREE.DoubleSide, rep: [2, 1], emis: 1, c: 0xb8b8b0 }), 8);
   const RAILS = [-TR - 0.72, -TR + 0.72, TR - 0.72, TR + 0.72], RAIL = h.mat('carrosserieAutoroute', { side: THREE.DoubleSide, emis: 1, c: 0xb06a3a });
   for (const d of RAILS) { h.ribbon(iM - 12, iT - 8 - iM + 12, d - 0.07, 0.03, d, 0.17, RAIL); h.ribbon(iM - 12, iT - 8 - iM + 12, d, 0.17, d + 0.07, 0.03, RAIL); }
   for (let i = iM + 4, k = 0; i < iA - 2; i += 7, k++) { const s = S[i], sd = k & 1 ? 1 : -1, ry = ryOf(s); if (inside(i, sd) || niche(i, sd)) continue; const [x, y, z] = at(s, sd * (s.w - 0.14), 3.3), [fx, fy, fz] = at(s, sd * (s.w - 0.06), 3.2); slab('lamp', x, y, z, 0.16, 0.34, 1.9, ry); slab('dark', fx, fy, fz, 0.14, 0.54, 2.3, ry); LAMPS.push([i, ...at(s, sd * (s.w - 0.6), 3.3), 0]); }
+  // what was left along the walls, every 6 m or so on one side or the other: a rubble spill, crates, drums, luggage, a bench thrown over, fallen conduit; small and against the edge, the cars break it in passing. Leaves blown in, cables hanging from the roof
+  for (let i = iM + 6, k = 0; i < iB - 2; i += 3, k++) { const s = S[i], sd = HH(k, 91) < 0.5 ? -1 : 1, d = sd * (s.w - 0.62), [x, y, z] = at(s, d, 0.03), ry = ryOf(s) + (HH(k, 92) - 0.5) * 0.5, r = HH(k, 93); if (HH(k, 95) < 0.6) { const q = at(s, (HH(k, 96) - 0.5) * 9, 0.06); decal('leaves', q[0], q[1], q[2], 3 + 3 * HH(k, 97), 3 + 3 * HH(k, 98), k); }
+    if (k % 4 === 0) { const q = at(s, (HH(k, 99) - 0.5) * 8, H - 0.4); slab('dark', q[0], q[1] - 0.9 - HH(k, 89) * 0.6, q[2], 0.06, 1.4, 0.06, ry); }
+    if (M.obst.some(o => Math.hypot(o[0] - x, o[1] - z) < o[3] + 1.6 && Math.abs(o[5] - s.y) < 4)) continue;
+    if (r < 0.25) set('eboulisAutoroute', x, z, { y: y - 0.05, ry, a: [1.1, 0.55, 2 + HH(k, 94) * 1.5, k] });
+    else if (r < 0.42) { slab('wood', x, y, z, 0.7, 0.6, 0.7, ry); slab('olive', x + s.tx * 0.9, y, z + s.tz * 0.9, 0.6, 0.45, 0.8, ry + 0.4); slab('wood', x, y + 0.6, z, 0.5, 0.4, 0.5, ry + 0.5); }
+    else if (r < 0.57) { for (const e of [0, 0.75, 1.5]) if (HH(k, e + 80) < 0.8) slab(e ? 'rust' : 'stripe', x + s.tx * e, y, z + s.tz * e, 0.5, 0.85, 0.5, ry + e); }
+    else if (r < 0.72) { slab('stripe', x, y, z, 0.3, 0.55, 0.75, ry); slab('rust', x + s.tx, y, z + s.tz, 0.35, 0.45, 0.6, ry + 0.6); slab('canvas', x - s.tx * 0.9, y, z - s.tz * 0.9, 0.7, 0.3, 0.6, ry - 0.5); }
+    else if (r < 0.86) { slab('wood', x, y + 0.35, z, 0.5, 0.08, 2.2, ry); for (const e of [-0.8, 0.8]) slab('steel', x + s.tx * e, y, z + s.tz * e, 0.45, 0.35, 0.08, ry); }
+    else for (const e of [0, 0.22]) slab(e ? 'rust' : 'steel', x - sd * e * -s.tz, y + e * 0.4, z - sd * e * s.tx, 0.14, 0.14, 3.6, ry + e); }
   // in the street: the rails flush with the roadway, each track on its band of paving, from the top of the ramp past the start and down the boulevard into the water
   { const iW = I.eauA - 3, bed = h.mat('dalleSolAutoroute', { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, c: 0xb4b0a4 }), steel = h.mat('carrosserieAutoroute', { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, c: 0x4a3e34 });
     for (const [a, n] of [[iT - 8, N - iT + 8], [0, iW]]) { for (const sd of [-1, 1]) h.ribbon(a, n, sd * TR - 1.15, 0.02, sd * TR + 1.15, 0.02, bed, 4); for (const d of RAILS) h.ribbon(a, n, d - 0.07, 0.035, d + 0.07, 0.035, steel); } }
@@ -74,8 +85,8 @@
     for (let k = 0; k < 9; k++) { const d = -6 + k * 1.4 + HH(k, 1) * 0.5, p = at(s, d + 0.5, H + top); vine(p[0] + s.tx * 0.14, p[1], p[2] + s.tz * 0.14, ry, 0.9 + 1.6 * HH(k, 2), k, 0.6); } }
   // the lids of the open trench: the ground is dug out wider than the trench (level() in scenery-autoroute.js), the square on the inside of the curve and the roadway on the outside are put back at street level, from the top of the walls outward
   { const a = iB - 16, n = iT - a, lid = s => up(s) + 0.1; h.ribbon(a, n, s => s.w + 0.9, lid, 30, lid, MAT.pave, 8); h.ribbon(a, n, s => -(s.w + 0.9), lid, -30, lid, MAT.asphalt, 8); h.ribbon(a, iB - a, -(HW + 0.9), lid, HW + 0.9, lid, MAT.pave, 8); } // (10 cm proud of the ground: it must not flicker through)
-  // the open trench: its walls, on the road's own, up to a parapet 0.9 m above the street, chevrons on the parapet round the outside of its curve; weeds in the ballast, creeper down the walls of its straight ramp
-  { const n = iT - iB, top = s => up(s) + 0.9; for (const sd of [-1, 1]) for (const [o0, y0, o1, y1] of [[0, -0.6, 0, top], [0, top, 0.9, top], [0.9, top, 0.9, s => up(s) - 0.6]]) h.ribbon(iB, n, s => sd * (s.w + o0), y0, s => sd * (s.w + o1), y1, MAT.concrete, 8); chevrons(iB, n, s => Math.min(up(s) + 0.96, 2)); }
+  // the open trench: its walls, on the road's own, up to a parapet 0.9 m above the street; weeds in the ballast, creeper down the walls of its straight ramp
+  { const n = iT - iB, top = s => up(s) + 0.9; for (const sd of [-1, 1]) for (const [o0, y0, o1, y1] of [[0, -0.6, 0, top], [0, top, 0.9, top], [0.9, top, 0.9, s => up(s) - 0.6]]) h.ribbon(iB, n, s => sd * (s.w + o0), y0, s => sd * (s.w + o1), y1, MAT.concrete, 8); }
   for (let i = iB + 2; i < iT; i += 2) { const s = S[i], d = (HH(i, 1) < 0.5 ? -1 : 1) * (0.4 + 5.4 * HH(i, 2)); tuft(s.x - s.tz * d, s.z + s.tx * d, s.y, i); }
   for (const sd of [-1, 1]) for (let i = S.findIndex((s, k) => k > iB && s.x > -398), k = 0; i < iT - 3; i += 2, k++) { if (HH(k, sd) < 0.35) continue; const s = S[i], t = cityY(s.x) + 0.9, [x, , z] = at(s, sd * (s.w - 0.06), 0); if (t - s.y > 1.2) vine(x, t, z, ryOf(s) - sd * Math.PI / 2, Math.min(t - s.y, 1 + 3 * HH(k + 3, sd)), k); }
 };

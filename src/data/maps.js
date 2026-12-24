@@ -1349,8 +1349,8 @@
         hud: { y: '#ffffff', c: '#6fabc6', r: '#d78a40', backdrop: 'rgba(16,21,33,.9)', style: 'signPanel', split: 0, jp: null, over: [null, 'BLOCKOUT · V2'], heading: ['LUNAR', 'OUTPOST'] } } }; }
   // Sunken Highway, layout 7 (round 4): ?map=autoroute. Scenery: src/maps/autoroute/.
   // Drawn on a street grid of 110 m (x east, z = -north, altitude above the water at 0); the route is what is left open in a city whose other streets are blocked.
-  // The road's own walls (M.wide) are the only thing a car touches: no solid box, nothing across the lane, no pocket. The scenery draws a barrier, a parapet or a bank exactly on that line, without a gap, past the closed crossroads
-  // too (edge() in scenery-autoroute.js). Everything else stands behind it: `decor` lists the blocks and the big things by footprint, for the scenery only (sim.js ignores it; tests/test-maps.js checks that none reaches into the lane).
+  // A car touches the road's own walls (M.wide), on which the scenery draws a barrier, a parapet, a bank or the wrecks piled round the outside of a bend, without a gap, past the closed crossroads too (edge() in scenery-autoroute.js),
+  // and the wrecks and heaps of `obst`, all at a slant to the traffic so that they turn it aside and never stop it. Everything else stands behind the edge: `decor` lists the blocks and the big things by footprint, for the scenery only (sim.js ignores it; tests/test-maps.js checks that none reaches into the lane).
   // Lap: boulevard heading east under the motorway (row 0); the flooded district, six street corners driven through 30 cm of water (eauA to eauB, surf 'damp'); slip road onto the one carriageway left of a motorway,
   // summit 20 m over the boulevard, the fallen span back down to row 2; the street has caved into the tram line built just under it: a 3.5 m fall onto the rubble (bord; jumps: [] switches the flight physics on);
   // a double-track tram line in its cut-and-cover box, its trams in sidings behind a low wall, a stop, and from the stop on (portail) its open trench, curving and climbing to the boulevard (tremie); its rails run on down the boulevard, the lane on them.
@@ -1409,7 +1409,29 @@
     tram(0, 228.9, -PI / 2, -3.5); tram(-150, 211.1, -PI / 2, -3.5); tram(-316, 228.9, -PI / 2, -3.5);
     // under the street, the two banks of fallen ground that funnel the cave into the tram line's box, drawn from the road's own walls
     for (const sd of [-1, 1]) ob('TALUS', 125, 220 + sd * 23, 28, 12, 0, -2);
-    G.MAP_DEF = { id: 'autoroute', label: 'SUNKEN HIGHWAY', W: 7, wide: [[K.tremie + 2, K.eauA - 1, 11], [K.eauA - 1, K.rampe, 9.5], [K.virage, K.bord + 3, 10], [K.bouche + 2, K.portail, 6.5]], decor: O, dial: [100, 193], spd: [119, 190], grip: 21, sc: 1, tun: [K.bouche, K.portail], jumps: [], hotList: [K.fusion, K.sol], sect: [K.eauA, K.bord], amb: [[1, P.length - 2]], lookAhead: 1, surf: { zones: [[K.eauA, K.eauB, 'damp']] },
+    // what narrows the lane (M.obst, solid): wrecks and heaps left at a slant, never across it. seg: a straight of the route from (ox, oz) along (dx, dz), its half-width w.
+    // lean: against the edge, side sd (1 = right), `into` metres in already: the end that faces the traffic is buried in the edge (or behind the one before it), only the slanted flank shows and it leads the car back to the middle.
+    // isle: in the middle of the lane, `lat` metres off the axis, behind a prow of two rows of concrete barriers, a point turned to the traffic (and M.prow for the point itself)
+    const W = [], seg = (ox, oz, dx, dz, w, y) => {
+      const put = (label, u, q, hx, hz, a, ht, ref) => { const ex = dx * Math.cos(a) + -dz * Math.sin(a), ez = dz * Math.cos(a) + dx * Math.sin(a); W.push([+(ox + dx * u - dz * q).toFixed(2), +(oz + dz * u + dx * q).toFixed(2), hx, hz, +Math.atan2(ex, ez).toFixed(3), typeof y === 'function' ? +y(u).toFixed(2) : y, label, ht, ...(ref === undefined ? [] : [ox + dx * u - dz * ref, oz + dz * u + dx * ref])]); };
+      const lean = (label, u, sd, hx, hz, deg, into = 0) => { const a = deg * PI / 180; put(label, u, sd * (w + 0.1 - into - Math.sin(a) * hz + Math.cos(a) * hx), hx, hz, -sd * a, 1.5); };
+      const isle = (label, u, lat, hx, hz, deg) => { const a = 24 * PI / 180; for (const sd of [-1, 1]) put('PROUE', u, lat + sd * Math.sin(a) * 1.8, 0.2, 1.95, sd * a, 0.9, lat); put(label, u + 2.2 + hz, lat, hx, hz, deg * PI / 180, 1.5); };
+      return { lean, isle }; };
+    // the boulevard, from the start to the water: the convoy, the bus and the trams that never got through
+    { const { lean, isle } = seg(0, 0, 1, 0, 11, cY), car = (u, sd, into) => lean('VOITURE', u, sd, 0.95, 2.4, 20, into);
+      lean('CAMION MILITAIRE', -178, -1, 1.25, 4.5, 18); car(-150, 1); car(-128, 1); car(-123.6, 1, 1.4); isle('FILE', -98, -1.5, 1, 4.9, 6); car(-66, 1); lean('BUS', -48, -1, 1.3, 5.8, 17); car(-38.5, -1, 3.1);
+      lean('TRAM A', -4, 1, 1.35, 4.7, 17); car(4.5, 1, 2.3); car(26, -1); isle('FILE', 42, 1.8, 1, 4.9, -6); lean('CAMION', 84, -1, 1.3, 7, 16); car(95, -1, 3.5); lean('FILE', 126, 1, 1.1, 4.8, 17); car(148, -1); isle('VOITURE', 168, -1.5, 0.95, 2.4, 14);
+      car(200, 1); car(204.4, 1, 1.4); car(222, -1); lean('BUS', 246, -1, 1.3, 5.8, 17); car(255.5, -1, 3.1); }
+    // the flooded streets
+    { const y = -0.3, w = 9.5; seg(330, 0, 0, -1, w, y).lean('BUS', 52, -1, 1.3, 5.8, 17); seg(330, -110, 1, 0, w, y).isle('VOITURE', 52, 0.5, 0.95, 2.4, 14); { const s = seg(440, -110, 0, -1, w, y); s.lean('VOITURE', 40, 1, 0.95, 2.4, 20); s.lean('VOITURE', 66, -1, 0.95, 2.4, 20); }
+      seg(440, -220, -1, 0, w, y).lean('CAMION', 54, 1, 1.3, 7, 15); seg(330, -220, 0, -1, w, y).isle('VOITURE', 50, 0, 0.95, 2.4, -14); }
+    // the motorway deck, 14 m wide: cars run into the parapet
+    { const dY = u => { const z = u, i = Math.max(1, DECK.findIndex(q => q[0] > z)), [a, b] = [DECK[i - 1], DECK[i]]; return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]); }, { lean } = seg(228, 0, 0, 1, 7, dY); lean('VOITURE', -140, 1, 0.95, 2.4, 18); lean('VOITURE', -92, -1, 0.95, 2.4, 18); lean('VOITURE', -44, 1, 0.95, 2.4, 20); lean('VOITURE', 6, -1, 0.95, 2.4, 18); lean('VOITURE', 40, 1, 0.95, 2.4, 18); }
+    // the tram line: what the works and the flood left on the track, small things, on one side then the other
+    { const { lean, isle } = seg(0, 220, -1, 0, 6.5, -3.5), tas = (u, sd) => lean('TAS', u, sd, 0.9, 3.4, 18), wood = (u, sd) => lean('TRAVERSES', u, sd, 0.7, 2.6, 20), box = (u, sd) => lean('CAISSES', u, sd, 0.7, 2.2, 22), reel = (u, sd) => lean('TOURETS', u, sd, 0.8, 2.4, 22);
+      tas(-22, 1); box(4, -1); wood(28, 1); isle('CHARIOT', 58, 1.4, 0.8, 1.6, 10); tas(84, 1); box(108, -1); tas(136, 1); reel(160, -1); reel(184, 1); box(202, -1); isle('CHARIOT', 226, -1.4, 0.8, 1.6, -10); wood(252, -1); tas(278, 1); reel(304, -1); box(330, 1); tas(356, -1); wood(382, 1); }
+    { const { lean, isle } = seg(-440, 0, 0, -1, 6.5, -3.5); lean('CAISSES', -150, 1, 0.7, 2.2, 22); isle('CHARIOT', -120, 1.5, 0.8, 1.6, 8); lean('TOURETS', -78, -1, 0.8, 2.4, 22); }
+    G.MAP_DEF = { id: 'autoroute', label: 'SUNKEN HIGHWAY', W: 7, wide: [[K.tremie + 2, K.eauA - 1, 11], [K.eauA - 1, K.rampe, 9.5], [K.virage, K.bord + 3, 10], [K.bouche + 2, K.portail, 6.5]], decor: O, obst: W, prow: 0.35, dial: [100, 193], spd: [119, 190], grip: 21, sc: 1, tun: [K.bouche, K.portail], jumps: [], hotList: [K.fusion, K.sol], sect: [K.eauA, K.bord], amb: [[1, P.length - 2]], lookAhead: 1, surf: { zones: [[K.eauA, K.eauB, 'damp']] },
       car: car({ label: 'BISON 1500', ratios: [3.71, 2.16, 1.37, 1.0, 0.77], final: 3.9, wheel: 0.31, mass: 1350, idle: 800, red: 6000, cd: 0.4, area: 2.1, tq: [0, 170, 230, 260, 280, 290, 280, 230, 0], trac: 9, rwd: 1, sound: 0.8, engine: 'v8', look: { type: 'bison', col: 0xd2ccba } }), radio: RADIO[id], // an old white pick-up, dirty (the running gear it had as a saloon)
       pts: P, key: K,
       th: { small: [['suitcase'], ['cart'], ['tyres'], ['drumRust'], ['planter'], ['binbags']], scenery: 'autoroute', bevel: 1, roadTex: 'routeAutoroute', gloss: 0.02, fog: 0xe8b888, fogD: [140, 1500], isFar: 4000, sky: [[0, '#4a6a94'], [0.3, '#c89a78'], [0.46, '#f0b878'], [0.5, '#f4cc98'], [1, '#f4cc98']], stars: 0,

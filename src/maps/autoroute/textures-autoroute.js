@@ -113,8 +113,6 @@
       : [128, 4, (g, o) => { const { R, rand } = o; for (let x = 4; x < 128; x += 26) if (rand() < 0.8) R(g, '#c8c4b0', x, 0, 10, 4); for (let i = 0; i < 60; i++) g.clearRect(rand() * 128 | 0, rand() * 4 | 0, 1 + (rand() * 3 | 0), 1 + (rand() * 2 | 0)); }],
     // dead leaves blown into a drift (cut out; laid flat, shown once): ochre and brown flecks, denser in the middle
     feuillesAutoroute: () => [32, 32, (g, o) => { const { R, rand } = o; for (let i = 0; i < 170; i++) { const a = rand() * 6.3, d = 15 * Math.sqrt(rand()) * (0.5 + 0.5 * rand()); R(g, ['#8a6a3a', '#b5651d', '#6a4a22', '#c9a227', '#5a4a2a'][rand() * 5 | 0], 16 + Math.cos(a) * d | 0, 16 + Math.sin(a) * d | 0, 1, 1); } }],
-    // chevron board of a road closure: one red chevron on off-white, pointing along +u, the paint flaked. Repeats along the board
-    chevronAutoroute: () => [16, 16, (g, o) => { const { R, rand } = o; R(g, '#cfcabb', 0, 0, 16, 16); for (let y = 0; y < 16; y++) R(g, '#a8372a', 1 + Math.round(7.5 - Math.abs(y - 7.5)), y, 7, 1); for (let i = 0; i < 14; i++) R(g, rand() < 0.5 ? '#8a8272' : '#7a3a2a', rand() * 16 | 0, rand() * 16 | 0, 1, 1); }],
     // turn arrow painted on the roadway, worn (cut out; laid flat, shown once): a shaft up the picture that bends to one side, k = 0 to the right of the picture, 1 to the left
     flecheAutoroute: (k = 0) => [32, 64, (g, o) => { const { R, rand } = o, P = (x, y, w, ht) => R(g, '#c8c4b0', k ? 32 - x - w : x, y, w, ht); P(9, 20, 5, 42); P(9, 14, 12, 6); for (let i = 0; i < 10; i++) P(21 + i, 17 - (10 - i), 1, 2 * (10 - i) + 1);
       for (let i = 0; i < 90; i++) g.clearRect(rand() * 32 | 0, rand() * 64 | 0, 1 + (rand() * 3 | 0), 1 + (rand() * 3 | 0)); }],

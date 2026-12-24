@@ -42,7 +42,5 @@
     }, 8],
     // corner board: one black chevron on lit yellow, pointing to +u (a board to the left turns its own u round), a black rim
     virageArea51: () => [32, 32, (g, { R }) => { R(g, '#14161c', 0, 0, 32, 32); R(g, '#ffe02a', 1, 1, 30, 30); g.fillStyle = '#14161c'; g.beginPath(); for (const [x, y] of [[6, 3], [16, 3], [27, 16], [16, 29], [6, 29], [17, 16]]) g.lineTo(x, y); g.fill(); }],
-    // arrow painted on the ground, bent to the right (flip: to the left), cut out: the tail at the bottom (toward the car), worn
-    flecheSolArea51: flip => [32, 64, (g, { R, rand }) => { g.clearRect(0, 0, 32, 64); if (flip) { g.translate(32, 0); g.scale(-1, 1); } g.fillStyle = '#ffd84a'; g.beginPath(); for (const [x, y] of [[4, 62], [4, 26], [8, 18], [16, 14], [16, 2], [31, 21], [16, 40], [16, 28], [13, 30], [12, 34], [12, 62]]) g.lineTo(x, y); g.fill(); for (let i = 0; i < 26; i++) g.clearRect(rand() * 32 | 0, rand() * 64 | 0, 1, 1); }],
   });
 })();

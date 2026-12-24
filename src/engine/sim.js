@@ -148,7 +148,7 @@
     // M.obst = [[x, z, half-width, half-length, ry = 0, y], …]: solid boxes standing on the drivable ground (wrecks, rubble, piers, buildings), in map metres like pts; ry turns the box like a three.js rotation.y.
     // y (altitude of its foot): given where the track passes over or under itself, the box only counts for the samples within 4 m of that altitude. T.obst[i] = the boxes within reach of sample i
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
-    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y]) => ({ x: x * SC, z: z * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
+    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
     const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + 4)) : null;
     // the autopilot's path is the least-curvature line that stays on the road, 2.1 m from the walls (or from the foot of the faces: it stays on the flat), whatever the width (outside, inside line, outside).
     // One point every 8 m, each brought back to where its 4 neighbours would want it so the line turns as little as possible; then its curvature, by the circle through 3 points.
@@ -314,7 +314,7 @@
     for (let j = -6, jm = insidePlace(T, c.x, c.z) ? 250 : 14; j <= jm; j++) { const i = (c.idx + j + n) % n, s = S[i], d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2; if (d < bd) { bd = d; b = i; } }
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
     c.idx = b;
-    const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1;
+    const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1 / Math.hypot(1, slope(s, s.w)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
     const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
@@ -350,11 +350,15 @@
       } }
     // the solid boxes of the map (M.obst): two circles per car as for the piers; a circle whose centre is already inside a box (a thin post, at speed) leaves by its nearest face
     if (T.obst) for (const o of T.obst[b]) for (const j of [-CO, CO]) {
+      const side = o.rx === null ? 0 : (c.x - o.rx) * nx + (c.z - o.rz) * nz > 0 ? 1 : -1; if (side && side * ((o.x - o.rx) * nx + (o.z - o.rz) * nz) < 0) continue; // half of a point set in the middle of the road (rx, rz: on its axis): it only pushes the cars on its own side
       const qx = c.x + Math.cos(c.th) * j - o.x, qz = c.z + Math.sin(c.th) * j - o.z, lx = qx * o.c - qz * o.s, lz = qx * o.s + qz * o.c;
       let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = CR - d;
       if (d >= CR) continue;
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + CR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + CR; } d = 1; }
-      const ax = -ex / d, az = -ez / d, Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
+      const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
+      // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on: it is put aside, never stopped dead
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const sg = -side || (qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }
     // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)

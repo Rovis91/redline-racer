@@ -67,7 +67,5 @@
   // Inside, on the runway, where nothing else marks an edge: red and white trestles with a cone between two, from the turn-in to the apex and from the apex of the exit to its end
   for (const [a, b, sd] of BLOCS) along('blocBetonArea51', pk(...a), pk(...b), sd, 0, 1, 10);
   const [r0, r1] = RUNWAY.map(p => pk(...p)); for (const [a, b] of [[r0, r0 + 78], [r1 - 96, r1]]) for (let p = a + 3, n = 0; p < b; p += 6, n++) n % 2 ? side('cylArea51', p, 1, 0.5, 0.4, { a: [0.4, 1, 6, 0.25], skin: MAT.amber }) : side('chevaletArea51', p, 1, 0.5, 0.2);
-  // braking zone F1, down the exit: announcing boards on both sides, off the roadway
-  for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) side('panneauArea51', pk(2250, 660) - 300 + i * 100, sd, 3, 2, { keep: 1, a: [i, 4, 2] });
   return { halo51: (c, x, z) => inset(c, x, z, 1.6) };
 };
