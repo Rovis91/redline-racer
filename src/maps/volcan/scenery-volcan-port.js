@@ -1,7 +1,7 @@
 // "volcan", zone 1: Le Port (PK 6390 to the line, then PK 0 to 300, 12 m): the quay of the home straight and of the start, on the sea side (1); the village faces it (scenery-volcan-village.js).
 // The only flat, sheltered ground of the island: the catch is landed here, and so are the supplies of the expedition. The quay stands 12 m over the water on its wall of basalt blocks: the boats lie below it.
 // set(), by(), slab(), line() are described in scenery-volcan.js; the shapes in shapes-volcan-<family>.js. Chainages beyond the lap length wrap round the line.
-(window.VOLCAN = window.VOLCAN || {}).port = ({ by, slab, range, folk }) => {
+(window.VOLCAN = window.VOLCAN || {}).port = ({ by, slab, range }) => {
   const Q = 6390, q = l => l.map(v => v + Q);
   for (let pk = Q + 10; pk < Q + 480; pk += 20) { slab('paving', pk, 20.6, 1, 20.4, -1.05, 16.2); slab('stone', pk, 1.4, 16, 20.4, -16, 26.6); } // the quay: paved, 20 m wide, a wall of basalt blocks down into the water
   // the depot of the expedition at the west end of the quay, where its supplies are landed and the tracked vehicles load: containers, fuel, a vehicle, its sign
@@ -19,7 +19,7 @@
   [[60, 'red', 70], [230, 'yellow', 86], [380, 'blue', 74]].forEach(([pk, c, off], i) => by('bateauVolcan', Q + pk, 1, off, { y: 0, turn: 0.6 + i, a: [22, c] }));
   by('digueVolcan', Q + 470, 1, 20, { road: true, a: [150] }); by('digueVolcan', Q + 6, 1, 20, { road: true, a: [80] });
   by('phareVolcan', Q + 470, 1, 163, { road: true });                                              // the lighthouse, white with a red band: the landmark of the straight
-  // the quay at work: jib cranes over the water beside the boats, crab pots, hand carts, the crews
+  // the quay at work: jib cranes over the water beside the boats, crab pots, hand carts
   by('grueVolcan', q([118, 284, 398]), 1, 16.5); by('casiersVolcan', q([72, 170, 264, 412, 460]), 1, 4, { a: [9], seed: 1 }); by('charretteVolcan', q([124, 218, 312, 390]), 1, 5, { turn: 0.4 });
-  [[45, 9, 0, 1.4], [76, 6, 1, 0.2], [129, 5.5, 5, 2.6], [134, 6, 3, 0.4], [152, 6, 3, 1.8], [203, 4.6, 4, 0.1], [222, 4, 0, 2], [276, 5, 1, 3], [294, 5.5, 3, 0.9], [318, 4.5, 4, 0], [322, 4, 0, 1.6], [345, 4, 2, 1.57], [378, 5, 5, 2.4], [408, 4.6, 0, 1.2], [456, 4.4, 2, 1.4]].forEach(([pk, off, pose, turn], i) => folk(Q + pk, 1, off, pose, i, { turn }));
+
 };

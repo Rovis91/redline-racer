@@ -27,8 +27,6 @@
       ...pair(sd => ['wood', 4.2, 0.9, 0.08, 0, 8.55, sd * 2.05]), ...pair(sd => ['wood', 0.08, 0.9, 4.2, sd * 2.05, 8.55, 0]), ['wood', 5.4, 0.12, 0.9, 0, 2, 2.6, [0, 0, 0.8]]],
     // rental kayak, bow toward +X; origin on the water
     kayak: () => [['hull', 3.6, 0.3, 0.7, 0, 0.1, 0], ['hull', 0.7, 0.24, 0.4, 2.0, 0.1, 0], ['seat', 0.5, 0.08, 0.5, -0.2, 0.28, 0], ['seat', 0.06, 0.06, 2.2, 0.2, 0.55, 0, [0, 0.5, 0.2]]],
-    // parked bicycle, along X; origin at ground
-    bike: () => [...pair(sd => ['wheelPart', 0.68, 0.68, 0.05, sd * 0.52, 0.34, 0]), ['rackFrame', 1.05, 0.05, 0.05, 0, 0.62, 0, [0, 0, 0.12]], ['rackFrame', 0.05, 0.55, 0.05, -0.15, 0.62, 0], ['rackFrame', 0.5, 0.05, 0.05, 0.42, 0.95, 0]],
     // disc laid flat, 1 m radius: ceiling light hole, sunspot on the ground; origin at center
     discPlage: () => { const g = new THREE.CircleGeometry(1, 16); g.rotateX(-Math.PI / 2); return g; },
     // Cozumel ferry, bow toward +X: white hull, stripe, two decks; origin at the waterline

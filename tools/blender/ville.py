@@ -1,4 +1,4 @@
-# The sculpted objects of "ville": the dragon of the market gate, the lucky cat, the octopus and the noodle bowl of the shop roofs, the guardian robot, the hologram carp, passers-by, scooter, cherry trees, flying taxi.
+# The sculpted objects of "ville": the dragon of the market gate, the lucky cat, the octopus and the noodle bowl of the shop roofs, the guardian robot, the hologram carp, scooter, cherry trees, flying taxi.
 #   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/blender/ville.py -- src/maps/ville/shapes-ville-blender.js
 # Fronts towards +X. The zones only carry a tint: the game bakes them into one painted material (peindre in shapes-ville-sculpt.js).
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -88,20 +88,6 @@ def koi(): # carp, 10 m, swimming towards +X
     eyes = [ball(.17, (1, .7, 1), (3.2, s * .55, .25), sub=1) for s in (-1, 1)]
     return [('carpe', fuse(body, .16, 260)), ('nageoire', tri(fins + barb)), ('oeil', tri(eyes))]
 
-def passer(pose): # passer-by, 1.75 m: 0 walking with a bag, 1 standing, reading a phone, 2 walking under an umbrella
-    st = .24 if pose != 1 else .03; legs = [t for s in (-1, 1) for t in (tube((0, s * .09, .92), (s * st * .6, s * .1, .5), .1, .08, 6), tube((s * st * .6, s * .1, .52), (s * st - .05, s * .1, .07), .075, .055, 6))]
-    coat = [ball(.2, (.82, 1.08, 1.05), (.01, 0, 1.3)), ball(.13, (.85, 1.75, .7), (0, 0, 1.44)), tube((0, 0, .8), (0, 0, 1.25), .21, .17, 8)]; skin = [ball(.115, (1, .92, 1.15), (.03 if pose != 1 else .07, 0, 1.62 if pose != 1 else 1.59)), tube((0, 0, 1.45), (.02, 0, 1.56), .05, .05, 6)]
-    A = {0: [((0, .23, 1.42), (-.12, .3, 1.15), (-.02, .3, .92)), ((0, -.23, 1.42), (.08, -.3, 1.14), (.22, -.29, .98))], 1: [((0, .23, 1.42), (.06, .3, 1.15), (.28, .1, 1.25)), ((0, -.23, 1.42), (.02, -.3, 1.14), (.05, -.3, .9))], 2: [((0, .23, 1.42), (.1, .3, 1.17), (.22, .2, 1.38)), ((0, -.23, 1.42), (-.08, -.3, 1.14), (.02, -.3, .92))]}[pose]
-    for a, b, c in A: coat += [tube(a, b, .07, .058, 6), tube(b, c, .058, .045, 6)]; skin.append(ball(.05, (1, 1, 1), c, sub=1))
-    dark = [box(.26, .1, .09, (s * st + .02, s * .1, .045)) for s in (-1, 1)] + [ball(.13, (1, 1, .85), (-.02 if pose != 1 else .02, 0, 1.68 if pose != 1 else 1.65), sub=1)] + ([box(.3, .1, .26, (-.02, .34, .78))] if pose == 0 else [])
-    out = [('pantalon', fuse(legs, .035, 40)), ('haut', fuse(coat, .035, 66)), ('peau', fuse(skin, .035, 34)), ('noir', tri(dark))]
-    if pose == 1: out.append(('neonc', tri([box(.02, .09, .15, (.33, .08, 1.3))])))
-    if pose == 2:
-        um = bmesh.new(); rim = [um.verts.new((.1 + math.cos(i * math.pi / 4) * .62, .1 + math.sin(i * math.pi / 4) * .62, 1.86)) for i in range(8)]; mid = [um.verts.new((.1 + math.cos(i * math.pi / 4) * .38, .1 + math.sin(i * math.pi / 4) * .38, 2.04)) for i in range(8)]; tip = um.verts.new((.1, .1, 2.12)); low = um.verts.new((.1, .1, 1.98))
-        for i in range(8): j = (i + 1) % 8; um.faces.new((rim[i], rim[j], mid[j], mid[i])); um.faces.new((mid[i], mid[j], tip)); um.faces.new((rim[j], rim[i], low))
-        out += [('parapluie', obj(um)), ('acier', tri([tube((.22, .2, 1.3), (.1, .1, 2.2), .014, .014, 3)]))]
-    return out
-
 def scooter(): # 1.75 m, delivery box on the rack
     shell = [ball(.3, (1.3, .6, .85), (-.45, 0, .58), sub=2), tube((-.2, 0, .3), (.42, 0, .3), .1, .1, 6), tube((.4, 0, .3), (.55, 0, .98), .13, .08, 8), box(.07, .44, .55, (.43, 0, .58)), ball(.17, (1.2, .55, .7), (.66, 0, .48), sub=2)]
     dark = [wheel(.68, 0, .23, .23, .1, 7), wheel(-.6, 0, .23, .23, .11, 7), box(.55, .28, .1, (-.3, 0, .87)), tube((.52, -.33, 1.05), (.52, .33, 1.05), .03, .03, 4)] + [box(.03, .16, .1, (.42, s * .32, 1.17)) for s in (-1, 1)]
@@ -122,5 +108,5 @@ def taxi(): # flying taxi, 5 m, nose towards +X: hull, glass canopy, four lift p
     return [('coque', hull), ('noir', tri(pods + [prof([(-1.7, 1.0), (1.2, .95), (.4, 1.55), (-1.2, 1.6)], .78, .55)])), ('neonc', tri(glow)), ('lueur', tri([box(.05, 1.5, .12, (-2.42, 0, .75))])), ('blanc', tri([box(.3, .9, .22, (-.4, 0, 1.7))]))]
 
 L0 = [(1.35, (0, 0, 3.9)), (1.05, (1.35, .2, 3.3)), (1.1, (-1.2, .5, 3.35)), (.95, (.1, -1.3, 3.15))]; L1 = [(1.25, (.35, .2, 4.0)), (1.15, (-1.1, -.4, 3.4)), (1.0, (1.4, -.6, 3.15)), (.9, (.1, 1.35, 3.3))]
-SETS = {'dragon': dragon(), 'cat': cat(), 'catpaw': catpaw(), 'octopus': octopus(), 'bowl': bowl(), 'robot': robot(), 'koi': koi(), 'passer0': passer(0), 'passer1': passer(1), 'passer2': passer(2), 'scooter': scooter(), 'cherry0': cherry(2, L0, .1, 60), 'cherry1': cherry(6, L1, .1, 60), 'taxi': taxi()}
+SETS = {'dragon': dragon(), 'cat': cat(), 'catpaw': catpaw(), 'octopus': octopus(), 'bowl': bowl(), 'robot': robot(), 'koi': koi(), 'scooter': scooter(), 'cherry0': cherry(2, L0, .1, 60), 'cherry1': cherry(6, L1, .1, 60), 'taxi': taxi()}
 export(SETS, 'ville')

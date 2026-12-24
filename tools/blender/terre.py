@@ -48,10 +48,6 @@ def seated(): # a spectator of the stand, seen from afar: 45 triangles, seated o
     top = tube((0, 0, .45), (.02, 0, 1.0), .2, .15, 5); arms = [tube((0, s * .2, .9), (.16, s * .27, .62), .06, .05, 3) for s in (-1, 1)]
     return [('chemise', obj(join([top] + arms))), ('pantalon', obj(box(.5, .34, .17, (.24, 0, .5)))), ('peau', thin(ball(.14, (.95, .9, 1.1), (.03, 0, 1.18), sub=1), .8))]
 
-def distant(up): # the same standing people for the second row, about 50 triangles
-    arms = [tube((0, s * .2, 1.4), (.08, s * .3, 1.9) if up and s > 0 else (.05, s * .28, .9), .06, .045, 3) for s in (-1, 1)]
-    return [('chemise', obj(join([tube((0, 0, .85), (0, 0, 1.48), .21, .16, 5)] + arms))), ('pantalon', obj(box(.18, .34, .9, (0, 0, .45)))), ('peau', thin(ball(.14, (.95, .9, 1.1), (.02, 0, 1.63), sub=1), .8))]
-
 def prof(P, w0, w1): # an extruded side profile: points (along X, up), half-widths at the sill and at the roof
     bm = bmesh.new(); hi = max(p[1] for p in P); lo = min(p[1] for p in P); S = [[bm.verts.new((x, s * (w0 + (w1 - w0) * (z - lo) / (hi - lo)), z)) for x, z in P] for s in (-1, 1)]
     for i in range(len(P)): j = (i + 1) % len(P); bm.faces.new((S[0][i], S[0][j], S[1][j], S[1][i]))
@@ -132,5 +128,5 @@ L0 = [(1.6, (0, 0, 3.9)), (1.2, (1.5, .2, 3.2)), (1.2, (-1.4, .5, 3.2)), (1.05, 
 def soft(P, z): return [(z if a == 'leaf' else a, o) for a, o in P]
 SETS = {'pin0': pine(2, 8.4, P0, .1, 90), 'pin1': pine(6, 7, P1, .1, 80, .9), 'pin2': pine(2, 8.4, [P0[0], P0[1], P0[2], P0[3]], .035, 30), 'cypres0': cypress(110), 'cypres1': cypress(30), 'olivier0': soft(olive(1, L0, .1, 80), 'olivier'), 'olivier1': soft(olive(1, L0, .035, 16), 'olivier'), 'platane': plane_tree(),
     'buisson0': bush(1, 50), 'buisson1': bush(6, 26), 'vigne': vine(), 'lavande': lavender(), 'rock0': boulder(3, [(1, (1.3, 1, .9), (0, 0, .3)), (.5, (1.2, 1, .9), (1.25, -.6, .1))], 90), 'rock1': boulder(12, [(1, (.9, 1.1, 1.2), (0, 0, .4)), (.6, (1, .9, 1), (.8, .8, .1))], 90), 'stone': boulder(5, [(1, (1.3, 1, .8), (0, 0, .3))], 28),
-    **{'gens%d' % i: spectator(i) for i in range(6)}, 'loin0': distant(0), 'loin1': distant(1), 'assis': seated(), 'auto0': car(0), 'auto1': car(1), 'auto2': car(2), 'fourgon': van(), 'camion': truck(), 'helico': helicopter(), 'mouton': sheep(), 'botte': bale(), 'borie': borie(), 'moulin': mill(), 'fontaine': fountain(), 'barnum': tent()}
+    **{'gens%d' % i: spectator(i) for i in (0, 4)}, 'assis': seated(), 'auto0': car(0), 'auto1': car(1), 'auto2': car(2), 'fourgon': van(), 'camion': truck(), 'helico': helicopter(), 'mouton': sheep(), 'botte': bale(), 'borie': borie(), 'moulin': mill(), 'fontaine': fountain(), 'barnum': tent()}
 export(SETS, 'terre')

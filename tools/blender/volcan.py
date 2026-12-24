@@ -71,18 +71,6 @@ def puffin(): # 0.3 m, drawn twice its size by the placement: black back, white 
 def gull(): # gliding body, 0.62 m long, bill to +X; the wings are placed apart (they beat)
     return [('trim', less(solid(lump(.12, (2.1, .8, .85), (0, 0, 0), sub=2), lump(.075, (1.2, .95, .95), (.27, .05, 0), sub=2), loft([[(-.2, 0, -.06), (-.2, .04, 0), (-.2, 0, .06), (-.2, -.03, 0)], [(-.42, .01, -.1), (-.42, .025, 0), (-.42, .01, .1), (-.42, 0, 0)]])), 74)), ('yellow', solid(rod((.33, .04, 0), (.45, .01, 0), .028, .008, 4)))]
 
-def folk(pose): # villager or scientist, 1.75 m, face to +X, in a padded coat and a wool hat. 0 standing, a hand on the hip; 1 walking; 2 waving; 3 crouching at work; 4 carrying a crate; 5 hauling on a rope
-    cr = pose == 3; hip = .5 if cr else .86; y = hip - .86; lean = {1: .06, 3: .28, 4: -.03, 5: -.2}.get(pose, 0); S = 1.36 + y
-    LEG = {1: [((0, hip, .1), (.24, .5, .11), (.2, .08, .11)), ((0, hip, -.1), (-.06, .48, -.11), (-.38, .14, -.11))], 3: [((0, hip, .12), (.4, .5, .16), (.34, .07, .17)), ((0, hip, -.12), (.14, .12, -.15), (-.28, .1, -.15))], 5: [((0, hip, .12), (.3, .52, .16), (.36, .07, .17)), ((0, hip, -.12), (.1, .5, -.15), (-.2, .07, -.16))]}.get(pose, [((0, hip, .1), (.02, .48, .13), (0, .07, .14)), ((0, hip, -.1), (.03, .48, -.12), (.01, .07, -.14))])
-    A = lambda z, e, h: ((lean, S + .02, z * .23), e, h)
-    ARM = {0: [A(1, (-.06, 1.14, .44), (.08, .98, .24)), A(-1, (.02, 1.1, -.32), (.06, .84, -.3))], 1: [A(1, (-.12, 1.12, .32), (-.06, .86, .36)), A(-1, (.2, 1.12, -.31), (.38, .96, -.28))], 2: [A(1, (.05, 1.5, .5), (.08, 1.84, .44)), A(-1, (.02, 1.1, -.32), (.06, .84, -.3))],
-        3: [A(1, (.5, .82, .3), (.68, .58, .16)), A(-1, (.48, .8, -.28), (.66, .5, -.12))], 4: [A(1, (.14, 1.08, .34), (.42, 1.02, .26)), A(-1, (.14, 1.08, -.34), (.42, 1.02, -.26))], 5: [A(1, (.12, 1.16, .3), (.42, 1.2, .08)), A(-1, (.2, 1.2, -.26), (.56, 1.24, -.06))]}[pose]
-    coat = [lump(.24, (.85, 1.12, 1.08), (lean * .9, 1.2 + y, 0)), lump(.215, (.9, .85, 1.06), (lean * .35, .93 + y, 0))] + [t for a, b, c in ARM for t in (rod(a, b, .09, .075, 7), rod(b, c, .075, .062, 7))]
-    legs = [t for a, b, c in LEG for t in (rod(a, b, .11, .09, 7), rod(b, c, .085, .07, 7))]; boots = [bx(.29, .13, .12, c[0] + .05, c[1] - .005, c[2]) for _, _, c in LEG]; hx, hy = lean * 1.2 + .02, 1.6 + y
-    out = [('coat', fuse(coat, .034, 96)), ('denim', fuse(legs, .034, 64)), ('skin', solid(loft([[(hx + math.cos(k * math.tau / 6) * r, hy + h, math.sin(k * math.tau / 6) * r * .9) for k in range(6)] for h, r in ((-.13, .06), (-.07, .1), (.05, .112))]), *[rod(c, [c[i] + (c[i] - b[i]) * .32 for i in range(3)], .05, .035, 4) for _, b, c in ARM])), ('dark', solid(*boots)), ('hat', solid(loft([[(hx - .015 + math.cos(k * math.tau / 6) * r, hy + h, math.sin(k * math.tau / 6) * r) for k in range(6)] for h, r in ((.035, .122), (.1, .125), (.17, .085), (.2, .03))])))]
-    if pose == 4: out.append(('wood', solid(bx(.42, .3, .6, .56, 1.08, 0))))
-    return out
-
 def hull(L, B, deck, keel, sheer, n=7): # rings of a clinker hull along X, bow to +X, origin at the waterline: (sections, half-width at the deck, height of the gunwale)
     R = []
     for i in range(n + 1):
@@ -128,5 +116,4 @@ SETS['stone0'] = [('rock', less(outcrop(31, [(1, (1, .85, .6), (0, 0, .2), 6)]),
 SETS.update({'stack0': stack(3, .25), 'stack1': stack(8, .5), 'arch': arch(), 'needle': needle(), 'spatter': spatter(), 'gull': gull(), 'puffin': puffin(), 'trawler': trawler(), 'dory': dory(), 'crawler': crawler(), 'tractor': tractor(), 'jeep': jeep(), 'scrub0': scrub(2), 'scrub1': scrub(5), 'cushion': cushion()})
 for i in range(3): SETS['sheep' + str(i)] = sheep(i)
 for i in range(2): SETS['pony' + str(i)] = pony(i)
-for i in range(6): SETS['folk' + str(i)] = folk(i)
 export(SETS, 'volcan')

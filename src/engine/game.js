@@ -1243,10 +1243,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
 
   backdrop && await whoosh();
   // ---------- game state ----------
-  // keys "vpr8.": V3 changes the driving (progressive slide, rear brake, ground × car grip, visible surfaces), the "vpr7." records are no longer comparable.
+  // keys "vpr9.": softer walls and damage, wider roads, a faster Lunar Outpost: the "vpr8." records are no longer comparable (they stay in localStorage, unread).
   // a map changed by ?opt= is another map: its times go to their own series and never touch the real records
   // one record series per map; Ville keeps its original keys
-  const preOf = c => 'vpr8.' + (c.trial ? 'opt.' + c.trial + '.' : '') + (c.id === 'ville' ? '' : c.id + '.'), PRE = preOf(M);
+  const preOf = c => 'vpr9.' + (c.trial ? 'opt.' + c.trial + '.' : '') + (c.id === 'ville' ? '' : c.id + '.'), PRE = preOf(M);
   const store = { get: k => { try { return JSON.parse(localStorage.getItem(PRE + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { } } };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: language.js

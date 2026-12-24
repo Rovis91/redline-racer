@@ -31,9 +31,6 @@ def fan(p, extra=()): # a spectator, front towards +X: 0 seated on a 0.45 m benc
         A = Vector((0, s * .27, sh)); B = Vector((.06, s * .42, sh + .62)) if p == 2 else Vector((.28 if p == 0 else .12, s * .31, sh - .42)); q = Vector((0, 0, 1)).rotation_difference((B - A).normalized())
         for v in bm.verts: v.co = A + q @ Vector((v.co.x, v.co.y, v.co.z * (B - A).length))
     return [('tint', tri(M(torso, *([] if p == 2 else arm)))), ('skin', tri(M(lathe([(.07, h - .17), (.135, h - .02), (.12, h + .1)], 6, 0, None, (1, .92), (.02, 0, 0)), *(arm if p == 2 else [])))), ('hair', tri(M(lathe([(.16, h + .01), (.12, h + .15), (.0, h + .18)], 5, 0, None, (1, 1), (-.03, 0, 0))))), ('legs', tri(M(*leg)))] + list(extra)
-def bandsman(m): # the parade: 0 a musician (shako, brass horn), 1 a baton twirler
-    if m: return fan(2, [('pale', M(tube((.06, .1, 2.1), (.06, .75, 2.02), .025, .025, 4), tube((0, 0, 1.76), (0, 0, 2.02), .13, .15, 6), tube((0, 0, .7), (0, 0, 1.02), .34, .2, 7)))])
-    return fan(1, [('pale', M(tube((0, 0, 1.72), (.02, 0, 2.08), .13, .16, 7), box(.05, .06, .2, (.1, 0, 2.18)))), ('gold', M(tube((.2, 0, 1.42), (.62, 0, 1.5), .05, .1, 6), tube((.6, 0, 1.5), (.78, 0, 1.54), .1, .24, 7)))])
 def crewman(p): # a marshal or a mechanic, 1.75 m, sculpted: overalls in one colour (tint), a cap
     P = {k: bake(o, ('DECIMATE', dict(ratio=.5))) if k in ('pantalon', 'chemise', 'peau') else o for k, o in person(p)}; return [('tint', P['pantalon']), ('tint', P['chemise']), ('skin', P['peau']), ('dark', P['noir']), ('pale', M(ball(.14, (1.05, 1, .75), (.01, 0, 1.7 + (-.36 if p == 1 else 0)), sub=1), box(.16, .2, .03, (.15, 0, 1.68 + (-.36 if p == 1 else 0)))))]
 
@@ -138,6 +135,6 @@ def lighthouse(): # 24 m: a tapering tower with two coloured bands, a gallery, t
     r = lambda z: 2.7 - z * .062; ring = lambda a, b: lathe([(r(a), a), (r(b), b)], 12); return [('pale', M(lathe([(3.6, -1), (3.6, 1), (2.8, 1.3)], 12), ring(1, 6), ring(11, 15.6), tube((0, 0, 18.6), (0, 0, 18.9), 2.5, 2.5, 12))),
         ('tint', M(ring(6, 11), ring(15.6, 18.6), lathe([(1.9, 21.6), (1.5, 22.4), (.1, 23.4)], 12), tube((0, 0, 23.2), (0, 0, 24.6), .08, .05, 4))), ('lamp', M(lathe([(1.25, 18.9), (1.25, 21.6)], 8))), ('steel', M(lathe([(2.4, 19.8), (2.4, 19.95)], 12), *[tube((2.4 * math.cos(k * .785), 2.4 * math.sin(k * .785), 18.8), (2.4 * math.cos(k * .785), 2.4 * math.sin(k * .785), 19.9), .05, .05, 4) for k in range(8)]))]
 
-SETS = {'fan0': fan(0), 'fan1': fan(1), 'fan2': fan(2), 'band0': bandsman(0), 'band1': bandsman(1), 'crew0': crewman(0), 'crew2': crewman(2), 'palm0': palm(2, 10.5, 13, 5, 6, .9), 'palm1': palm(6, 8.4, 12, 5, 6, -1.7), 'palm2': palm(2, 10.5, 9, 3, 4, .9), 'shrub': shrub(), 'agave': agave(),
+SETS = {'fan0': fan(0), 'fan1': fan(1), 'fan2': fan(2), 'crew0': crewman(0), 'crew2': crewman(2), 'palm0': palm(2, 10.5, 13, 5, 6, .9), 'palm1': palm(6, 8.4, 12, 5, 6, -1.7), 'palm2': palm(2, 10.5, 9, 3, 4, .9), 'shrub': shrub(), 'agave': agave(),
     'balloon': balloon(), 'airship': airship(), 'heli': heli(), 'rotor': rotor(), 'truck': truck(), 'motorhome': motorhome(), 'saloon': saloon(), 'yacht': yacht(), 'sloop0': sloop(0), 'sloop1': sloop(1), 'marquee': marquee(), 'bigtop': bigtop(), 'dometent': dometent(), 'parasol': parasol(), 'tyres': tyres(), 'crane': crane(), 'lighthouse': lighthouse()}
 export(SETS, 'canal')

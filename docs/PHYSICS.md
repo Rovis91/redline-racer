@@ -184,8 +184,8 @@ Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead 
 
 - `lapRef(T)` (l.563): the autopilot lap launched with a full nitro gauge spent on straights; returns time and trace at 20 Hz. Medal thresholds are multiples of it (`med` in the map).
 - A trace is `[x, y, z, heading, ...]` at 20 Hz; `stretch(trace, k)` slows or speeds it by `k` keeping the cadence (heading interpolated the short way).
-- Challenge link `"CHALLENGE_V.map.data"` (`challengeCode`/`challengeRead`, l.573; `CHALLENGE_V` = 8): lap time (ms, 3 bytes), positions at 5 Hz quantised to 10 cm, heading 1/256 turn, 16-bit checksum, base64url. **Positions are transported, never inputs**, because the sim does not give bit-identical results across browsers. `challengeRead` never throws: it returns `{ err }` for unreadable, other-version or truncated links.
-- Record keys in `localStorage` are prefixed with a physics version (`PRE = 'vpr8.'` in `game.js` l.1256). Bump it, and `CHALLENGE_V`, when a change moves lap times or driving.
+- Challenge link `"CHALLENGE_V.map.data"` (`challengeCode`/`challengeRead`, l.573; `CHALLENGE_V` = 9): lap time (ms, 3 bytes), positions at 5 Hz quantised to 10 cm, heading 1/256 turn, 16-bit checksum, base64url. **Positions are transported, never inputs**, because the sim does not give bit-identical results across browsers. `challengeRead` never throws: it returns `{ err }` for unreadable, other-version or truncated links.
+- Record keys in `localStorage` are prefixed with a physics version (`PRE = 'vpr9.'` in `game.js` l.1256). Bump it, and `CHALLENGE_V`, when a change moves lap times or driving.
 
 ## Determinism
 

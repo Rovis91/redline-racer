@@ -57,11 +57,11 @@ The phase that follows static scenery: water, light, motion, wildlife, sound and
 
 ### Shapes ready to place
 
-- **perse** (`src/maps/perse/shapes-perse-sculpt.js`): `personPerse(kind, v)` (stand, merchant, porter, walk, lady, guard, sit, lute, daf), `camelPerse`, `horsePerse`, `donkeyPerse`, `sheepPerse`.
-- **plage** (`src/maps/plage/shapes-plage-sculpt.js`): `bodyPlage(kind, v, c)`, `flamencoPlage(fly)`, `dogPlage`, `pelicanPlage`, `crabPlage`. In `shapes-plage.js`: `bike`, and the older `flamingo(t)`, used by autoroute and chapada.
+- **perse** (`src/maps/perse/shapes-perse-sculpt.js`): `camelPerse`, `horsePerse`, `donkeyPerse`, `sheepPerse`.
+- **plage** (`src/maps/plage/shapes-plage-sculpt.js`): `bodyPlage(kind, v, c)`, `flamencoPlage(fly)`, `dogPlage`, `pelicanPlage`, `crabPlage`. In `shapes-plage.js`: the older `flamingo(t)`, used by autoroute and chapada.
 - **shared**: `wagonCovered`, `pumpsetBalancier` (`src/render/shapes.js`).
 - **barrage**: texture `foamGES`, designed to scroll.
-- From other maps: `villagerGivre`, `owlGivre` (`shapes-givre-sculpt.js`), `passerby` (touge), `partygoer` (wangan), `pigeon` (paris).
+- From other maps: `villagerGivre`, `owlGivre` (`shapes-givre-sculpt.js`), `partygoer` (wangan), `pigeon` (paris).
 
 ### Sound (`src/audio/audio.js`, all synthesis, `window.SOUND`)
 

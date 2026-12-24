@@ -154,7 +154,7 @@
               const me = new THREE.Mesh(G, m); me.castShadow = !v && m !== KIT.mural && m !== KIT.blade; me.receiveShadow = true; grp.add(me); } }); } };
       const L = { poles: [], cocos: [], boxwood: [], lamp: [], polesE: [], palapas: [], stalls: [], benches: [], flamingos: [], boats: [], cubes: [], pennants: [], deckchairs: [], pools: [] };
       // life: LIFE = the functions (dt, car) of the tick; what moves carries userData.dyn (outside the engine's merge, outside the final re-cut). The lists below are filled by the fixed scenery and animated further down
-      const LIFE = [], PEOPLE = [], PINE = [], PIER = [], D0 = new THREE.Object3D(), dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; return o; }; D0.rotation.order = 'YXZ';
+      const LIFE = [], PINE = [], PIER = [], D0 = new THREE.Object3D(), dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; return o; }; D0.rotation.order = 'YXZ';
       let VAULT = null, WATERTOP = null, WELL = []; const INCAVE = [];
       const coco = (x, z, y = -0.05, t = 1) => L.cocos.push([x, y, z, rnd() * 6.28, t * (0.85 + rnd() * 0.35)]);
       const GREENS = [0x6ca044, 0x5a923e, 0x86aa48, 0x4c843c, 0x92b04c];
@@ -367,7 +367,6 @@
         { const sg = (() => { const [a, b] = FRONT, l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2 + (b[1] - a[1]) / l, (a[1] + b[1]) / 2 - (b[0] - a[0]) / l]; return within(PLG, m[0], m[1]) ? -1 : 1; })();   // the water's side
           skin(FRONT.map((p, k) => { const a = FRONT[Math.max(0, k - 1)], b = FRONT[Math.min(FRONT.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = sg * (b[1] - a[1]) / l, nz = -sg * (b[0] - a[0]) / l; return [[p[0], -6.3, p[1], 0xcdbb8e], [p[0] + nx * 2, -6.75, p[1] + nz * 2, 0xc8b88c], [p[0] + nx * 5, -7.9, p[1] + nz * 5, 0xbfb48a]]; })).castShadow = false; }
         for (const [x, z, t] of [[205, 420.5, 0.7], [211, 417, 0.55], [200.5, 425.5, 0.55]]) coco(x, z, ySable(x, z) - 0.1, t);
-        for (const [x, z, r] of [[207, 423.5, 0.6], [203.5, 421.5, 2.2], [209.5, 420.5, 4]]) PEOPLE.push([x, ySable(x, z), z, r, 0, 0]);   // two or three bathers on the cenote beach (CN-6)
 
         // rocks: the large central rock and two smaller ones, light blocks set on the bottom (some break the surface or emerge), others at the foot of the beach
         const ROCK = [], RT = [0xa89c80, 0x948668, 0x7c6e54, 0x8c8672], RW = [0x8cd8b8, 0x68b89a, 0x529c84, 0xa0dcb6] /* under the water: turquoise light on the stone */, crag = (x, y, z, sc) => { const r = [x, y, z, rnd() * 6.28, sc * (0.8 + rnd() * 0.5), sc * (0.7 + rnd() * 0.6), sc * (0.8 + rnd() * 0.5)]; ROCK.push([...r, (y + r[5] * 0.7 > WATER + 0.4 ? RT : RW)[rnd() * 4 | 0]]); };   // dry stone only for a rock that clearly emerges (0.7: the top of the boulder shape)
@@ -447,8 +446,8 @@
       for (let i = P(10); i < i11 + 12; i += 3) for (const sg of [-1, 1]) for (const d of [9 + rnd() * 6, 19 + rnd() * 10]) { const s = S[i], [x, z] = off(i, sg * (s.w + d)), r = rnd(); if (z < -36 || gap(x, z) < 3 || within(TOWN, x, z) || !farP(x, z)) continue;
         if (r < 0.3) coco(x, z); else if (r < 0.48) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[i % 3]]); else if (r < 0.72) hut(x, z, face(s, sg), [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][i % 4], i % 3); else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, sg) + 1.5708, 1, 1, 1, PARTY[i % 3]]); } }
       for (const [x, z, r] of L.palapas) put('palapaPlage', [], x, -0.05, z, x, r / 2.3);
-      // deckchairs: those of the beach look at the sea (north), one in three with someone on it
-      L.deckchairs.forEach(([x, y, z, a, , , , c], k) => { const r = POOL && Math.hypot(x - POOL[0], z - POOL[1]) < 22 ? a : (hz(k, 3) - 0.5) * 0.5, y0 = gap(x, z) > 9 && z < 40 && z > -8 ? y : -0.05; put('loungerPlage', [], x, y0, z, r, 1, c); if (k % 3 === 0 && gap(x, z) > 3) put('bodyPlage', ['lounge', k % 4, [0x2c4f8a, 0xe8468c, 0x1f8f7a][k % 3]], x, y0, z, r + 1.5708, 1, [0xe8468c, 0xf2c230, 0x1fb5a8, 0xc68a5a][(k / 3 | 0) % 4]); });
+      // deckchairs: those of the beach look at the sea (north), one in three of those out of reach of the cars with someone on it
+      L.deckchairs.forEach(([x, y, z, a, , , , c], k) => { const r = POOL && Math.hypot(x - POOL[0], z - POOL[1]) < 22 ? a : (hz(k, 3) - 0.5) * 0.5, y0 = gap(x, z) > 9 && z < 40 && z > -8 ? y : -0.05; put('loungerPlage', [], x, y0, z, r, 1, c); if (k % 3 === 0 && gap(x, z) > 12) put('bodyPlage', ['lounge', k % 4, [0x2c4f8a, 0xe8468c, 0x1f8f7a][k % 3]], x, y0, z, r + 1.5708, 1, [0xe8468c, 0xf2c230, 0x1fb5a8, 0xc68a5a][(k / 3 | 0) % 4]); });
       RES.forEach(([Lg, Nv], v) => RL[v].forEach((p, k) => put('hotelPlage', [Lg, Nv, (k + v) % 6], p[0], p[1], p[2], p[3], 1, p[7]))); insts(h, 'pool', SKIN, L.pools);
       // =====================================================================================================================
       // Life: water, light, mechanics, living things, reactions to the raceCase. Numbers in parentheses: those of the proposal.
@@ -577,22 +576,9 @@
           if (ch) { upd(fA); upd(fV); }
         });
       }
-      { // people (RU-4, HA-3, PL-10, CN-6): two batches at the same ranks (arms by the sides, arms raised). PEOPLE = [x, y, z, rotation, mode, sample, tint, scale];
-        // mode 0: calm, an arm raised from time to time; 1: crowd, waves to the car arriving at its sample
-        const CLOTHES = [PINK, TEAL, YELLOW, 0xf6f2e8, 0xff6a2b, 0x2c4fa3, 0xd8362a, 0x7a4bd6], people = (x, y, z, r, mode = 0, i = 0, e = 1) => { /* nobody within 3 m of what rolls */ if (gap(x, z) > 3) PEOPLE.push([x, y, z, r, mode, i, undefined, e]); };
+      {
         const ETR = [[420, -1], [430, -1], [450, -1], [460, -1], [470, -1], [480, -1], [503, -1], [425, 1], [435, 1], [445, 1], [455, 1], [475, 1], [485, 1], [495, 1]];   // street stalls [sample, side]: out of the continuous line's posts (on the right, every 10) and the grills
         for (const [i, sd] of ETR) { const s = S[i], [x, z] = off(i, sd * (s.w + 1.05)); L.stalls.push([x, s.y - 0.05, z, face(s, sd), 0.85, 0.85, 0.85, [PINK, TEAL, YELLOW, 0xf6f2e8, 0xff6a2b][(i + (sd > 0 ? 2 : 0)) % 5]]); }   // at 85%: their canvas passes under the edge of the awnings
-        for (let i = 418; i < 506; i += 4) for (const sd of [-1, 1]) { if (hz(i, sd + 70) < 0.3 || (sd > 0 && i % 10 === 0) || ETR.some(([e, c]) => c === sd && Math.abs(e - i) < 3)) continue; const s = S[i], [x, z] = off(i, sd * (s.w + 0.4 + hz(i, sd + 71) * 0.5)); people(x, s.y, z, face(s, sd) + 1.5708, 1, i, 1.15); }   // the street: at the kerb edge, between the stalls
-        each([i18, i20 - i18], 2, (s, i) => { if ((i - i18) % 4 === 0) return; for (const sg of [-1, 1]) { if (hz(i, sg + 72) < 0.5) continue; const [x, z] = off(i, sg * (s.w + 1.3 + hz(i, sg + 73) * 0.9)); people(x, s.y, z, face(s, sg) + (hz(i, sg + 74) < 0.5 ? 1.5708 : -1.5708), hz(i, sg + 75) < 0.5 ? 1 : 0, i, 1.15); } });   // the hall: sellers and customers between the roadway and the stalls, out of the post rows
-        each(plageT, 5, (s, i, k) => { const [x, z] = off(i, s.w + [2.4, 3.2, 5.6, 6.4][(k / 5 | 0) % 4]); people(x, 0.12, z, face(s, 1) + 1.5708, (k / 5 | 0) % 2, i); });                                                                               // the beach's malecón
-        const lg = PEOPLE.map((p, k) => [p[0], p[1], p[2], p[3], p[7] || 1, p[7] || 1, p[7] || 1, p[6] || CLOTHES[(k * 5 + (k >> 3)) % 8]]), gA = vivid('bodyPlage', lg, { a: ['stand'], tintMat: 'tint' }, KIT), gB = vivid('bodyPlage', lg, { a: ['wave', 0, 0x3a4a6a], tintMat: 'tint' }, KIT), curState = new Int8Array(PEOPLE.length).fill(-1);
-        LIFE.push((dt, car) => { let ch = 0; PEOPLE.forEach((p, k) => { const e = car ? (p[5] - car.idx + N) % N : 99, lifts = p[4] === 1 && (e < 26 || e > N - 5) ? (TV * 3 + k * 0.37) % 1 < 0.75 : p[4] === 0 && Math.sin(TV * 0.8 + k * 1.9) > 0.93;
-            if (curState[k] === +lifts) return; curState[k] = +lifts; ch = 1; const s = p[7] || 1; met(lifts ? gB : gA, k, p[0], p[1], p[2], p[3], s); cache(lifts ? gA : gB, k); }); if (ch) { upd(gA); upd(gB); } });
-        // the malecón bicycle seller (PL-10): he walks along the promenade, there and back
-        const [v0, vn] = plageT, bike = vivid('bike', [[0, -99, 0]]), cyc = vivid('bodyPlage', [[0, -99, 0, 0, 1, 1, 1, 0xf6f2e8]], { a: ['stand', 1], tintMat: 'tint' }, KIT); for (const m of [...gA, ...gB]) if (m.instanceColor) m.castShadow = false; // the shadow of the bare body is enough
-       
-        [...bike, ...cyc].forEach(m => { m.castShadow = false; }); LIFE.push(() => { const T2 = vn / 2, w = (TV % (2 * T2)), u = w < T2 ? w * 2 : (2 * T2 - w) * 2, j = (v0 + Math.floor(u)) % N, f = u - Math.floor(u), a = S[j], b = S[(j + 1) % N], d = w < T2 ? 1 : -1, o = a.w + 7, x = a.x + (b.x - a.x) * f - a.tz * o, z = a.z + (b.z - a.z) * f + a.tx * o, r = cap(d * a.tx, d * a.tz);
-          met(bike, 0, x, 0.12, z, r); met(cyc, 0, x, 0.5, z, r); upd(bike); upd(cyc); });
       }
 
       // ---------- reactions to the race ----------

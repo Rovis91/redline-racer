@@ -183,7 +183,7 @@ The audio graph is prepared, suspended, before the menu opens. Menu gestures onl
 
 ### Storage
 
-Records, ghosts and preferences live in `localStorage`: `vpr7.*` for `ville` and `vpr7.<map>.*` for other maps, `vpr8.tourAll` (Tour progress), `vpr7.trophy`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). `vpr.nettok`, also there, is the online player's token, kept across a reload. The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
+Records, ghosts and preferences live in `localStorage`: `vpr9.*` for `ville` and `vpr9.<map>.*` for other maps, `vpr8.tournee` (Tour progress), `vpr7.trophee`, plus unversioned UI keys (`vpr.map`, `vpr.language`, `vpr.boxMesh`). Hand-offs between map instances use `sessionStorage` (`vpr.menu`, `vpr.go`, `vpr.demo`, `vpr.netgo`). `vpr.nettok`, also there, is the online player's token, kept across a reload. The physics version `CHALLENGE_V` in `sim.js` is used by challenge links and record keys; when physics changes enough to make old times meaningless, bump it.
 
 Challenge links carry a lap in the URL fragment (`#challenge=<version>.<map>.<data>`): positions and heading 5 times per second, never inputs, because the sim does not give exactly the same result in every browser.
 

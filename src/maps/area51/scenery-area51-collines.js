@@ -27,11 +27,11 @@
   for (const p of [d0 - 8, d1 + 8]) { const s = smp(p), [x, z] = edgePt(s, -1, s.w + 40); on('boxMesh', x, g.hAt(x, z) - 0.1, z, h.across(s), { a: [69, 0.5, 7], skin: MAT.tarmac }); }
   for (let j = 0; j < 3; j++) { const p = d0 + 124 + j * 64; side('alveoleArea51', p, 1, 14, 8); side('merlonArea51', p, 1, 31, 6, { a: [12, 5.5, 32, j], skin: MAT.sol });
     for (const e of [-1, 1]) piece('merlonArea51', p + e * 15, 1, 11, 11, Math.PI / 2, { a: [10, 5, 24, j + 3 + e], skin: MAT.sol }); if (j) side('mastLighting', p - 32, 1, 8, 2.5, { s: 0.5 }); }
-  side('gueriteArea51', d0 - 30, 1, 4, 2.2); side('personneArea51', d0 - 25, 1, 2.6, 0.4, { a: ['guard', 1], s: 1.1 }); for (const sd of [-1, 1]) side('barriereArea51', d0 - 22, sd, 0.6, 0.5);
+  side('gueriteArea51', d0 - 30, 1, 4, 2.2); for (const sd of [-1, 1]) side('barriereArea51', d0 - 22, sd, 0.6, 0.5);
   side('reservoirArea51', d0 + 50, 1, 10, 7.6, { a: [6, 7, 0xb8402f] });                                    // fire-water tank, uphill of everything it must reach
   side('panneauArea51', d0 - 60, 1, 3, 2, { keep: 1, a: [3, 4, 2] }); side('panneauArea51', d0 - 60, -1, 3, 2, { keep: 1, a: [4, 4, 2] });
-  // the depot at work: a low-loader and its crew at an apron, a sentry at each lane end, a patrol car by the tank
-  side('convoiArea51', d0 + 152, -1, 6, 2.6, { tilt: 1 }).rotation.y += Math.PI / 2; for (const [p, off, kind] of [[d0 + 141, 11, 'tech'], [d0 + 145, 13, 'tech'], [d0 + 164, 11.6, 'guard'], [d0 + 2, 4, 'guard'], [d1 + 4, 5, 'guard'], [d0 + 66, 12, 'guard']]) side('personneArea51', p, -1, off, 0.4, { a: [kind, p & 3], s: 1.1 });
+  // the depot at work: a low-loader at an apron, a patrol car by the tank
+  side('convoiArea51', d0 + 152, -1, 6, 2.6, { tilt: 1 }).rotation.y += Math.PI / 2;
   side('patrouilleArea51', d0 + 30, 1, 5, 1.2, { s: 1.15 }).rotation.y += Math.PI / 2; for (const j of [0, 1, 2]) side('caissesArea51', d0 + 118 + j * 64, 1, 11, 1.4, { a: [j], s: 1.3 });
   along('clotureArea51', d0 - 20, d1 + 20, -1, 124, 0.5, 10, { tilt: 1 });
   for (const p of [d0 - 20, d1 + 20]) { for (let off = 9; off < 124; off += 10) piece('clotureArea51', p, -1, off, 5, Math.PI / 2, { a: [10.3] }); side('miradorArea51', p, -1, 118, 2); }
@@ -39,9 +39,9 @@
   const gate = pk(870, 380); along('clotureArea51', d1 + 30, gate - 6, -1, 26, 0.5, 10, { tilt: 1 }); along('clotureArea51', d1 + 30, gate - 6, -1, 33, 0.5, 10, { tilt: 1 }); along('clotureArea51', gate + 22, pk(1000, 405), -1, 13, 0.5, 10); along('clotureArea51', d1 + 30, gate - 14, 1, 22, 0.5, 10, { tilt: 1 });
   for (let p = d1 + 50; p < gate - 20; p += 40) side('panneauArea51', p, -1, 24.6, 0.6, { a: [4, 2.4, 1.2], s: 0.75 });
   side('miradorArea51', gate - 34, -1, 40, 2.6); side('miradorArea51', gate - 20, 1, 27, 2.6);
-  // main gate, at the foot of the descent, between the depot and the airfield: the guard house under its canopy on the left, a booth on the right, a raised striped barrier on each side, no narrowing; a jeep, a dog-leg of blocks, guards
+  // main gate, at the foot of the descent, between the depot and the airfield: the guard house under its canopy on the left, a booth on the right, a raised striped barrier on each side, no narrowing; a jeep, a dog-leg of blocks
   side('porteArea51', gate, -1, 3, 2.2); side('gueriteArea51', gate, 1, 3, 2.2); for (const sd of [-1, 1]) side('barriereArea51', gate + 9, sd, 0.6, 0.5);
-  side('patrouilleArea51', gate + 14, 1, 5, 1.2, { s: 1.15 }).rotation.y += 1.2; side('patrouilleArea51', gate - 16, -1, 7, 2.4, { s: 1.15 }); side('projecteurArea51', gate - 10, 1, 3, 1.3); for (const [p, sd, off, kind] of [[-3, -1, 1.6, 'guard'], [4, -1, 1.8, 'look'], [-4, 1, 1.6, 'guard'], [12, 1, 3, 'guard']]) side('personneArea51', gate + p, sd, off, 0.4, { a: [kind, sd + 1], s: 1.1 });
+  side('patrouilleArea51', gate + 14, 1, 5, 1.2, { s: 1.15 }).rotation.y += 1.2; side('patrouilleArea51', gate - 16, -1, 7, 2.4, { s: 1.15 }); side('projecteurArea51', gate - 10, 1, 3, 1.3);
   // the signal: a still, soft amber glow behind the western crest, never an object (its pulse is for V3). A half disc whose light falls off from its centre to nothing at its rim: no edge shows
   const gl = new THREE.CircleGeometry(1, 24, 0, Math.PI), uv = gl.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, Math.min(1, Math.hypot(uv.getX(i) - 0.5, uv.getY(i) - 0.5) * 2));
   const glow = new THREE.Mesh(gl, h.addMat(h.tx('gradient', '#b8824e', 1))); glow.scale.set(420, 300, 1); glow.position.set(-470 * k, 120, 480 * k); glow.rotation.y = Math.PI / 2; glow.userData.dyn = 1; h.scene.add(glow); reg('glow', glow); // its pulse: scenery-area51-vie.js

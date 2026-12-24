@@ -38,11 +38,11 @@
     for (const sd of [-1, 1]) { roofX(G, [sd * (sp / 2 + 2.9), ht - 1.7, 0], 8.5, 3.2, 1.8, 1); clear(G, [sd * (sp / 2 + 4), 0, 0], 6); little(site(86, sd, 2.6, { fwd: 1, y: 0 }), 'lionPiliers').scale.setScalar(1.35);
       const pole = site(70, sd, 9); box(pole, MAT.plank, [0, 4.5, 0], 0.3, 9, 0.3); flags(world(G, [sd * sp / 2, ht + 1, 0]), world(pole, [0, 9, 0]), 1.2); clear(pole, [0, 0, 0], 3); } }
   { const G = site(30, 1, 24); hall(G, [0, 0, 0], 28, 9, 4.6, 2, 'red'); box(G, MAT.pave, [-12.5, -0.9, 0], 14, 2.2, 36); for (const z of [-15, -5, 5, 15]) { lamp(G, [-18, 0.2, z]); clear(G, [-12, 0, z], 9); }
-    people(G, [[-7, -6], [-7.6, -4.8], [-9, 2], [-8, 7.5], [-14, 9], [-15, -10], [-10.5, -11]], 0.2); little(G, 'bancPiliers', [-16, 0.2, 0], [], Math.PI); bus(G, 'minibusPiliers', [-13, 0.2, 13], 0.15); little(G, 'portillonsPiliers', [-9.5, 0.2, -11]); little(G, 'filePiliers', [-12.5, 0.2, -11]); people(G, [[-12.6, -12.4, 0], [-12.4, -10.2, 1], [-14, -9.4, 2], [-11.2, -13, 3]], 0.2, 0); }
+    people(G, [[-7, -6], [-7.6, -4.8], [-9, 2], [-8, 7.5], [-10.5, -11]], 0.2); little(G, 'bancPiliers', [-16, 0.2, 0], [], Math.PI); bus(G, 'minibusPiliers', [-13, 0.2, 13], 0.15); little(G, 'portillonsPiliers', [-9.5, 0.2, -11]); little(G, 'filePiliers', [-12.5, 0.2, -11]); }
   { const G = site(3992, 1, 16.5); box(G, MAT.pave, [0, -0.9, 0], 26, 2.2, 78); for (let z = -36; z <= 36; z += 12) clear(G, [0, 0, z], 16);
     [-26, -13, 0, 13].forEach((z, k) => bus(G, 'autocarPiliers', [3, 0.2, z], 0.55, k & 1)); [-32, 26, 33].forEach(z => bus(G, 'minibusPiliers', [-8, 0.2, z], 0.1, z > 30)); bus(G, 'autocarPiliers', [-8, 0.2, -6], 0, 1);
-    people(G, [[-3, -20], [-3.6, -19], [-2, -8], [-11, 8], [-10.4, 9.2], [-4, 20], [-11.5, -16]], 0.2); for (const z of [-30, 0, 30]) lamp(G, [-12.2, 0.2, z]); }
-  for (let k = 0; k < 6; k++) { const G = site(3996 + k * 13, -1, 7); little(G, 'etalPiliers', [0, 0, 0], [k]); clear(G, [0, 0, 0], 4.5); if (k % 2) little(G, 'presentoirPiliers', [-0.6, 0, 3.4]); people(G, [[-2.2, 0.6 - k % 2], ...(k % 2 ? [[-2.6, -1.2]] : [])], 0, 0); }
+    people(G, [[-3, -20], [-3.6, -19], [-2, -8], [-4, 20]], 0.2); for (const z of [-30, 0, 30]) lamp(G, [-12.2, 0.2, z]); }
+  for (let k = 0; k < 6; k++) { const G = site(3996 + k * 13, -1, 7); little(G, 'etalPiliers', [0, 0, 0], [k]); clear(G, [0, 0, 0], 4.5); if (k % 2) little(G, 'presentoirPiliers', [-0.6, 0, 3.4]); }
   for (let p = 3950; p < 4042 + 110; p += 26) for (const sd of [-1, 1]) lantern(p, sd);
 
   // --- the village, PK 300 to 520, on the outside in the woods: a front row of plank houses (one in three on stilts), a back row of taller ones, lantern posts along the lane, three strings of flags over the road, the tea house after it
@@ -50,13 +50,12 @@
   for (let k = 0; k < 4; k++) house(site(322 + k * 52, -1, 31 + 4 * nz(k, 5)), [0, 0, 0], 11, 7.5, 5.6, 0);
   for (let p = 296; p < 540; p += 26) for (const sd of [-1, 1]) lantern(p, sd);
   for (const p of [352, 414, 476]) { const P = [-1, 1].map(sd => { const G = site(p, sd, 2.2, { y: 0 }); box(G, MAT.plank, [0, 4.5, 0], 0.3, 9, 0.3); return world(G, [0, 9, 0]); }); flags(P[0], P[1], 1.4, 8); }
-  for (const p of [330, 392, 455, 500]) people(site(p, -1, 5, { y: 0 }), [[0, 0], [0.7, 1.1], [-1, -6]], 0.1);
-  { const G = site(548, -1, 15); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); people(G, [[-7, 2.2], [-8, -4.4], [-6.5, -3.2]], 0.85); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]); }
+  { const G = site(548, -1, 15); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]); }
   // the shrine of the forest: a stone stairway up the cut bank on the inside (8 m), a paved landing, the shrine on top of the bank, flags to two poles
   { const G = site(470, 1, 2, { y: 0 }), y = 8.1; put(G, 'escalierPiliers', [0, 0, 0], [y, 11, 2.2]); box(G, MAT.pave, [15, y - 0.4, 0], 8, 1, 6); put(G, 'oratoirePiliers', [16.5, y, 0]).scale.setScalar(1.4); roof(G, [16.5, y + 4.8, 0], 7.8, 7.8, 2.8, 1.2); clear(G, [15, 0, 0], 9);
     for (const sd of [-1, 1]) { lamp(G, [11.6, y, sd * 2.6]); box(G, MAT.plank, [14, y + 4, sd * 7], 0.25, 8, 0.25); flags(world(G, [16.5, y + 7.4, 0]), world(G, [14, y + 8, sd * 7]), 0.6, 4); } people(G, [[12.2, 1], [12.6, -0.8]], y + 0.1); }
   // the first open view (PK 700): a timber lookout tower on the outside, where the trees stop
-  { const G = site(704, -1, 8); put(G, 'tourGuetPiliers', [0, 0, 0], [12]); roof(G, [0, 15.2, 0], 7.6, 7.6, 2.4, 1); clear(G, [0, 0, 0], 7); people(G, [[1, 1], [-1.2, 0.4]], 12.2); people(G, [[-4, 2], [-4.6, 3]]); }
+  { const G = site(704, -1, 8); put(G, 'tourGuetPiliers', [0, 0, 0], [12]); roof(G, [0, 15.2, 0], 7.6, 7.6, 2.4, 1); clear(G, [0, 0, 0], 7); people(G, [[1, 1], [-1.2, 0.4]], 12.2); }
 
   // --- platforms cantilevered over the void where the cliff edge comes close (the EDGES of scenery-piliers.js, e metres beyond the left parapet), with a paved way from the footpath, a bench, lanterns;
   // islet: a needle standing in the void `out` metres beyond the platform, a pavilion (or a shrine) on its top, a hanging footbridge between the two
@@ -70,7 +69,7 @@
   // the promenade of the cliff edge between them: a paved way on the bench and a lattice railing along the edge, open at each platform; rest shelters with a bench on it
   for (const [a, b] of [[2622, 2690], [2714, 2764], [2942, 3072], [3096, 3188], [3212, 3412], [3436, 3588]]) { const i = idx(a), n = idx(b) - i; h.ribbon(i, n, s => -(s.w + 14.6), 0.25, s => -(s.w + 14.6), 1.5, MAT.rail, 1.2); h.ribbon(i, n, s => -(s.w + 14.5), 1.5, s => -(s.w + 14.75), 1.5, MAT.steel, 4); }
   h.ribbon(idx(2622), idx(2764) - idx(2622), s => -(s.w + 6), 0.32, s => -(s.w + 9), 0.32, MAT.pave, 4); h.ribbon(idx(2942), idx(3588) - idx(2942), s => -(s.w + 6), 0.32, s => -(s.w + 9), 0.32, MAT.pave, 4);
-  for (const p of [2960, 3300, 3540]) { const G = site(p, -1, 8, { y: 0.25 }); put(G, 'pavillonPiliers', [0, 0.2, 0]); put(G, 'toitPiliers', [0, 4.8, 0]); clear(G, [0, 0, 0], 7); little(G, 'bancPiliers', [0, 1.4, 0]); people(G, [[-1.5, 1], [1, -1.6], [-5, 6]], 1.4); }
+  for (const p of [2960, 3300, 3540]) { const G = site(p, -1, 8, { y: 0.25 }); put(G, 'pavillonPiliers', [0, 0.2, 0]); put(G, 'toitPiliers', [0, 4.8, 0]); clear(G, [0, 0, 0], 7); little(G, 'bancPiliers', [0, 1.4, 0]); }
 
   // --- walkways bolted to the rock. cliffWalk: round tower q at altitude Y, through the corners `ring` of its footprint: a deck 6 m wide on the face (its inner half is in the rock), a railing, an edge beam, a strut under each joint
   const cliffWalk = (q, ring, Y, glass) => { const [t, P] = TOWERS[q], cx = P.reduce((a, p) => a + p[0], 0) / P.length, cn = P.reduce((a, p) => a + p[1], 0) / P.length, D = (t - Y) * 0.125 + 1.5, L = [];
@@ -82,7 +81,7 @@
   cliffWalk(1, [1, 0, 5, 4], 196, 1); // the glass walkway on P2, 12 to 16 m above the corniche road
   cliffWalk(2, [0, 5, 4, 3], 226, 0); // the plank walkway on P3, 12 to 16 m above the road
   // the glass lift up the east face of P3, from the corniche road to the summit: three shafts standing 4 to 8 m beyond the left parapet, in front of the foot of the rock; a pavilion and flags at the end of its gangway
-  { const [t] = TOWERS[2], s = A(1570), G = site(1570, -1, 9, { y: 0 }), ht = t + 1.5 - s.y, gang = 22; G.rotation.y += Math.PI; put(G, 'ascenseurPiliers', [0, 0, 0], [ht, gang]); G.updateWorldMatrix(true, false); SITES.lift = [G.matrixWorld.clone(), ht]; clear(G, [3, 0, 0], 15); people(G, [[3, 13.6], [3.6, 14.6], [2.4, -13.8]], 0.6);
+  { const [t] = TOWERS[2], s = A(1570), G = site(1570, -1, 9, { y: 0 }), ht = t + 1.5 - s.y, gang = 22; G.rotation.y += Math.PI; put(G, 'ascenseurPiliers', [0, 0, 0], [ht, gang]); G.updateWorldMatrix(true, false); SITES.lift = [G.matrixWorld.clone(), ht]; clear(G, [3, 0, 0], 15);
     const c = world(G, [-gang - 5, 0, 0]), S2 = grp(c[0], -c[2], G.rotation.y, t + 1.5); put(S2, 'pavillonPiliers', [0, 0.6, 0]); put(S2, 'toitPiliers', [0, 5.2, 0]); clear(S2, [0, 0, 0], 9); for (const sd of [-1, 1]) flags(world(S2, [0, 8, 0]), world(G, [3, ht + 4.5, sd * 11]), 2, 8); }
   // along a cut face (the BANKS of scenery-piliers.js): a plank deck following the road at Y above it, from o1 to o2 metres beyond the wall (the bed it lies on is behind), a lattice rail, brackets every 12 m
   const bankWalk = (a, b, sd, Y, o1, o2) => { const i = idx(a), n = idx(b) - i, f = o => s => sd * (s.w + o); h.ribbon(i, n, f(o1), Y, f(o2), Y, MAT.plank, 4); h.ribbon(i, n, f(o1), Y - 0.5, f(o1), Y, MAT.steel, 4); h.ribbon(i, n, f(o1), Y, f(o1), Y + 1.2, MAT.rail, 1.2);
@@ -90,12 +89,12 @@
   bankWalk(1022, 1128, -1, 5.2, 7.5, 14.6); bankWalk(2930, 3610, 1, 13.2, 11.5, 18);
   // their stairs: up from the footpath at each end, and from the walkway of the cut to a shrine on top of it
   for (const [p, sd, o, rise, run, back] of [[1013, -1, 8.8, 5.2, 9, 0], [1128, -1, 8.8, 5.2, 9, 1], [2908, 1, 13, 13.2, 22, 0], [3610, 1, 13, 13.2, 22, 1]]) put(site(p + (back ? run : 0), sd, o, { fwd: 1, y: 0 }), 'escalierPiliers', [0, 0, 0], [rise, run, 2.6], back ? Math.PI : 0);
-  { const G = site(1075, -1, 9, { y: 5.2 }); put(G, 'escalierPiliers', [0, 0, 0], [5, 6, 2.6]); put(G, 'oratoirePiliers', [11, 5, 0]); roof(G, [11, 8.4, 0], 5.6, 5.6, 2, 0.9); clear(G, [10, 0, 0], 7); people(G, [[-0.4, 2]], 0.2); }
+  { const G = site(1075, -1, 9, { y: 5.2 }); put(G, 'escalierPiliers', [0, 0, 0], [5, 6, 2.6]); put(G, 'oratoirePiliers', [11, 5, 0]); roof(G, [11, 8.4, 0], 5.6, 5.6, 2, 0.9); clear(G, [10, 0, 0], 7); }
   for (const p of [3010, 3200, 3390, 3540]) people(site(p, 1, 13.5, { y: 13.3 }), [[0, 0], [0.5, 1.2]]);
 
   // --- the corniche: a rest pavilion on the open side after the cut, the tea house on the wide ledge, a lookout tower before the bridge
-  { const G = site(1215, 1, 13); put(G, 'pavillonPiliers', [0, 0.6, 0]); put(G, 'toitPiliers', [0, 5.2, 0]); clear(G, [0, 0, 0], 9); little(G, 'bancPiliers', [-6, 0.1, 3]); people(G, [[-5, -1], [1, 0.5]], 0.5); }
-  { const G = site(1335, 1, 16); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); people(G, [[-7, 2.2], [-8, -4.4], [-6.5, -3.2]], 0.85); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]);
+  { const G = site(1215, 1, 13); put(G, 'pavillonPiliers', [0, 0.6, 0]); put(G, 'toitPiliers', [0, 5.2, 0]); clear(G, [0, 0, 0], 9); little(G, 'bancPiliers', [-6, 0.1, 3]); people(G, [[1, 0.5]], 0.5); }
+  { const G = site(1335, 1, 16); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]);
     for (const sd of [-1, 1]) { box(G, MAT.plank, [-11, 3.5, sd * 9], 0.25, 7, 0.25); flags(world(G, [0, 7.6, 0]), world(G, [-11, 7, sd * 9]), 0.8, 5); } }
   { const G = site(1640, 1, 12); put(G, 'tourGuetPiliers', [0, 0, 0], [15]); roof(G, [0, 18.2, 0], 7.6, 7.6, 2.4, 1); clear(G, [0, 0, 0], 8); people(G, [[1, 1], [-1.2, 0.4]], 15.2); little(G, 'bancPiliers', [-5, 0, 3]); }
   for (const p of [1772, 2098]) for (const sd of [-1, 1]) lantern(p, sd, 9.5); // lanterns at the two ends of the bridge, behind its anchor blocks
@@ -123,14 +122,14 @@
     box(G, MAT.red, [X1 - 1, y + 1.6, 0], 0.6, 3.2, 2 * W); box(G, MAT.tile, [X1 - 1, y + 3.35, 0], 1.3, 0.35, 2 * W + 0.7);
     hall(G, [X0 + 4.5, y, 0], 13, 5.5, 4.2, 1, 'red'); little(G, 'encensoirPiliers', [22, y + 0.1, 0]); SITES.incense = world(G, [22, y + 5, 0]); hall(G, [39, y, 0], 24, 11, 5.6, 2, 'red'); const top = pagoda(G, [55.5, y, 0], 7.5, 7, 3.6);
     for (const [fx, fz] of [[X0 + 2, W], [X0 + 2, -W], [X1 - 1, W], [X1 - 1, -W]]) flags(world(G, [55.5, top - 1, 0]), world(G, [fx, y + 3.6, fz]), 3, 9);
-    people(G, [[16, 3], [16.8, 4.1], [20, -3], [24, 1.5], [30, -2], [30.8, -3], [18, -8], [4, 2.5], [2.5, -1]], y + 0.1); people(G, [[-3, 4], [-3.4, 5.2], [-4, -7]], 0.2); }
+    people(G, [[16, 3], [16.8, 4.1], [20, -3], [24, 1.5], [30, -2], [30.8, -3], [18, -8], [4, 2.5], [2.5, -1]], y + 0.1); }
   for (let p = 2560; p < 2740; p += 24) lantern(p, 1);
-  for (let k = 0; k < 3; k++) { const G = site(2590 + k * 12, 1, 6.5); little(G, 'etalPiliers', [0, 0, 0], [k]); clear(G, [0, 0, 0], 4.5); if (k) little(G, 'presentoirPiliers', [-0.6, 0, 3.4]); people(G, [[-2.2, 0.6 - k % 2]], 0, 0); } // souvenir stalls before the temple stairs
+  for (let k = 0; k < 3; k++) { const G = site(2590 + k * 12, 1, 6.5); little(G, 'etalPiliers', [0, 0, 0], [k]); clear(G, [0, 0, 0], 4.5); if (k) little(G, 'presentoirPiliers', [-0.6, 0, 3.4]); } // souvenir stalls before the temple stairs
 
   // --- animals: troops of macaques on the coping of the parapets (seated) and on the verge behind (on four legs), red-crowned cranes standing on the open ledges
   for (const [p, sd] of [[610, 1], [668, -1], [905, 1], [1420, 1], [1590, 1], [2470, -1], [2905, -1], [3255, -1], [3630, -1], [3860, 1]]) [0, 1.3, 3.4, 5].forEach((d, k) => { const r = nz(p, k), G = site(p + d, sd, k === 2 ? 2.6 : 0.42, { y: k === 2 ? undefined : 0.9 }); little(G, 'macaquePiliers', [0, 0, 0], [k === 2 ? 1 : 0], Math.PI + (r - 0.5) * 2.4).scale.setScalar(k === 1 ? 0.95 : 1.35); if (!k) clear(G, [1, 0, 2], 5); });
   for (const [p, sd, o] of [[1290, 1, 9], [2480, 1, 12], [3130, -1, 10.5], [3500, -1, 10.5]]) [0, 2.6, 4.4].forEach((d, k) => { const G = site(p + d, sd, o + 1.5 * nz(k, p)); little(G, 'gruePiliers', [0, 0, 0], [], nz(p, k) * 6).scale.setScalar(1.25); if (!k) clear(G, [0, 0, 2], 6); });
 
   // --- the descent: the tea house at the foot of the buttress, where the ledge widens before the woods of the line
-  { const G = site(3692, -1, 15); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); people(G, [[-7, 2.2], [-8, -4.4], [-6.5, -3.2]], 0.85); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]); }
+  { const G = site(3692, -1, 15); house(G, [0, 0, 0], 13, 8, 3.8); little(G, 'terrassePiliers', [-7.6, 0.3, 0], [13]); clear(G, [-8, 0, 0], 9); for (const z of [-7, 7]) lamp(G, [-11.5, 0, z]); }
 };

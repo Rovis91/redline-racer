@@ -58,9 +58,9 @@
       const spot = (i, sd, off, along = 0) => { const s = at(i), [x, z] = edgePt(s, sd, s.w + off), px = x + s.tx * along, pz = z + s.tz * along; return { s, x: px, z: pz, y: g.hAt(px, pz), ry: Math.atan2(-s.tz * sd, s.tx * sd) }; };
       const put = (shape, i, sd, off, o = {}) => { const p = spot(i, sd, off, o.along), k = o.s || 1; add(shape, o.a || [], [p.x, (o.y ?? p.y) + (o.dy || 0), p.z, p.ry + (o.x ? Math.PI / 2 : 0) + (o.ry || 0), o.sx || k, k, k, o.tint ?? 0xffffff]); return p; };
       const TINT = [0xe83f8c, 0xffc04a, 0x2aa39a, 0xf4f0e0, 0x2f5cc8, 0xc8202e, 0xff7a3d, 0x3a3048, 0x8ab850, 0x7a4a8a], SKINS = [0xf0c8a0, 0xd8a070, 0xa86a40, 0x74482c, 0xf4d8b8], HAIR = [0x1a1410, 0x3a2418, 0x7a4a28, 0xe0b858, 0xd8d4d0, 0x14121a], PEOPLE = [];
-      // one person standing at a world point, facing ry: pose 0 seated, 1 standing, 2 arms up; band 0 or 1: the parade
-      const person = (x, y, z, ry, pose = 1, tint, shape = 'publicSculpt') => PEOPLE.push([shape, pose, [x, y, z, ry, 1, 0.94 + 0.12 * hsh(x, z), 1, tint ?? TINT[hsh(z, x) * TINT.length | 0], SKINS[hsh(x + 1, z) * SKINS.length | 0], HAIR[hsh(x, z + 1) * HAIR.length | 0]]]);
-      const folk = (i, sd, off, o = {}) => { const p = spot(i, sd, off, o.along); person(p.x, (o.y ?? p.y) + (o.dy || 0), p.z, p.ry + Math.PI / 2 + (o.ry ?? (hsh(i, off) - 0.5) * 0.8), o.pose ?? (hsh(off, i) < 0.3 ? 2 : 1), o.tint, o.shape); };
+      // one person standing at a world point, facing ry: pose 0 seated, 1 standing, 2 arms up
+      const person = (x, y, z, ry, pose = 1, tint) => PEOPLE.push(['publicSculpt', pose, [x, y, z, ry, 1, 0.94 + 0.12 * hsh(x, z), 1, tint ?? TINT[hsh(z, x) * TINT.length | 0], SKINS[hsh(x + 1, z) * SKINS.length | 0], HAIR[hsh(x, z + 1) * HAIR.length | 0]]]);
+      const folk = (i, sd, off, o = {}) => { const p = spot(i, sd, off, o.along); person(p.x, (o.y ?? p.y) + (o.dy || 0), p.z, p.ry + Math.PI / 2 + (o.ry ?? (hsh(i, off) - 0.5) * 0.8), o.pose ?? (hsh(off, i) < 0.3 ? 2 : 1), o.tint); };
 
       // --- turns: arrow boards standing above the wall on the outside, a tyre wall with a painted belt at its foot, one 24 m sponsor mast at each apex ---
       const apex = [];
