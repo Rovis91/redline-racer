@@ -42,7 +42,7 @@
   };
   const near = (h, x, z) => { const S = h.S;
     let cache = CELLS.get(S); if (!cache) { cache = { tree: roadTree(S, S.map((_, i) => i)), cells: new Map() }; CELLS.set(S, cache); }
-    const C = cache.cells, cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE), k = cx + ':' + cz; let L = C.get(k);
+    const C = cache.cells, cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE), k = cx * 4194304 + cz; let L = C.get(k);
     if (!L) { L = roadCandidates(S, cache.tree, (cx + 0.5) * CELL_SIZE, (cz + 0.5) * CELL_SIZE); C.set(k, L); }
     let b = 0, bd = 1e18; for (const i of L) { const s = S[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
   const pt = (h, i) => near(h, h.M.pts[i][0] * h.M.sc, h.M.pts[i][1] * h.M.sc); // nearest track sample to control point i
@@ -54,7 +54,10 @@
     }
     return (x, z) => { const list = cells.get(key(x, z)); if (list) for (const b of list) if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) return true; return false; };
   };
-  const indexed = (h, g) => { const A = Object.entries(g.attributes), vu = new Map(), retain = [], idx = []; for (let i = 0; i < g.attributes.position.count; i++) { const k = A.map(([, a]) => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize))).join(); let j = vu.get(k); if (j === undefined) { vu.set(k, j = retain.length); retain.push(i); } idx.push(j); } const G = new h.THREE.BufferGeometry(); for (const [n, a] of A) G.setAttribute(n, new h.THREE.Float32BufferAttribute(retain.flatMap(i => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize))), a.itemSize)); G.setIndex(idx); G.userData = g.userData; return G; }; // the zones of an assembly arrive unindexed (36 vertices per box): same triangles, identical vertices shared (24 per box)
+  const indexed = (h, g) => { const A = Object.entries(g.attributes), n = g.attributes.position.count, W = A.reduce((s, [, a]) => s + a.itemSize, 0), V = new Float32Array(n * W), R = new Int32Array(V.buffer), B = 2 << Math.ceil(Math.log2(n + 1)), table = new Int32Array(B).fill(-1), first = [], idx = [];
+    let o = 0; for (const [, { array, itemSize }] of A) { for (let i = 0; i < n; i++) for (let e = 0; e < itemSize; e++) V[i * W + o + e] = array[i * itemSize + e] + 0; o += itemSize; } // (+ 0: no negative zero)
+    for (let i = 0; i < n; i++) { let k = 7; for (let e = 0; e < W; e++) { k = Math.imul(k ^ R[i * W + e], 0x9E3779B1); k ^= k >>> 15; } for (k &= B - 1; ; k = (k + 1) & (B - 1)) { const u = table[k]; if (u < 0) { table[k] = idx[i] = first.length; first.push(i); break; } let e = 0; while (e < W && R[first[u] * W + e] === R[i * W + e]) e++; if (e === W) { idx[i] = u; break; } } }
+    const G = new h.THREE.BufferGeometry(); o = 0; for (const [name, { itemSize }] of A) { const D = new Float32Array(first.length * itemSize); first.forEach((v, j) => { for (let e = 0; e < itemSize; e++) D[j * itemSize + e] = V[v * W + o + e]; }); G.setAttribute(name, new h.THREE.BufferAttribute(D, itemSize)); o += itemSize; } G.setIndex(idx); G.userData = g.userData; return G; }; // the zones of an assembly arrive unindexed (36 vertices per box): same triangles, identical vertices shared (24 per box)
   // places an assembly in number: one draw pass per zone, whatever the number of copies. Element as for inst; o.a = settings of the shape; o.tintMat = the zone that takes the colour of each element (8th value: 0xrrggbb)
   const insts = (h, label, skin, list, o = {}) => Object.entries(h.zones(label, skin, ...(o.a || []))).map(([zn, g]) => {
     const m = inst(h, indexed(h, g), skin[zn], list); if (zn === o.tintMat && list.length) { list.forEach((p, i) => m.setColorAt(i, new h.THREE.Color(p[7]))); m.instanceColor.needsUpdate = true; } return m;

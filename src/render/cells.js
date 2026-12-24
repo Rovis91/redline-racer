@@ -17,7 +17,7 @@
   const flatten = g => { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position.array, keep = []; for (let j = 0; j < p.length; j += 9) if (area(p, j) > 1e-9) keep.push(j / 9);
     const o = { n: keep.length * 3 }; for (const k of NAMES) { const a = q.attributes[k]; if (a) o[k] = pick(a.array, a.itemSize, keep); } o.col = o.color ? q.attributes.color.itemSize : 0; return o; };
   const area = (p, j) => { const a = p[j + 3] - p[j], b = p[j + 4] - p[j + 1], c = p[j + 5] - p[j + 2], d = p[j + 6] - p[j], e = p[j + 7] - p[j + 1], f = p[j + 8] - p[j + 2]; return Math.hypot(b * f - c * e, c * d - a * f, a * e - b * d) / 2; };
-  const pick = (A, s, tris) => { const B = new Float32Array(tris.length * s * 3); tris.forEach((t, i) => B.set(A.subarray(t * s * 3, (t + 1) * s * 3), i * s * 3)); return B; };
+  const pick = (A, s, tris) => { const B = new Float32Array(tris.length * s * 3); const w = s * 3; for (let i = 0; i < tris.length; i++) for (let k = 0, a = tris[i] * w, b = i * w; k < w; k++) B[b + k] = A[a + k]; return B; };
   const surface = p => { let s = 0; for (let j = 0; j < p.length; j += 9) s += area(p, j); return s; };
   // points of an unindexed geometry joined at 2 mm: at, the point of each vertex; first, a vertex of each point (a table of whole numbers: ten times faster than text keys)
   const points = (p, n) => { const at = new Int32Array(n), first = [], B = 2 << Math.ceil(Math.log2(n + 1)), table = new Int32Array(B).fill(-1), R = new Int32Array(n * 3); for (let i = 0; i < n * 3; i++) R[i] = Math.round(p[i] * 500);
