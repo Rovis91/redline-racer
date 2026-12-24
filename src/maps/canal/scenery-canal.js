@@ -70,9 +70,9 @@
         if (Math.abs(k) > Math.abs(at(i - 1).k) && Math.abs(k) >= Math.abs(at(i + 1).k) && Math.abs(k) > 0.008) apex.push([i, sd]); }
       apex.forEach(([i, sd], k) => { if (k % 2 === 0) add('matSponsor', [(k / 2) % 6], [...edgePt(S[i], sd, S[i].w + 11).flatMap((v, j) => j ? [S[i].y - 0.6, v] : [v]), Math.atan2(-S[i].tz * sd, S[i].tx * sd) + sd * 0.9, 1, 1, 1]); });
 
-      // --- catch fence: only where people stand close behind it. It leans over the wall on posts every 5 samples; the marina, the food village and the pits stay open ---
+      // --- catch fence: only where people stand close behind it. It leans over the wall on posts every 5 samples; the marina, the food village and the pits stay open, and the side walls of the lock (46 m) take its place ---
       const FENCE = h.mat('filetCanal', { transparent: true, depthWrite: false, alphaTest: 0.02, side: THREE.DoubleSide }), H0 = h.TH.wallH; // blended, not cut: from afar, the mipmaps turn it into a steady veil
-      const fenced = [[-1, 2125, 975 + N], [-1, 1195, 1955], [1, 330, 520], [1, 1500, 1720]];
+      const iL = pt(h, h.M.jumps[0][0]), fenced = [[-1, 2125, 975 + N], [-1, 1195, iL - 19], [-1, iL + 5, 1955], [1, 330, 520], [1, 1500, iL - 19], [1, iL + 5, 1720]];
       for (const [sd, a, b] of fenced) { h.ribbon(a % N, b - a, s => sd * (s.w + 0.18), H0 + 3.3, s => sd * (s.w + 0.18), H0 - 0.1, net(FENCE), 4); h.ribbon(a % N, b - a, s => sd * (s.w - 0.72), H0 + 4.3, s => sd * (s.w + 0.18), H0 + 3.3, FENCE, 4); // its head, leaning over the track well above the cars
         for (let i = a; i <= b; i += 5) put('poleGrate', i, sd, 0.26, { y: at(i).y + H0 - 0.05 }); }
 

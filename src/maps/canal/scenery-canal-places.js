@@ -78,7 +78,7 @@ window.CANAL_PLACES = (() => {
 
   // The old lock (pt 16): the ramp of M.jumps rises between its side walls and ends cleanly under the operating footbridge; brick warehouses, quay cranes and the keeper's house stand around it, people at the windowsills and on the quay
   const lock = c => { const { h, N, W, pt, at, put, folk, hsh, TINT } = c, i = pt(h.M.jumps[0][0]), s = at(i), road = (j, shape, ...a) => c.add(shape, a, [at(j).x, at(j).y, at(j).z, h.across(at(j)), 1, 1, 1]);
-    road(i, 'lock', s.w); h.ribbon((i - 4 + N) % N, 4, -W + 0.6, 0.05, W - 0.6, 0.05, h.mat('bannerJump', { emis: 1, rep: [4, 1] }), 3.5); h.emis(i, s.x, s.y + 11, s.z, 0xffd8a0, 36, 0.5);
+    road(i, 'lock', s.w); [0, 1, 0, 2, 1, 0].forEach((kind, k) => { const q = at(i + 2 - k * 4); c.add('lockWall', [q.w, kind], [q.x, s.y, q.z, h.across(q), 1, 1, 1]); }); h.ribbon((i - 4 + N) % N, 4, -W + 0.6, 0.05, W - 0.6, 0.05, h.mat('bannerJump', { emis: 1, rep: [4, 1] }), 3.5); h.emis(i, s.x, s.y + 11, s.z, 0xffd8a0, 36, 0.5);
     for (const [j, off, w, n] of [[1494, 17, 24, 3], [1511, 19, 32, 4], [1530, 16, 24, 2], [1547, 18, 36, 4], [1568, 17, 24, 3], [1584, 20, 28, 4], [1604, 17, 24, 3], [1622, 18, 28, 3], [1686, 18, 28, 4], [1705, 17, 24, 3]]) { put('entrepotBrique', j, -1, off, { a: [w, 14, n] }); for (let k = 0; k < 6; k++) folk(j + k * 2 - 5, -1, 4 + hsh(j, k) * 9); }
     put('grueQuai', 1539, -1, 9, { ry: 0.6 }); put('grueQuai', 1637, -1, 14, { ry: -0.4 }); put('grueQuai', 1700, 1, 14, { ry: 0.7 }); put('maisonEcluse', 1668, 1, 11, { ry: 0.12 }); put('maisonEcluse', 1662, -1, 22, { ry: -0.2 });
     for (const [j, w, n] of [[1540, 24, 2], [1560, 28, 3], [1610, 24, 3]]) put('entrepotBrique', j, 1, 24, { a: [w, 12, n] });

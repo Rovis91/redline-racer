@@ -1,9 +1,9 @@
 // Textures specific to "paris": complements the catalogue in textures.js (same conventions: flat for what emits light, drawn otherwise, random via o.rand). See docs/methods/SCENERY.md.
 Object.assign(TEXTURES, {
-  // granite setts: 4 m per tile, rows of 12 × 9 cm setts with staggered joints, uneven tints, dark joints, a few worn lighter setts
+  // granite setts: 4 m per tile, rows of 12 × 9 cm setts with staggered joints; pale and warm, joints barely darker: the dark, cold asphalt stands out on them, and the grid does not read as large blocks in 270 lines
   cobbles: () => [128, 128, (g, { R, rand }) => {
-    R(g, '#3e3c3a', 0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 3) for (let x = -(y % 6 ? 2 : 0); x < 128; x += 4) { const v = 98 + rand() * 34 | 0, u = rand() < 0.04 ? 30 : 0; R(g, `rgb(${v + u},${v - 3 + u},${v - 8 + u})`, x, y, 3, 2); }
+    R(g, '#7d7468', 0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 3) for (let x = -(y % 6 ? 2 : 0); x < 128; x += 4) { const v = 158 + rand() * 24 | 0, u = rand() < 0.04 ? 16 : 0; R(g, `rgb(${v + u},${v - 9 + u},${v - 24 + u})`, x, y, 3, 2); }
   }, 4],
   // pavement: 1 m × 50 cm slabs with staggered joints, light asphalt tint, stains and chewing gum
   slabs: () => [64, 64, (g, { R, rand }) => {
@@ -73,10 +73,10 @@ Object.assign(TEXTURES, {
       for (let i = 0; i < 10; i++) R(g, ['#5a2a3a', '#2a4a7a', '#7a6a3a'][rand() * 3 | 0], x + 1 + (rand() * 10 | 0), y0 + 4 + (rand() * 20 | 0), 1, 2); R(g, '#c8bca2', x + 5, y0 + 2, 2, 24); }
     R(g, '#a89c84', 0, 31, 64, 2); veil(g, 0.15, () => { for (let i = 0; i < 6; i++) R(g, '#000', rand() * 64 | 0, rand() * 20 | 0, 1, 10 + rand() * 20 | 0); });
   }, 8],
-  // carved stone: figures in high relief, lit from above (light top, shaded bottom), on a background of dressed stone
+  // carved stone: figures in relief, lit from above (light heads and shoulders, shade behind), on a background of dressed stone
   basRelief: () => [64, 64, (g, { R, rand, veil }) => {
     R(g, '#a89676', 0, 0, 64, 64);
-    for (let i = 0; i < 22; i++) { const x = rand() * 58 | 0, y = rand() * 54 | 0, w = 3 + rand() * 6 | 0, h = 6 + rand() * 10 | 0; R(g, '#5e5038', x + 1, y + 2, w, h); R(g, '#e8dcc0', x, y, w, h - 2); R(g, '#d4c4a2', x, y + 2, w, h - 4); }
+    for (let y = 1; y < 60; y += 21) for (let x = 1 + (rand() * 3 | 0); x < 58; x += 6 + (rand() * 3 | 0)) { const h = 15 + (rand() * 3 | 0), y0 = y + 19 - h; R(g, '#6e5e42', x + 1, y0 + 1, 5, h); R(g, '#e8dcc0', x + 1, y0, 2, 3); R(g, '#d4c4a2', x, y0 + 3, 4, 7); R(g, '#e8dcc0', x, y0 + 3, 4, 1); R(g, '#c4b490', x, y0 + 10, 1, h - 10); R(g, '#c4b490', x + 3, y0 + 10, 1, h - 10); } // a file of figures, three rows per tile
     veil(g, 0.3, () => { R(g, '#000', 0, 0, 64, 1); R(g, '#000', 0, 63, 64, 1); });
   }, 8],
   // tunnel of the lanes on the embankment, wall (128 px: x from 0 = top to 128 = bottom, y along the road, 16 m): the wall drawing (textures.js) runs first
