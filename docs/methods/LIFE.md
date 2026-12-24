@@ -27,7 +27,7 @@ The phase that follows static scenery: water, light, motion, wildlife, sound and
 
 - A scenery function can return `tick(dt, now, car)` (see the `tick` handling in `src/render/scenery.js` and its call in `src/engine/game.js`). `car` is player 1's car.
 - `dt` is 0 when paused; `now` (wall clock) keeps running. **Animate on `dt`** so that pause freezes everything.
-- `tick.view(car)` is called once per view (split screen): only wangan uses it.
+- `tick.view(car)` is called once per view (split screen): wangan and area51 use it.
 - `h.time()`: traffic clock, -1 during a race.
 - **Everything that moves carries `userData.dyn = 1`**, otherwise the scenery merge freezes it.
 

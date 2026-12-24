@@ -183,6 +183,7 @@
         "src/maps/area51/shapes-area51-desert.js",
         "src/maps/area51/scenery-area51.js",
         "src/maps/area51/scenery-area51-pistes.js",
+        "src/maps/area51/scenery-area51-virages.js",
         "src/maps/area51/scenery-area51-hangar.js",
         "src/maps/area51/scenery-area51-bunker.js",
         "src/maps/area51/scenery-area51-antennes.js",

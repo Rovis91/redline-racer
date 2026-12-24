@@ -5,7 +5,7 @@
 // what must be shielded sits in the relief (B1 under the mesa, the big dish in a bowl), what must see far sits on it (telemetry on the ridge).
 (function () {
   const { near, edgePt, terrain, weld } = PLACERS;
-  const ZONES = ['hangar', 'bunker', 'antennes', 'collines', 'pistes', 'sites', 'desert'], LAP = 6619; // LAP: plan length of the layout, the unit of the chainages (PK)
+  const ZONES = ['hangar', 'bunker', 'antennes', 'collines', 'pistes', 'virages', 'sites', 'desert'], LAP = 6619; // LAP: plan length of the layout, the unit of the chainages (PK)
   // relief the road does not make, [x, z, radius x, radius z, height]: B1's mesa, the radar ridge, the two shoulders of the road cut, hills south and east of the base
   const HILLS = [[1160, 1262, 430, 230, 55], [210, 540, 170, 300, 40], [330, 250, 120, 90, 30], [420, 300, 70, 55, 24], [1900, 1250, 250, 170, 35], [2390, 1340, 180, 160, 40], [2700, 900, 200, 400, 40]];
   const BOWL = [560, 1010, 250, 100, 24]; // the rim round D1: centre, radius of the crest, half-width, height
@@ -79,14 +79,14 @@
         far: h.mat('rocheArea51', { vertexColors: true }, '#48385a', 0.4), playa: h.mat('playaArea51'), sol: h.mat('solArea51'),
         green: light(0x58f09a), sodium: light(0xffb85a), // runway light colours that the white (neon), red (fire) and blue (pool) do not cover
         murB1: h.mat('tunMurArea51'), vouteB1: h.mat('tunVouteArea51'), solB1: h.mat('tunSolArea51') }; // underground and hall surfaces (textures-area51-route.js)
-      Object.assign(MAT, { door: MAT.gray, floor: MAT.tarmac, steelMat: MAT.steel, lampObj: MAT.neon, iron: MAT.gray, vat: MAT.white, chassis: MAT.gray }); MAT.scan = MAT.sock = MAT.grain; h.scene.userData.skin = MAT; // scan, sock: the parts of a shape that vie.js makes move; for pages/gallery.html
+      Object.assign(MAT, { door: MAT.gray, floor: MAT.tarmac, steelMat: MAT.steel, lampObj: MAT.neon, iron: MAT.gray, vat: MAT.white, chassis: MAT.gray }); MAT.scan = MAT.sock = MAT.grain; MAT.virage = h.mat('virageArea51', { emis: 1 }); h.scene.userData.skin = MAT; // scan, sock: the parts of a shape that vie.js makes move; for pages/gallery.html
       const kit = new THREE.Group(); h.scene.add(kit);
       const smp = pk => S[Math.round(pk / LAP * N) % N], pk = (x, z) => idx(x, z) / N * LAP; // pk(x, z): chainage of the road point nearest to a plan position
       // The placers. Options o: s = scale, a = the settings of the shape, skin = MAT or, for a simple shape, one material; y = altitude instead of the ground, dy = raised by; ry = turned by
       // on(shape, X, Y, Z, ry, o): a catalogue shape at a world position. Returns its group
       const REG = {}, reg = (n, o) => ((REG[n] = REG[n] || []).push(o), o); // every placed piece, by shape name: what scenery-area51-vie.js takes out of the kit to make it move
       // A shape is built once per set of settings and shared by its copies; the engine's merge then cuts the whole kit into blocks, so what is off screen is not drawn. s: a number or [x, y, z]; tip: tilted, [rx, rz]; dim: casts no shadow, as all of DIM (the sun's shadow map redraws every block it touches)
-      const DIM = /^(feu|cloture|rampe|papi|plaque|localizer|mural|galerie|sas|labo|salle|chambre|porteBl|futs|passerelle|etabli|escabeau|reacteur|armoise|mastRelais|glide|chevalement|aero|epave|tonneau|virevoltant|barriere|panneau)/, made = new Map(), on = (shape, X, Y, Z, ry = 0, { s = 1, a = [], skin = MAT, tip, dim } = {}) => { const grp = new THREE.Group(); grp.position.set(X, Y, Z); grp.rotation.set(tip ? tip[0] : 0, ry, tip ? tip[1] : 0, 'YXZ'); Array.isArray(s) ? grp.scale.set(...s) : grp.scale.setScalar(s); if (dim || DIM.test(shape)) grp.userData.dim = 1; kit.add(grp);
+      const DIM = /^(feu|cloture|rampe|papi|plaque|localizer|mural|galerie|sas|labo|salle|chambre|porteBl|futs|passerelle|etabli|escabeau|reacteur|armoise|mastRelais|glide|chevalement|aero|epave|tonneau|virevoltant|barriere|panneau|virageA|croix)/, made = new Map(), on = (shape, X, Y, Z, ry = 0, { s = 1, a = [], skin = MAT, tip, dim } = {}) => { const grp = new THREE.Group(); grp.position.set(X, Y, Z); grp.rotation.set(tip ? tip[0] : 0, ry, tip ? tip[1] : 0, 'YXZ'); Array.isArray(s) ? grp.scale.set(...s) : grp.scale.setScalar(s); if (dim || DIM.test(shape)) grp.userData.dim = 1; kit.add(grp);
         if (shape === 'boxMesh') h.pose(shape, skin, grp, [0, 0, 0], ...a); else { const key = shape + JSON.stringify(a); let f = made.get(key); if (!f) { f = SHAPES[shape](...a); if (Array.isArray(f)) f = h.zones(f, skin.isMaterial ? new Proxy({}, { get: () => skin }) : skin); made.set(key, f); }
           for (const [zn, geo] of f.isBufferGeometry ? [['', f]] : Object.entries(f)) { const m = zn && !skin.isMaterial ? skin[zn] : skin; if (!m || !m.isMaterial) throw new Error('area51: no material for ' + shape + '.' + zn); const q = new THREE.Mesh(geo, m); q.userData.zone = zn; grp.add(q); } }
         return reg(shape, grp); };
@@ -117,8 +117,10 @@
       const pools = L => L.forEach(([c, x, y, z, rad, how = 0, f = 1]) => { const q = new THREE.Mesh(GL[c + f] = GL[c + f] || tinted(DISC, c, f), GLOW); if (how !== 2) q.rotation[how ? 'y' : 'x'] = how ? Math.PI / 2 : -Math.PI / 2; q.scale.setScalar(rad); q.position.set(x * k, y, z * k); kit.add(q); });
       // within(o, dist, x, z): o, already placed in the world, is drawn only by a camera less than dist from (x, z) (an LOD: decided for each camera)
       const within = (o, dist, x, z) => { const l = new THREE.LOD(); l.position.set(x, 0, z); l.userData.dyn = 1; h.scene.add(l); l.addLevel(new THREE.Group(), 0); l.addLevel(new THREE.Object3D(), dist); l.updateMatrixWorld(true); l.levels[0].object.attach(o); return o; };
-      const ctx = { h, g, S, N, MAT, near, wash, FLATS, BLOCS, RUNWAY, kit, on, set, put, people, pools, within, GLOW, tinted, side, along, sideXZ, patch, hash, CRATER, FURROW, seg, cube, surf, inside, dish, smp, pk, idx, t0, t1, rooms, room, THREE, k, edgePt, REG, reg, weld };
-      for (const z of ZONES) AREA51[z](ctx);
+      const ctx = { h, g, S, N, MAT, near, wash, FLATS, BLOCS, RUNWAY, kit, on, set, put, people, pools, within, GLOW, tinted, side, along, sideXZ, patch, hash, CRATER, FURROW, seg, cube, surf, inside, dish, smp, pk, idx, t0, t1, rooms, room, THREE, k, edgePt, REG, reg, weld }; // pistes adds halo51 (a runway light) for virages
+      for (const z of ZONES) Object.assign(ctx, AREA51[z](ctx));
+      // nobody on foot within 15 m of the lane: the visitors only
+      REG.personneArea51 = REG.personneArea51.filter(o => { const s = S[near(h, o.position.x, o.position.z)], by = Math.hypot(s.x - o.position.x, s.z - o.position.z) < s.w + 15; if (by) kit.remove(o); return !by; });
       const tick = AREA51.vie(ctx); // life (V3): takes what moves out of the kit before the merge, and returns the map's tick
       // what is underground is out of sight from the airfield: one mesh per material, dropped beyond 560 m of the middle of B1
       { const deep = new THREE.Group(); for (const n of ['galerieArea51', 'sasArea51', 'muralArea51', 'laboArea51', 'salleControleArea51', 'chambreTestArea51', 'porteBlindeeArea51', 'futsArea51', 'passerelleArea51', 'portiqueArea51', 'reacteurArea51', 'ringsArea51']) for (const o of REG[n]) deep.attach(o);

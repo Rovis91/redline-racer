@@ -5,7 +5,7 @@
 // Light: the hall and the underground are declared indoor (tick.indoor, read by game.js like its own tunnels: sun and sky fade, the eye adapts, the sound takes the vault),
 // and every lamp drawn there is a real engine light (h.emis; the engine computes the 20 nearest along the track).
 (window.AREA51 = window.AREA51 || {}).vie = ({ h, g, S, N, MAT, kit, near, idx, smp, pk, t0, t1, rooms, room, THREE, k, edgePt, REG, weld, set, pools, within, GLOW, tinted }) => {
-  const scene = h.scene, TICK = [], PI = Math.PI, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, hAt = (x, z) => g.hAt(x * k, z * k);
+  const scene = h.scene, TICK = [], VIEW = [], PI = Math.PI, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, hAt = (x, z) => g.hAt(x * k, z * k);
   kit.updateMatrixWorld(true);
   const out = o => { scene.attach(o); o.userData.dyn = 1; return o; }; // out of the kit, same place: it will not be merged
   // lift(grp, pick, at): the meshes of a placed piece that pass `pick`, moved to a pivot of their own at the local point `at` (the rest of the piece stays in the kit)
@@ -102,27 +102,37 @@
     const fl = star(glowM('#ffa030', {}), 1, 0.4, 3.6, 0, tug); // its amber light: it swells and thins, it never goes out (the chicane is not far)
     TICK.push((dt, car) => { const f = 1.8 * (0.55 + 0.45 * beat(T, 1.3)); for (const d of fl) d.scale.setScalar(f); if (car.idx > 200 && car.idx < 800) tug.position.x = 1868 * k; else tug.position.x = Math.max(1765 * k, tug.position.x - 2 * dt); tugP.x = tug.position.x; }); }
 
-  // ---------- the takeoff on runway B (Z5-01 to Z5-03): once per lap, alongside the runway A sprint. The hangar's needle every lap, afterburner lit; it rolls 170 m off the car (it was 280), kicks up dust, and climbs across the sky ahead ----------
-  const iA = idx(1409, 379), TRIG = iA - 170, END = idx(1975, 400) + 120, X0 = 1320, JZ = 300, jetP = { x: X0 * k, y: 0, z: JZ * k }, jet = { t: -1, type: 0, thr: 0 };
-  { const J = [out(REG.aiguilleArea51.find(a => Math.abs(a.position.z - 120 * k) < 1)), out(set('flecheArea51', X0, 120, { y: -0.2, s: 2.2, ry: PI / 2 }))];
-    for (const j of J) { weld(h, j); j.rotation.order = 'YXZ'; j.scale.multiplyScalar(1.7); }
-    const ab = new THREE.Group(), cg = new THREE.CylinderGeometry(0.2, 1.25, 16, 8), cg2 = new THREE.CylinderGeometry(0.1, 0.6, 10, 8); cg.rotateX(-PI / 2); cg.translate(0, 0, -8); cg2.rotateX(-PI / 2); cg2.translate(0, 0, -5); ab.position.z = -10.9 * 1.0; J[0].add(ab);
-    for (const sd of [-1, 1]) for (const [g2, c2] of [[cg, 0xff9a40], [cg2, 0xfff0c8]]) { const c = new THREE.Mesh(g2, lampM(c2)); c.position.set(sd * 4.6, 2.8, 0); ab.add(c); } // an orange flame with a white core, 16 m long
-    const glare = new THREE.Mesh(DISC, glowM('#ff9a40', {})); glare.userData.dyn = 1; scene.add(glare); h.beams.push(glare);
-    const SPOOL = 3, dustM = glowM('#d8bc94', { opacity: 0.5 }), PUFF = Array.from({ length: 30 }, () => ({ a: 9 })), dust = new THREE.InstancedMesh(DISC, dustM, 30), at = new THREE.Object3D(); dust.userData.dyn = 1; dust.visible = dust.frustumCulled = false; scene.add(dust); let nP = 0, tP = 0; // dust: a ring of soft discs the nozzles blow up the runway, each swelling, rising and thinning over 4 s
-    TICK.push((dt, car) => { const i = car.idx, lap = Math.floor((car.dist || 0) / N);
-      if (jet.t < 0) { jet.type = 0; if (i >= TRIG && i < END) jet.t = i < TRIG + 40 ? 0 : (i - TRIG) * 2 / 46; } // a car set down past the trigger (replay, capture) finds the aircraft where it would be
-      else { jet.t += dt; if (i >= 200 && i <= t1) jet.t = -1; }                                        // back to the hold while the car is in the hall or under the mesa
-      const ty = jet.type, A = ty ? 5 : 4.8, VR = ty ? 68 : 78, tau = jet.t - SPOOL, tR = VR / A, u = tau - tR, j = J[ty]; J[1 - ty].visible = false;
-      let x = X0, y = -0.2, z = JZ, pitch = 0, bank = 0, yaw = 0, thr = jet.t < 0 ? 0 : 0.35 * ss(jet.t / SPOOL), fire = 0;
-      if (tau > 0) { thr = 0.35 + 0.65 * ss(tau / (tR + 8)); fire = ss(tau / 1.2) * (1 - ss((u - 6) / 12)); // the roar and the flame grow through the whole roll and the climb
-        if (u < 0) x += A / 2 * tau * tau; else { const v = VR + 2 * u, w = Math.max(0, u - 0.6), q = Math.max(0, u - 5), lat = q < 8 ? 0.8 * q * q : 51.2 + 12.8 * (q - 8);
-          x += A / 2 * tR * tR + VR * u + u * u; pitch = 0.32 * ss((u + 0.8) / 3); y += 0.3 * (VR * w + w * w) * ss(w / 1.5); bank = 0.2 * ss(q / 4); yaw = Math.atan2(Math.min(q, 8) * 1.6, v); z -= lat; } }
-      j.visible = x < 6500; j.position.set(x * k, y, z * k); j.rotation.set(-pitch, PI / 2 + yaw, -bank); jetP.x = x * k; jetP.y = y; jetP.z = z * k; jet.thr = thr;
-      ab.visible = glare.visible = !ty && fire > 0.02; ab.scale.z = fire * (0.9 + 0.1 * Math.sin(T * 9)); // the flames lengthen with the throttle and die out in the climb
-      if (glare.visible) { glare.position.set((x - 24 * Math.cos(yaw)) * k, y + 5.6 + 22 * Math.sin(pitch), (z + 24 * Math.sin(yaw)) * k); glare.scale.setScalar(26 * fire); }
-      tP -= dt; if (tau > 0 && y < 4 && thr > 0.4 && tP < 0) { tP = 0.07; const q = PUFF[nP++ % PUFF.length]; q.a = 0; q.x = x - 14 - Math.random() * 6; q.z = z + (Math.random() - 0.5) * 14; q.s = 5 + Math.random() * 4; } // dust on the runway while it rolls
-      dust.visible = PUFF.some(q => q.a < 4); if (dust.visible) { PUFF.forEach((q, i) => { q.a += dt; const f = q.a / 4, w = q.a < 4 ? q.s * (1 + 3.5 * f) : 0; if (w) at.position.set(q.x * k, 1 + 9 * f, q.z * k); at.scale.set(w, w * 0.55, w); at.updateMatrix(); dust.setMatrixAt(i, at.matrix); }); dust.instanceMatrix.needsUpdate = true; } }); }
+  // ---------- the show on the test strip, 74 m north of the runway sprint: lap 1 the needle takes off, then in turn an arrowhead lands (laps 2, 4…) and a disc escorts the car (laps 3, 5…) ----------
+  // One show per car, played from the position of the car the view follows (tick.view): split screen gives each player their own, at any speed; what the player sees is always ahead of them, on the left.
+  // It is lit on the connector (IGN: the strip lies square across the way), moves off before the bend (ROLL) and is over in the hall. Nothing goes south of z = 330: the runway starts at 350.
+  const X0 = 1440, JZ = 306, XR = 1700, XT = 1790, G0 = idx(1223, 686), IGN = idx(1311, 586) - 30, ROLL = idx(1310, 510), END = idx(1975, 400) + 60, jetP = { x: X0 * k, y: 0, z: JZ * k }, jet = { thr: 0 }; // XR: the needle leaves the ground; XT: the arrowhead touches down
+  { const J = [['aiguilleArea51', 3], ['flecheArea51', 3.2], ['epaveSoucoupeArea51', 2.4]].map(([n, s]) => { const j = out(set(n, X0, JZ, { y: -0.17, s })); weld(h, j); j.rotation.order = 'YXZ'; return j; });
+    const ab = new THREE.Group(), cg = new THREE.CylinderGeometry(0.2, 1.25, 16, 8), cg2 = new THREE.CylinderGeometry(0.1, 0.6, 10, 8); cg.rotateX(-PI / 2); cg.translate(0, 0, -8); cg2.rotateX(-PI / 2); cg2.translate(0, 0, -5); ab.position.z = -10.9; J[0].add(ab);
+    for (const sd of [-1, 1]) for (const [g2, c2] of [[cg, 0xff9a40], [cg2, 0xfff0c8]]) { const c = new THREE.Mesh(g2, lampM(c2)); c.position.set(sd * 4.6, 2.8, 0); ab.add(c); } // an orange flame with a white core
+    const flare = c => { const m = new THREE.Mesh(DISC, glowM(c, {})); m.userData.dyn = 1; scene.add(m); return m; }, glare = flare('#ff9a40'), halo = flare('#7fe8d0'); h.beams.push(glare); halo.rotation.x = -PI / 2;
+    const NP = 40, dust = new THREE.InstancedMesh(DISC, glowM('#d8bc94', { opacity: 0.08 }), NP), at = new THREE.Object3D(); dust.userData.dyn = 1; dust.frustumCulled = false; scene.add(dust); // dust: soft discs, each swelling, rising and thinning over 4 s
+    const puff = (e, x, z, s) => { e.puffs[e.nP++ % NP] = { a: 0, x: x + (Math.random() - 0.5) * 6, z: z + (Math.random() - 0.5) * 14, s: s * (0.6 + Math.random() * 0.5) }; };
+    const lead = (cx, a, b) => a + (b - a) * ss((cx - 1400) / 500), lim = (v, a, b) => Math.max(a, Math.min(b, v)), CARS = new WeakMap(); let main = null; TICK.push((dt, car) => { main = car; });
+    VIEW.push(car => { const i = car.idx, cx = car.x / k, sp = Math.hypot(car.vx, car.vz) / k; let e = CARS.get(car); if (!e) CARS.set(car, e = { n: 0, prev: car.dist, T, type: -1, puffs: [], nP: 0, tP: 0 });
+      const dt = lim(T - e.T, 0, 0.1); e.T = T; if (car.dist < e.prev - N / 2) e.n++; e.prev = car.dist; const lap = car.lap ? car.lap - 1 : e.n + Math.max(0, Math.floor(car.dist / N)); // solo: the session takes a lap off dist at the line
+      if (i >= 200 && i < G0) e.type = -1;
+      else if (e.type < 0 && i >= G0 && i < END) { e.type = !lap ? 0 : lap % 2 ? 1 : 2; const late = i > ROLL + 40, x1 = Math.max(cx, 1400); Object.assign(e, { t: 0, heat: late ? 1 : 0, dash: 0, down: 0, // late: a car set down on the runway (capture, replay) finds the show where it would be
+        ...[{ x: late ? x1 + lead(x1, 105, 235) : X0, v: late ? 95 : 0 }, { x: late ? x1 + 125 : 1130, v: 90, down: late && x1 + 125 > XT }, { x: late ? x1 + lead(x1, 95, 170) : 1400, v: 0, y: late ? 24 : 260 }][e.type] }); }
+      const ty = e.type, live = ty >= 0 && i >= IGN || ty >= 0 && i < 200; let x = X0, y = 0, z = JZ, pitch = 0, fire = 0, thr = 0; if (live) e.t += dt;
+      if (ty === 0) { if (live) e.heat = Math.min(1, e.heat + dt / 1.6);
+        if (live && (i >= ROLL || i < 200 || e.v)) { e.v += dt * lim(2 * (sp * 1.1 + 0.9 * (lead(cx, 105, 235) - e.x + cx) - e.v), 10, 30); e.x += e.v * dt; } // always faster than the car: it holds a growing lead, and leaves alone if the car stops
+        x = e.x; const d = Math.max(0, x - XR); y = d < 160 ? 0.2 * d * d / 320 : 0.2 * (d - 80); pitch = 0.26 * ss(d / 150); fire = e.heat * (0.4 + 0.6 * ss(e.v / 25)) * (1 - ss((x - 2700) / 700)); thr = 0.4 * e.heat + 0.6 * ss(e.v / 40);
+        if (live && y < 5 && (e.tP -= dt) < 0 && e.heat > 0.4) { e.tP = e.v > 20 ? 0.07 : 0.3; puff(e, x - 56, JZ, 6); } }
+      else if (ty === 1) { if (live) { if (e.x < XT) e.v += lim(sp + 0.9 * (cx + 125 - e.x), 60, 150) * dt * 4 - e.v * dt * 4; else { if (!e.down) { e.down = 1; for (let n = 0; n < 12; n++) puff(e, XT, JZ, 8); } e.v = Math.max(e.x < 2200 ? 14 : 0, e.v - 13 * dt); } e.x += e.v * dt; } // it comes in from the left across the connector, passes the car, touches down ahead of it and brakes: the car overtakes it
+        x = e.x; const d = Math.max(0, XT - x); y = d < 100 ? 0.1 * d * d / 200 : 0.1 * (d - 50); pitch = 0.12 * ss((XT + 60 - x) / 80); fire = 0.3; thr = 0.6; if (live && e.down && e.v > 35 && (e.tP -= dt) < 0) { e.tP = 0.1; puff(e, x - 12, JZ, 4); } }
+      else if (ty === 2) { if (live) { if (i >= ROLL || i < 200) e.x += Math.max(0, sp + 1.4 * (cx + lead(cx, 95, 170) - e.x)) * dt * (e.dash ? 0 : 1); e.y += (24 + 3 * Math.sin(T * 1.7) - e.y) * Math.min(1, dt * 2.6); if (cx > 1800 || e.t > 16) e.dash += dt; } // it drops out of the sky, keeps ahead of the car, then goes straight up
+        x = e.x + 90 * e.dash * e.dash; y = e.y + 260 * e.dash * e.dash; z = JZ - 5 + 7 * Math.sin(T * 1.1); }
+      J.forEach((j, n) => { j.visible = n === ty ? n === 0 ? x < 5200 : n === 1 ? live : live && y < 2500 : ty < 0 && !n && !lap; }); // before lap 1's takeoff the needle waits on the strip, in sight of the grid and of the descent
+      const j = J[Math.max(0, ty)]; j.position.set(x * k, y - 0.17, z * k); j.rotation.set(-pitch, ty === 2 ? T * 2.2 : PI / 2, ty === 2 ? 0.12 * Math.sin(T * 1.1) : 0);
+      ab.visible = !ty && fire > 0.02; glare.visible = j.visible && fire > 0.02; ab.scale.z = fire * (0.9 + 0.1 * Math.sin(T * 40)); if (glare.visible) { glare.position.set((x - (ty ? 30 : 48)) * k, y + (ty ? 6 : 8) - 48 * Math.sin(pitch), z * k); glare.scale.setScalar((26 - 16 * ss(y / 25)) * fire * (0.94 + 0.06 * Math.sin(T * 31))); }
+      halo.visible = ty === 2 && j.visible && y < 70; if (halo.visible) { halo.position.set(x * k, 0.05, z * k); halo.scale.setScalar(lim(34 - y * 0.35, 2, 30)); }
+      dust.visible = e.puffs.some(q => q.a < 4); if (dust.visible) { for (let n = 0; n < NP; n++) { const q = e.puffs[n], w = q && q.a < 4 ? q.s * (1 + 0.9 * q.a) : 0; if (w) { q.a += dt; at.position.set(q.x * k, 1 + 2.2 * q.a, q.z * k); } at.scale.set(w, w * 0.55, w); at.updateMatrix(); dust.setMatrixAt(n, at.matrix); } dust.instanceMatrix.needsUpdate = true; }
+      if (car === main) { jetP.x = x * k; jetP.y = y; jetP.z = z * k; jet.thr = live ? thr : 0; } }); }
 
   // ---------- the visitors (Z4-08): all eight are there on every lap, pale against the blue hour; two of them wave ----------
   { const V = REG.alienArea51 || [], W = [];
@@ -135,11 +145,12 @@
     const sJet = { p: jetP, sound: 'jetArea51', r: 1500, vol: 0 }, sServo = { p: P(560, hAt(560, 1010) + 20, 1010), sound: 'servoArea51', r: 280, vol: 0.2 }, sPick = { p: pickP, sound: 'dieselArea51', r: 90, vol: 0.6 };
     SOUND.spots('area51', [sJet, sServo, sPick, { p: tugP, sound: 'dieselArea51', r: 130, vol: 0.5 }, { p: P(1210, S[idx(1210, 1262)].y - 4, 1262), sound: 'turbine', r: 120, vol: 0.8, int: 1 }, { p: P(1535, hAt(1535, 1150) + 4, 1150), sound: 'transformer', r: 130, vol: 0.8 }]);
     let tChime = 20, tClang = 12;
-    TICK.push((dt, car) => { sJet.vol = jet.t < 0 ? 0 : 0.95 * jet.thr * jet.thr; sServo.vol = 0.2 + 0.8 * Math.abs(drive.v) / RATE; const i = car.idx;
+    TICK.push((dt, car) => { sJet.vol = 0.95 * jet.thr * jet.thr; sServo.vol = 0.2 + 0.8 * Math.abs(drive.v) / RATE; const i = car.idx;
       if ((i > iD0 + 100 || i < iH0) && (tChime -= dt) < 0) { tChime = 40 + Math.random() * 30; SOUND.brief('chimeArea51', tower, 1, 1200); }               // Z5-09: the tower's chime over the airfield
       if (i > t0 && i < t1 && (tClang -= dt) < 0) { tClang = 20 + Math.random() * 20; const s = S[(i + 30) % N]; SOUND.brief('clangArea51', { x: s.x, y: s.y + 6, z: s.z }, 1, 160); } }); } // Z2-09: metal struck somewhere down the gallery
 
   const tick = (dt, now, car) => { if (car) for (const f of TICK) f(dt, car); };
   tick.indoor = i => IN[i];
+  tick.view = car => { for (const f of VIEW) f(car); }; // what depends on the followed car, set for each view before its render
   return tick;
 };
