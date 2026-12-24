@@ -17,9 +17,9 @@
   // an irregular oval footprint w × d round the origin, n corners
   const oval = (w, d, n, seed) => Array.from({ length: n }, (_, k) => { const a = k / n * 6.2832, j = 0.8 + 0.4 * noise(k, seed); return [Math.cos(a) * w / 2 * j, Math.sin(a) * d / 2 * j]; });
   // one column of rock. at(t, off) = the plan point [x, z] at the share t of its width (0 to 1), off metres outward; W = its width; blocks = [[y0, y1, off], …] from its foot up; lip = the offset of the most prominent rock (rel is counted from it);
-  // o.row = height of the pieces a tall face is cut into (needed where clear bends it); o.deep = depth of the joints; o.uv(x, y, z, t) = other texture coordinates; o.kink = 0: flat front
-  const column = (Tr, spots, at, W, blocks, seed, lip, { row = 1e9, deep = 5, uv, kink = 1, u0 = 0, back = deep } = {}) => {
-    const g = Math.min(0.12, (0.25 + 0.55 * noise(seed, 3)) / W), tone = noise(seed, 5) > 0.84 ? GROWN : mix(GREY, OCHRE, noise(seed, 8)), du = noise(seed, 31), mid = 0.35 + 0.3 * noise(seed, 12), kk = kink * (noise(seed, 14) - 0.35) * 1.3, tilt = noise(seed, 17) * 0.09; let base;
+  // o.row = height of the pieces a tall face is cut into (needed where clear bends it); o.deep = depth of the joints; o.uv(x, y, z, t) = other texture coordinates; o.kink = 0: flat front; o.grown = the tint of an overgrown column
+  const column = (Tr, spots, at, W, blocks, seed, lip, { row = 1e9, deep = 5, uv, kink = 1, u0 = 0, back = deep, grown = GROWN } = {}) => {
+    const g = Math.min(0.12, (0.25 + 0.55 * noise(seed, 3)) / W), tone = noise(seed, 5) > 0.84 ? grown : mix(GREY, OCHRE, noise(seed, 8)), du = noise(seed, 31), mid = 0.35 + 0.3 * noise(seed, 12), kk = kink * (noise(seed, 14) - 0.35) * 1.3, tilt = noise(seed, 17) * 0.09; let base;
     const pt = (t, off, y, col, m = 0, alt) => { const [x, z] = at(t, off); return [x, y, z, ...(uv ? uv(x, y, z, t) : [(u0 + t * W + (alt || 0)) / T + du, y / T]), col, lip - off + m]; };
     blocks.forEach(([y0, y1, off], b) => { const below = blocks[b - 1], above = blocks[b + 1], n = Math.max(1, Math.ceil((y1 - y0) / row)), c = mix(tone, noise(seed, b + 40) > 0.5 ? GREY : OCHRE, 0.45 * noise(seed, b + 60)), hang = above && above[2] > off + 0.4;
       for (let i = 0; i < n; i++) { const a = y0 + (y1 - y0) * i / n, z = y0 + (y1 - y0) * (i + 1) / n, sh = y => { const f = (y - y0) / (y1 - y0); return (0.84 + 0.22 * f) * (hang && f > 0.99 ? 0.62 : 1); }, ca = mul(c, sh(a)), cz = mul(c, sh(z)), tl = y => tilt * (y1 - y > 0.1 ? 1 : 0.4);
@@ -68,7 +68,7 @@
         for (const [e, x] of [[-1, x0], [1, x1]]) { const nb = k + e, yn = nb < 0 || nb >= n ? 0 : vault((X[nb] + X[nb + 1]) / 2), at = (z, y) => [x, y, z, z / T, y / T, mul(OCHRE, 0.5)], hi = yn > yb ? yn : nb < 0 || nb >= n ? yt : 0; if (hi > yb) quad(Tr, at(-d / 2 - 3, yb), at(d / 2 + 3, yb), at(d / 2 + 3, hi), at(-d / 2 - 3, hi)); } // the inner faces of the two legs, and the two ends
         const lid = [[x0, yt, -d / 2], [x1, yt, -d / 2], [x1, yt, d / 2], [x0, yt, d / 2]].map(p => [...p, p[0] / 8, p[2] / 8, MOSS]); quad(Tr, ...lid); }
       return mesh(Tr, spots); },
-    // a rock face made of the columns given: [{ at(t, off), W, blocks, seed, back }, …] (see column), for the cut banks along the road and the mouths of the tunnel. lip = the most prominent offset
-    falaisePiliers: (cols, lip = 0, row = 1e9) => { const Tr = [], spots = []; for (const c of cols) { const k = spots.length; column(Tr, spots, c.at, c.W, c.blocks, c.seed, lip, { back: c.back ?? 5, deep: c.deep ?? 4, row }); for (let i = k; i < spots.length; i++) spots[i].col = c; } return mesh(Tr, spots); },
+    // a rock face made of the columns given: [{ at(t, off), W, blocks, seed, back }, …] (see column), for the cut banks along the road and the mouths of the tunnel. lip = the most prominent offset. Its overgrown columns stay close to the rock: a metre from the road, plain green reads as an unfinished slab
+    falaisePiliers: (cols, lip = 0, row = 1e9) => { const Tr = [], spots = []; for (const c of cols) { const k = spots.length; column(Tr, spots, c.at, c.W, c.blocks, c.seed, lip, { back: c.back ?? 5, deep: c.deep ?? 4, row, grown: mix(GROWN, GREY, 0.65) }); for (let i = k; i < spots.length; i++) spots[i].col = c; } return mesh(Tr, spots); },
   });
 })();
