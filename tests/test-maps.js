@@ -44,7 +44,7 @@ const backEverywhere = (T, M) => {
 console.log('OK  back on track everywhere, m back at most: ' + MAPS.map(M => M.id + ' ' + backEverywhere(buildTrack(THREE, M), M)).join(' · '));
 // the race as the game runs it, rivals with their style (d = difficulty, pl = level of the player's car, grid: see newRace): everybody finishes, nobody leaves the road, no rival stands still for 20 s (stuck)
 function raceStyles(M, T, d = 2, pl = 1, grid) {
-  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
+  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid, light: true }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
   while (!R.done && R.t < 900) { stepRace(R, null, H);
     for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= T.S[c.idx].w || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
     if (R.t - tl > 20) { tl = R.t; R.cars.forEach((c, i) => { assert(c.ending || c.dist > last[i] + 25, `${M.id} : styles, car ${i} stuck at ${R.t | 0} s`); last[i] = c.dist; }); } }

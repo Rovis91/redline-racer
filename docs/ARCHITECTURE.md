@@ -31,7 +31,7 @@ src/
     game.js           three.js rendering, effects, HUD, inputs, split-screen views, game loop
     destruction.js    what breaks: materials, solver for loose pieces, pool of fragments
     damage-body.js    the breakable body of a car: panels cut in the model, parts and fixings, frame that bends (runs in Node)
-    damage-car.js     bent body, loose and falling parts, paint, windows, wheels, smoke, oil, wrecks · damage-scenery.js: everything that breaks beside the road, small objects, impact marks · damage-walls.js: dented guardrails, paint marks
+    damage-car.js     bent body, loose and falling parts, paint, windows, wheels, smoke, oil, wrecks · damage-scenery.js: everything that breaks beside the road, small objects, impact marks · damage-walls.js: walls and guardrails that bend, crack and fall, paint marks
     session.js        game flow without rendering: start, finish, points, records, medals, ghost choice, Tour rounds
     devices.js  keyboard, gamepads (Gamepad API), Joy-Cons (WebHID) and touch screen behind one interface
     network.js         online play (WebRTC through PeerJS)
@@ -93,11 +93,22 @@ Visual only: the simulation reads nothing from it. `src/engine/destruction.js` h
 - **What to tune**: strength of each fixing `str` and opening angle `max` (end of `breakable`), stiffness `HOLD`, `BEAM`, `YIELD` (`frame`), violence `e` and glass (`hit` in `damage-car.js`), metal and primer thresholds (`SKIN`).
 - `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)). A car that touches a breakable object makes no message: the car knows nothing of the scenery, `frame` in `damage-scenery.js` finds the contact.
 
+**Walls** (`damage-walls.js`). It runs on every map, with no option to set: the fixed triangles that lie along the edge of the road and rise above it without a break, for three samples at least, are a wall, whoever drew them. Chairs, a lone post or a roof overhead are not, and the height is that of the wall alone (`continuous`). The car is held at the same place whatever is left.
+
+- Each edge, and the circle of a plaza, is cut in rows, one per track sample. A row has a material, a height and a wear; a blow wears it by `(force / strength)²`, and its neighbours less (`SPREAD`). At 1 it falls to a stump, with rubble along the line that shows where the limit is.
+- The wall stays inside the merged meshes: a row moves its own vertices (`moved`), their copy in the fixed shadows' mesh and its triangles in `solids`. Blocks are one instanced mesh, one draw call once something has fallen.
+- It only breaks in CASSE and in the races with light damage (`breaking`). Elsewhere: dents and paint. Online: not yet, the blows on the other cars are not sent.
+- A row is down only if what is drawn has really gone down. At load, a triangle that runs over several rows is cut at each of them (`cut`, `refit`), and the back of a thick block comes down with its front. A row that would still show the same face once down holds (`stands`), and goes on sheltering what is behind it.
+- The ground behind never hangs over a hole. A bank that ends within 4 m slides with the wall and becomes a slope (`banks`); under wider ground, the wall stays up to its height and only the part above falls (`foot`, `heldBy`).
+- What never falls: higher than 3.5 m (metal 7), less than 35 cm above the ground it holds back, under the front of a house or a cliff that goes on above (`carries`), where nothing drawn would go down (`still`), or inside a solid box of the map (`M.obst`: more than half of the edges of `autoroute`). `__g.scenery.walls.survey()` counts the rows by material and by reason.
+- A material comes from the name (`wallOf`): masonry unless it says otherwise. Give the material's `userData.label` a telling name when it is wrong.
+- When rows fall, `opened` in `damage-scenery.js` computes again what is sheltered near them, and drops what stood on the wall.
+
 **Scenery** (`damage-scenery.js`). It runs on every map, with no option to set: at the merge of the static scenery, `sort(cand)` takes every fixed part within 10 m of the road edge and of a breakable size, and names its material from its zone, texture or shape name (`MADE_OF`). The rest gets a written reason. To keep something whole (people, for instance), set `mesh.userData.keep = 1`; to make several parts one object, `h.breakable`. A tree falls whole about its foot. A cable or a rope falls with its posts only if the map builds one length per pair of posts.
 
 - Pieces stay inside the merged meshes: no draw call. A break rewrites their vertices, and their copy in the fixed shadows' mesh. Any other merge done by a map must leave `geometry.userData.parts` (`weld` does).
 - Pieces that touch hold each other; what has no chain left down to the ground falls (sign with its post, wide panel or canopy as soon as its remaining posts are all on one side of its middle). Vehicles (`WHOLE`) go in one piece. So do the parts of a small object, and a tree with its crown; a bush bursts into leaves; cables vanish with their pole.
-- The car knocks over what it touches. Nothing breaks behind something solid that holds: `sheltered` looks at load, at the height of a car, for any triangle of what stays between the road and the piece (wall, guardrail, facade, rock, raised edge from 28 cm). An object with one sheltered part stays up whole. At the limit of the road, a blow (`impact`) breaks what the car touches, five objects at most, and marks the facade or rock when no lower wall stands before it.
+- The car knocks over what it touches. Nothing breaks behind something solid that holds: `sheltered` looks at load, at the height of a car, for any triangle of what stays between the road and the piece (wall, guardrail, facade, rock, raised edge from 28 cm); it looks again where a wall falls. An object with one sheltered part stays up whole. At the limit of the road, a blow (`impact`) breaks what the car touches, five objects at most, and marks the facade or rock when no lower wall stands before it.
 - What stays is kept triangle by triangle on the 2 m grid (`solids` in `destruction.js`), and a loose piece is made of boxes (`hull`). At each step `collide` pushes it out of the triangles, of the objects that stand or lie near it, and of the cars. A piece that finds no clean place within 0.3 s (0.05 s in a car), or ends badly supported, breaks up into fragments (`shatters`). Leaves let things through.
 - A tree or post falls away from the blow, else along the road (`room`); one over 5 m with no free way stays up, and so does one planted through a shop awning.
 - Bodies in flight: 24, 12 in split screen, taken from the 64 of `MOVING`. They rest on their furthest vertices (`feet`), over the road or over a 2 m grid of the ground beside it.
@@ -285,6 +296,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | `tests/test-maps.js` | every map: valid layout, autopilot lap, plausible car, drift, traffic, gold trace on the road and under the gold time, lazy asset inventory, English title |
 | `tests/test-speedometer.js` | every map: the speedometer reading over a lap fits the scenery (declared peak, slow sections, lateral g in bends) |
 | `tests/test-session.js` | game flow without browser |
+| `tests/test-walls.js` | walls: wear, collapse, what holds, ground behind, furniture, paint, restart |
 | `tests/test-catalogs.js` | each shape and texture name is defined only once across the repo |
 | `tests/test-taunts.js` | rival taunts (`src/data/taunts.js`): enough lines per event, each with its English text |
 | `tests/test-devices.js` | input devices with fakes |

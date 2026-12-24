@@ -53,6 +53,7 @@ const session = (store = memStore(), prefs = settings(), auto = false) => freshS
   const S = session(), R = S.start({ mode: 'raceCase', diff: 1, nj: 2, ia: true });
   assert(R.diff === DIFF[1], 'the race must know the difficulty played: the rivals\' aggression follows it');
   assert(R && R.h === 2 && R.cars.length === 4, 'two players: two humans and two rivals');
+  assert.deepStrictEqual([['raceCase'], ['elim'], ['tourAll'], ['broken'], ['raceCase', false]].map(([mode, light]) => { const Q = session().start({ mode, diff: 1, ia: true, light }); return Q.light && Q.cars.every(c => c.limp === 0); }), [true, true, true, false, false], 'light damage: race, elimination and Tour; not CASSE, not online');
   for (const c of R.cars) c.manual = true;
   R.cars[1].ending = 50; R.cars[1].pos = 1; let ev = S.stepSec(R.cars[0], H);
   assert.deepStrictEqual(ev.arrived, [1]); assert(!ev.ending && !S.raceEnd && !R.cars[1].manual && R.cars[0].manual, 'player 2 arrives, player 1 is still driving');
