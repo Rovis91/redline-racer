@@ -2,7 +2,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), ROOT = path.join(__dirname, '..'), has = f => fs.existsSync(path.join(ROOT, f));
 const all = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(has), files = all.filter(f => /\.(js|md|html|py|sh|json|yml|css)$|pre-commit$/.test(f) && !/^(vendor|\.claude)\//.test(f) && fs.statSync(path.join(ROOT, f)).size < 1e6);
 const wrong = [], names = new Set(all.map(f => path.basename(f)));
-for (const f of files) { if (f === 'CLAUDE.md' || f === 'tests/test-docs.js') continue; // CLAUDE.md: to check too once it is brought in line with the docs (issue 7)
+for (const f of files) { if (f === 'tests/test-docs.js') continue;
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), bad = x => wrong.push(f + ' : ' + x), md = f.endsWith('.md');
   for (const [p] of s.matchAll(/\bdocs\/[\w./-]*\w/g)) if (!has(p)) bad(p);
   for (const [, p] of s.matchAll(/(?<![\w/.-])([A-Z][A-Z-]{3,}\.md)\b/g)) if (!['', 'docs/'].some(d => has(d + p))) bad(p);
