@@ -167,7 +167,7 @@ def scooter(): # 1.75 m, nose towards +X, a crate on the rack
 
 MAIN = [(1, (1.3, 1, 1), (0, 0, .45), 10), (.55, (1.2, 1, .9), (1.2, -.5, .2), 6)]; TALL = [(1, (.9, 1, 1.5), (0, 0, .7), 11)]
 SETS = {'palm0': palm(1, 9.6, 2.6, 14, 4.3, 3), 'palm1': palm(5, 6.2, 3.0, 13, 3.9, 4), 'palm2': palm(9, 12.2, 1.4, 14, 4.2, 3), 'palmFar0': palm(1, 9.6, 2.6, 8, 4.4, 0, 3, 4, 3, 0), 'palmFar1': palm(5, 6.4, 2.9, 8, 4.1, 0, 3, 4, 3, 0),
-    'ceiba': ceiba(), 'ceibaFar': ceiba(1), 'selva': selva(), 'selvaFar': selva(1), 'mangrove': mangrove(), 'mangroveFar': mangrove(1), 'agave': agave(), 'hibiscus': shrub(3, 26, .13, 9), 'bougain': shrub(14, 12, .3, 10), 'bush': bush(30), 'bushFar': bush(9),
+    'ceiba': ceiba(), 'ceibaFar': ceiba(1), 'selva': selva(), 'selvaFar': selva(1), 'mangrove': mangrove(), 'mangroveFar': mangrove(1), 'agave': agave(), 'hibiscus': shrub(3, 26, .13, 9), 'bougain': shrub(14, 12, .3, 10), 'bushFar': bush(9),
     'rock0': [('stone', outcrop(3, MAIN))], 'rock1': [('stone', outcrop(5, TALL))], 'stalactites': stalactites(), 'pillar': pillar(),
     'stand': man('stand'), 'wave': man('wave'), 'walk': man('walk'), 'play': man('play'), 'lounge': man('lounge'), 'lady': man('lady'), 'guitar': man('guitar'), 'trumpet': man('trumpet'),
     'dog': dog(), 'pelican': pelican(), 'crab': crab(), 'croc': croc(), 'flamingo': flamingo(), 'flamingoFly': flamingo(1), 'lancha': lancha(), 'catamaran': catamaran(), 'car': car(), 'scooter': scooter()}
