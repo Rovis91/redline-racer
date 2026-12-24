@@ -1,6 +1,6 @@
 // The menus' look (PS2-era rally game): front page and language, game choice, map wheel with its video and card, mode, settings, pause, finish.
 // game.js owns the state and the actions; it hands draw() a model of the screen each frame. This file only draws, on its own canvas over the game, and
-// turns clicks into model.click(i) (i: the row clicked). Layout on a 270-unit grid whose width follows the window; the canvas has about 360 lines,
+// turns clicks into model.click(i) (i: the row clicked; -1, the back button of touch screens, goes to model.back()). Layout on a 270-unit grid whose width follows the window; the canvas has about 360 lines,
 // smoothed up to the screen, then 32 levels, 4 × 4 Bayer dither and light scanlines (the game's final pass). Fonts: system Arial Black and Verdana.
 (function (G) {
   const H = 270, OR = '#ff8a00', RED = '#e8361c', YEL = '#ffd200', BLU = '#1f5fd6', INK = '#0a0c12', DIM = '#8a97b0';
@@ -154,10 +154,10 @@
 
     // ---------- size, then the final pass: 32 levels, Bayer 4 × 4, light scanlines ----------
     function fit() {
-      const key = innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio; if (key === fitKey) return; fitKey = key;
-      S = Math.min(innerHeight * devicePixelRatio, 360) / H; W = Math.round(Math.min(640, Math.max(400, H * innerWidth / innerHeight))); // about 360 lines; the grid widens with the window
+      const [sl, sr] = model.safe, iw = innerWidth - sl - sr, key = innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio + 'x' + sl + 'x' + sr; if (key === fitKey) return; fitKey = key;
+      S = Math.min(innerHeight * devicePixelRatio, 360) / H; W = Math.round(Math.min(640, Math.max(400, H * iw / innerHeight))); // about 360 lines; the grid widens with the window, between the notches
       cv.width = Math.round(W * S); cv.height = Math.round(H * S); BACK = null;
-      const k = Math.min(innerWidth / W, innerHeight / H); Object.assign(cv.style, { width: W * k + 'px', height: H * k + 'px', left: (innerWidth - W * k) / 2 + 'px', top: (innerHeight - H * k) / 2 + 'px' }); // never stretched
+      const k = Math.min(iw / W, innerHeight / H); Object.assign(cv.style, { width: W * k + 'px', height: H * k + 'px', left: sl + (iw - W * k) / 2 + 'px', top: (innerHeight - H * k) / 2 + 'px' }); // never stretched
     }
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], STEP = 255 / 31, LUT = new Uint8Array(2 * 16 * 256); // [scanline][Bayer cell][value] → quantised value
     for (let l = 0; l < 2; l++) for (let c = 0; c < 16; c++) for (let v = 0; v < 256; v++) LUT[(l * 16 + c) * 256 + v] = Math.min(255, Math.max(0, Math.round((v * (l ? 0.92 : 1) + (BAYER[c] / 16 - 0.47) * 0.8 * STEP) / STEP) * STEP));
@@ -170,15 +170,16 @@
       model = m; fit(); cv.hidden = false; const t = performance.now() / 1000;
       if (m.screen !== last) { last = m.screen; t0 = t; if (m.screen === 'maps') { wheel = m.sel; stepT = -9; lastStep = m.step; } }
       if (m.step && m.step !== lastStep) { if ((m.step === 'pick') !== (lastStep === 'pick')) stepT = t; lastStep = m.step; }
-      cv.style.backdropFilter = m.screen === 'pause' ? 'grayscale(1)' : ''; // pause: the frozen race shows through, in grey
+      cv.style.backdropFilter = m.screen === 'pause' ? 'grayscale(1)' : ''; cv.style.boxShadow = m.safe[0] + m.safe[1] ? '0 0 0 100vmax ' + (m.screen === 'pause' || m.screen === 'end' ? 'rgba(5,8,18,.72)' : INK) : ''; // beside the notches, not the bare race; // pause: the frozen race shows through, in grey
       hits = []; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1;
       if (m.screen === 'title') drawTitle(m, t); else if (m.screen === 'pause') drawPause(m, t); else if (m.screen === 'end') drawEnd(m, t);
       else { backdrop(t); if (m.screen === 'main') drawMain(m, t); else drawMaps(m, t); }
+      if (m.touch && m.back && m.screen !== 'pause') { plate(W - 92, 8, 84, 30, false, t); body('RETOUR', W - 50, 19, '#fff', 9, 'center', 70); hit(W - 92, 8, 84, 30, -1); } // no Esc nor right click under a finger; the pause has its own line
       g.setTransform(1, 0, 0, 1, 0, 0); post();
     }
     const hide = () => { if (!cv.hidden) { cv.hidden = true; last = ''; playOnly([]); } };
     const at = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return hits.slice().reverse().find(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h); };
-    cv.addEventListener('click', e => { const h = at(e); if (h && model && model.click) model.click(h[4]); });
+    cv.addEventListener('click', e => { const h = at(e); if (!h || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (model && model.back) model.back(); });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (model && model.scroll) model.scroll(e.deltaY > 0 ? 1 : -1); }, { passive: false });
     return { draw, hide, get shown() { return !cv.hidden; } };

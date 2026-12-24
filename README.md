@@ -15,13 +15,14 @@ Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.htm
 | Nitro | X or N | X |
 | Automatic / manual gearbox | G | − |
 | Shift down / up (manual) | A / E | L / R |
-| Next radio station | C | stick click |
+| Back on track (hold 0.5 s) | B (split screen: B or Backspace) | right stick click (Joy-Con: Home / Capture) |
+| Next radio station | C | left stick click |
 | Mute music | M | |
 | Ghost to chase (bronze, silver, gold, personal best) | F | |
 | Copy a challenge link of your last lap | L | |
 | Pause / restart | Esc or P / R | + |
 
-Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: ZQSD on the left, arrows on the right). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
+Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: ZQSD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO (RESET, held, puts you back on track), and the car accelerates by itself (solo and online). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
 
 ## Features
 

@@ -9,7 +9,8 @@
   // ---------- 3. the berms ----------
   { const bm = h.mat('mineralLune', { ...DS, c: 0x7e8391 }), face = h.mat('bordureLune', DS), cap = h.mat('concretePart', { ...DS, c: 0xf2eedd }), cb = h.mat('concreteDark', DS);
     for (const sd of [-1, 1]) { const o = d => s => sd * (s.w + d), R = (d0, y0, d1, y1, m, v = 8) => { for (let k = 0; k < nOut; k += 200) h.ribbon(T.t1 + k, Math.min(200, nOut - k), o(d0), y0, o(d1), y1, m, v); }; // in lengths of 400 m: only what is in view is drawn
-      R(0, 0.95, 0, -0.1, face); R(0, 0.95, 0.42, 0.97, cap, 4); R(0.42, 0.97, 0.5, 0.86, cb); R(0.5, 0.86, 1.2, 0.74, bm); R(1.2, 0.74, 3.6, -1.2, bm); R(0.7, 2.36, 0.7, 2.5, cb); // the cable: a vertical thread 14 cm high, 1.4 m over the top of the berm
+      R(0, 0.95, 0, -0.1, face); R(0, 0.95, 0.42, 0.97, cap, 4); R(0.42, 0.97, 0.5, 0.86, cb); R(0.5, 0.86, 1.2, 0.74, bm); R(1.2, 0.74, 3.6, -1.2, bm);
+      for (let k = -6; k < nOut; k += 12) { const a = Math.max(0, k), b = Math.min(nOut, k + 12); if (b > a) h.ribbon(T.t1 + a, b - a, o(0.7), 2.36, o(0.7), 2.5, cb).geometry.userData.shape = 'cableLune'; } // the cable: a vertical thread 14 cm high, 1.4 m over the top of the berm; one length per pair of posts, it falls with either
       for (let k = 6; k < nOut - 6; k += 12) { const i = (T.t1 + k) % N, s = S[i], [x, z] = edgePt(s, sd, s.w + 0.7); add(stand(x, z, h.across(s), s.y + 1), 'pieuLune', [side(sd)]); } } }
 
   // ---------- 1. the arena: gates between the craters ----------

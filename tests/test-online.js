@@ -117,6 +117,13 @@ for (const how of ['close', 'crash']) {
   console.log('OK  online: host lost before the start and in the room, refusals, cut of more than 30 s');
 }
 
+{ // back on track: the host does it; the guest sees it at once, without a jump back
+  const w = room(2), [a, b] = w.P; w.P.forEach(p => { p.inp = drives; }); race(w, 8); const i = b.NET.self, h = a.R.glob[i], g = b.R.cars[0]; h.nitro = 0.8; w.wait(0.5);
+  b.inp = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: true }; w.wait(0.6); assert(g.helped && Math.hypot(g.vx, g.vz) < 8, 'the guest is put back at once'); w.wait(0.5); assert(h.helped && h.nitro <= 0.45 && Math.hypot(h.vx, h.vz) < 8, 'the host has done it');
+  b.inp = { ...b.inp, back: false }; w.wait(1); assert(Math.abs(g.dist - h.dist) < 4 && Math.abs(g.nitro - h.nitro) < 0.02, `same place, one return: ${g.dist} / ${h.dist}`);
+  console.log('OK  online: a guest put back on the track, by the host');
+}
+
 { // what strangers send never breaks the race
   const w = room(2), [a, b] = w.P; race(w, 2); const R = b.R, bad = { t: 'curState', rt: 9, cars: [{ idx: 1e9, gear: -5, x: 'a', mo: 3, T: 1, th: null }, null], ins: [], at: [] };
   NET.apply(R, { ...bad, cars: [bad.cars[0]] }); assert(R.glob[0].idx === T.n - 1 && R.glob[0].gear === 0 && typeof R.glob[0].x === 'number' && typeof R.glob[0].th === 'number');

@@ -41,7 +41,7 @@
         h.ribbon(a, n, x, 1.3, x, 1.1, vine, 3); h.ribbon(a, n, sd * (W + 0.3), 0.3, sd * (W + 0.3), -0.25, board, 4); // handrail, deck edge
         for (let k = 1; k < n; k++) { const s = S[a + k], [px, pz] = edgePt(s, sd, W + 0.7), hh = yc(s); susp.push([px, s.y + hh / 2, pz, 0, 0.1, hh, 0.1]); if (k % 3 === 0) poles.push([px, s.y + 0.65, pz, 0, 0.16, 1.4, 0.16]); if (k % 4 === (sd > 0 ? 1 : 3)) tufts.push([px, s.y + yc(s) - 0.4, pz, h.across(s) + PI / 2, k]); }
         for (const i of [a, b]) atEdge('pillarChap', i, sd, W + 2, { a: [10.6, 0, i + sd] }); }
-      inst(h, h.geo('blk'), vine, susp); inst(h, h.geo('blk'), board, poles); for (const [x, y, z, r, k] of tufts) put('lianaChap', x, y, z, r, { a: [k % 4, 2.6, 1.6 + (k % 3) * 0.7], flat: 1, small: 1, c: { leaf: 0x6ea24a } });
+      for (const [m, l] of [[vine, susp], [board, poles]]) inst(h, h.geo('blk'), m, l).userData.keep = 1; /* never broken: the cables and the handrail they carry are in one piece from bank to bank */ for (const [x, y, z, r, k] of tufts) put('lianaChap', x, y, z, r, { a: [k % 4, 2.6, 1.6 + (k % 3) * 0.7], flat: 1, small: 1, c: { leaf: 0x6ea24a } });
       for (const [i, rv] of [[a + 2, 0], [b - 2, PI]]) { const r = marker(h, S[i]); for (let k = 0; k < 4; k++) for (const u of [-1, 0, 1]) put('cliffChap', u * 5.6, -11.5 - k * 7, (rv ? -1 : 1) * (2 - k * 0.8), (rv ? -1 : 1) * -PI / 2, { flat: 1, a: [k + u & 1], s: 0.72, in: r, c: { rock: 0x8c8672 } }); } } // the abutments, in the wall of the gorge
 
     // ---------- the great falls: four falls of uneven widths and heights between buttresses of split rock, steps that throw the water out, a pool that boils, spray up to the bridge ----------

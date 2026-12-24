@@ -8,7 +8,7 @@ All of it lives in `src/engine/sim.js` (about 600 lines, no rendering). It runs 
 - Metres, seconds, radians. Heading `c.th` is `atan2(z, x)`; track direction is `(tx, tz)`; "right" is `+d`. Clockwise tracks have positive curvature `k` (right turns).
 - A track is a closed loop of **samples every 2 m** (`S[i]`). Progress `c.dist` is counted in samples since the line, laps accumulated (negative on the grid). One lap = `T.n` samples.
 - Fixed timestep `H = 1/120` s. `game.js` accumulates frame time and calls `stepRace`/`step` `H` at a time (`for (acc += dt; acc >= H; ...)`, `game.js` ~l.1880). Never call the sim with another `dt`; tuning constants assume 120 Hz.
-- Inputs: `inp = { steer: -1..1 (right > 0), gas: 0..1, brake: 0..1, hand: bool, nitro: bool }`.
+- Inputs: `inp = { steer: -1..1 (right > 0), gas: 0..1, brake: 0..1, hand: bool, nitro: bool, back: bool }`.
 - Maps come from `src/data/maps.js` (`MAPS`, one entry per map). `sim.js` reads no global map: `buildTrack(THREE, M)` takes the map and the result carries `T.map`, `T.car`, `T.kt`. Several tracks can coexist (tests, map switch).
 - Export: everything is attached to `window`/`globalThis` at the end of the file (l.615): `buildTrack newCar step autopilot newRace stepRace traffic hitTraffic wear brokenFresh brokenImpact lapRef challengeCode challengeRead ...`.
 
@@ -83,6 +83,14 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 Each car is 2 circles of radius `CR` at +-`CO` along its axis. For each pair of circles in contact: split the overlap half each, exchange 60 % of the normal velocity (so about 20 % rebound), keep tangential velocity (side contact pushes without braking). Skipped if `|a.y - b.y| > 1.5` (one car over the other). Sets `bump = max(vn)` and `who` (last other car, for CASSE takedowns). Same mass, no damage-dependent mass.
 
 Order in `stepRace`: car-car collisions first, then `step()` (walls have the last word, nobody is pushed off the track). A `bump > 2` breaks the Glisse chain like a wall.
+
+## Back on track: `backOnTrack(c, inp, T, others, dt)`
+
+`inp.back` held for 0.5 s puts the car back at the centre of the road, at least one sample behind where it was, nose along the road, at 5 m/s. `stepRace` calls it for each human still racing, `game.js` outside a race. The place is the first sample behind from where a copy of the car rolls for 1 s through `step()` without touching anything, more than 8 m from any other vehicle. Constants: `BACK`.
+
+- Cost: half of the nitro, the drift chain, the engine cut for 0.8 s. Damage stays. `c.helped`: `session.js` counts neither the time-trial lap nor the solo drift run.
+- `c.shield`: for 2 s, and until it is clear of them, the car goes through other cars and traffic trucks. It blinks.
+- `c.wrongT`: seconds spent driving against the track, nose included (not while reversing, not off the road on a plaza). The HUD warns above 1 s.
 
 ## Jumps and relief (only when `T.vert`)
 

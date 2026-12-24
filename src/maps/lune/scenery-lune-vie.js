@@ -121,7 +121,7 @@
       if (t > 0.95 && once(ev, 'thump')) snd('thumpLune', p, 0.8, 1500); }); }
 
   // ---------- the draw pass of the points of light, and the sound sources (SOUND.spots: the lander's engine felt through the ground; SOUND.brief needs the map's spots declared) ----------
-  { const lm = new THREE.InstancedMesh(DISC, h.addMat(h.tx('gradient', '#ffffff', 1)), LP.length); lm.userData.dyn = 1; lm.frustumCulled = false; scene.add(lm); LP.forEach((l, i) => lm.setColorAt(i, col.set(l.c)));
+  { const lm = new THREE.InstancedMesh(DISC, h.addMat(h.tx('gradient', '#ffffff', 1)), LP.length); lm.userData.dyn = 1; lm.userData.at = LP.map(l => l.p); lm.frustumCulled = false; scene.add(lm); LP.forEach((l, i) => lm.setColorAt(i, col.set(l.c)));
     TICK.push((dt, car) => { LP.forEach((l, i) => { const s = l.r * l.f(CLK), dx = car.x - l.p.x, dz = car.z - l.p.z, d = Math.hypot(dx, dz) || 1; // 1.5 m toward the car: in front of the lamp that carries it
         o3.position.set(l.p.x + dx / d * 1.5, l.p.y, l.p.z + dz / d * 1.5); o3.rotation.set(0, Math.atan2(dx, dz), 0); o3.scale.set(Math.max(0.001, s * l.sx), Math.max(0.001, s * l.sy), 1); o3.updateMatrix(); lm.setMatrixAt(i, o3.matrix); }); o3.rotation.set(0, 0, 0); lm.instanceMatrix.needsUpdate = true; }); }
   if (window.SOUND && SOUND.spots) SOUND.spots('lune', [sRumble]);

@@ -1,8 +1,8 @@
-// What breaks, shared by the car, the scenery and the walls (damage-car.js, damage-scenery.js, damage-walls.js): the table of materials, the one solver for loose pieces, the one pool of fragments.
+// What breaks, shared by the car, the scenery and the walls (damage-car.js, damage-scenery.js, damage-walls.js): the table of materials, the one solver for loose pieces, what they run into (boxes, solids), the one pool of fragments.
 // Visual only: the simulation (sim.js) never reads anything from here. The table and the solver touch neither the DOM nor three.js (tests/test-destruction.js runs them under Node).
 // Each damage file adds a factory DESTRUCTION.<name>(K), called once per map by game.js; K = its shared context (see "damage" in game.js). It returns { impact(m)?, frame(dt, cars), reset(), … }.
 (function (G) {
-  // strength: normal speed (m/s) from which it breaks (read by the windows only so far, the rest is for the next steps, like dust); dust: its tint; sound: played by audio.js when K.sound(<material>) is called: tones [wave, frequencies, duration, volume] and noise [filter, frequency, Q, duration, volume]
+  // strength: normal speed (m/s) from which it breaks (windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>) is called: tones [wave, frequencies, duration, volume] and noise [filter, frequency, Q, duration, volume]
   // fragment: shape and size (m; glass: the triangle below), color, lie = resting height of a piece on the ground (m), n = pieces per burst
   const MATERIALS = {
     glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { tones: ['triangle', [3100, 4270, 5600], 0.25, 0.03], noise: ['highpass', 5000, 0.7, 0.3, 0.12] }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },
@@ -12,9 +12,11 @@
     concrete: { strength: 16, dust: [0.62, 0.61, 0.58], sound: { tones: ['sine', [70, 110], 0.2, 0.2], noise: ['lowpass', 900, 0.7, 0.35, 0.25] }, fragment: { size: [0.16, 0.12, 0.13], color: 0x9a9892, lie: 0.06, n: 18 } },
     stone: { strength: 20, dust: [0.66, 0.58, 0.46], sound: { tones: ['sine', [90, 150], 0.15, 0.2], noise: ['lowpass', 1500, 0.7, 0.3, 0.22] }, fragment: { size: [0.18, 0.14, 0.16], color: 0x8a7a64, lie: 0.07, n: 16 } },
     fabric: { strength: 3, dust: [0.7, 0.66, 0.6], sound: { noise: ['lowpass', 700, 0.7, 0.18, 0.12] }, fragment: { size: [0.26, 0.015, 0.2], color: 0xb8433a, lie: 0.01, n: 8 } },
+    plastic: { strength: 2, dust: [0.6, 0.58, 0.55], sound: { tones: ['triangle', [240, 390], 0.07, 0.12], noise: ['bandpass', 900, 1.2, 0.09, 0.14] }, fragment: { size: [0.14, 0.02, 0.1], color: 0xd8d4c8, lie: 0.01, n: 6 } },
+    snow: { strength: 3, dust: [0.92, 0.94, 0.98], sound: { noise: ['lowpass', 1100, 0.7, 0.2, 0.16] }, fragment: { size: [0.16, 0.12, 0.14], color: 0xeef3fa, lie: 0.05, n: 14 } },
     plants: { strength: 2, dust: [0.35, 0.45, 0.2], sound: { noise: ['bandpass', 2600, 0.8, 0.2, 0.1] }, fragment: { size: [0.14, 0.012, 0.07], color: 0x4c7a34, lie: 0.008, n: 20 } }
   };
-  const MOVING = 64; // fragments in flight at once, all materials together (budget of the destruction): beyond, the oldest lies down at once, where its flight was taking it
+  const MOVING = 64; // pieces in flight at once, fragments of all materials and scenery bodies (K.busy()) together, half in split screen (budget of the destruction): beyond, the oldest fragment lies down at once, where its flight was taking it
 
   const KEPT = 640; // fragments kept per mesh, in flight and lying: the oldest is reused
 
@@ -47,6 +49,43 @@
     if (Math.abs(d) <= s.w) { c.x = x; c.y = y; c.z = z; c.idx = i; c.d = d; b.y0 = G.ground(T, c); }
     return b.y0; }; };
 
+  // ---------- what a loose piece runs into: boxes in any direction { c (centre), u (three unit axes), e (half-extents) }, and the triangles of what stands ----------
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // the tightest box around points [x, y, z, x, …]: the best heading, then the best slope (a carpet on a roof, an awning)
+  function boxAround(P) { const k = Math.max(1, Math.floor(P.length / 1800)) * 3, fit = u => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let j = 0; j < P.length; j += k) for (let q = 0; q < 3; q++) { const d = P[j] * u[q][0] + P[j + 1] * u[q][1] + P[j + 2] * u[q][2]; if (d < lo[q]) lo[q] = d; if (d > hi[q]) hi[q] = d; }
+      const e = lo.map((l, q) => Math.max(0.01, (hi[q] - l) / 2)), m = lo.map((l, q) => (hi[q] + l) / 2); return { u, e, c: [0, 1, 2].map(r => u[0][r] * m[0] + u[1][r] * m[1] + u[2][r] * m[2]) }; }, size = b => (b.e[0] + 0.03) * (b.e[1] + 0.03) * (b.e[2] + 0.03);
+    let best = null; const tries = u => { const b = fit(u); if (!best || size(b) < size(best) * 0.97) best = b; };
+    for (let j = 0; j < 12; j++) { const c = Math.cos(j * Math.PI / 24), n = Math.sin(j * Math.PI / 24); tries([[c, 0, n], [0, 1, 0], [-n, 0, c]]); }
+    const [x, , z] = best.u; for (let j = -5; j <= 5; j++) if (j) { const c = Math.cos(j * 0.16), n = Math.sin(j * 0.16), up = h => [h[0] * n, c, h[2] * n], along = h => [h[0] * c, -n, h[2] * c]; tries([along(x), up(x), z]); tries([x, up(z), along(z)]); }
+    return best; }
+  // two boxes: null when apart, else { d: how deep, n: the way out for A, push: how far that way }; never downward, a piece is not driven into the ground
+  function boxesMeet(A, B) { const D = [A.c[0] - B.c[0], A.c[1] - B.c[1], A.c[2] - B.c[2]], reach = (Q, l) => Q.e[0] * Math.abs(dot(Q.u[0], l)) + Q.e[1] * Math.abs(dot(Q.u[1], l)) + Q.e[2] * Math.abs(dot(Q.u[2], l)); let d = 1e9, push = 1e9, n = null;
+    for (const Q of [A, B]) for (const l of Q.u) { const t = dot(D, l), o = reach(A, l) + reach(B, l) - Math.abs(t); if (o <= 0) return null; if (o < d) d = o; const g = t < 0 ? -1 : 1; if (l[1] * g > -0.5 && o < push) { push = o; n = [l[0] * g, l[1] * g, l[2] * g]; } }
+    for (const a of A.u) for (const b of B.u) { const l = cross(a, b); if (dot(l, l) > 1e-4 && Math.abs(dot(D, l)) > reach(A, l) + reach(B, l)) return null; }
+    return n && { d, push, n }; }
+  // where a segment enters a box widened by r: 0 to 1, or -1
+  function entersBox(a, b, B, r = 0) { let t0 = 0, t1 = 1; for (let k = 0; k < 3; k++) { const u = B.u[k], o = dot(a, u) - dot(B.c, u), v = dot(b, u) - dot(a, u), e = B.e[k] + r; if (Math.abs(v) < 1e-9) { if (Math.abs(o) > e) return -1; continue; } const p = (-e - o) / v, q = (e - o) / v; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); if (t0 > t1) return -1; } return t0; }
+  // the triangles of what stands, by square cells of side `cell`; keep(k): the cells of interest. add() them all, then done()
+  function solids(x0, z0, nx, nz, cell, keep) { let V = [], F = [], L = null, at = null, list = null, stamp = 0, seen = null; const col = x => Math.floor((x - x0) / cell), row = z => Math.floor((z - z0) / cell);
+    const near = (t, f) => { const o = t * 9, X = [V[o], V[o + 3], V[o + 6]], Z = [V[o + 2], V[o + 5], V[o + 8]], n = V.normal(t), h = Math.hypot(n[0], n[2]); // the cells it covers; a wall at an angle only takes those along it
+      for (let q = Math.max(0, row(Math.min(...Z))); q <= Math.min(nz - 1, row(Math.max(...Z))); q++) for (let p = Math.max(0, col(Math.min(...X))); p <= Math.min(nx - 1, col(Math.max(...X))); p++) { const k = q * nx + p; if (!keep(k)) continue; if (Math.abs(n[1]) < 0.1 * h && Math.abs((x0 + (p + 0.5) * cell - X[0]) * n[0] + (z0 + (q + 0.5) * cell - Z[0]) * n[2]) > h * cell * 0.71 + 0.1 * cell) continue; f(k); } };
+    const normals = () => { V.normal = t => { const o = t * 9; return cross([V[o + 3] - V[o], V[o + 4] - V[o + 1], V[o + 5] - V[o + 2]], [V[o + 6] - V[o], V[o + 7] - V[o + 1], V[o + 8] - V[o + 2]]); }; };
+    // calls f(t) once for each triangle of the cells between two corners
+    const around = (xa, za, xb, zb, f) => { stamp++; for (let q = Math.max(0, row(za)); q <= Math.min(nz - 1, row(zb)); q++) for (let p = Math.max(0, col(xa)); p <= Math.min(nx - 1, col(xb)); p++) { const k = q * nx + p; for (let j = at[k]; j < at[k + 1]; j++) { const t = list[j]; if (seen[t] !== stamp) { seen[t] = stamp; f(t); } } } };
+    return {
+      add(a, b, c) { V.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); },
+      // sort(top, bottom, x, z, steepness 0 to 1): 0 = not a solid, 1 = stops the eye only, 2 = stops a piece too
+      done(sort) { V = Float32Array.from(V); normals(); const n = V.length / 9; F = new Uint8Array(n); at = new Int32Array(nx * nz + 1); seen = new Int32Array(n); L = new Float32Array(n * 6); for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const a = V[t * 9 + k], b = V[t * 9 + k + 3], c = V[t * 9 + k + 6]; L[t * 6 + k] = Math.min(a, b, c); L[t * 6 + k + 3] = Math.max(a, b, c); } for (let t = 0; t < n; t++) { const o = t * 9, m = V.normal(t), l = Math.hypot(...m); F[t] = l < 1e-7 ? 0 : sort(Math.max(V[o + 1], V[o + 4], V[o + 7]), Math.min(V[o + 1], V[o + 4], V[o + 7]), (V[o] + V[o + 3] + V[o + 6]) / 3, (V[o + 2] + V[o + 5] + V[o + 8]) / 3, 1 - Math.abs(m[1]) / l); if (F[t]) near(t, k => at[k + 1]++); }
+        for (let k = 0; k < nx * nz; k++) at[k + 1] += at[k]; list = new Int32Array(at[nx * nz]); const next = at.slice(); for (let t = 0; t < n; t++) if (F[t]) near(t, k => { list[next[k]++] = t; }); },
+      // the first triangle on the way from a to b: 0 to 1, or -1 when the way is free
+      cast(a, b, least = 1) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; let best = -1; around(Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2]), t => { if (F[t] < least) return; const m = t * 6; for (let k = 0; k < 3; k++) if (L[m + k] > Math.max(a[k], b[k]) || L[m + k + 3] < Math.min(a[k], b[k])) return; const o = t * 9, p = [V[o + 3] - V[o], V[o + 4] - V[o + 1], V[o + 5] - V[o + 2]], q = [V[o + 6] - V[o], V[o + 7] - V[o + 1], V[o + 8] - V[o + 2]], h = cross(d, q), det = dot(p, h); if (Math.abs(det) < 1e-9) return;
+        const s = [a[0] - V[o], a[1] - V[o + 1], a[2] - V[o + 2]], u = dot(s, h) / det; if (u < -1e-6 || u > 1 + 1e-6) return; const g = cross(s, p), v = dot(d, g) / det; if (v < -1e-6 || u + v > 1 + 1e-6) return; const w = dot(q, g) / det; if (w >= 0 && w <= 1 && (best < 0 || w < best)) best = w; }); return best; },
+      // calls f({ d, push, n }) for each triangle that box A crosses, n toward the side where point `from` is
+      meet(A, from, f) { const r = [0, 1, 2].map(k => A.e[0] * Math.abs(A.u[0][k]) + A.e[1] * Math.abs(A.u[1][k]) + A.e[2] * Math.abs(A.u[2][k])); around(A.c[0] - r[0], A.c[2] - r[2], A.c[0] + r[0], A.c[2] + r[2], t => { if (F[t] < 2) return; const m = t * 6; for (let k = 0; k < 3; k++) if (L[m + k] > A.c[k] + r[k] || L[m + k + 3] < A.c[k] - r[k]) return; const o = t * 9, T = [0, 3, 6].map(j => [V[o + j] - A.c[0], V[o + j + 1] - A.c[1], V[o + j + 2] - A.c[2]]);
+        const apart = l => { const w = A.e[0] * Math.abs(dot(A.u[0], l)) + A.e[1] * Math.abs(dot(A.u[1], l)) + A.e[2] * Math.abs(dot(A.u[2], l)), x = dot(T[0], l), y = dot(T[1], l), z = dot(T[2], l); return Math.min(x, y, z) > w || Math.max(x, y, z) < -w; };
+        if (apart(A.u[0]) || apart(A.u[1]) || apart(A.u[2])) return; let n = V.normal(t); const l = Math.hypot(...n); n = n.map(x => x / l); if (apart(n)) return; for (let j = 0; j < 3; j++) { const e = [0, 1, 2].map(k => T[(j + 1) % 3][k] - T[j][k]); for (const u of A.u) { const c = cross(e, u); if (dot(c, c) > 1e-8 && apart(c)) return; } }
+        if (dot(n, [from[0] - V[o], from[1] - V[o + 1], from[2] - V[o + 2]]) < 0) n = n.map(x => -x); const w = A.e[0] * Math.abs(dot(A.u[0], n)) + A.e[1] * Math.abs(dot(A.u[1], n)) + A.e[2] * Math.abs(dot(A.u[2], n)), s = -dot(T[0], n); f({ d: w - Math.abs(s), push: w - s, n }); }); } }; }
+
   // The fragments: three InstancedMeshes (glass, taillights, and one box for everything opaque, sized and tinted per piece), made at load and never recreated; hidden while empty.
   // shortcut: an opaque material that wants its own shape needs its own mesh, one more draw call per view (budget: 12 in all, two views included; glass costs two, back then front)
   function fragments(K) {
@@ -64,19 +103,19 @@
       im.userData.dyn = 1; im.frustumCulled = false; im.visible = false; im.count = 0; scene.add(im); sets[name] = { im, list: [], next: 0 }; }
     const put = e => { const { im } = e.set; im.setMatrixAt(e.k, m4.compose(e.p, e.q, sc.fromArray(e.size || ONE).multiplyScalar(e.s))); im.instanceMatrix.needsUpdate = true; };
     const lies = e => { e.asleep = true; e.q.setFromEuler(eu.set(0, Math.random() * 6.28, 0)); }; // lying flat: glass glints on the ground
-    // a burst from (x, y, z), thrown toward (ox, oz), a horizontal unit vector, and with what carries it (vx, vz); idx, y0: track sample and ground height there
-    function burst(material, { x, y, z, vx = 0, vz = 0, ox = 0, oz = 0, idx, y0, n = MATERIALS[material].fragment.n }) {
+    // a burst from (x, y, z), thrown toward (ox, oz), a horizontal unit vector, and with what carries it (vx, vz); idx, y0: track sample and ground height there; color: another tint than the material's (opaque ones); ground(e): height under a fragment, for who knows more than the road
+    function burst(material, { x, y, z, vx = 0, vz = 0, ox = 0, oz = 0, idx, y0, n = MATERIALS[material].fragment.n, color, ground = K.ground }) {
       const f = MATERIALS[material].fragment, set = sets[material] || sets.opaque, { im, list } = set;
       while (n--) { const k = set.next, e = list[k] || (list[k] = { set, k, p: new V3(), v: new V3(), q: new THREE.Quaternion(), w: new V3(), kind: FALL.shard }); set.next = (k + 1) % KEPT; e.h = e.r = f.lie; e.size = f.size; im.count = Math.max(im.count, k + 1);
         e.p.set(x + jit(0.4), y + jit(0.2), z + jit(0.4)); e.v.set(vx * 0.6 + ox * (2 + Math.random() * 3) + jit(3), 1 + Math.random() * 3.5, vz * 0.6 + oz * (2 + Math.random() * 3) + jit(3));
-        e.q.setFromEuler(eu.set(jit(6), jit(6), jit(6))); e.w.set(jit(30), jit(30), jit(30)); e.s = 0.5 + Math.random() * 1.3; e.idx = idx; e.y0 = y0; e.asleep = false; live.push(e); put(e);
-        if (im.instanceColor) { im.setColorAt(k, col.set(f.color).multiplyScalar(0.7 + Math.random() * 0.5)); im.instanceColor.needsUpdate = true; } }
+        e.q.setFromEuler(eu.set(jit(6), jit(6), jit(6))); e.w.set(jit(30), jit(30), jit(30)); e.s = 0.5 + Math.random() * 1.3; e.idx = idx; e.y0 = e.last = y0; e.ground = ground; e.asleep = false; live.push(e); put(e);
+        if (im.instanceColor) { im.setColorAt(k, col.set(color ?? f.color).multiplyScalar(0.7 + Math.random() * 0.5)); im.instanceColor.needsUpdate = true; } }
       im.visible = true;
-      while (live.length > MOVING) { const e = live.shift(), g = e.kind.g, t = (e.v.y + Math.sqrt(e.v.y ** 2 + 2 * g * Math.max(0, e.p.y - K.ground(e)))) / g; e.p.x += e.v.x * t; e.p.z += e.v.z * t; e.p.y = K.ground(e) + e.h; lies(e); put(e); }
+      while (live.length > Math.max(16, (K.views.length > 1 ? MOVING / 2 : MOVING) - K.busy())) { const e = live.shift(), g = e.kind.g, t = (e.v.y + Math.sqrt(e.v.y ** 2 + 2 * g * Math.max(0, e.p.y - e.ground(e)))) / g; e.p.x += e.v.x * t; e.p.z += e.v.z * t; e.p.y = e.ground(e) + e.h; lies(e); put(e); }
     }
-    function frame(dt) { let n = 0; for (const e of live) { if (fall(e, dt, K.ground)) lies(e); else live[n++] = e; put(e); } live.length = n; }
+    function frame(dt) { let n = 0; for (const e of live) { if (fall(e, dt, e.ground)) lies(e); else live[n++] = e; put(e); } live.length = n; }
     const reset = () => { live.length = 0; for (const k in sets) { const s = sets[k]; s.next = s.im.count = 0; s.im.visible = false; } };
     return { burst, frame, reset, get moving() { return live.length; } };
   }
-  G.DESTRUCTION = { MATERIALS, MOVING, KEPT, FALL, fall, groundUnder, fragments };
+  G.DESTRUCTION = { MATERIALS, MOVING, KEPT, FALL, fall, groundUnder, fragments, boxAround, boxesMeet, entersBox, solids };
 })(typeof window !== 'undefined' ? window : globalThis);

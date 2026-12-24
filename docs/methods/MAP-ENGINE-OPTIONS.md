@@ -22,7 +22,7 @@ captures.html?map=chapada&step=10&size=1920x1080&game=1&opt=<URL-encoded JSON>
 | Terrain | `th.layerSet` |
 | Light and sky | `th.shadows`, `th.skySeg`, `th.orb.spokes` |
 | Fog | `th.haze`, `th.isFar`, `th.headlightsHaze` |
-| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `th.wall`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.startLine[3]` |
+| Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `th.wall`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.small` / `th.withoutSmall`, `th.startLine[3]` |
 | Tunnel and hall | `th.tun.h`, `vault`, `opn`, `spokes`, `raysK`, `ambient`, `day`, `without`, `skyDay`, `gloss`, `tex`, `th.eye`, `tick.indoor`, `tick.indoorW`, `tick.indoorH` |
 | Water | `h.water(y, o)`, `th.waterMirror` |
 | Feedback and particles | `th.graze`, `th.seaSpray`, `th.leaves`, `th.dustBallistic`, `th.vacuum`, `h.emis` |
@@ -228,6 +228,14 @@ th: { chev: 1, chevTex: 'chevronGES', chevExcept: [[27, 33]], chevK: 0.02 }
 ### `th.withoutCones` / `th.cones`: no cones at corner entries
 
 `th.withoutCones: 1` (or `th.cones: 0`): the engine places no cones or bins at corner entries. Default: cones placed (`th.nObjects`, 14 by default, sets how many).
+
+### `th.small` / `th.withoutSmall`: small breakable objects along the edge
+
+`th.small: [[kind, i0?, i1?], …]`: kinds of `src/render/shapes-small.js` that suit the place, everywhere or between two samples. The engine places them in groups of three against the edge, never inside a bend nor on the gold lap. `th.withoutSmall: [[i0, i1], …]`: none there. Choose five or six kinds; a new kind is one line in `shapes-small.js`.
+
+```js
+th: { small: [['fish'], ['trap'], ['melons', 400, 700]], withoutSmall: [[750, 900]] }
+```
 
 ### `th.startLine[3]`: start gantry shape
 

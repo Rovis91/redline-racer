@@ -10,18 +10,18 @@
 //   NET.countdown()           seconds before the start, 0 once racing; 4 as long as someone is still loading.
 //   NET.step(R, inp, dt)      in place of stepRace, host and guest alike; inp null = autopilot. NET.still: true when it did not advance.
 //   NET.stop()                host: ends the race for everyone, the room stays.
-//   To read: role ('hostRole' / 'guest' / null), code, n, self (place, 0 to 3; -1 before being admitted), racing, started, lost, still, diff (difficulty of the race), MAXJ (places in a room). ev may be replaced: a new map takes over the messages.
+//   To read: role ('hostRole' / 'guest' / null), code, n, self (place, 0 to 3; -1 before being admitted), racing, started, lost, still, diff (difficulty of the race), MAXJ (places in a room), LETTERS (those a code can have). ev may be replaced: a new map takes over the messages.
 // freshNet(env) builds one; env = { now() s, peer(id) PeerJS Peer, hidden() tab not visible, tok identity of this player, load(ok, fail), wake() starts calling tick() }; leaves() is for a page that closes. tests/test-online.js plugs a simulated network there.
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
   if (!G.stepRace) require('./sim.js');
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '2.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '3.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
   const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
-  const letters = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
 
   // ---------- pure functions: car state and what comes from the network (never put on the race without bounding it) ----------
   const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : 0;
-  const clean = m => m && typeof m === 'object' ? { steer: num(m.steer, -1, 1), gas: num(m.gas, 0, 1), brake: num(m.brake, 0, 1), hand: !!m.hand, nitro: !!m.nitro } : null;
+  const clean = m => m && typeof m === 'object' ? { steer: num(m.steer, -1, 1), gas: num(m.gas, 0, 1), brake: num(m.brake, 0, 1), hand: !!m.hand, nitro: !!m.nitro, back: !!m.back } : null;
   // every number or boolean field of the car is sent, except those that game.js sets itself on each car (livery, displayed laps, manual gearbox)
   const LOCAL = new Set(['k', 'rl', 'rlT', 'bl', 'manual']), carried = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean';
   const wraps = R => ({ t: 'curState', rt: R.t, done: R.done, cars: (R.glob || R.cars).map(c => { const o = {}; for (const k in c) if (!LOCAL.has(k) && carried(c[k])) o[k] = c[k]; return o; }) });
@@ -37,7 +37,7 @@
   const turn = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // the shortest way
 
   function freshNet(env) {
-    const NET = { role: null, code: '', n: 1, self: -1, racing: false, started: false, lost: null, still: false, ev: null, R: null, map: '', diff: 0, MAXJ };
+    const NET = { role: null, code: '', n: 1, self: -1, racing: false, started: false, lost: null, still: false, ev: null, R: null, map: '', diff: 0, MAXJ, LETTERS };
     const now = env.now, says = m => NET.ev && NET.ev(m), host = () => NET.role === 'hostRole';
     // The host's address is derived from the code and the term (number of the host: 0 = the creator). An id belongs to one peer at a time on the signalling server: two players cannot take the same term.
     let term = 0, main = null; const slot = k => PRE + NET.code + (k % MAXJ ? '-' + k % MAXJ : '');
