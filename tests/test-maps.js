@@ -299,5 +299,9 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
   for (let i0 = 0; i0 < n; i0 += 20) { const c = newCar(T), s = S[i0]; Object.assign(c, { x: s.x, z: s.z, y: s.y, th: Math.atan2(s.tz, s.tx), idx: i0, dist: i0, vx: s.tx * 15, vz: s.tz * 15 }); let steer = 0.6, hold = 0;
     for (let t = 0; t < 15; t += H) { if (--hold < 0) { steer = (rnd() * 2 - 1) * (rnd() < 0.5 ? 1 : 0.4); hold = 60 + rnd() * 240; } step(c, { steer, gas: Math.hypot(c.vx, c.vz) < 22 ? 1 : 0, brake: 0, hand: false }, T, H);
       if (c.rub) { if (Math.abs(c.d) < S[c.idx].w - 1.1 - 1e-6) boxes++; else if (seen(c.idx)) walls++; else bad = bad || [c.idx, Math.round(c.x), Math.round(c.z)]; } } }
+  // the foot of the slip road: cars thrown at both ends of its parapets, from all over the corner, never end up behind them (parapets: 7.1 to 7.6 m from the axis)
+  let behind = null; for (const sd of [-1, 1]) for (let x = 240; x <= 256; x += 2) for (let z = -328; z <= -320; z += 2) for (let aim = 6; aim <= 13; aim += 0.5) { const c = newCar(T), th = Math.atan2(-314 - z, 246 + sd * aim - x); let i = I.rampe; for (let k = i - 20; k < i; k++) if (Math.hypot(S[k].x - x, S[k].z - z) < Math.hypot(S[i].x - x, S[i].z - z)) i = k;
+    Object.assign(c, { x, z, y: S[i].y, th, idx: i, dist: i, vx: Math.cos(th) * 15, vz: Math.sin(th) * 15 }); for (let t = 0; t < 3 && !behind; t += H) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); if (c.idx > I.rampe + 4 && c.idx < I.fusion && Math.abs(c.d) > 7.6) behind = [sd, x, z, aim]; } }
+  assert(!behind, 'autoroute : a car gets behind the parapet of the slip road (side, from x, z, aim): ' + behind);
   assert(!bad && boxes > 1000, 'autoroute : a car touches a wall of the road where nothing stands (sample, x, z): ' + bad);
   console.log(`OK  autoroute: ${M.obst.length} solid boxes; random drivers touch boxes (${boxes} steps) and the road's wall only on the deck, in the tube and in the cave (${walls} steps)`); }
