@@ -93,13 +93,14 @@ Visual only: the simulation reads nothing from it. `src/engine/destruction.js` h
 - **What to tune**: strength of each fixing `str` and opening angle `max` (end of `breakable`), stiffness `HOLD`, `BEAM`, `YIELD` (`frame`), violence `e` and glass (`hit` in `damage-car.js`), metal and primer thresholds (`SKIN`).
 - `impacts()` in `sim.js` makes the impact messages ([PHYSICS.md](PHYSICS.md#damage-and-wear)). A car that touches a breakable object makes no message: the car knows nothing of the scenery, `frame` in `damage-scenery.js` finds the contact.
 
-**Walls** (`damage-walls.js`). It runs on every map, with no option to set: every fixed triangle that lies along the edge of the road and rises above it is a wall, whoever drew it. The car is held at the same place whatever is left.
+**Walls** (`damage-walls.js`). It runs on every map, with no option to set: the fixed triangles that lie along the edge of the road and rise above it without a break, for three samples at least, are a wall, whoever drew them. Chairs, a lone post or a roof overhead are not, and the height is that of the wall alone (`continuous`). The car is held at the same place whatever is left.
 
 - Each edge, and the circle of a plaza, is cut in rows, one per track sample. A row has a material, a height and a wear; a blow wears it by `(force / strength)²`, and its neighbours less (`SPREAD`). At 1 it falls to a stump, with rubble along the line that shows where the limit is.
 - The wall stays inside the merged meshes: a row moves its own vertices (`moved`), their copy in the fixed shadows' mesh and its triangles in `solids`. Blocks are one instanced mesh, one draw call once something has fallen.
 - It only breaks in CASSE and in the races with light damage (`breaking`). Elsewhere: dents and paint. Online: not yet, the blows on the other cars are not sent.
-- What never falls: higher than 3.5 m (metal 7), or holding back earth as high as itself. `__g.scenery.walls.survey()` counts the rows by material and by reason.
-- A material comes from the name (`wallOf`): masonry unless it says otherwise. Give `mesh.userData.label` a telling name when it is wrong.
+- The ground behind never hangs over a hole. A bank that ends within 4 m slides with the wall and becomes a slope (`banks`); under wider ground, the wall stays up to its height and only the part above falls (`foot`, `heldBy`).
+- What never falls: higher than 3.5 m (metal 7), less than 35 cm above the ground it holds back, or inside a solid box of the map (`M.obst`: more than half of the edges of `autoroute`). `__g.scenery.walls.survey()` counts the rows by material and by reason.
+- A material comes from the name (`wallOf`): masonry unless it says otherwise. Give the material's `userData.label` a telling name when it is wrong.
 - When rows fall, `opened` in `damage-scenery.js` computes again what is sheltered near them, and drops what stood on the wall.
 
 **Scenery** (`damage-scenery.js`). It runs on every map, with no option to set: at the merge of the static scenery, `sort(cand)` takes every fixed part within 10 m of the road edge and of a breakable size, and names its material from its zone, texture or shape name (`MADE_OF`). The rest gets a written reason. To keep something whole (people, for instance), set `mesh.userData.keep = 1`; to make several parts one object, `h.breakable`. A tree falls whole about its foot. A cable or a rope falls with its posts only if the map builds one length per pair of posts.
@@ -294,6 +295,7 @@ Node 22.12+ (the tests `require` the ES module `vendor/three/three.module.js`).
 | `tests/test-maps.js` | every map: valid layout, autopilot lap, plausible car, drift, traffic, gold trace on the road and under the gold time, lazy asset inventory, English title |
 | `tests/test-speedometer.js` | every map: the speedometer reading over a lap fits the scenery (declared peak, slow sections, lateral g in bends) |
 | `tests/test-session.js` | game flow without browser |
+| `tests/test-walls.js` | walls: wear, collapse, what holds, ground behind, furniture, paint, restart |
 | `tests/test-catalogs.js` | each shape and texture name is defined only once across the repo |
 | `tests/test-taunts.js` | rival taunts (`src/data/taunts.js`): enough lines per event, each with its English text |
 | `tests/test-devices.js` | input devices with fakes |

@@ -114,7 +114,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 1. Inputs: humans take `inp[i]`; `null` means the autopilot drives that car (also after a car finishes, at level 0.6, and a lap of honour under 28 m/s).
 2. CASSE: AI seeks contact (`seek`).
 3. Car-car collisions, slipstream.
-4. `step()` per car, then `brokenImpact` if CASSE, lap/finish bookkeeping (`c.ending`, `c.pts`).
+4. `step()` per car, then `brokenImpact` if CASSE or `lightImpact` with light damage, lap/finish bookkeeping (`c.ending`, `c.pts`).
 5. `dry` (drying line), elimination, `c.pos` from `raceOrder`, `R.done`.
 
 **Elimination**: laps = number of cars; from the end of lap 2, each time the leader crosses the line the last car in track is out (`c.out`). First lap protected, last is a duel. An out car pulls to the side and stops (`range`), touches nobody, gives no slipstream, and AI ignore it.
@@ -143,7 +143,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Damage and wear
 
-After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, wherever they stand: `c.edge` is 1 when the last wall touched was the edge of the road, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. In every mode except CASSE it is cosmetic: the simulation never reads it, so ghosts, medals, records and online stay valid. `tools/impacts.js` replays this model on real races to measure it.
+After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, wherever they stand: `c.edge` is 1 when the last wall touched was the edge of the road, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. It is cosmetic in every mode: the simulation never reads it. What slows a car is worked out in `sim.js` alone, in CASSE and with light damage; time trial and online carry neither, so ghosts, medals and records stay valid. `tools/impacts.js` replays this model on real races to measure it.
 
 ### `wear(Z, Z0, lx, lz, vn, type, broken)` (l.605)
 
