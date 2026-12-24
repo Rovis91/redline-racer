@@ -62,7 +62,7 @@ window.DESTRUCTION.walls = K => {
   function wears(r, m) { const f = m.force / strength(rows[r]), l = []; let fell = [];
     for (let k = -3; k <= 3; k++) { const q = next(r, k), R = rows[q], was = worn[q]; if (!R.hi || down[q]) continue; const now = worn[q] = Math.min(R.holds ? 0.9 : 2, was + f * f * SPREAD[Math.abs(k)]); l.push(q);
       if (now >= 1) { fell.push(q); continue; } const brittle = R.mat !== 'metal';
-      for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s && (brittle || s > 0.3)) cracks(R, s);
+      if (brittle) for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s) cracks(R, s); // (metal bends)
       if (now > 0.5 && !R.holds) { cap[q] = R.hi * (1 - (now - 0.4) * (0.25 + 0.7 * chance(q, 2)) * (brittle ? 1 : 0.4)); if (!brittle) lean[q] = 0.4 * (now - 0.5); if (was <= 0.5) { crumbs(R, 5, m.force); blocks(R, 1, m); } } }
     if (fell.includes(r)) fell = [...new Set([...fell, ...around(r, 1).filter(q => rows[q].hi && !rows[q].holds && !down[q])])]; // an opening is never narrower than two samples
     for (const q of fell) { const R = rows[q]; worn[q] = 1; down[q] = 1; cap[q] = 0.12 + 0.12 * chance(q, 3); lean[q] = 0.15; dz[q] = Math.min(dz[q], 0.15); crumbs(R, 6, m.force); blocks(R, 5, m); }
@@ -89,7 +89,7 @@ window.DESTRUCTION.walls = K => {
       const a = side ? side * (R.first === N ? -1 : 1) * (0.7 + 0.35 * j) : jit(T.len / N), o = flies ? 0.5 : side ? 0.15 + Math.random() * 0.2 : 0.25 + Math.random() * 0.5, push = flies ? 1.5 + m.force * (0.1 + Math.random() * 0.2) : 0.4;
       b.R = R; b.stays = !flies; b.heap = side ? R.hi * (0.1 + 0.17 * j) : 0; b.h = b.size.y / 2; b.r = metal ? 0.15 : b.size.x / 2; b.idx = R.i; b.y0 = b.last = R.y; b.t = 0; b.asleep = false;
       b.p.set(R.x + R.nx * o - R.nz * a, R.y + R.hi * (0.4 + 0.5 * Math.random()), R.z + R.nz * o + R.nx * a); b.v.set(R.nx * push + m.car.vx * (flies ? 0.25 : 0.05), flies ? 1.5 + Math.random() * 2.5 : 0.5, R.nz * push + m.car.vz * (flies ? 0.25 : 0.05)); b.w.set(jit(8), jit(8), jit(8)); b.q.setFromEuler(metal ? eu.set(0, Math.atan2(-R.nx, -R.nz) + jit(0.5), 0) : eu.set(jit(6), jit(6), jit(6)));
-      im.setColorAt(k, hue.set(color).multiplyScalar(0.8 + Math.random() * 0.4)); im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
+      im.setColorAt(k, hue.set(color).multiplyScalar(0.95 + Math.random() * 0.4)); im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
     while (live.length > (K.views.length > 1 ? 12 : 24)) { const b = live.shift(); for (let k = 0; k < 120 && !flight(b, 1 / 20); k++); rests(b); } }
   const landing = b => b.stays ? Math.max(b.R.y + b.heap, K.scenery.land(b)) : K.scenery.land(b), was = new V3();
   // one step of a block: it stays outside the edge (the cars drive inside), stops at what holds, breaks what does not
@@ -121,7 +121,7 @@ window.DESTRUCTION.walls = K => {
   }
   const BLACKP = new THREE.Color(0.3, 0.3, 0.32), MK = new WeakMap(); // MK: the last paint point of each car (outside sim.js's object)
   // cracks that run from one point of row R, longer as the wall gives way
-  function cracks(R, s) { const y0 = Math.min(1.6, R.hi * (0.35 + 0.3 * chance(R.r, 5 + s))), a0 = jit(1.2), dark = R.mat === 'metal' ? [0.12, 0.12, 0.13, 0.75] : [0.1, 0.085, 0.07, 0.85], at = (a, y) => [R.x - R.nz * a, R.y + y, R.z + R.nx * a], [x, , z] = at(a0, 0), o = face(R, x, R.y + y0, z); if (o === null) return;
+  function cracks(R, s) { const y0 = Math.min(1.6, R.hi * (0.35 + 0.3 * chance(R.r, 5 + s))), a0 = jit(1.2), dark = [0.1, 0.085, 0.07, 0.85], at = (a, y) => [R.x - R.nz * a, R.y + y, R.z + R.nx * a], [x, , z] = at(a0, 0), o = face(R, x, R.y + y0, z); if (o === null) return;
     const n = 4 + s * 5 | 0, w = 0.018, top = Math.min(R.hi - 0.04, 3); for (let k = 0; k < n; k++) { let a = a0, y = y0, t = (k + Math.random() * 0.8) / n * 2 * Math.PI; const l = (0.16 + 0.2 * Math.random()) * (1 + s) * clamp(R.hi, 0.7, 1.6); const seg = [];
       for (let j = 0; j < 4; j++) { const a2 = a + Math.cos(t) * l, y2 = clamp(y + Math.sin(t) * l, 0.03, top), dx = -Math.sin(t) * w, dy = Math.cos(t) * w; seg.push([[a - dx, y - dy], [a + dx, y + dy], [a2 - dx, y2 - dy], [a2 + dx, y2 + dy]].flatMap(([p, q]) => { const c = at(p, q); return [c[0] + R.nx * o, c[1], c[2] + R.nz * o]; })); a = a2; y = y2; t += jit(1.6); }
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
