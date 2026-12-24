@@ -62,11 +62,11 @@ window.DESTRUCTION.walls = K => {
   function wears(r, m) { const f = m.force / strength(rows[r]), l = [], chipped = []; let fell = [];
     for (let k = -3; k <= 3; k++) { const q = next(r, k), R = rows[q], was = worn[q]; if (!R.hi || down[q]) continue; const now = worn[q] = Math.min(R.holds ? 0.9 : 2, was + f * f * SPREAD[Math.abs(k)]); l.push(q);
       if (now >= 1) { fell.push(q); continue; } const brittle = R.mat !== 'metal';
-      if (brittle) for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s) cracks(R, s); // (metal bends)
-      if (now > 0.5 && !R.holds) { cap[q] = R.hi * (1 - (now - 0.4) * (0.25 + 0.7 * chance(q, 2)) * (brittle ? 1 : 0.4)); if (!brittle) lean[q] = 0.4 * (now - 0.5); if (was <= 0.5) { chipped.push(R); crumbs(R, 5, m.force); blocks(R, 1, m); } } }
+      if (brittle) for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s) cracks(R, s); if (!brittle && !R.holds) lean[q] = 0.5 * Math.min(1, now); // metal bends
+      if (now > 0.5 && !R.holds) { cap[q] = R.hi * (1 - (now - 0.4) * (0.25 + 0.7 * chance(q, 2)) * (brittle ? 1 : 0.4)); if (was <= 0.5) { chipped.push(R); crumbs(R, 5, m.force); blocks(R, 1, m); } } }
     if (fell.includes(r)) fell = [...new Set([...fell, ...around(r, 1).filter(q => rows[q].hi && !rows[q].holds && !down[q])])]; // an opening is never narrower than two samples
     for (const q of fell) { const R = rows[q]; worn[q] = 1; down[q] = 1; cap[q] = 0.12 + 0.12 * chance(q, 3); lean[q] = 0.15; dz[q] = Math.min(dz[q], 0.15); crumbs(R, 6, m.force); blocks(R, 5, m); }
-    { const gone = new Set(fell.flatMap(q => around(q, 1))); for (let n = 0; n < MN; n++) if (gone.has(mK[n * 2]) || gone.has(mK[n * 2 + 1])) mB.fill(0, n * 24, n * 24 + 24); } // no paint nor crack on what is broken off
+    if (fell.length) { const gone = new Set(fell.flatMap(q => around(q, 1))), close = new Set(fell.flatMap(q => around(q, 4))); for (let n = 0; n < MN; n++) if (close.has(mK[n * 2]) || close.has(mK[n * 2 + 1])) { const o = n * 24; if ([0, 6, 12, 18].some(v => gone.has(rowOf(mB[o + v], mB[o + v + 1], mB[o + v + 2])))) mB.fill(0, o, o + 24); } } // no paint nor crack on what is broken off (a crack runs over several rows)
     for (const q of fell) if (rows[q].mat !== 'metal') for (const s of [-1, 1]) if (!down[next(q, s)] && rows[next(q, s)].hi) blocks(rows[q], 3, m, s); // the broken end of what still stands
     if (l.length) written(l.concat(fell));
     if (chipped.length) K.scenery.topples(chipped); if (!fell.length) return; for (const q of fell) for (const t of rows[q].tris) if (Array.from({ length: t.n }, (_, k) => next(t.r, k)).every(k => down[k])) K.scenery.solid.open(t.id, true);
@@ -109,11 +109,11 @@ window.DESTRUCTION.walls = K => {
   const mSend = () => { mGeo.attributes.position.needsUpdate = mGeo.attributes.color.needsUpdate = true; };
   function marksFollow(l) { const s = new Set(l); for (let n = 0; n < MN; n++) if (s.has(mK[n * 2]) || s.has(mK[n * 2 + 1])) mPut(n); mSend(); } // the wall has moved: what is painted on it follows, and goes with it
   // two bands of the ring: each is [end a: two points, end b: two points], its colour
-  function laid(ra, rb, bands) { const n = mi; mi = (mi + 1) % MN; bands.forEach(([p, c], k) => { mB.set(p, n * 24 + k * 12); for (let v = 0; v < 4; v++) mC.set(c, n * 32 + k * 16 + v * 4); }); if (bands.length < 2) mB.fill(0, n * 24 + 12, n * 24 + 24); mK[n * 2] = ra; mK[n * 2 + 1] = rb; mPut(n); }
+  function laid(ra, rb, bands) { const n = mi; mi = (mi + 1) % MN; bands.forEach(([p, c], k) => { mB.set(p, n * 24 + k * 12); for (let v = 0; v < 4; v++) mC.set(c, n * 32 + k * 16 + v * 4); }); mB.fill(0, n * 24 + bands.length * 12, n * 24 + 24); mK[n * 2] = ra; mK[n * 2 + 1] = rb; mPut(n); }
   // how far outside the edge the face of the wall is at (x, z) and height y, or null: nothing to paint
   const face = (R, x, y, z) => { const o = lat(R, x, z), a = Math.min(0, o) - 0.1, p = d => [x + R.nx * (d - o), y, z + R.nz * (d - o)], t = K.scenery.solid.cast(p(a), p(1.2)); return t < 0 ? null : a + t * (1.2 - a) - 0.04 - moved(R, x, z, y - R.y).o; }; // (where it was built: moved() brings the paint along)
   function mark(c, sg, vn) { // contact of car c with the wall on side sg (+1: z > 0 of the track, to the left of the normal); vn = normal speed, higher band if strong
-    const r = contact(c, sg), R = rows[r], o0 = lat(R, c.x, c.z); if (o0 < -1.6 || down[r]) return; const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), f = [y0, y0 + h].map(y => face(R, c.x, y, c.z)); if (f.includes(null)) return; const o = Math.min(...f) - o0, x = c.x + R.nx * o, z = c.z + R.nz * o, L = MK.get(c), t = K.time;
+    const r = contact(c, sg), R = rows[r], o0 = lat(R, c.x, c.z); if (o0 < -1.6 || down[r]) return; const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), f = [y0, y0 + h].map(y => face(R, c.x, y, c.z)); if (f.includes(null) || Math.abs(f[1] - f[0]) > h * 0.4) return; /* a bank of earth takes no paint */ const o = Math.min(...f) - o0, x = c.x + R.nx * o, z = c.z + R.nz * o, L = MK.get(c), t = K.time;
     let a, b, ra, rb; if (L && rows[L.r].first === R.first && t - L.t < 0.3 && Math.hypot(x - L.x, z - L.z) < 3) { if (Math.hypot(x - L.x, z - L.z) < 0.5) return; a = [L.x, L.z]; b = [x, z]; ra = L.r; rb = r; }
     else { const w = 0.25 + Math.min(0.5, vn * 0.03); a = [x + R.nz * w, z - R.nx * w]; b = [x - R.nz * w, z + R.nx * w]; ra = rb = r; } // a single impact: a spot; a rubbing: a streak
     MK.set(c, { x, z, r, t }); const col = model(c).userData.col || BLACKP;
@@ -123,7 +123,7 @@ window.DESTRUCTION.walls = K => {
   // cracks that run from one point of row R, longer as the wall gives way
   function cracks(R, s) { const y0 = Math.min(1.6, R.hi * (0.35 + 0.3 * chance(R.r, 5 + s))), a0 = jit(1.2), dark = [0.1, 0.085, 0.07, 0.85], at = (a, y) => [R.x - R.nz * a, R.y + y, R.z + R.nx * a], [x, , z] = at(a0, 0), o = face(R, x, R.y + y0, z); if (o === null) return;
     const n = 4 + s * 5 | 0, w = 0.018, top = Math.min(R.hi - 0.04, 3); for (let k = 0; k < n; k++) { let a = a0, y = y0, t = (k + Math.random() * 0.8) / n * 2 * Math.PI; const l = (0.16 + 0.2 * Math.random()) * (1 + s) * clamp(R.hi, 0.7, 1.6); const seg = [];
-      for (let j = 0; j < 4; j++) { const a2 = a + Math.cos(t) * l, y2 = clamp(y + Math.sin(t) * l, 0.03, top), dx = -Math.sin(t) * w, dy = Math.cos(t) * w; seg.push([[a - dx, y - dy], [a + dx, y + dy], [a2 - dx, y2 - dy], [a2 + dx, y2 + dy]].flatMap(([p, q]) => { const c = at(p, q); return [c[0] + R.nx * o, c[1], c[2] + R.nz * o]; })); a = a2; y = y2; t += jit(1.6); }
+      for (let j = 0; j < 4; j++) { const a2 = a + Math.cos(t) * l, y2 = clamp(y + Math.sin(t) * l, 0.03, top), dx = -Math.sin(t) * w, dy = Math.cos(t) * w, end = rowOf(...at(a2, y2)); if (end < 0 || around(end, 1).some(q => down[q])) break; seg.push([[a - dx, y - dy], [a + dx, y + dy], [a2 - dx, y2 - dy], [a2 + dx, y2 + dy]].flatMap(([p, q]) => { const c = at(p, q); return [c[0] + R.nx * o, c[1], c[2] + R.nz * o]; })); a = a2; y = y2; t += jit(1.6); }
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
 
   const breaking = () => !!(K.race && (K.race.broken || K.race.light));

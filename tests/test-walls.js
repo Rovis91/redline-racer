@@ -25,6 +25,9 @@ for (const race of [null, { light: false, broken: false }]) { const w = world(ra
 // a tunnel wall, or one that holds the earth back, cracks but never falls
 { const w = world(RACE); w.wall('concrete', 5); w.done(); for (let k = 0; k < 20; k++) w.blow(40); assert(!w.W.down.some(Boolean) && w.top() > 4.9 && w.W.marks > 3); }
 { const w = world(RACE); w.wall('concrete', 1.2); w.box('ground', 40, 1.2, 20, w.s.w + 11, 0.6); w.done(); for (let k = 0; k < 20; k++) w.blow(40); assert(!w.W.down.some(Boolean), 'it holds the earth back'); }
+// cracks of the rows beside the gap do not hang over it
+{ const w = world(RACE), s = w.s, t = w.T.S[64]; w.wall('concrete', 1.6); w.done(); for (let k = 0; k < 4; k++) w.W.impact({ source: 'wall', force: 7.5, car: { x: t.x - t.tz * (t.w - 1.1), y: t.y, z: t.z + t.tx * (t.w - 1.1), d: t.w - 1.1, idx: 64, vx: 0, vz: 0 }, x: t.x, y: t.y, z: t.z, idx: 64, side: 1 }); while (!w.W.down[w.row]) w.blow(8);
+  const l = w.K.scene.children.find(o => o.geometry && o.geometry.attributes.color && o.geometry.attributes.color.itemSize === 4).geometry.attributes.position; for (let j = 0; j < l.count; j++) if (l.getX(j)) assert(Math.abs((l.getX(j) - s.x) * s.tx + (l.getZ(j) - s.z) * s.tz) > 4); }
 // what stands on the wall falls with it
 { const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25); w.done(); w.blow(9); assert(!pot.loose[0].gone); w.blow(30); assert(pot.loose[0].gone, 'a jar on the wall'); }
 { const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25), behind = w.box('jar', 0.2, 0.5, 0.2, w.s.w + 0.8, 1.25); w.done(); while (w.top() > 0.98) w.blow(7); assert(!behind.loose[0].gone, 'at the same height, behind it'); assert(!w.W.down[w.row] && pot.loose[0].gone, 'nothing floats over a chipped wall'); }
@@ -34,4 +37,5 @@ for (const race of [null, { light: false, broken: false }]) { const w = world(ra
 // paint: on the face of the wall, and none where no wall is drawn
 { const w = world(null); w.wall('concrete', 1, 0.6); w.done(); w.W.mark(w.car(), 1, 5); assert.strictEqual(w.W.marks, 1); const a = w.K.scene.children.find(o => o.geometry && o.geometry.attributes.color && o.geometry.attributes.color.itemSize === 4).geometry.attributes.position, o = (a.getZ(0) - w.s.z) * w.s.tx - (a.getX(0) - w.s.x) * w.s.tz - w.s.w; assert(o > 0.3 && o < 0.45, 'on its face: ' + o); }
 { const w = world(null); w.done(); w.W.mark(w.car(), 1, 5); assert.strictEqual(w.W.marks, 0, 'no wall, no paint'); }
+{ const w = world(null), b = w.box('ground', 34, 0.1, 3, w.s.w + 1.2, 0.85, 0, 17); b.rotateX(-0.6); b.updateMatrixWorld(true); w.done(); w.W.mark(w.car(), 1, 5); assert.strictEqual(w.W.marks, 0, 'nor on a bank of earth'); }
 console.log('OK  walls: wear, collapse, shelter, tunnels and banks, paint, restart');
