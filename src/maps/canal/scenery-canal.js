@@ -8,7 +8,7 @@
 
   Object.assign(SCENERY, {
     canal(h) {
-      const { THREE, S, N, W, T } = h, DS = { side: THREE.DoubleSide };
+      const pack = window.CELLS(h), { THREE, S, N, W, T } = h, DS = { side: THREE.DoubleSide };
       const hsh = (i, j = 0) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random: the scenery never calls the shared rnd
       const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, IDX = new Map(S.map((s, i) => [s, i])), at = i => S[((Math.round(i) % N) + N) % N];
       const net = m => { m.map.anisotropy = 8; return m; };
@@ -36,9 +36,12 @@
 
       // bake(jobs, parent, tile): the pieces of every shape, written into one geometry per material and per tile of `tile` metres (0 = one), with the tint of each copy multiplied into the shading of its shape. The engine's own merge of instances would lose that shading and draw each list whole, seen or not.
       // A job is { shape, a, l }, l = [x, y, z, rotation Y, scale x, y, z, tint, skin, hair]; small = 1: casts no shadow (people and parked things: drawn once more in the shadow pass, they would cost more than all the buildings)
+      // With a tile, the painted and lit pieces go instead to src/render/cells.js (blocks with light versions, no small thing beyond 220 m), as copies of their shape: LAID = geometry + material + shadow -> { g, m, cast, keep, l: [matrix, tint] }
+      const LAID = new Map(), CUT = new Map(), Q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), lay = (g0, e, c, m, ce, cast, shape, zone) => { const k = [g0.uuid, m.uuid, ce, cast].join(); let o = LAID.get(k); if (!o) { let g = g0; if (ce) { g = CUT.get(g0.uuid + ce); if (!g) { CUT.set(g0.uuid + ce, g = g0.clone()); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, ce[0] + u.getX(i) * ce[2], ce[1] + u.getY(i) * ce[3]); } } g.userData.shape = shape + ' ' + zone; /* one name, no zone: the zones of an object stay separate for the destruction */ LAID.set(k, o = { g, m, cast, keep: /poleGrate|Sculpt|commissaire/.test(shape), l: [] }); }
+        const [x, y, z, r = 0, sx = 1, sy = sx, sz = sx] = e; o.l.push([new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q4.setFromAxisAngle(UP, r), new THREE.Vector3(sx, sy, sz)), c]); };
       const NEAR = [430, 180]; // people, plants and parked things: a tile starts to fill when its edge is at the first distance and is full at the second, one object after the other in a fixed random order (all at once, they popped up); from the start line the whole circuit is in view, and a person 330 m away is about one pixel. Decided per camera (two players, the reflection of the car), so these tiles stay out of the engine's merge (dyn)
       const bake = (jobs, parent, tile = 0) => { const B = new Map(), white = new THREE.Color(1, 1, 1), geos = [];
-        for (const { shape, a = [], l, geo, spec, small } of jobs) for (const [zn, G] of geo ? [['', geo]] : Object.entries(h.zones(shape, MAT, ...a))) { const sp = spec || SPEC[zn]; if (!sp) throw new Error('canal: no material for ' + shape + '.' + zn); const g0 = G.index ? G.toNonIndexed() : G, j = zn === 'tint' ? 7 : zn === 'skin' ? 8 : zn === 'hair' ? 9 : 0; geos.push(g0);
+        for (const { shape, a = [], l, geo, spec, small } of jobs) for (const [zn, G] of geo ? [['', geo]] : Object.entries(h.zones(shape, MAT, ...a))) { const sp = spec || SPEC[zn]; if (!sp) throw new Error('canal: no material for ' + shape + '.' + zn); const g0 = G.index ? G.toNonIndexed() : G, j = zn === 'tint' ? 7 : zn === 'skin' ? 8 : zn === 'hair' ? 9 : 0; geos.push(g0); if (tile && sp.m.isMeshLambertMaterial && !sp.m.alphaTest && !sp.m.transparent) { for (const e of l) lay(g0, e, j && e[j] !== undefined ? new THREE.Color(e[j]) : sp.c || white, sp.m, sp.cell, !small, shape || 'canal', zn); continue; }
           const sm = small && (sp.m === COAT || sp.m === LEAF); for (const e of l) { const q = sm ? tile * 0.6 : tile, k = sp.m.uuid + !sm + (tile ? '|' + Math.floor(e[0] / q) + '|' + Math.floor(e[2] / q) : ''); (B.get(k) || B.set(k, { m: sp.m, small: sm, n: 0, P: [] }).get(k)).P.push([g0, e, j && e[j] !== undefined ? new THREE.Color(e[j]) : sp.c || white, sp.cell, { n: g0.attributes.position.count, shape, zone: zn, keep: shape === 'poleGrate' }]); B.get(k).n += g0.attributes.position.count; } }
         for (const { m, n, P, small } of B.values()) { if (small && tile) { for (const p of P) p.key = hsh(p[1][0], p[1][2]); P.sort((a, b) => a.key - b.key); } const lit = !!m.isMeshLambertMaterial, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = lit && new Float32Array(n * 3); let o = 0;
           for (const [G, [x, y, z, r = 0, sx = 1, sy = sx, sz = sx], c, ce] of P) { const p = G.attributes.position.array, q = G.attributes.normal.array, u = G.attributes.uv.array, v = G.attributes.color && G.attributes.color.array, cs = Math.cos(r), sn = Math.sin(r), cnt = p.length / 3;
@@ -103,7 +106,7 @@
       // --- the lists become meshes ---
       { const by = {}; for (const [shape, pose, e] of PEOPLE) (by[shape + '|' + pose] ||= { shape, a: [pose], l: [], small: 1 }).l.push(e); const jobs = [...LISTS.values(), ...Object.values(by), { geo: h.geo('voileCanal'), spec: SPEC.voile, l: VOILE }];
         for (const c of Object.values(CROWD)) { const { steps, people } = SHAPES.gradinsCanal(...c.a); c.people = people; jobs.push({ geo: steps, spec: { m: c.blue ? seatsB : seatsA }, l: c.l }, { geo: people, spec: { m: c.blue ? cardsB : cardsA }, l: c.l }); }
-        bake(jobs, h.scene, 500); }
+        bake(jobs, h.scene, 500); for (const { g, m, cast, keep, l } of LAID.values()) { const I = new THREE.InstancedMesh(g, m, l.length); l.forEach(([mx, c], i) => { I.setMatrixAt(i, mx); I.setColorAt(i, c); }); I.castShadow = cast; I.receiveShadow = true; I.userData.keep = keep; h.scene.add(I); } LAID.clear(); CUT.clear(); }
       const WAVE = [], RAISED = [cardsA, cardsB].map(m => { const up = m.clone(); up.map = m.map.clone(); up.map.offset.y = 0.5; up.map.needsUpdate = true; return up; });
       for (const { a, blue, l, people } of Object.values(CROWD)) if (a.length === 1) { const m = new THREE.InstancedMesh(people, RAISED[blue], 10); m.userData.dyn = 1; m.frustumCulled = false; h.scene.add(m); WAVE.push({ m, l: l.map(e => olaI.find(o => o[0] === e[0] && o[2] === e[2])) }); }
 
@@ -113,6 +116,7 @@
       const o4 = new THREE.Object3D(), wave = car => { for (const { m, l } of WAVE) { let n = 0; for (const e of l) { const k = Math.max(0, 1 - Math.abs((e[7] - car.idx + N * 1.5) % N - N / 2 - 16) / 30); if (!k || n > 9) continue; // centred 16 samples (32 m) ahead of the car: the rows stand up as it comes
           o4.position.set(e[0], e[1] + 0.35 * Math.min(1, k * 2), e[2]); o4.position.x -= Math.sin(e[3]) * 0.1; o4.position.z -= Math.cos(e[3]) * 0.1; o4.rotation.y = e[3]; o4.scale.set(e[4], 1, 1); o4.updateMatrix(); m.setMatrixAt(n++, o4.matrix); } m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; } };
 
+      pack({ plain: /enduit|palme/, skip: m => !m.isInstancedMesh || m.material.transparent }); window.CELLS.ground(h, g, 600);
       return (dt, now, car) => { crowdRig(dt, now, car); if (car) wave(car); for (const f of ticks) f(dt, now, car); };
     },
   });
