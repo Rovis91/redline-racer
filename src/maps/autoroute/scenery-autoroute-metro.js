@@ -49,7 +49,7 @@
       for (let i = a + 3, k = sd > 0 ? 0 : 2; i < a + n - 3; i += 5, k++) { const s = S[i], ry = ryOf(s), P = (d, y) => at(s, sd * d, y);
         if (k % 2 === 0) { const [x, y, z] = P(8.1, 0.3); slab('steel', x, y, z, 0.6, 0.5, 3.2, ry); }
         if (k % 3 === 1) { const [x, y, z] = P(PB - 0.08, 2.2); slab('plaque', x, y, z, 0.12, 1.2, 6, ry); }
-        if (k % 4 === 1) { const [x, y, z] = P(5, 0.3), [bx, by, bz] = P(5, 2.5); slab('steel', x, y, z, 0.12, 2.9, 0.12, ry); slab('plaque', bx, by, bz, 0.1, 0.5, 1.4, ry); }
+        if (k % 4 === 1) { const [x, y, z] = P(5, 0.3), [bx, by, bz] = P(5, 2.5); slab('steel', x, y, z, 0.12, 2.9, 0.12, ry); slab('plaque', bx, by, bz, 0.18, 0.5, 1.4, ry); }
         if (k % 4 === 3) { const [x, y, z] = P(7.9, 0.3); slab('stripe', x, y, z, 0.7, 1.7, 0.9, ry); }
         if (k === 3) { const q = S[i + 2], d = sd * (PB - 0.07); quad('dark', at(s, d, 0.3), at(q, d, 0.3), at(q, d, 3), at(s, d, 3)); const [x, y, z] = at(S[i + 1], sd * (PB - 0.1), 3.1); slab('stripe', x, y, z, 0.1, 0.5, 4.4, ry); }
         if (k % 2 === 1) { const [x, y, z] = P(6.3, H - 0.14); slab('lamp', x, y, z, 0.5, 0.1, 4, ry); LAMPS.push([i, x, y - 0.6, z, sd > 0 ? 1 : 2]); } } } }
@@ -71,10 +71,12 @@
   { const s = S[iB], ry = ryOf(s), [x, y, z] = at(s, 0, H), top = up(s) + 0.9 - H; slab('concrete', x - s.tx * 0.45, y, z - s.tz * 0.45, 2 * HW + 1.8, top, 0.9, ry); slab('plaque', x + s.tx * 0.06, y + 0.35, z + s.tz * 0.06, 5, 1.1, 0.12, ry);
     for (let k = 0; k < 9; k++) { const d = -6 + k * 1.4 + HH(k, 1) * 0.5, p = at(s, d + 0.5, H + top); vine(p[0] + s.tx * 0.14, p[1], p[2] + s.tz * 0.14, ry, 0.9 + 1.6 * HH(k, 2), k, 0.6); } }
   // the lids of the open trench: the ground is dug out wider than the trench (level() in scenery-autoroute.js), the square on the inside of the curve and the roadway on the outside are put back at street level, from the top of the walls outward
-  { const a = iB - 16, n = iT - a, lid = s => up(s) + 0.1; h.ribbon(a, n, HW + 0.9, lid, 30, lid, MAT.pave, 8); h.ribbon(a, n, -(HW + 0.9), lid, -30, lid, MAT.asphalt, 8); h.ribbon(a, iB - a, -(HW + 0.9), lid, HW + 0.9, lid, MAT.pave, 8);
-    const G = g.mesh.geometry, X = G.attributes.position, I0 = G.index.array, keep = [], hall = S.slice(a, iB + 1); // (the slope from the street down into the trench passed through the end of the stop: its faces are taken out there, the lids cover the place)
-    for (let i = 0; i < I0.length; i += 3) { const V = [I0[i], I0[i + 1], I0[i + 2]], ys = V.map(k => X.getY(k)), m = f => (f(V[0]) + f(V[1]) + f(V[2])) / 3, x = m(k => X.getX(k)), z = m(k => X.getZ(k)); if (Math.max(...ys) - Math.min(...ys) < 2 || !hall.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < 196)) keep.push(...V); } G.setIndex(keep); } // (10 cm proud of the ground: it must not flicker through)
+  { const a = iB - 16, n = iT - a, lid = s => up(s) + 0.1; h.ribbon(a, n, HW + 0.9, lid, 30, lid, MAT.pave, 8); h.ribbon(a, n, -(HW + 0.9), lid, -30, lid, MAT.asphalt, 8); h.ribbon(a, iB - a, -(HW + 0.9), lid, HW + 0.9, lid, MAT.pave, 8); } // (10 cm proud of the ground: it must not flicker through)
   // the open trench: weeds in the ballast, creeper down the walls of its straight ramp
   for (let i = iB + 2; i < iT; i += 2) { const s = S[i], d = (HH(i, 1) < 0.5 ? -1 : 1) * (0.4 + 5.4 * HH(i, 2)); tuft(s.x - s.tz * d, s.z + s.tx * d, s.y, i); }
   for (const sd of [-1, 1]) for (let i = S.findIndex((s, k) => k > iB && s.x > -398), k = 0; i < iT - 3; i += 2, k++) { if (HH(k, sd) < 0.35) continue; const s = S[i], t = cityY(s.x) + 0.9, [x, , z] = at(s, sd * (HW - 0.06), 0); if (t - s.y > 1.2) vine(x, t, z, ryOf(s) - sd * Math.PI / 2, Math.min(t - s.y, 1 + 3 * HH(k + 3, sd)), k); }
 };
+// the slope of the ground from the street down into the trench passes through the end of the stop: its faces are taken out there, the lids cover the place. Called once the ground is in its blocks: CELLS.ground lays every square again
+AUTOROUTE.openStop = ({ S, T, scene }) => { const hall = S.slice(T.t1 - 16, T.t1 + 1); for (const { name, geometry: G } of scene.children) { if (name !== 'ground') continue; const X = G.attributes.position, I = G.index.array, keep = [];
+  for (let i = 0; i < I.length; i += 3) { const V = [I[i], I[i + 1], I[i + 2]], ys = V.map(k => X.getY(k)), m = f => (f(V[0]) + f(V[1]) + f(V[2])) / 3, x = m(k => X.getX(k)), z = m(k => X.getZ(k)); if (Math.max(...ys) - Math.min(...ys) < 2 || !hall.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < 196)) keep.push(...V); }
+  if (keep.length < I.length) G.setIndex(keep); } };

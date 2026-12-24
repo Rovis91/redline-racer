@@ -3,7 +3,7 @@
 (window.AREA51 = window.AREA51 || {}).sites = ({ h, g, S, k, THREE, MAT, kit, set, put, people, pools, side, idx, pk, hash, CRATER, FURROW }) => {
   const PI = Math.PI, lamp = (x, z, y, c, r, f) => h.emis(idx(x, z), x * k, g.hAt(x * k, z * k) + y, z * k, c, r, f);
   // 1. the crater, seen on the right on the way out of B1: a broken rim, black glass with a faint light in its cracks, instruments and three suits round it
-  { const [x, z] = CRATER, G = (a, b) => g.hAt((x + a * 42) * k, (z + b * 42) * k), E = G(1, 0), W = G(-1, 0), D = G(0, 1), U = G(0, -1); set('cratereArea51', x, z, { y: (E + W + D + U) / 4, a: [26, -0.8], tip: [-Math.atan2(D - U, 84 * k), Math.atan2(E - W, 84 * k)] }); // laid on the slope: level, its low side would hang over the ground
+  { const [x, z] = CRATER, G = (a, b) => g.hAt((x + a * 42) * k, (z + b * 42) * k), E = G(1, 0), W = G(-1, 0), D = G(0, 1), U = G(0, -1); set('cratereArea51', x, z, { y: (E + W + D + U) / 4, a: [26, 2.3], tip: [-Math.atan2(D - U, 84 * k), Math.atan2(E - W, 84 * k)] }); // laid on the slope: level, its low side would hang over the ground. Breached away from the road: edge on, the glass that ran out was a plain black strip
     lamp(x, z, 5, 0x40c8b0, 30, 0.35);
     put([['projecteurArea51', x + 30, z - 38, 2.2, {}], ['projecteurArea51', x - 34, z - 32, 0.6, {}], ['caissesArea51', x + 22, z - 44, 0.4, { s: 1.3 }], ['tenteArea51', x - 8, z - 58, -1.4, { s: 1.2 }], ['patrouilleArea51', x + 14, z - 56, 0.4, { s: 1.15 }]]); people([['suit', x + 6, z - 41, -1.4], ['suit', x - 14, z - 38, -1.2], ['look', x + 24, z - 40, -2]]); }
   // 2. the craft that came down on the ridge: it lies tipped at the end of its furrow, still lit; a cordon, floodlights, a tent, a low-loader that came to fetch it

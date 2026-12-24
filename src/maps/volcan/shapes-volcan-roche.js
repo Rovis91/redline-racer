@@ -40,6 +40,6 @@
   SHAPES.cascadeVolcan.steps = { water: [[0.4, 12, 3.4], [0.3, -1.6, 3.2], [-3, -3.4, 3.2], [-29.4, -4.2, 4], [-29.6, -25.6, 4.4], [-33, -27.6, 4.4], [-63.4, -28.6, 5.2], [-63.6, -53.6, 5.4], [-67, -55.8, 5.4], [-104, -57, 6.5]], spray: [[-29, -6, 7], [-63, -31, 9], [-102, -60, 12]] };
   SHAPES.gradinVolcan.far = (L = 26, ht = 5, seed = 0) => { const n = Math.max(4, Math.round(L / 4)), P = [], pt = k => { const e = Math.sin((k + 0.25) / (n + 0.5) * Math.PI) ** 0.45; return [-L / 2 + k * L / n, ht * e * (0.75 + 0.25 * hash(k, seed)), (k & 1) * 1.4]; };
     for (let k = 0; k < n; k++) { const [xa, ya, za] = pt(k), [xb, yb, zb] = pt(k + 1); P.push(xa, -ht - 3, za, xa, ya, za, xb, -ht - 3, zb, xb, -ht - 3, zb, xa, ya, za, xb, yb, zb, xa, ya, za, xa, ya + 0.3, za + 5, xb, yb, zb, xb, yb, zb, xa, ya + 0.3, za + 5, xb, yb + 0.3, zb + 5); }
-    return make(tone('rock', new Float32Array(P), ht), 'mPaint'); };
+    return make(tone('cliff', new Float32Array(P), ht), 'mPaint'); }; // cliff: without the grain and the lit sides of the columns, the darker tint read as flat black patches on the cone
   VOLCAN.forge.columns = columns;
 })();

@@ -147,7 +147,7 @@
       const O = M.obst.map(([x, z, hx, hz, ry, y, label, ht]) => ({ x, z, hx, hz, ry, y, label, ht }));
       for (const z of ZONES) AUTOROUTE[z]({ h, g, I, zone, O, MAT, KM, BODIES, LAMPS, kit, set, slab, quad, mesh, decal, real, tree, bush, tuft, creeper, vine, HH, cityY, groundY, G, colL, colR, row });
       const tick = AUTOROUTE.vie({ h, g, I, zone, O, MAT, BODIES, kit, set, slab, quad, mesh, HH, cityY, groundY, water, KM, SWAY, LAMPS, REEDS, tuft, bush, tree, vine }); // life and atmosphere, before the merge: what it animates stays out of the kit
-      flush(); window.CELLS.ground(h, g, 400); // (src/render/cells.js)
+      flush(); window.CELLS.ground(h, g, 400); AUTOROUTE.openStop(h); // (src/render/cells.js)
       weld(h, kit); // one mesh per material
       kit.traverse(o => { if (o.isMesh && !o.material.transparent && !o.material.alphaTest && o.material.isMeshLambertMaterial) o.castShadow = true; }); // low sun: the blocks shade the streets (and cut the sun's streak on the flood)
       return tick;
