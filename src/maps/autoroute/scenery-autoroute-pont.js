@@ -1,15 +1,13 @@
 // "autoroute", zone 3: L'autoroute (above column 2, heading south). One carriageway is left, 14 m between its parapet (east) and its central barrier (west): the slip road climbs onto it along the east side,
 // it rises to 20 m over the boulevard, then its last span has fallen and makes the way down to row 2. The other carriageway has gone: three lengths of it still hang beside the lane, their ends broken off
 // (slabs hanging on their bars), and between them its piers stand alone over the street it fell into. Gantries lean over the lane, lamp posts lean from the parapet, the lane lines are still there in places.
-// The wrecks, the jack-knifed lorry, the crushed barriers and the fallen lamp post on the deck are solid boxes of the map (M.obst), built by real() in scenery-autoroute.js; the deck's parapets are the road's own walls.
+// Its parapets are drawn on the road's own walls (s.w: 7 m, more at the foot of the slip road and of the fallen span); nothing stands on the deck.
 (window.AUTOROUTE = window.AUTOROUTE || {}).pont = ({ h, I, MAT, set, slab, quad, real, vine, HH, cityY, groundY }) => {
   const { S, THREE } = h, i0 = I.rampe, n = I.sol - i0, iF = I.fusion, iT = I.travee, across = h.across, zi = z => { let b = iF; for (let i = iF; i <= I.sol; i++) if (Math.abs(S[i].z - z) < Math.abs(S[b].z - z)) b = i; return b; }, yD = z => z < -211 ? 12 : S[zi(z)].y;
-  // the lane's own structure, from the foot of the slip road to the foot of the fallen span: a parapet 0.9 m high on each side (inner face 7 m from the axis), a deck 1.6 m thick; the slip road is a solid ramp
-  // (west side, where the other carriageway has gone: the barrier is down to a broken kerb 0.35 m high, bars and lumps of it left standing: the void, the lone piers and the street below show from the lane)
-  const WEST = [[-211, -168], [-34, 38], [62, 96]], held = z => z < -128 || (z > -74 && z < 38) || z > 62, hb = sd => s => sd < 0 || held(s.z) ? 0.9 : 0.35;
-  for (let z = -124, k = 0; z < 60; z += 5.5, k++) if (!held(z)) { const y = yD(z); if (k % 3 === 0) slab('concrete', 221.1, y, z, 0.5, 0.9, 2.2 + HH(k, 1) * 1.5, (HH(k, 2) - 0.5) * 0.3); for (let j = 0; j < 2; j++) slab('rust', 220.9, y + 0.3, z + 1.5 + j * 1.6, 0.08, 0.5 + HH(k, j) * 0.9, 0.08); }
-  for (const sd of [-1, 1]) { h.ribbon(i0, n, sd * 7, 0, sd * 7, hb(sd), MAT.concrete); h.ribbon(i0, n, sd * 7, hb(sd), sd * 7.5, hb(sd), MAT.concrete); h.ribbon(i0, n, sd * 7.5, hb(sd), sd * 7.5, -1.6, MAT.concrete);
-    h.ribbon(i0, iF - i0, sd * 7.5, -1.6, sd * 7.5, s => cityY(s.x) - 1 - s.y, MAT.concrete); h.ribbon(i0, n, sd * 5.5, 0.04, sd * 6.95, 0.04, MAT.moss, 8); }           // (moss along the foot of both parapets)
+  // the lane's own structure, from the foot of the slip road to the foot of the fallen span: a parapet 0.9 m high on each side, on the road's wall, a deck 1.6 m thick; the slip road is a solid ramp
+  const WEST = [[-211, -168], [-34, 38], [62, 96]], w = (sd, o = 0) => s => sd * (s.w + o), AS = h.mat('asphalteAutoroute', { side: THREE.DoubleSide }, '#55585c');
+  for (const sd of [-1, 1]) { h.ribbon(i0, n, w(sd), 0, w(sd), 0.9, MAT.concrete); h.ribbon(i0, n, w(sd), 0.9, w(sd, 0.5), 0.9, MAT.concrete); h.ribbon(i0, n, w(sd, 0.5), 0.9, w(sd, 0.5), -1.6, MAT.concrete); for (const [a, m] of [[i0, 34], [I.sol - 14, 14]]) h.ribbon(a, m, sd * 6.95, -0.01, w(sd), -0.01, AS);
+    h.ribbon(i0, iF - i0, w(sd, 0.5), -1.6, w(sd, 0.5), s => cityY(s.x) - 1 - s.y, MAT.concrete); h.ribbon(i0, n, w(sd, -1.5), 0.04, w(sd, -0.05), 0.04, MAT.moss, 8); }           // (moss along the foot of both parapets)
   h.ribbon(i0, n, -7.5, -1.6, 7.5, -1.6, MAT.dark);
   for (const d of [-6, -2, 2, 6]) for (const e of [-0.2, 0.2]) h.ribbon(iF, iT - iF, d + e, -1.6, d + e, -2.5, MAT.rust); // (its girders, bare and rusted, seen from the boulevard and the street below)
   // lane lines: two dashed lines and the two edge lines, worn
@@ -23,7 +21,6 @@
       set('dalleAutoroute', 213.5, s.z, { y: top - 0.3, ry: 1.2 + HH(i, 3) * 4, a: [8, 7.5, 0.5] }); } }                                               // (and a stump of its deck still lies tipped on the head of each lone pier, higher than the lane's barrier)
   // what is left of the west carriageway (x = 206 to 220.5): deck, parapet, and at each broken end a slab hanging on its bars and the bars of the one that fell
   // (the first is level, the two others have dropped on their outer side and tip away from the lane, 2.4 and 4.5 m: wrecks have slid down the last one against its parapet)
-  const AS = h.mat('asphalteAutoroute', { side: THREE.DoubleSide }, '#55585c');
   WEST.forEach(([a, b], q) => { const ia = zi(a), nb = zi(b) - ia, t = [0, -2.4, -4.5][q]; h.ribbon(ia, nb, 7.5, 0, 21.5, t, AS); h.ribbon(ia, nb, 7.5, -1.6, 21.5, t - 1.6, MAT.dark);
     h.ribbon(ia, nb, 21.5, t + 0.9, 21.5, t - 1.6, MAT.concrete); h.ribbon(ia, nb, 21, t, 21, t + 0.9, MAT.concrete); h.ribbon(ia, nb, 21, t + 0.9, 21.5, t + 0.9, MAT.concrete);
     // a span of it hinged on its last pier at each broken end towards a gap, its far end down on the street 40 m on: a road going down into the ground beside the lane, a lorry and two cars still on the first

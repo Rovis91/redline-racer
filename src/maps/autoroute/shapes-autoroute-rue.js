@@ -34,6 +34,7 @@
     // guard post: a concrete booth with windows and a lifted barrier arm (toward +X, across the lane it controlled)
     gueriteAutoroute: () => [['concrete', 3, 2.6, 3, 0, 1.3, 0], ['pane', 3.06, 0.8, 2.2, 0, 1.7, 0], ['dark', 3.6, 0.25, 3.6, 0, 2.75, 0], ['steel', 0.3, 1.2, 0.3, 2.2, 0.6, 0], ['rust', 6, 0.15, 0.15, 4.6, 2.6, 0, [0, 0, 0.55]]],
     // sign gantry across a road of half-width W, 7 m clear: two posts, a lattice beam, one panel (zone sign: 8 × 2 m)
+    startLineAutoroute: () => window.SHAPES.startLine(10.5), // the engine's start gantry, its legs behind the barriers of the boulevard
     portiqueAutoroute: (W = 8) => [...[-1, 1].map(s => ['steel', 0.6, 8.6, 0.6, s * (W + 1), 4.3, 0]), ['steel', 2 * W + 2.6, 0.3, 0.3, 0, 7.2, 0], ['steel', 2 * W + 2.6, 0.3, 0.3, 0, 8.5, 0],
       ...Array.from({ length: 6 }, (_, i) => ['steel', 0.2, 1.3, 0.2, (i - 2.5) * (2 * W / 6), 7.85, 0, [0, 0, i & 1 ? 0.5 : -0.5]]), ['sign', 8, 2.2, 0.2, -W * 0.25, 8, -0.35]],
     // collapsed scaffolding w × ht × d: standards and ledgers fallen every way, torn netting
