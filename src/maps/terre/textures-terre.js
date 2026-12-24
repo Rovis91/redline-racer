@@ -25,6 +25,13 @@
       veil(g, 0.4, () => { for (let i = 0; i < 28; i++) { const x = p(128), y = p(128), c = ['#7c7038', '#bca25a', '#8a6a38'][p(3)]; for (let k = 0; k < 6; k++) R(g, c, x + p(16) - 8, y + p(10) - 5, 5 + p(8), 3 + p(4)); } });
       for (let i = 0; i < 420; i++) R(g, ['#7a6c34', '#ccb468', '#66682e'][p(3)], p(127), p(125), 1, 2 + p(2));
     }],
+    // garrigue of the far slopes: rounded bushes of 2 to 4 m, lit on top, a shadow at their foot, bare earth and stones between them
+    garrigueTerre: () => [128, 128, (g, o) => {
+      const { R, rand, veil } = o, p = n => rand() * n | 0; R(g, '#b88a50', 0, 0, 128, 128);
+      veil(g, 0.4, () => { for (let i = 0; i < 26; i++) R(g, ['#b8642e', '#c8a860', '#8a7a40'][p(3)], p(120), p(120), 6 + p(14), 4 + p(8)); });
+      for (let i = 0; i < 90; i++) R(g, rand() < 0.5 ? '#dcc890' : '#86603a', p(126), p(127), 1 + p(2), 1);
+      for (let i = 0; i < 46; i++) { const x = 1 + p(113), y = 1 + p(112), w = 5 + p(8), c = ['#4e5e2c', '#5a6a34', '#425228', '#6e7840'][p(4)]; R(g, '#5a3c22', x + 1, y + w - 1, w, 3); R(g, c, x + 1, y, w - 2, w); R(g, c, x, y + 1, w, w - 2); R(g, '#8a9650', x + 1, y + 1, w >> 1, w >> 1); }
+    }],
     // verge between the bank and the garrigue, 8 m per tile, tinted by the vertex colours: dark packed earth, dry grass, stones; the 8 px on the left, the face of the bank towards the road, stay plain
     vergeTerre: () => [64, 64, (g, o) => {
       const { R, rand, veil } = o, p = n => rand() * n | 0; R(g, '#b89a78', 0, 0, 64, 64);
@@ -91,8 +98,8 @@
       for (const x of [17, 26, 36, 45]) for (let y = 10; y < 54; y += 2) if (rand() < 0.7) R(g, 'rgba(70,84,72,0.85)', x - 1 + (rand() * 3 | 0), y, 3, 2); // the ruts, full of water
     }],
     // dirt dragged by the wheels onto the first 24 m of tarmac: solid at the end where the stage gives way to the tarmac, thinning into two tracks, then flecks; back = the other end of the village
-    dragTerre: (back = 0) => [128, 128, (g, o) => { const { R, rand } = o; for (let y = 0; y < 128; y++) { const t = y / 127; for (let x = 0; x < 128; x++) { const tr = Math.min(Math.abs(x - 48), Math.abs(x - 80)) < 9, a = Math.min(1, (tr ? 1.1 : 0.9) - t * (tr ? 1.1 : 1.7)) * (0.86 + rand() * 0.14); if (a > 0.04) R(g, 'rgba(172,118,68,' + a.toFixed(2) + ')', x, 127 - y, 1, 1); } }
-      for (let i = 0; i < 160; i++) { const t = rand() * rand(); R(g, rand() < 0.5 ? '#c89058' : '#8a5a34', 4 + rand() * 120 | 0, 124 - (t * 120 | 0), 1, 2 + (rand() * 3 | 0)); } }],
+    dragTerre: (back = 0) => [128, 128, (g, o) => { const { R, rand } = o; for (let y = 0; y < 128; y++) { const t = y / 127; for (let x = 0; x < 128; x++) { const tr = Math.min(Math.abs(x - 48), Math.abs(x - 80)) < 9, a = Math.min(1, (tr ? 1.4 : 1.25) - t * (tr ? 1.4 : 2)) * (0.86 + rand() * 0.14); if (a > 0.04) R(g, 'rgba(172,118,68,' + a.toFixed(2) + ')', x, back ? y : 127 - y, 1, 1); } }
+      for (let i = 0; i < 260; i++) { const t = rand() * rand(); R(g, rand() < 0.5 ? '#a87444' : '#7a5236', 4 + rand() * 120 | 0, back ? 2 + (t * 120 | 0) : 125 - (t * 120 | 0), 1, 1); } }], // flecks of one pixel: longer, they read as square patches
     // every written board of the map on one sheet, 96 x 20 px each, 2 columns x 12 rows (PANNEAUX below gives the row): invented advertisers of the rally, then shop signs and road signs
     panneauxTerre: () => [192, 240, (g, o) => PANNEAUX.forEach(([t, f, c], j) => { const x = (j & 1) * 96, y = (j >> 1) * 20; o.R(g, f, x, y, 96, 20); o.R(g, '#08080c', x, y + 19, 96, 1); plainText(g, t, x + 48, y + 10.5, 11, c, 88); })],
   });
