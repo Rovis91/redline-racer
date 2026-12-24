@@ -45,7 +45,7 @@
 
     // ---------- trees: T = [[x, y, z, rotation, scale, kind], ...] (foot of the trunk); full model near the road, light one behind, ten triangles far off ----------
     trees(h, SK, T, dAt) { const bins = new Map(); for (const t of T) { const d = dAt(t[0], t[2]), birch = t[5].startsWith('birch'); if (d > 150 && hz(t[0] + t[2]) < 0.6) continue; const far = d < (birch ? 14 : 16.5) ? 0 : d < 68 || birch ? 1 : 2, k = t[5] + '|' + far; (bins.get(k) || bins.set(k, []).get(k)).push(t); }
-      for (const [k, L] of bins) { const [kind, far] = k.split('|'), geo = h.geo('treeGES', kind, +far), l = L.map(([x, y, z, r, s]) => [x, y, z, r, s * (0.9 + 0.2 * hz(x + z)), s, s * (0.9 + 0.2 * hz(x - z))]); if (geo.attributes.position.count * l.length > 100000) PLACERS.inst(h, geo, SK.nature, l).castShadow = far < 2; else B.put(h, geo, SK.nature, l, far < 2); } },
+      for (const [k, L] of bins) { const [kind, far] = k.split('|'), geo = h.geo('treeGES', kind, +far), l = L.map(([x, y, z, r, s]) => [x, y, z, r, s * (0.9 + 0.2 * hz(x + z)), s, s * (0.9 + 0.2 * hz(x - z))]); if (far < 2 && !kind.startsWith('birch')) geo.userData.far = h.geo('treeGES', kind, 2); if (geo.attributes.position.count * l.length > 100000) PLACERS.inst(h, geo, SK.nature, l).castShadow = far < 2; else B.put(h, geo, SK.nature, l, far < 2); } },
 
     // undergrowth along the road through the woods: bushes, stumps, boulders, at 3.4 to 8 m from the edge
     undergrowth(h, c) { const { S, N } = h, bush = [[], [], []], stump = [], rock = [[], [], []];

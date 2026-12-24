@@ -10,7 +10,7 @@
     // The terrain is a function of the site (`site`); near the road it joins it. The road: estate street, valley, bridge at the foot of the wall, ramp of the west slope,
     // tunnel through the spur of the west abutment, crest, east-slope shoulder (two hairpins), back to the housing estate.
     barrage(h) {
-      const { THREE, S, N, W, rnd } = h, PP = h.M.pts.map((_, k) => pt(h, k)), P = k => PP[k], T0 = h.T.t0, T1 = h.T.t1, SK = B.skins(h), GLOWI = { emis: 1 }, DS = { side: THREE.DoubleSide }, IX = new Map(S.map((s, i) => [s, i]));
+      const pack = CELLS(h), { THREE, S, N, W, rnd } = h, PP = h.M.pts.map((_, k) => pt(h, k)), P = k => PP[k], T0 = h.T.t0, T1 = h.T.t1, SK = B.skins(h), GLOWI = { emis: 1 }, DS = { side: THREE.DoubleSide }, IX = new Map(S.map((s, i) => [s, i]));
       const PLAIN = new Set(), CAST = new Set(), THIN = new Set(), MEAN = new Map(), LET = new Set(), mc = new Map(), mat = (n, o = {}, ...a) => { const k = n + JSON.stringify(o) + JSON.stringify(a); if (!mc.has(k)) { const m = h.mat(n, o, ...a); m.name = k; mc.set(k, m); if (['paint', 'matGray', 'tinOrange', 'paneDark', 'noise', 'brick'].includes(n) && !o.side && !o.transparent) PLAIN.add(m); if ((n === 'paint' || n === 'noise') && o.side && !o.transparent) THIN.add(m); if (n === 'concreteGES' && !o.vertexColors) CAST.add(m); if (n === 'letters') LET.add(mc.get(k)); } return mc.get(k); }; // one material per setting: the game then merges the pieces that share it
       const put = (g, L, m = SK.solid) => B.put(h, g, m, L), GC = new Map(), geo = (...a) => { const k = a.join('|'); return GC.get(k) || GC.set(k, h.geo(...a)).get(k); }, solid = L => B.weldParts(L), HUES = [0xe07a2a, 0xe8e4d8, 0x2f8a86, 0xd8b030]; // put: sculpted and built shapes, their colours in their vertices; HUES: the plain colours of the flags and banners
       const weldS = (h, g) => { B.flatten(h, SK, g, PLAIN, MEAN); weld(h, g); }; // a moving group: one pass for all its plain parts
@@ -111,11 +111,7 @@
         { tex: ['noise', '#b4ab96', ['#c4bba6', '#a09884']], weight: (x, z, y) => Math.max(downstream(x, z) < 0 ? 1 - smooth(FULL - 1.5, FULL + 1, y) : 0, downstream(x, z) > 60 ? 1 - smooth(3, 12, riverDist(x, z)) : 0) }, // the bare shore of the low reservoir (under 97 m), the bank pebbles
         { tex: ['noise', '#6e6a58', ['#7c7864', '#5e5a4a']], edgePt: [5, 13] }] }); // l'accotement de gravier
       const hAt = g.hAt, dAt = g.dAt;
-      { const src = g.mesh.geometry, I = src.index.array, p = src.attributes.position, cut = new Map(); h.scene.remove(g.mesh); // the ground in tiles of 450 m: what is off screen is not drawn
-        for (let k = 0; k < I.length; k += 6) { const c = Math.floor(p.getX(I[k]) / 450) + ':' + Math.floor(p.getZ(I[k]) / 450); if (!cut.has(c)) cut.set(c, []); cut.get(c).push(...I.slice(k, k + 6)); }
-        for (const L of cut.values()) { const V = new Map(), q = new THREE.BufferGeometry(), at = L.map(v => { if (!V.has(v)) V.set(v, V.size); return V.get(v); }), from = [...V.keys()];
-          for (const [n, A] of Object.entries(src.attributes)) { const w = A.itemSize, D = new Float32Array(from.length * w); from.forEach((v, j) => { for (let e = 0; e < w; e++) D[j * w + e] = A.array[v * w + e]; }); q.setAttribute(n, new THREE.BufferAttribute(D, w)); }
-          q.setIndex(at); const m = new THREE.Mesh(q, g.mesh.material); m.receiveShadow = true; h.scene.add(m); } }
+      CELLS.ground(h, g, 450); // the ground in tiles: what is off screen is not drawn, and larger squares where it is even
 
       // ---------- water: the reservoir (85 m), the basin and the river ----------
       const water = mat('waterGES', { c: 0xb8cccc }, '#4f7f8c', 40), waterRiver = mat('waterGES', { c: 0xa8bcbc }, '#4f7f8c', 40), foam = mat('foamGES');
@@ -691,6 +687,7 @@
         const t = new THREE.CanvasTexture(cv); t.magFilter = M[0].map.magFilter; t.minFilter = M[0].map.minFilter; t.anisotropy = M[0].map.anisotropy; t.wrapS = t.wrapT = THREE.RepeatWrapping; const am = M[0].clone(); am.map = t; const vu = new Set();
         h.scene.traverse(o => { if (!o.isMesh || !idx.has(o.material)) return; let g = o.geometry; if (vu.has(g)) g = o.geometry = g.clone(); vu.add(g); const i = idx.get(o.material), u0 = (i % CW) * 256 / AW, v0 = (AH - 64 - (i / CW | 0) * 64) / AH, uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * 256 / AW, v0 + uv.getY(k) * 64 / AH); o.material = am; });
         for (const m of M) m.map.dispose(); }
+      pack({ plain: /dabGES|paint|concrete/, drawn: /rock/, block: 300, skip: m => m.material.name.startsWith('signK') || /^((car|van|stump)GES|blk$|boxMesh)/.test(m.geometry.userData.shape) }); // src/render/cells.js: the woods and the works in blocks, light versions beyond 90 and 220 m; left alone: the panels that dim, and open shapes whose volume would be read wrong in a block (they must break, not stand)
       let tv = 0; const tick = (dt, now, car) => { dt = Math.min(dt, 0.1); tv += dt; for (const f of TICK) f(dt, car, tv); }; tick.view = car => { for (const f of VIEW) f(car); }; return tick;
     },
   });
