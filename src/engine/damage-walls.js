@@ -168,9 +168,9 @@ window.DESTRUCTION.walls = K => {
       b.p.set(R.x + R.nx * o - R.nz * a, R.y + R.foot + (R.hi - R.foot) * (0.4 + 0.5 * Math.random()), R.z + R.nz * o + R.nx * a); b.p.y = Math.max(b.p.y, K.scenery.floorAt(b, b.p.x, R.y + R.hi, b.p.z) + b.h); /* not inside the broken end or the bank */ b.v.set(R.nx * push + m.car.vx * (flies ? 0.25 : 0.05), flies ? 1.5 + Math.random() * 2.5 : 0.5, R.nz * push + m.car.vz * (flies ? 0.25 : 0.05)); b.w.set(jit(8), jit(8), jit(8)); b.q.setFromEuler(metal ? eu.set(0, Math.atan2(-R.nx, -R.nz) + jit(0.5), 0) : eu.set(jit(6), jit(6), jit(6)));
       im.setColorAt(k, hue.set(color).multiplyScalar(0.95 + Math.random() * 0.4)); im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
     while (live.length > (K.views.length > 1 ? 12 : 24)) { const b = live.shift(); for (let k = 0; k < 120 && !flight(b, 1 / 20); k++); rests(b); } }
-  const landing = b => K.scenery.floorAt(b, b.p.x, b.p.y, b.p.z), was = new V3();
+  const landing = b => K.scenery.floorAt(b, b.p.x, b.p.y, b.p.z, 0.6 + Math.max(0, -b.v.y) / 20) /* from above its last step, 1/20 s at most: it never crosses a floor */, was = new V3();
   // one step of a block: it stays outside the edge (the cars drive inside), stops at what holds, breaks what does not
-  function flight(b, dt) { was.copy(b.p); b.t += dt; const asleep = fall(b, dt, landing), { R } = b, least = Math.max(b.size.x, b.size.z) / 2, o = lat(R, b.p.x, b.p.z), most = b.stays ? 0.9 : 1e9, back = o < least ? least - o : o > most ? most - o : 0;
+  function flight(b, dt) { was.copy(b.p); b.t += dt; const asleep = fall(b, dt, landing), { R } = b, least = Math.max(b.size.x, b.size.z) / 2; if (!K.scenery.known(b.p.x, b.p.z)) { b.p.x = was.x; b.p.z = was.z; b.v.x = b.v.z = 0; } /* it drops where the ground is still known */ const o = lat(R, b.p.x, b.p.z), most = b.stays ? 0.9 : 1e9, back = o < least ? least - o : o > most ? most - o : 0;
     if (back) { b.p.x += R.nx * back; b.p.z += R.nz * back; const v = b.v.x * R.nx + b.v.z * R.nz; if (v * back < 0) { b.v.x -= v * R.nx; b.v.z -= v * R.nz; } }
     if (!b.stays && K.scenery.struck(was, b)) { b.p.copy(was); b.v.x *= -0.2; b.v.z *= -0.2; }
     return asleep || b.t > 6 || b.p.y < b.R.y - 40; }
