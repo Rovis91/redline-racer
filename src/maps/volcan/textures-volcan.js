@@ -1,6 +1,6 @@
-// Textures specific to "volcan": completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only). See docs/ASSET-GENERATION.md.
-// These are the shared materials of the map (docs/proposals/volcanic-island/AMBIANCE-V2.html): each one serves several asset families, so each tint is one draw pass for the whole map.
-// Ground and rock textures carry no line and no direction (docs/ART-STYLE.md, rule 2): on a slope the terrain stretches them, and any stripe becomes a band across the whole flank.
+// Textures specific to "volcan": completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only).
+// These are the shared materials of the map: each one serves several asset families, so each tint is one draw pass for the whole map.
+// Ground and rock textures carry no line and no direction (docs/ART-STYLE.md): on a slope the terrain stretches them, and any stripe becomes a band across the whole flank.
 (() => {
   const blots = (g, { R, rand, veil }, n, a, dark, pale, s = 64) => veil(g, a, () => { for (let i = 0; i < n; i++) { const w = 3 + (rand() * 9 | 0); R(g, i & 1 ? dark : pale, rand() * (s - w) | 0, rand() * (s - w) | 0, w, 2 + (rand() * 7 | 0)); } });
   const dabs = (g, { R, rand, veil }, n, a, cs, w = 2, ht = 1, s = 64) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, cs[rand() * cs.length | 0], rand() * (s - 1) | 0, rand() * (s - 1) | 0, 1 + (rand() * w | 0), 1 + (rand() * ht | 0)); }); // short touches scattered over the tile

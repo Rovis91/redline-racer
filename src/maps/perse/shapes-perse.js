@@ -1,4 +1,4 @@
-// Shapes specific to "perse" (Royal Road): completes the shapes.js catalogue (same conventions: simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "perse" (Royal Road): completes the shapes.js catalogue (same conventions: simple shape = geometry, assembly = list of boxes with zones).
 // Pieces along the track (arcade, stall): origin on the ground at the middle of the façade, X along the track, Z moving away from it.
 // Pieces set on the road (gate): the road's frame (scenery.js's marker), X across, Z towards the back (where the car comes from).
 (function () {

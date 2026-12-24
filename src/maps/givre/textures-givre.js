@@ -1,4 +1,4 @@
-// Textures specific to "givre" (Nuit Blanche): complements the catalogue in textures.js, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "givre" (Nuit Blanche): complements the catalogue in textures.js, same conventions.
 (() => {
   // soft heap of dabs around (x, y), wrapped on a W x H tile: the mark of every natural surface of the map
   const heap = ({ R, rand }, g, c, x, y, r, n, W, H, flat = 1) => { for (let k = 0; k < n; k++) { const w = 2 + (rand() * r * 0.8 | 0), h = 1 + (rand() * 2.4 | 0), a = (x + (rand() - 0.5) * r * 2 + W * 2 | 0) % W, b = (y + (rand() - 0.5) * r * 2 * flat + H * 2 | 0) % H; R(g, c, a, b, w, h); if (a + w > W) R(g, c, a - W, b, w, h); if (b + h > H) R(g, c, a, b - H, w, h); } };

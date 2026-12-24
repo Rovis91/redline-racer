@@ -1,4 +1,4 @@
-// Shapes specific to "givre" built in code: chalets, church, stave church, refuge, ice huts, ski lift, machines, street furniture. Completes the shapes.js catalogue. See docs/methods/SCENERY.md.
+// Shapes specific to "givre" built in code: chalets, church, stave church, refuge, ice huts, ski lift, machines, street furniture. Completes the shapes.js catalogue.
 // All are models { zone: geometry }: metres, origin at the foot, Y up, front towards +X, Z along the road. Tints and foot shading are in the vertex colours, so the whole village uses few materials:
 //   logs, planks, shingles, masonry (walls and roofs) · paint (anything painted) · snow · ice · glow (lamps, flat colour) · pane (one lit window per face)
 (function () {

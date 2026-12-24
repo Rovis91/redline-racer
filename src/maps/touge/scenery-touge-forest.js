@@ -1,4 +1,4 @@
-// Vegetation of "touge": which tree grows in each stretch of the lap, the undergrowth of the verges, the tea gardens. Everything shares the material `nature`. See docs/methods/SCENERY.md.
+// Vegetation of "touge": which tree grows in each stretch of the lap, the undergrowth of the verges, the tea gardens. Everything shares the material `nature`.
 (function () {
   const { near } = PLACERS, H = { sugi: 23, sugiOld: 28, hinoki: 9, pine0: 13, pine1: 8.5, maple: 7, bamboo: 10 }; // height of each model
   // one kind of wood per stretch: [last sample, kinds and their share]

@@ -1,4 +1,4 @@
-# Models of autoroute (SUNKEN HIGHWAY): wrecks on flat tyres, tram, army vehicles, trees and creeper in volume, rubble in pieces, animals, survivors. Shared tools in kit.py, rules in docs/methods/SCULPTED-SCENERY.md.
+# Models of autoroute (SUNKEN HIGHWAY): wrecks on flat tyres, tram, army vehicles, trees and creeper in volume, rubble in pieces, animals, survivors. Shared tools in kit.py, rules in docs/ART-STYLE.md.
 # "/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/blender/autoroute.py -- src/maps/autoroute/shapes-autoroute-blender.js
 # Vehicles: length on Y, front towards +Y (-Z in the game, as the shapes they replace). Animals and people: front towards +X. Creeper: the wall is the plane y = 0, the leaves come out towards -Y (+Z in the game).
 import sys, os

@@ -1,4 +1,4 @@
-// Placement of the "chapada" scenery: adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the "chapada" scenery: adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, edgePt, marker, terrain } = PLACERS;
   window.CHAPADA = window.CHAPADA || {}; // one function per file, called with the shared context: forest (scenery-chapada-forest.js), city (-city.js: stone, falls, cave), life (-life.js: expedition, animals)

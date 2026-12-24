@@ -1,6 +1,6 @@
 // Shapes specific to "piliers", family "road works and small buildings": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Assemblies (lists of boxes [zone, w, h, d, x, y of the centre, z, rotation]) except the pavilion roof;
 // zones are names of the map's shared materials (MAT in scenery-piliers.js): stone, rock, wood, tile, water, dark. Roadside pieces: X away from the road, Z along it.
-// See docs/proposals/sky-pillars/AMBIANCE-V2.html, "Road works" and zone 4: small against the rock, grey-cream dressed stone; one small red-brown pavilion. Not a pagoda, not a temple.
+// "Road works" and zone 4: small against the rock, grey-cream dressed stone; one small red-brown pavilion. Not a pagoda, not a temple.
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

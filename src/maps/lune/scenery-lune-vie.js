@@ -1,5 +1,5 @@
 // "lune", life and atmosphere (V3): everything that moves, lights or sounds. Runs after the five zones and before the merge of the kit: it takes out of the kit the pieces it animates
-// (REG, filled by add() of scenery-lune.js: every placed shape by name, with its group, its meshes, its position in the group and its settings) and returns the map's tick. Specification: docs/proposals/lunar-outpost/LIFE-V3.md; method: docs/methods/LIFE.md.
+// (REG, filled by add() of scenery-lune.js: every placed shape by name, with its group, its meshes, its position in the group and its settings) and returns the map's tick.
 // Rules kept here: there is no air. Nothing drifts, flutters or hangs: whatever is thrown up flies on a parabola and falls back (grain()). Nothing is heard through the air: every sound is the cabin, the radio, or the ground (SOUND.brief, SOUND.spots).
 // One clock CLK that only advances with dt (pause freezes everything); no light flips like a switch (points of light swell and thin on ramps); nothing moves or blinks at the two hairpins (the relay, the ridge antenna);
 // no mover collides. Light: the start hall is declared indoor (tick.indoor, read by game.js like its own tunnel), and every lamp drawn in the hall and the tunnel is a real engine light (h.emis).

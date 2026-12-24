@@ -1,4 +1,4 @@
-// Textures specific to "stade" (Grand Vacarme): completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "stade" (Grand Vacarme): completes the textures.js catalogue, same conventions.
 (() => {
   const plainText = (g, txt, x, y, px, col, align = 'left') => { g.fillStyle = col; g.font = 'bold ' + px + 'px sans-serif'; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(txt, x, y); };
   Object.assign(TEXTURES, {

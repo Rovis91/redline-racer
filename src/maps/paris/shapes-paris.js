@@ -1,4 +1,4 @@
-// Shapes specific to "paris": complements the catalogue in shapes.js (same conventions: simple shape = geometry, assembly = list of zoned boxes). See docs/methods/SCENERY.md.
+// Shapes specific to "paris": complements the catalogue in shapes.js (same conventions: simple shape = geometry, assembly = list of zoned boxes).
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

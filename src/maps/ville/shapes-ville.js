@@ -1,4 +1,4 @@
-// Shapes specific to "ville" built in code: buildings, towers, street furniture, market, footbridge, elevated train. Completes the shapes.js catalogue. See docs/methods/SCENERY.md.
+// Shapes specific to "ville" built in code: buildings, towers, street furniture, market, footbridge, elevated train. Completes the shapes.js catalogue.
 // All are models { zone: geometry }, metres, origin at the foot, Y up; what faces the street looks towards +Z, X runs along the pavement. Tints and foot shading are in the vertex colours, so the whole city uses few materials:
 //   paintV painted parts · neonV what glows, flat colour · shopsV shop fronts · signsV neon signs (atlases of textures-ville.js) · storeys0V to 2V upper storeys of the street · tower0V to 3V towers
 (function () {

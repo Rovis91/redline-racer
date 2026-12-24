@@ -1,4 +1,4 @@
-// Textures specific to "wangan": completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "wangan": completes the textures.js catalogue, same conventions.
 (() => {
   const own = seed => { let s = seed * 48271 % 2147483647; return () => (s = s * 48271 % 2147483647) / 2147483647; }; // a randomness that does not depend on the settings: a drawing and its light must agree
   Object.assign(TEXTURES, {

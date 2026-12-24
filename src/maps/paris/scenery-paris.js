@@ -1,4 +1,4 @@
-// Scenery placement for "paris": adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Scenery placement for "paris": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 

@@ -1,4 +1,4 @@
-// Shapes specific to "wangan": completes the shapes.js catalogue (same conventions: assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "wangan": completes the shapes.js catalogue (same conventions: assembly = list of boxes with zones).
 // Frame: origin at the foot of the object; for what sits on the road (toll), X across (positive to the right), Z toward the rear.
 (function () {
   const forge = (...a) => SHAPES.forgeWangan(...a), V = (...a) => new THREE.Vector3(...a);

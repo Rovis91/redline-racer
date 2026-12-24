@@ -1,5 +1,5 @@
 // Scenery placement for "lune" (Lunar Outpost): terrain with its craters and the arena, roadway, guardrails, the shared materials, the horizon, then each zone (scenery-lune-<zone>.js), then the life of the map (scenery-lune-vie.js).
-// Shapes: shapes-lune-*.js (sculpted ones: tools/blender/lune.py); textures: textures-lune.js; mood and references: docs/proposals/lunar-outpost/AMBIANCE-V2.html. See docs/methods/NEW-MAP.md, phase 3.
+// Shapes: shapes-lune-*.js (sculpted ones: tools/blender/lune.py); textures: textures-lune.js.
 (function () {
   const { near, edgePt, terrain, weld } = PLACERS;
   const ZONES = ['base', 'occidental', 'cretes', 'arene', 'bassin', 'guidage'], LAP = 5288; // LAP: plan length of the layout, the unit of its chainages (PK)

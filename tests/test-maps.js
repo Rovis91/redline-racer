@@ -1,4 +1,4 @@
-// node test-mapDefs.js — each map of mapDefs.js runs through the real physics: valid track, lap completed on autopilot, plausible car.
+// node test-maps.js — each map of maps.js runs through the real physics: valid track, lap completed on autopilot, plausible car.
 // The city has its own, more complete tests, in test.js (its figures must not move: the city's records).
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 require('../src/data/maps.js'); require('../src/data/gold-laps.js'); require('../src/engine/sim.js');
@@ -195,7 +195,7 @@ for (const M of MAPS) {
   const R = newRace(T); let wall = 0, bump = 0;
   while (!R.done && R.t < 900) { stepRace(R, null, H); for (const x of R.cars) { assert(Number.isFinite(x.x) && (Math.abs(x.d) <= S[x.idx].w || insidePlace(T, x.x, x.z)), M.id + ' : race, car off track'); if (x.hit > 3) wall++; if (x.bump > 3) bump++; } }
   assert(R.done, M.id + ' : the race does not end');
-  // medal ghosts: the reference lap is that of the medals (tni); the map's gold trace (traces-gold.js) is replayed, stays on the road from one end to the other, starts from the line, takes its time, and that time is under the gold threshold
+  // medal ghosts: the reference lap is that of the medals (tni); the map's gold trace (gold-laps.js) is replayed, stays on the road from one end to the other, starts from the line, takes its time, and that time is under the gold threshold
   // longest plausible challenge link: a lap at bronze time
   { const ref = lapRef(T), med = M.med || [1.1, 1.03, 0.97], gold = challengeRead(TRACES_GOLD[M.id]), cutoff = ref.t * med[2];
     assert(ref.t === tni, `${M.id} : tourRef (${ref.t} s) is not the medal reference lap (${tni} s)`);
@@ -225,7 +225,7 @@ console.log(`OK  gold ghosts: ${goldTxt.join(' · ')} ; longest challenge link: 
   console.log(`OK  surfaces (touge) : ${txt}, an ice plate ${tp.toFixed(1)} s; braking from 200 km/h / radius at 120 km/h: ${surfTxt}`);
 }
 // radio: three stations per map (four at most); a form of at least 32 measures made of different sections; sound timbres and drum sets known to audio.js
-// (variety to the ear is measured in the browser: the "Station variety" button of audition.html; there is no Web Audio under node)
+// (variety to the ear is measured in the browser: the "Station variety" button of listen.html; there is no Web Audio under node)
 const SRC = require('fs').readFileSync(__dirname + '/../src/audio/audio.js', 'utf8'), seen = new Set();
 new Function(SRC); // audio.js parses without syntax error (otherwise the game stays silent: SOUND does not exist)
 const SCL = { mineur: [0, 2, 3, 5, 7, 8, 10], majeur: [0, 2, 4, 5, 7, 9, 11] }, LABELS = ['do', 'do#', 'ré', 'mib', 'mi', 'fa', 'fa#', 'ground', 'lab', 'la', 'sib', 'si'];

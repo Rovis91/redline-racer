@@ -1,6 +1,6 @@
 // Shapes specific to "area51", family "halls and sheds": completes the shapes.js catalogue. Metres, origin on the ground at the centre of the building, Y up.
 // Lists of pieces for BUILD51 (shapes-area51-build.js); the zones are the names of the map's shared materials (MAT in scenery-area51.js), numbers are colours.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 1: olive corrugated steel on a sand concrete plinth, roof trusses as a regular rhythm, strip lights between them. Not an airliner hangar, not a tidy museum.
+// Zone 1: olive corrugated steel on a sand concrete plinth, roof trusses as a regular rhythm, strip lights between them. Not an airliner hangar, not a tidy museum.
 (function () {
   const pair = f => [-1, 1].map(f), STEEL = 0xb4b8bc, IRON = 0x4a505a, YEL = 0xe8b030, RUST = 0x9a5a3a, PANE = 0xffdc98;
   const row = (n, a, b, f) => Array.from({ length: n }, (_, i) => f(a + (b - a) * (n > 1 ? i / (n - 1) : 0.5), i)).flat();

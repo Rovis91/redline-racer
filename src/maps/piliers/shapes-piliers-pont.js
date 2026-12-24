@@ -1,5 +1,5 @@
 // Shapes specific to "piliers", family "bridge": completes the shapes.js catalogue. Metres, Y up. Assemblies (lists of boxes [zone, w, h, d, x, y of the centre, z, rotation]); zones are names of the map's shared materials (MAT in scenery-piliers.js): steel, stone.
-// See docs/proposals/sky-pillars/AMBIANCE-V2.html, zone 3: two dark steel towers, a portal each; massive stone anchor blocks set in the rock. Not a glass deck, not towers rising from the ravine floor.
+// Zone 3: two dark steel towers, a portal each; massive stone anchor blocks set in the rock. Not a glass deck, not towers rising from the ravine floor.
 // The cables and hangers are bars placed by the scenery (they follow the deck); the deck and its railing are ribbons.
 (function () {
   const pair = f => [-1, 1].map(f);

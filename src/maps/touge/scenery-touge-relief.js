@@ -1,4 +1,4 @@
-// Relief of "touge": the stretches where the road is cut into the mountain. The hillside rises behind a cut face: split rock, squared stones or a concrete grid. See docs/methods/SCENERY.md.
+// Relief of "touge": the stretches where the road is cut into the mountain. The hillside rises behind a cut face: split rock, squared stones or a concrete grid.
 (function () {
   const { near, inst } = PLACERS, edge = h => (s, sd, off) => PLACERS.edgePt(s, sd, off + s.w - h.W), ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   // [first sample, last sample, side, face, height of the face, height of the hill, (metres it keeps behind)]. The faces change along the lap, each stretch has its own

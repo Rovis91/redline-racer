@@ -1,4 +1,4 @@
-// Textures specific to "plage" (Playa 307, Riviera Maya at noon): completes the texture catalogue of textures.js, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "plage" (Playa 307, Riviera Maya at noon): completes the texture catalogue of textures.js, same conventions.
 (() => {
   Object.assign(TEXTURES, {
     // fine noise of the large beach areas (sand, ground, rock, water; the grain() of scenery-plage.js): 128 px for the noise tile (64), 8 to 11 px/m.

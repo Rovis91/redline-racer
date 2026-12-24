@@ -1,4 +1,4 @@
-// The forest of "chapada": which plants, in which colours, stretch by stretch around the lap (scenery-chapada.js gives the ground, the water and the placing tools). See docs/methods/SCENERY.md.
+// The forest of "chapada": which plants, in which colours, stretch by stretch around the lap (scenery-chapada.js gives the ground, the water and the placing tools).
 // Every stretch has its own trees, undergrowth and light, so that no two look alike: camp, marsh, giants of the chicane, avenue of palms, heads, tree ferns, climb in flower, gorge, figs of the idols, river, city, bamboo tunnel, ford, cecropia glade.
 (function () {
   const { inst, edgePt } = PLACERS; window.CHAPADA = window.CHAPADA || {};

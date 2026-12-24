@@ -1,4 +1,4 @@
-// Shapes specific to "canal": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md. What is sculpted is in shapes-canal-sculpt.js.
+// Shapes specific to "canal": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones). What is sculpted is in shapes-canal-sculpt.js.
 // Frame of the circuit pieces: origin at ground level at the middle of the facade, X along the track, Z moving away from the track (toward the back). Pieces on the road (footbridge, lock): X across, Z toward the rear.
 (function () {
   const RISE = 0.45, TREAD = 0.85, A = Math.atan2(RISE, TREAD), LT = Math.hypot(RISE, TREAD); // one row of a stand; its slope

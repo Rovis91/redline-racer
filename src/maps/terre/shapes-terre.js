@@ -1,4 +1,4 @@
-// Shapes specific to "terre" (Spéciale des Ocres): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "terre" (Spéciale des Ocres): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones).
 (function () {
   Object.assign(SHAPES, {
     // TV helicopter, nose toward +X: glazed cabin, fuselage, tail boom, fin and tail rotor, skids, camera ball under the nose; the main rotor is separate (rotorHeli) so it can turn. Origin at the center of the cabin

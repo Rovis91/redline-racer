@@ -1,5 +1,5 @@
-// Textures specific to "autoroute" (Sunken Highway): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only). See docs/ASSET-GENERATION.md.
-// These are the shared materials of the map (docs/proposals/sunken-highway/AMBIANCE-V2.html): each is used by several asset families, so each tint is one draw pass for the whole map.
+// Textures specific to "autoroute" (Sunken Highway): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only).
+// These are the shared materials of the map: each is used by several asset families, so each tint is one draw pass for the whole map.
 // A city left to itself for decades at golden hour: every surface is weathered, stained and cracked; no periodic stripe runs along the streets (brick is a mottle, not courses).
 // Against repetition: a building shifts its drawing by whole windows from storey to storey and takes its own tint (shapes-autoroute-batiments.js).
 (() => {

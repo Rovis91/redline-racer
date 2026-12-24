@@ -1,4 +1,4 @@
-// Textures specific to "terre" (Spéciale des Ocres): completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "terre" (Spéciale des Ocres): completes the textures.js catalogue, same conventions.
 (() => {
   const plainText = (g, txt, x, y, px, col, wd = Infinity) => { g.fillStyle = col; g.font = 'bold ' + px + 'px sans-serif'; const w = g.measureText(txt).width; if (w > wd) g.font = 'bold ' + (px * wd / w).toFixed(1) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y); }; // wd: the text shrinks to fit this width (the font varies from one system to another)
   const PANNEAUX = window.PANNEAUX_TERRE = [['RALLYE DES OCRES', '#e8482a', '#f4f0e0'], ['HUILES MISTRAL', '#f4c020', '#1c2a5a'], ['PNEUS CIGALE', '#1c2a5a', '#f4f0e0'], ['RADIO CAILLOU 88.8', '#f4f0e0', '#c8321c'], ['GARRIGUE SPORT', '#2a62c8', '#f4c020'], ['SIROPS DU VALLON', '#3a7a3a', '#f4f0e0'],

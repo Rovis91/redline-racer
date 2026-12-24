@@ -2,7 +2,7 @@
 // A single map: index.html?map=<id>&auto, then in the console: (await import('./tools/perf.js')).lapRun()
 // The autopilot runs a lap in a race against 3 bots (the heaviest case), at a fixed step of 1/60 s (one 60 Hz frame). Each frame is timed on the CPU (cpu) and on the GPU (timer query);
 // its cost is the larger of the two (CPU and GPU overlap in the real game). Each batch of 30 frames is also timed end to end (ms).
-// Reference to hold on all maps (see README, "Performance"): BUDGET below.
+// Reference to hold on all maps: BUDGET below.
 // Split screen: index.html?perf&auto&players=2 does the same measurement with both views drawn (both players on autopilot, 2 bots), result in 'vpr.perf2'. Its reference: budget(2).
 // drawCalls: draw passes per frame, shadows included (machine-independent); frame99: 99% of frames cost at most one 60 Hz frame; frameMax: no frame above 25 ms (40 frames/s), loading excluded
 export const BUDGET = { drawCalls: 300, frame99: 16.7, frameMax: 25 };

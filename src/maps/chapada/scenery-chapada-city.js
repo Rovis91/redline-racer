@@ -1,4 +1,4 @@
-// The stone of "chapada" (and its water that falls): heads of the first hairpin, ruined gate, liana bridge, great falls, cave-temple, descent of the idols, sacred basin, lost city, ford. See docs/methods/SCENERY.md.
+// The stone of "chapada" (and its water that falls): heads of the first hairpin, ruined gate, liana bridge, great falls, cave-temple, descent of the idols, sacred basin, lost city, ford.
 (function () {
   const { inst, marker, edgePt } = PLACERS; window.CHAPADA = window.CHAPADA || {};
   CHAPADA.city = ({ h, g, S, N, W, P, THREE, put, rock, rand, rnd, mat, DS, puffs, toStack, FLAMES, falls, flows, sheet, e1, e2, e3, ec, foamV, free, riverDist, RIVER, inTunnel, BASIN, CIRQUE, t0, t1 }) => {

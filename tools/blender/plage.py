@@ -1,4 +1,4 @@
-# Models of plage (PLAYA 307): palms, trees and mangrove, cave rock, bathers and musicians, animals, boats, car and scooter. Shared tools in kit.py, rules in docs/methods/SCULPTED-SCENERY.md.
+# Models of plage (PLAYA 307): palms, trees and mangrove, cave rock, bathers and musicians, animals, boats, car and scooter. Shared tools in kit.py, rules in docs/ART-STYLE.md.
 # "/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/blender/plage.py -- src/maps/plage/shapes-plage-blender.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

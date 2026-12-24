@@ -1,4 +1,4 @@
-// Shapes specific to "stade" (Grand Vacarme): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones, model = { zone: geometry }). See docs/methods/SCENERY.md.
+// Shapes specific to "stade" (Grand Vacarme): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones, model = { zone: geometry }).
 // Stand reference frame: origin at ground at the middle of the front, X along the perimeter, Z toward the back (moving away from the track).
 // Zones paintS and glowS: tints baked in the vertex colours (STADE.boxes and STADE.painted, shapes-stade-sculpt.js).
 (function () {
@@ -53,7 +53,7 @@
       for (const a of [-1, 1]) for (const b of [-1, 1]) { list.push(['sombre', 2.4, 18.4, 2.4, a * 20, 0, b * 20], ['acier', 0.4, h - 9, 0.4, a * 15, (h + 9) / 2, b * 15], ['jaune', 1.6, 2, 1.6, a * 15, 18, b * 15]); for (let k = 0; k < 5; k++) list.push(['noir', 2.7, 2.4, 2.7, a * 20.1, -6.4 + k * 3.2, b * 20.1]); }
       for (const a of [-1, 1]) list.push(['acier', 1, 1, 34, a * 15, 20, 0], ['acier', 34, 1, 1, 0, 20, a * 15]);
       return { ...boxes(list), ring: q.out(), ...Object.fromEntries([[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, z], k) => { const g = new THREE.PlaneGeometry(37.4, 17); g.rotateY(Math.atan2(x, z)); g.translate(x * 20.35, 0, z * 20.35); return ['screen' + k, g]; })) }; },
-    // the stage, the mound wall and the fire arch of the central area, origin at the center of the area (M.place.c): same footprints as its piers in mapDefs.js.
+    // the stage, the mound wall and the fire arch of the central area, origin at the center of the area (M.place.c): same footprints as its piers in maps.js.
     // 49 × 6 m stage to the east, light strip on both faces; 25 m chevron wall to the west; between the two, a 37 m span lattice gantry, hanging sign, 8 m clearance underneath
     sceneArena: () => [['concretePart', 49, 4, 6, 34.5, 2, 0], ['screen', 46, 3, 0.3, 34.5, 2.2, 3.1], ['screen', 46, 3, 0.3, 34.5, 2.2, -3.1], ['bandStrip', 49.4, 0.5, 6.4, 34.5, 4.25, 0],
       ['chevrons', 25, 2.6, 2, -35.5, 1.3, 0], ['steelMat', 1.6, 11, 1.6, -24, 5.5, 0], ['steelMat', 1.6, 7, 1.6, 11, 7.5, 0], ...[-0.8, 0.8].flatMap(z => [['steelMat', 37, 0.35, 0.35, -6.5, 12.6, z], ['steelMat', 37, 0.35, 0.35, -6.5, 10.8, z]]), ...Array.from({ length: 18 }, (_, k) => ['steelMat', 0.25, 2.6, 1.7, -24 + k * 2.05, 11.7, 0, [0, 0, k & 1 ? 0.85 : -0.85]]), ['signboard', 26, 2.2, 0.4, -6.5, 9.4, 0]],

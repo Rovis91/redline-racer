@@ -1,5 +1,5 @@
 // Shapes specific to "egee", family "harbour" (the boats and the plants are sculpted: shapes-egee-sculpt.js): completes the shapes.js catalogue. Metres, Y up.
-// See docs/proposals/aegean-cliffs/AMBIANCE-V2.html, zones 1 and 5: small painted fishing boats, wooden pontoons; olive trees as round grey-green crowns. Not yachts, not cranes; not lush green.
+// Zones 1 and 5: small painted fishing boats, wooden pontoons; olive trees as round grey-green crowns. Not yachts, not cranes; not lush green.
 (function () {
   Object.assign(SHAPES, {
     // pontoon, L m long along X, 3 m wide, origin at its centre on the deck top: boards on posts that go 5 m down into the water

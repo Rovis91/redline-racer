@@ -1,4 +1,4 @@
-// Textures specific to "chapada" (Manuscript 512, the lost city): complements the catalogue in textures.js, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "chapada" (Manuscript 512, the lost city): complements the catalogue in textures.js, same conventions.
 // Palette of the proposal: deep greens and emerald, pink quartzite, jade water, gold and flame as accents.
 (() => {
   const scatter = (g, { R, rand }, n, cs, w = 1, h = 1, W = 64, H = 64) => { for (let i = 0; i < n; i++) R(g, cs[rand() * cs.length | 0], rand() * W | 0, rand() * H | 0, w + (rand() * w | 0), h + (rand() * h | 0)); };

@@ -1,5 +1,5 @@
 // Shapes specific to "area51", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Simple shapes only (three geometries), faceted (flat shading), with UVs in tiles of 8 m and their colours in the vertices.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 4: red-ochre rock in strata, mesas with a hard cap, the range in silhouette. Not green hills, not a smooth dune. The split rocks are sculpted (shapes-area51-sculpt.js).
+// Zone 4: red-ochre rock in strata, mesas with a hard cap, the range in silhouette. Not green hills, not a smooth dune. The split rocks are sculpted (shapes-area51-sculpt.js).
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   // a faceted geometry from quads [a, b, c, d] (corners in order, each [x, y, z, u, v]), a quad may carry its colour as 5th item [r, g, b]; flat normals

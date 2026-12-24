@@ -1,4 +1,4 @@
-// Placement of the scenery for "ville": adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the scenery for "ville": adds its function to SCENERY. The shared placers come from scenery.js.
 // The expressway runs 60 m above the lower city; an upper street follows it on both sides, on the roofs of the podiums. This file: materials, footprints, towers, horizon, sky traffic, what moves.
 // scenery-ville-street.js: pavement, shops, furniture, passers-by, gaps with a view. scenery-ville-landmarks.js: market and its dragon gate, lucky cat, guardian robot, train, footbridges, tunnel mouth and tunnel.
 (function () {

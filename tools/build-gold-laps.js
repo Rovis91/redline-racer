@@ -1,5 +1,5 @@
 // node tools/build-gold-laps.js [map…] — regenerates src/data/gold-laps.js: the reference trace of each map's gold ghost (no argument: all; otherwise the named ones, the others are kept).
-// Rerun if the physics or a layout changes (test-mapDefs.js will say so: the trace leaves the road or is no longer under the gold threshold).
+// Rerun if the physics or a layout changes (test-maps.js will say so: the trace leaves the road or is no longer under the gold threshold).
 // Without a lap driven by hand, the trace comes from the simulation: the skid driver of sim.js (driveSkid) (handbrake in tight bends, nitro as soon as it accelerates),
 // whose settings are swept. Among the laps run without a hard landing, we keep: under the gold threshold, the one that touches the walls least, then the fastest; failing that, the fastest without impact. A lap with a hard landing is kept only when no lap avoids it (the log says so).
 // To replace it with a real lap: paste into gold-laps.js what follows "#defi=" in a challenge link (same format).

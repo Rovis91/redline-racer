@@ -1,4 +1,4 @@
-// Origin of each scenery object, for tools/profReport.js: each add() records the line of the map file that made it ("scenery-touge.js:812 bridge"), in userData.originName.
+// Origin of each scenery object, for tools/profile.js: each add() records the line of the map file that made it ("scenery-touge.js:812 bridge"), in userData.originName.
 // Loaded before three.min.js (tools/bench-quick.js injects it at the top of the page), and only for the measurement: taking the stack at each add() slows the loading.
 // The scenery merge (game.js, "merge") then keeps, for each merged geometry, the list of its parts and their origin (userData.src).
 (() => {
@@ -21,7 +21,7 @@
     const add = THREE.Object3D.prototype.add;
     THREE.Object3D.prototype.add = function (...o) { const here = o.some(x => x && !x.userData.originName) ? spot() : null; for (const x of o) if (x && !x.userData.originName) x.userData.originName = here; return add.apply(this, o); };
   };
-  let T; // three.min.js does "self.THREE = {}" then fills it: we set the hook right after the script, before mapDefs.js
+  let T; // three.min.js does "self.THREE = {}" then fills it: we set the hook right after the script, before maps.js
   Object.defineProperty(window, 'THREE', { configurable: true, get: () => T, set: v => { T = v; Object.defineProperty(window, 'THREE', { value: v, writable: true, configurable: true }); queueMicrotask(pose); } });
   const A = window.AudioContext; // the game's audio context, for its playback statistics (sound dropouts)
   if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac = this; } };

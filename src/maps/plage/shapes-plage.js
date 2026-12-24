@@ -1,4 +1,4 @@
-// Shapes specific to "plage" (Playa 307): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "plage" (Playa 307): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones).
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

@@ -1,4 +1,4 @@
-// Placement of the "canal" scenery: ground, bay, walls and fence, stands with their crowd, sky. The places of the lap are in scenery-canal-places.js. See docs/methods/SCENERY.md and SCULPTED-SCENERY.md.
+// Placement of the "canal" scenery: ground, bay, walls and fence, stands with their crowd, sky. The places of the lap are in scenery-canal-places.js.
 // Canal 6: the concrete channel has become a large American-style speedway at sunset, dressed for television (white, pink, turquoise). The left of the road (side -1) is the outside of the oval, the right (1) the infield.
 // In lap order, by track sample (2 m each, N = 2426), the outside is: main straight 2330-110 (roofed two-tier stand, pits opposite), hospitality balconies 110-300, earth bank with tents 300-600 (canal mud on the road), palm garden and
 // screen tower 600-790, open turquoise stand 790-975, marina open on the bay 975-1195, fun fair 1195-1480, old lock and brick warehouses 1480-1725, stand under sails 1725-1955, food village open on the town 1955-2125, pink bowl 2125-2330.

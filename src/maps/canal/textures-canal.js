@@ -1,4 +1,4 @@
-// Textures specific to "canal": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand). See docs/methods/SCENERY.md.
+// Textures specific to "canal": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand).
 // The canal has become a large American-style oval: terraces full of people, boxes, fences, stands, ranking boards, and around the lap a paddock, a marina, a fun fair, an old lock. Invented sponsors.
 // crowd, steps, vipBoxes and streamer are shared with stade and terre.
 (() => {

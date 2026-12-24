@@ -1,4 +1,4 @@
-// Scenery placement for "area51" (Area 51 / Signal Unknown): terrain, roadway, guardrails, the shared materials, then each zone (scenery-area51-<zone>.js). See docs/methods/NEW-MAP.md, phases 2 and 3.
+// Scenery placement for "area51" (Area 51 / Signal Unknown): terrain, roadway, guardrails, the shared materials, then each zone (scenery-area51-<zone>.js).
 // The whole static map is real scenery (V2): shapes by family in shapes-area51-*.js, textures in textures-area51.js. What moves, lights and sounds (V3) is in scenery-area51-vie.js, which returns the map's tick.
 // Coordinates are plan metres (x = east, z = south), the frame of the proposal's technical plan, so a position can be read off a plan directly.
 // Site logic, as on a real flight-test base: dry lake to the north, the two runways on its edge, then going south taxiway, apron, hangar row, service road, and the alluvial fan rising to the range;
@@ -79,7 +79,7 @@
         far: h.mat('rocheArea51', { vertexColors: true }, '#48385a', 0.4), playa: h.mat('playaArea51'), sol: h.mat('solArea51'),
         green: light(0x58f09a), sodium: light(0xffb85a), // runway light colours that the white (neon), red (fire) and blue (pool) do not cover
         murB1: h.mat('tunMurArea51'), vouteB1: h.mat('tunVouteArea51'), solB1: h.mat('tunSolArea51') }; // underground and hall surfaces (textures-area51-route.js)
-      Object.assign(MAT, { door: MAT.gray, floor: MAT.tarmac, steelMat: MAT.steel, lampObj: MAT.neon, iron: MAT.gray, vat: MAT.white, chassis: MAT.gray }); MAT.scan = MAT.sock = MAT.grain; MAT.virage = h.mat('virageArea51', { emis: 1 }); h.scene.userData.skin = MAT; // scan, sock: the parts of a shape that vie.js makes move; for pages/gallery.html
+      Object.assign(MAT, { door: MAT.gray, floor: MAT.tarmac, steelMat: MAT.steel, lampObj: MAT.neon, iron: MAT.gray, vat: MAT.white, chassis: MAT.gray }); MAT.scan = MAT.sock = MAT.grain; MAT.virage = h.mat('virageArea51', { emis: 1 }); h.scene.userData.skin = MAT; // scan, sock: the parts of a shape that scenery-area51-vie.js makes move; for pages/gallery.html
       const kit = new THREE.Group(); h.scene.add(kit);
       const smp = pk => S[Math.round(pk / LAP * N) % N], pk = (x, z) => idx(x, z) / N * LAP; // pk(x, z): chainage of the road point nearest to a plan position
       // The placers. Options o: s = scale, a = the settings of the shape, skin = MAT or, for a simple shape, one material; y = altitude instead of the ground, dy = raised by; ry = turned by

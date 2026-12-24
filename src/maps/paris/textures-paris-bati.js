@@ -1,4 +1,4 @@
-// Textures of the "paris" buildings, trees and street furniture: completes textures-paris.js (same conventions). Pale drawings: the shapes carry the tint of each building in their vertex colours. See docs/ASSET-GENERATION.md.
+// Textures of the "paris" buildings, trees and street furniture: completes textures-paris.js (same conventions). Pale drawings: the shapes carry the tint of each building in their vertex colours.
 (() => {
   const grain = (g, { R, rand, veil }, n, a, w, h = w) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, i % 3 ? '#000' : '#fff', rand() * w | 0, rand() * h | 0, 1 + (rand() * 2 | 0), 1); });
   const LIT = [[2, 0], [5, 1], [6, 1], [0, 2], [3, 3]]; // cells of the window sheet with a lamp on, [column, storey]

@@ -1,4 +1,4 @@
-// Shapes specific to "lune", family "colony": the buildings, masts and fixed equipment of a 1970s colony at human scale. Metres, origin on the ground, Y up. See docs/proposals/lunar-outpost/AMBIANCE-V2.html:
+// Shapes specific to "lune", family "colony": the buildings, masts and fixed equipment of a 1970s colony at human scale. Metres, origin on the ground, Y up. Art direction:
 // domes, short cylinders, lattice masts, orange guidance marks; analogue, a little dusty, lit windows. Not a city, not chrome science fiction. A door is 1.1 x 2.2 m, a storey 3 m, a pane about 1 m.
 // Built from the parts of shapes-lune-atelier.js (LUNE.forge): colours in the vertices, zones paint, nature, lit, solar, serre. The frames of the hall, of the tunnel and the beacons stay lists of boxes whose zones are materials of MAT (scenery-lune.js):
 // shell (ivory panels), hall (pale grey panels), dark, amber (orange paint), glow (orange light), hublot (warm lit windows), ceil (cold lit panels).

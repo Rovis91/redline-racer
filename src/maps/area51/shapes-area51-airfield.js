@@ -1,6 +1,6 @@
 // Shapes specific to "area51", family "airfield": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Pieces for BUILD51 (shapes-area51-build.js).
 // Light masts and water tower are borrowed from shapes.js (mastLighting, waterTower); the control tower is in shapes-area51-hall.js. Roadside pieces have local Z along the road.
-// See docs/proposals/area51/AMBIANCE-V2.html, zones 1 and 5: tower, fire station, light masts and fuel tanks along the apron; amber and white lights low on the ground. Not a civilian airport.
+// Zones 1 and 5: tower, fire station, light masts and fuel tanks along the apron; amber and white lights low on the ground. Not a civilian airport.
 (function () {
   const pair = f => [-1, 1].map(f), STEEL = 0xb4b8bc, IRON = 0x4a505a, RED = 0xc8402c, PALE = 0xe8e6dc;
   Object.assign(SHAPES, {

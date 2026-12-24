@@ -45,7 +45,7 @@
   };
   const beginRace = async map => {
     raceLoading = true; revision++; if (animation) animation.cancel(); overlay.hidden = false; retry.hidden = true; overlay.setAttribute('aria-busy', 'true');
-    document.getElementById('loading-circuit').textContent = text(map.label); progress(0.7, 'PREPARATION DU CIRCUIT', 2);
+    document.getElementById('loading-circuit').textContent = text(map.label); window.__maps[map.id] ? progress(1, 'PRET A ROULER', 3) : progress(0.3, 'PREPARATION DU CIRCUIT', 2); // already built: nothing to wait for
     await nextFrame(); await nextFrame();
   };
   // Copy immediately after the current map draws: WebGL's default buffer is not retained between frames.
@@ -81,7 +81,7 @@
   };
   const failed = error => {
     revision++; if (animation) animation.cancel(); overlay.hidden = false; overlay.setAttribute('aria-busy', 'false');
-    status.textContent = text('CHARGEMENT IMPOSSIBLE'); retry.textContent = text('REESSAYER'); retry.hidden = false; retry.focus(); console.error(error);
+    status.textContent = text('CHARGEMENT IMPOSSIBLE'); status.nextElementSibling.hidden = true; /* the dots */ retry.textContent = text('REESSAYER'); retry.hidden = false; retry.focus(); console.error(error);
   };
   retry.addEventListener('click', () => location.reload());
   const mapScripts = (map, completed) => {
@@ -93,12 +93,12 @@
   window.GAME_READY = (async () => {
     for (const node of document.querySelectorAll('[data-boot-text]')) node.textContent = text(node.dataset.bootText);
     let loaded = 0; const core = [...GAME_ASSETS.core, 'src/engine/game.js']; progress(0, 'MISE EN ROUTE', 1);
-    await scripts(core, () => progress(++loaded / core.length * 0.48, 'MISE EN ROUTE', 1));
+    await scripts(core, () => progress(++loaded / core.length * 0.2, 'MISE EN ROUTE', 1));
     document.getElementById('loading-circuit').textContent = text(MAP_DEF.label);
     const count = GAME_ASSETS.maps[MAP_DEF.th.scenery].length + (GAME_ASSETS.dependencies[MAP_DEF.th.scenery] || []).length;
-    loaded = 0; await mapScripts(MAP_DEF, () => progress(0.48 + ++loaded / count * 0.22, 'PREPARATION DU CIRCUIT', 2));
+    loaded = 0; await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PREPARATION DU CIRCUIT', 2));
     await document.fonts.load('12px "Press Start 2P"');
-    await nextFrame(); await launchGame(); await SOUND.prepare();
+    await nextFrame(); await nextFrame(); await launchGame(); await SOUND.prepare();
     progress(1, 'PRET A ROULER', 3);
     if (/[?&]perf\b/.test(location.search)) import('../../tools/perf.js').then(m => m.runSuite());
     await hide(); // (nothing returned: this promise would keep the first map in memory for good)

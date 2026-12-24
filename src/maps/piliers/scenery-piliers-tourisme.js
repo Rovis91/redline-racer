@@ -1,5 +1,5 @@
 // "piliers", the tourist layer of the whole lap (round 4): the park gate and its coach park, the village, shrines, cliff walkways, cantilevered platforms and their needles, the cable car, the glass lift, the two temples.
-// One visitor network: every platform, stair and walkway leads to the next stop. Shapes: shapes-piliers-tourisme.js; the helpers of scenery-piliers.js are described there. See docs/proposals/sky-pillars/AMBIANCE-V2.html, "The tourist layer".
+// One visitor network: every platform, stair and walkway leads to the next stop. Shapes: shapes-piliers-tourisme.js; the helpers of scenery-piliers.js are described there.
 // Side -1 = left (outside of the loop), 1 = right. Nothing here stands on the roadway: the gate spans it, its columns outside the parapets.
 (window.PILIERS = window.PILIERS || {}).tourisme = ({ h, g, S, at, idx, nz, MAT, kit, beam, needle, clearing, LAP, TOWERS, THREE, FLAGS, CABINS, SITES }) => {
   const { edgePt } = PLACERS, HP = Math.PI / 2, A = p => at(((p % LAP) + LAP) % LAP), away = (s, sd) => h.across(s) + (sd < 0 ? Math.PI : 0), fwd = s => Math.atan2(-s.tz, s.tx);

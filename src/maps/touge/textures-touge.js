@@ -1,4 +1,4 @@
-// Textures specific to "touge" (Karasu-tōge): completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "touge" (Karasu-tōge): completes the textures.js catalogue, same conventions.
 (() => {
   Object.assign(TEXTURES, {
     // neutral grain of everything that grows and of the small stones: short light and dark dabs; the colour comes from the vertices (shapes-touge-sculpt.js), so the whole forest is one material

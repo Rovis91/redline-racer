@@ -1,5 +1,5 @@
 // Profile of a map: where the frame time goes, and which scenery object costs it. Launched by tools/bench-quick.js --profile (see that file);
-// by hand: index.html?auto&players=1&map=<id>, race mode, then in the console: (await import('./tools/profReport.js')).profReport()
+// by hand: index.html?auto&players=1&map=<id>, race mode, then in the console: (await import('./tools/profile.js')).profReport()
 // Same lap as tools/perf.js (autopilot against 3 bots, fixed step of 1/60 s, offscreen rendering), but measured differently:
 //   · per pass (scene, static shadows, dynamic shadows, reflections, post): draw passes, triangles, GPU time (EXT_disjoint_timer_query_webgl2 timer);
 //   · per twentieth of track: cpu and GPU time, draw passes — where it costs;

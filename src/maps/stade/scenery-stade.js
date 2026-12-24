@@ -1,4 +1,4 @@
-// Placement of the scenery for "stade": adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the scenery for "stade": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, GLOW, boxMesh, edgePt, marker, terrain } = PLACERS;
 

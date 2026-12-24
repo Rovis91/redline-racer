@@ -1,4 +1,4 @@
-// Scenery placement for "givre" (Nuit Blanche): ground, roadway, ice, signs, sky, then the places of the lap (scenery-givre-lap.js) and the trees. See docs/methods/SCENERY.md.
+// Scenery placement for "givre" (Nuit Blanche): ground, roadway, ice, signs, sky, then the places of the lap (scenery-givre-lap.js) and the trees.
 // The loop is run clockwise: the left of the road (side -1) is the outside, the right (side 1) the inside. Positions are track samples (2 m each, 0 to 1641). In lap order: the village (1600-130), the frozen cliff and its waterfall (150-262),
 // the larch pastures (270-520), the switchbacks under the avalanche racks (540-820), the pass and its refuge (820-1030), the gorge bridge (1086-1162), the ski slope (1165-1235), the fir wood and its stave church (1240-1460), the frozen lake (1470-1598).
 (function () {
@@ -44,7 +44,7 @@
         for (let k = 0; k < 3; k++) { const [A, B] = [P[k], P[k + 1]], q = ([o, y]) => [s => sd * (s.w + o(s, IX.get(s))), s => y(s, IX.get(s))], [u, v] = sd < 0 ? [q(B), q(A)] : [q(A), q(B)]; h.ribbon(a0, n, ...u, ...v, MAT.snow, 10); } }
       // ---------- the ice ----------
       // wherever the road has it (T.surf, the physics table), a dark glossy plate laid on the packed snow, both ends rounded off.
-      // Threshold 0.33 (the snow is at 0.3): the frozen lake, less slippery than bare ice so that the slide pays off there (force 0.2 in mapDefs.js), is also visible
+      // Threshold 0.33 (the snow is at 0.3): the frozen lake, less slippery than bare ice so that the slide pays off there (force 0.2 in maps.js), is also visible
       const opt = { alphaTest: 0.1, gloss: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, lively = i => T.surf[(i + N) % N].corner > 0.33, plates = [];
       const plate = h.mat('iceVivid', opt, 0), startMat = h.mat('iceVivid', opt, 1), ending = h.mat('iceVivid', { ...opt, rep: [1, -1] }, 1), B = 5; // B samples (10 m) per end
       for (let i = 0; i < N; i++) if (lively(i) && !lively(i - 1)) { let n = 1; while (lively(i + n)) n++;

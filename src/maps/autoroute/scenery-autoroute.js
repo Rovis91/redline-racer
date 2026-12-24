@@ -3,7 +3,7 @@
 // real(): the scenery of every footprint of the map's `decor` (src/data/maps.js), and edge(): what the car touches. Its walls (M.wide): edge() draws a barrier on that very line, both sides, or a row of wrecks round the outside of a bend,
 // without a gap, past the closed crossroads too; the bridge, the hole and the tram line draw their parapet, banks and walls on it the same way. In the lane, the slanted wrecks of the map's `obst`; everything else stands behind the edge.
 // The city itself is scenery-autoroute-ville.js; each zone file builds its own structure (deck, cave, tram line); shapes and textures are shapes-autoroute-*.js and textures-autoroute*.js.
-// See docs/methods/NEW-MAP.md, phase 3, and docs/proposals/sunken-highway/AMBIANCE-V2.html.
+// A drowned city, not a circuit: no chevrons, no kerbs, no tyre walls, no wrecks set out as a slalom.
 (function () {
   const { near, terrain, weld } = PLACERS, KIT = window.AUTOROUTE_KIT;
   const ZONES = ['ville', 'boulevard', 'quartier', 'pont', 'trou', 'metro'], G = 110; // G: grid pitch, node (i, j) is at (i * G, j * G), j grows to the south

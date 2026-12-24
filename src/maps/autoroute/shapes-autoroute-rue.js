@@ -1,7 +1,7 @@
 // Shapes specific to "autoroute", family "street, army, metro": completes the shapes.js catalogue. Metres, origin on the ground at the centre, Y up; a piece along a street has its length on Z.
 // Assemblies (lists of boxes [zone, w, h, d, x, y, z, rotation]); zones are the names of the map's shared materials (MAT in scenery-autoroute.js):
 // concrete, dark, steel, rust, olive, canvas, pane, sign. The pieces made of flat faces return { material key: geometry } instead (shapes-autoroute-sculpt.js).
-// See docs/proposals/sunken-highway/AMBIANCE-V2.html: the army checkpoint (staggered concrete barriers, watchtower, tent), street trees grown huge, a metro left as it was.
+// Art direction: the army checkpoint (staggered concrete barriers, watchtower, tent), street trees grown huge, a metro left as it was.
 (function () {
   const H = (v, k) => { const x = Math.sin(v * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   Object.assign(SHAPES, {

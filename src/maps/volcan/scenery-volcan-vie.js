@@ -1,4 +1,4 @@
-// "volcan", what lives (docs/methods/LIFE.md, docs/proposals/volcanic-island/LIFE-V3.md): the sea that slides and breaks, the lava lake and its light, the steam of the vents, smoke, gulls, the trawler,
+// "volcan", what lives: the sea that slides and breaks, the lava lake and its light, the steam of the vents, smoke, gulls, the trawler,
 // flags and instruments in the wind, the vehicles of the supply track, the cloud deck, the lamps of the south-west gallery, and the placed sounds. Called last (ZONES of scenery-volcan.js), before the merge:
 // the other zone files place (REG keeps every placed piece by shape name), this one takes out of the kit what moves and builds the rest.
 // One wind, a westerly: everything leans, drifts and slides toward +x. Everything animates on the tick's dt (pause freezes it). Nothing here stands on the roadway or collides.

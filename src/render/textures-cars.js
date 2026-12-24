@@ -1,4 +1,4 @@
-// Textures specific to "cars": completes the textures.js catalogue (same conventions: flat colour for what emits light, drawing otherwise, randomness via o.rand). See docs/methods/SCENERY.md.
+// Textures specific to "cars": completes the textures.js catalogue (same conventions: flat colour for what emits light, drawing otherwise, randomness via o.rand).
 // The livery is painted flat, on the views that shapes-cars.js projects onto the body (plan.sideOf, plan.above, plan.av, plan.ar: metres → pixels).
 // Solid tint in the drawing (the material itself is not tinted, so that the glazing, plastics and plate keep their colour); the shine comes from the gloss option.
 (() => {

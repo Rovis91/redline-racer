@@ -1,4 +1,4 @@
-// Placement of the "barrage" scenery: adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the "barrage" scenery: adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, insts, boxMesh, edgePt, marker, weld, terrain } = PLACERS, B = window.BARRAGE;
 
@@ -30,7 +30,7 @@
       const FLAGS = [], flagCube = (x, y, z, L, H, col = HUES[Math.floor(Math.abs(x + z)) % 4], r0 = -Math.PI / 2, amp = 0.32) => { FLAGS.push([mb(mob(), L / 2, 0, 0, 0, L, H, 0.06, col), x, y, z, r0, amp, (x * 12.9898 + z * 78.233) % 6.28]); };
       TICK.push((dt, car, t) => { for (const [o, x, y, z, r0, amp, ph] of FLAGS) mobA(o, x, y, z, r0 + amp * Math.sin(t * 5 + ph) + amp * 0.4 * Math.sin(t * 11.3 + ph * 2)); });
       const bollard = (i0, f) => { let armed = 1; TICK.push((dt, car) => { if (!car) return; const e = (car.idx - i0 + N) % N; if (e < 60) { if (armed) { armed = 0; f(car); } } else armed = 1; }); }; // f once per car pass at sample i0
-      const K = { startLine: 0, exitVille: 9, flatPart: 21, hangar0: 27, hangar1: 33, bridge0: 40, bridge1: 42, rampSec: 44, ravine: 52, traverse: 55, tunnel: 63, crest: 68, abutment: 75, hairpinHigh: 83, belvedere: 89, descent: 92, entryVille: 100, streetSouth: 112, ending: 116 }; // indices of the named checkpoints (captures/gen-pts.js K)
+      const K = { startLine: 0, exitVille: 9, flatPart: 21, hangar0: 27, hangar1: 33, bridge0: 40, bridge1: 42, rampSec: 44, ravine: 52, traverse: 55, tunnel: 63, crest: 68, abutment: 75, hairpinHigh: 83, belvedere: 89, descent: 92, entryVille: 100, streetSouth: 112, ending: 116 }; // indices of the named checkpoints
       const within = (i, a, b) => ((i - P(a) + N) % N) <= ((P(b) - P(a) + N) % N); // sample i between points a and b
       const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
       const pl = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let k = 1; k < T.length; k++) if (v <= T[k][0]) return mix(T[k - 1][1], T[k][1], (v - T[k - 1][0]) / (T[k][0] - T[k - 1][0])); return T[T.length - 1][1]; }; // table [[abscissa, value], …] read as a polyline

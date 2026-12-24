@@ -1,7 +1,7 @@
 // Measures impacts in a real race, without screen: node tools/impacts.js [map]
 // Each map: a 3-lap race (3 bots) per player profile, and the wangan time trial with its trucks (traffic).
-// Each impact is logged as the game sees it (c.hit: wall or truck, c.bump: car; same reading as impacts() of sim.js and impact() of damage-car.js), and the damage model is replayed on it
-// of docs/PHYSICS.md ("Impact mechanics"): wear per zone [front, rear, left, right], capped outside CASSE mode (wear and WEAR of sim.js).
+// Each impact is logged as the game sees it (c.hit: wall or truck, c.bump: car; same reading as impacts() of sim.js and impact() of damage-car.js), and the damage model is replayed on it:
+// wear per zone [front, rear, left, right], capped outside CASSE mode (wear and WEAR of sim.js).
 const THREE = require('../vendor/three/three.module.js'); require('../src/data/maps.js'); require('../src/engine/sim.js');
 const H = 1 / 120;
 const BINS = [4, 6, 10, 15, 20, 30, 1e9], binOf = v => BINS.findIndex(b => v < b);

@@ -1,4 +1,4 @@
-// Textures specific to "paris": complements the catalogue in textures.js (same conventions: flat for what emits light, drawn otherwise, random via o.rand). See docs/methods/SCENERY.md.
+// Textures specific to "paris": complements the catalogue in textures.js (same conventions: flat for what emits light, drawn otherwise, random via o.rand).
 Object.assign(TEXTURES, {
   // granite setts: 4 m per tile, rows of 12 × 9 cm setts with staggered joints; pale and warm, joints barely darker: the dark, cold asphalt stands out on them, and the grid does not read as large blocks in 270 lines
   cobbles: () => [128, 128, (g, { R, rand }) => {

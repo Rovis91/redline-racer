@@ -1,7 +1,7 @@
 // Shapes specific to "area51", families "underground shell" and "reactor and plant": completes the shapes.js catalogue. Metres, Y up. The shell is an assembly of boxes; the rest are pieces for BUILD51 (shapes-area51-build.js); zones are the shared materials of the map (MAT in scenery-area51.js).
 // Pieces placed along the road (galerie, sas, portail, portique) use the road frame: X across (positive to the right), Z along, origin on the axis at road level. The others have their origin on the ground at their centre.
 // f = +1 or -1 where a piece has a face turned toward the road: the side of local X that looks at it.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 2: raw board-marked concrete, thick door frames, hazard bands, regular cold ceiling lights, the blue of the pool as the one colour event.
+// Zone 2: raw board-marked concrete, thick door frames, hazard bands, regular cold ceiling lights, the blue of the pool as the one colour event.
 // The mood is a buried government lab (the Black Mesa of Half-Life as a place, not a copy). Not a cave, not a white science-fiction corridor, no glowing barrels.
 (function () {
   const pair = f => [-1, 1].map(f), YEL = 0xe8b030, PALE = 0xd8dcdc, ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.2832)).flat(), at = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r];
