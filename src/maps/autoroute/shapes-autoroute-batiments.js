@@ -5,7 +5,7 @@
 // A building is assembled from a small kit of parts, chosen by its size and by v, an integer that varies it (no randomness: the same v gives the same building), then damaged by dmg (0 to 1):
 // under 0.25 it stands whole under its ivy; from 0.25 its facades are gutted (holes with a floor slab hanging and rubble at their foot); from 0.45 its top storeys are gone (wall stubs round an open floor);
 // from 0.6 it has lost half its height; from 0.87 it has come down. No two buildings of the map are the same: v, dmg and the facade drawing all differ.
-// See docs/proposals/sunken-highway/AMBIANCE-V2.html and the author's references: gutted buildings, fallen storeys, vegetation taking everything back; not a tidy disused estate.
+// Art direction: gutted buildings, fallen storeys, vegetation taking everything back; not a tidy disused estate.
 (function () {
   const H = (v, k) => { const x = Math.sin(v * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }; // 0..1, fixed by v and k
   // creeper on a wall face, iw wide and up to ih high: strips 1 to 3 m wide side by side, each its own height (taller towards the middle) with a narrower head above it, in two greens, gaps between some,

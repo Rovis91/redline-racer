@@ -1,5 +1,5 @@
 // Scenery placement for "volcan" (Volcanic Island, fourth edition: a fishing village below, a scientific expedition on the volcano, and what links them): island, sea, far islands, the shared materials and placers, then each zone (scenery-volcan-<zone>.js).
-// See docs/methods/NEW-MAP.md and docs/proposals/volcanic-island/AMBIANCE-V2.html. The island is relief-volcan.js (a height field of its own); shapes: shapes-volcan-<family>.js; textures: textures-volcan.js.
+// The island is relief-volcan.js (a height field of its own); shapes: shapes-volcan-<family>.js; textures: textures-volcan.js. Refused by the author: palms, terraces and stucco (first edition), pale blue glacier patches.
 (function () {
   const { near, edgePt, terrain, weld } = PLACERS;
   const ZONES = ['port', 'village', 'fermes', 'falaises', 'approche', 'cratere', 'galerie', 'descente', 'cote', 'flore', 'vie'], LAP = 6578; // LAP: plan length of the layout, the unit of its chainages (PK)
@@ -28,7 +28,7 @@
       // the road's walls: th.wallH 0 buries the engine's guardrail; the dry-stone wall that replaces it is laid at ±s.w, on the collision line, the whole lap (h.guardM: it wears down on impacts), with a coping on top
       { const stone = h.mat('murRouteVolcan', { side: THREE.DoubleSide }), cap = h.mat('pierreVolcan', { side: THREE.DoubleSide }, '#9a968a'), { t0, t1 } = h.T, sw = gal[1], runs = [[t1, sw[0] - t1], [sw[1], N - sw[1] + t0]]; // none in the engine tunnel (t0 to t1) nor in the south-west gallery, which have their own walls
         for (const sd of [-1, 1]) for (const [i0, n] of runs) { h.guardM(sd, i0, n, s => sd * s.w, 0.9, s => sd * s.w, -0.6, stone, 4); h.ribbon(i0, n, s => sd * (s.w - 0.3), 0.9, s => sd * (s.w + 0.3), 0.9, cap, 4); } }
-      const sea = h.water(0, { size: [16000, 16000], x: -100, z: -800, depth: 10, clarity: 2, shallow: 0x2f7f86, deep: 0x0a2836, ripple: 12, rough: 0.5, wind: [-0.9, 0.3] }); // the engine's water (MAP-ENGINE-OPTIONS.md "Water"): a dark northern sea, rougher than a harbour
+      const sea = h.water(0, { size: [16000, 16000], x: -100, z: -800, depth: 10, clarity: 2, shallow: 0x2f7f86, deep: 0x0a2836, ripple: 12, rough: 0.5, wind: [-0.9, 0.3] }); // the engine's water (h.water in game.js): a dark northern sea, rougher than a harbour
       // MAT: the shared materials of the map, one draw pass each for the whole map: every piece of scenery goes into the group `kit`, merged per material at the end. Keys are the zone names of the volcan assemblies.
       const DS = { side: THREE.DoubleSide }, tint = c => h.mat('metalPale', { c }), paint = c => h.mat('bardageVolcan', {}, c), flat = c => h.mat('paint', { c }), MAT = {
         rock: h.mat('rocheVolcan', {}, '#2e3034'), cliff: h.mat('basalteVolcan', {}, '#4a4d54'), crust: h.mat('rocheVolcan', {}, '#1c1c1e', 0.5), scoria: h.mat('scorieVolcan'), stone: h.mat('pierreVolcan'), drystone: h.mat('pierreVolcan', {}, '#8f8b80'),

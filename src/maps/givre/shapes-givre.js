@@ -1,4 +1,4 @@
-// Shapes specific to "givre" (Nuit Blanche): complements the catalogue in shapes.js (simple shape = geometry, assembly = list of zoned boxes). See docs/methods/SCENERY.md.
+// Shapes specific to "givre" (Nuit Blanche): complements the catalogue in shapes.js (simple shape = geometry, assembly = list of zoned boxes).
 (function () {
   const A = 0.62; // slope of the shelter roof (rad)
   Object.assign(SHAPES, {

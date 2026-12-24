@@ -1,4 +1,4 @@
-// Placement of the "beach" scenery: adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the "beach" scenery: adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 
@@ -498,7 +498,7 @@
         car => !!car && Math.hypot(car.x - 270, car.z - 50) < 62, car => !car || Math.hypot(car.x - 270, car.z - 50) > 190);
       // cave swallows taking off from the cutting, in front of the gallery mouth, on approach (CE-2); in daylight: in the mouth's shadow they could not be seen
       { const s = S[tT - 8]; group(Array.from({ length: 16 }, (_, k) => ({ x: s.x - s.tz * (hz(k, 41) - 0.5) * 8, y: s.y + 1.5 + hz(k, 42) * 3, z: s.z + s.tx * (hz(k, 41) - 0.5) * 8, e: 1.4, c: GRAY_DARK, vx: -s.tx * 9 + (hz(k, 43) - 0.5) * 5, vy: 3 + hz(k, 44) * 3, vz: -s.tz * 9 + (hz(k, 43) - 0.5) * 5 })), car => nearby(car, tT - 8, 22), car => isFar(car, tT), { T: 3.2, del: 0.06 }); }
-      const PLU = { plumage: col(0xffffff, { side: D, emis: 1, transparent: true })   /* flat: lit from below, a white bird came out brown; transparent: rhythm.js does not make it flap */, beak: col(0x2a2a2a, { side: D }) }, lo = BIRDS.map(o => [o.x || 0, -99, o.z || 0, 0, o.e, o.e, o.e, o.c]), oP = vivid('birdPerched', lo, { tintMat: 'plumage' }, PLU), oV = vivid('bird', lo, { tintMat: 'plumage' }, PLU);
+      const PLU = { plumage: col(0xffffff, { side: D, emis: 1, transparent: true })   /* flat: lit from below, a white bird came out brown */, beak: col(0x2a2a2a, { side: D }) }, lo = BIRDS.map(o => [o.x || 0, -99, o.z || 0, 0, o.e, o.e, o.e, o.c]), oP = vivid('birdPerched', lo, { tintMat: 'plumage' }, PLU), oV = vivid('bird', lo, { tintMat: 'plumage' }, PLU);
       [...oP, ...oV].forEach(m => { m.castShadow = false; });   // a gull's shadow (2 m) fits in one pixel: 4 fewer passes in the moving shadow map
       BIRDS.forEach((o, k) => { cache(oV, k); o.pose ? met(oP, k, o.x, o.y, o.z, o.r, o.e) : cache(oP, k); });
       LIFE.push((dt, car) => {

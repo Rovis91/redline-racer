@@ -1,7 +1,7 @@
 // Shapes specific to "volcan", family "harbour": completes the shapes.js catalogue. Metres, origin at the foot (boats: at the waterline, amidships), Y up.
 // Assemblies (boxes [zone, w, h, d, x, y, z, rotation]); X along the road or along the hull, front toward -Z (the road). Zones are keys of the map's shared materials (MAT in scenery-volcan.js):
-// red, yellow, blue, trim (paint), wood, steel, concrete, rock, net, dark, lamp. The lighthouse is posed from cylVolcan (shapes-volcan-roche.js) in scenery-volcan-quais.js.
-// See docs/proposals/volcanic-island/AMBIANCE-V2.html, zones 1 and 6: small boats painted in bright bands, crates, nets, a working quay. Not a marina.
+// red, yellow, blue, trim (paint), wood, steel, concrete, rock, net, dark, lamp. The lighthouse is posed from cylVolcan (shapes-volcan-roche.js) in scenery-volcan-port.js.
+// Zones 1 and 6: small boats painted in bright bands, crates, nets, a working quay. Not a marina.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   Object.assign(SHAPES, {

@@ -1,4 +1,4 @@
-// Shapes specific to "barrage": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "barrage": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones).
 // Each shape states the reference sheet it follows (REFS n°).
 (function () {
   const B = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.userData.dim = [w, h, d]; return g; }, pair = f => [-1, 1].map(f);

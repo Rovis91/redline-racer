@@ -1,6 +1,6 @@
 // Shapes specific to "area51", family "halls and sheds": completes the shapes.js catalogue. Metres, origin on the ground at the centre of the building, Y up.
 // Assemblies (lists of boxes [zone, w, h, d, x, y, z, rotation]); the zones are the names of the map's shared materials (MAT in scenery-area51.js): tin, roof, concrete, dark, lattice, steel, neon, danger, door, verriere.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 1: olive corrugated steel on a sand concrete plinth, roof trusses as a regular rhythm, strip lights between them. Not an airliner hangar, not a tidy museum.
+// Zone 1: olive corrugated steel on a sand concrete plinth, roof trusses as a regular rhythm, strip lights between them. Not an airliner hangar, not a tidy museum.
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

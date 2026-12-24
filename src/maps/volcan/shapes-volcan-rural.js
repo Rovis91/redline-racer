@@ -1,6 +1,6 @@
 // Shapes specific to "volcan", family "racks, cairns, fences, huts and roadside posts": completes the shapes.js catalogue. Metres, origin at the foot, Y up.
 // Assemblies (boxes [zone, w, h, d, x, y, z, rotation]); X along the road, front toward -Z (the road). Zones are keys of the map's shared materials (MAT in scenery-volcan.js): greywood, stone, net, moss, wood, trim, dark, yellow, steel, concrete, lamp and the paints.
-// See docs/proposals/volcanic-island/AMBIANCE-V2.html, zones 1, 2 and 5: tall A-frame fish racks, cairns as track markers, a fence round a farm. No tree, no planting.
+// Zones 1, 2 and 5: tall A-frame fish racks, cairns as track markers, a fence round a farm. No tree, no planting.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   Object.assign(SHAPES, {

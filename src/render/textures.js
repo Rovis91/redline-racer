@@ -8,7 +8,7 @@
 // Detail reference: the roadway. 8 pixels per metre, a grain, joints or ribs, wear (drips, rust, chips); no plain surface.
 // The shapes are in shapes.js; which texture goes on what, and where, is decided at placement (game.js for the track and the city, scenery-<map>.js for the other maps),
 // through mat('name', options, ...settings). The option c tints a light drawing (bodywork, container, wagon).
-// The colours specific to a map (roadway, faces, guardrails) stay in its theme, mapDefs.js, and arrive here as settings.
+// The colours specific to a map (roadway, faces, guardrails) stay in its theme, maps.js, and arrive here as settings.
 (() => {
   const M = 8; // material tile: 64 pixels for 8 m, the density of the roadway
   const scatter = (g, { R, rand }, n, c, w = 1, h = 1) => { for (let i = 0; i < n; i++) R(g, c, rand() * 64 | 0, rand() * 64 | 0, w, h); };
@@ -196,7 +196,7 @@
 
   // ---------- piste ----------
   // roadway: one slab of 2W × 32 m. Grain, patches, joints, crack, rubber on the wheel paths, worn paint.
-  // The alpha of the texture encodes the puddles (read by the dynamic light: the less opaque, the more it reflects); wet = 2: the central gutter of the canal
+  // No transparent hole here: it would show as a puddle, even when dry. The alpha of the texture encodes the puddles (read by the dynamic light: the less opaque, the more it reflects); wet = 2: the central gutter of the canal
   roadway: (asph, spk, edge, dash, k1, k2, wet) => [64, 256, (g, { R, rnd, veil, speckle }) => {
     R(g, asph, 0, 0, 64, 256); speckle(g, 900, spk, 1, 256);
     veil(g, 0.25, () => { speckle(g, 500, '#000', 1, 256); speckle(g, 160, '#fff', 1, 256); });

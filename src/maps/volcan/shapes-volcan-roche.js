@@ -1,6 +1,6 @@
 // Shapes specific to "volcan", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Faceted (flat shading), UVs in tiles of 8 m.
 // Simple shapes return a geometry; assemblies return boxes [zone, w, h, d, x, y, z, rotation] whose zones are keys of the map's shared materials (MAT in scenery-volcan.js): rock, cliff.
-// Assemblies: X along the road, front toward -Z (the road), +Z away from it. See docs/proposals/volcanic-island/AMBIANCE-V2.html, zones 3 and 4: charcoal basalt in large planes, red-brown scoria. Not rounded boulders, not glowing rock.
+// Assemblies: X along the road, front toward -Z (the road), +Z away from it. Zones 3 and 4: charcoal basalt in large planes, red-brown scoria. Not rounded boulders, not glowing rock.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   // a faceted geometry from quads [a, b, c, d] (corners in order, each [x, y, z, u, v]); flat normals

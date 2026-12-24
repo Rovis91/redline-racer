@@ -1,4 +1,4 @@
-// Textures specific to "terre" (Spéciale des Ocres): completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "terre" (Spéciale des Ocres): completes the textures.js catalogue, same conventions.
 (() => {
   const plainText = (g, txt, x, y, px, col, wd = Infinity) => { g.fillStyle = col; g.font = 'bold ' + px + 'px sans-serif'; const w = g.measureText(txt).width; if (w > wd) g.font = 'bold ' + (px * wd / w).toFixed(1) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y); }; // wd: the text shrinks to fit this width (the font varies from one system to another)
   Object.assign(TEXTURES, {

@@ -1,4 +1,4 @@
-// Shapes specific to "cars": the game's car geometry (player and opponents), completes the shapes.js catalogue. See docs/methods/SCENERY.md.
+// Shapes specific to "cars": the game's car geometry (player and opponents), completes the shapes.js catalogue.
 // A car = a side profile extruded across its width (wheel arches cut out, chamfered edges), a narrower cabin placed on top, and parts
 // (bumpers, spoiler, mirrors, headlights, lights), merged into one geometry per zone: body (livery), black (plastics), headlight and light (lit).
 // Metres, x forward, y up, origin on the ground at the middle of the vehicle. The wheels are separate (they turn and steer): wheelCar.

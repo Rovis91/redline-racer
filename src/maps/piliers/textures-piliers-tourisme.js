@@ -1,4 +1,4 @@
-// Textures of the tourist layer of "piliers" (round 4): completes the textures.js catalogue, same conventions as textures-piliers.js. See docs/proposals/sky-pillars/AMBIANCE-V2.html, "The tourist layer".
+// Textures of the tourist layer of "piliers" (round 4): completes the textures.js catalogue, same conventions as textures-piliers.js.
 // On a box the tile repeats every `tile` metres along both axes, v = 0 at the foot of the canvas: a drawing narrower than its tile sits in the bottom rows.
 (() => {
   Object.assign(TEXTURES, {

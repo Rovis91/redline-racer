@@ -1,4 +1,4 @@
-// Placement of the "barrage" scenery: adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the "barrage" scenery: adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 
@@ -28,7 +28,7 @@
       const FLAGS = [], flagCube = (x, y, z, L, H, col = 0xb5241c, r0 = -Math.PI / 2, amp = 0.32) => { FLAGS.push([mb(mob(), L / 2, 0, 0, 0, L, H, 0.06, col), x, y, z, r0, amp, (x * 12.9898 + z * 78.233) % 6.28]); };
       TICK.push((dt, car, t) => { for (const [o, x, y, z, r0, amp, ph] of FLAGS) mobA(o, x, y, z, r0 + amp * Math.sin(t * 5 + ph) + amp * 0.4 * Math.sin(t * 11.3 + ph * 2)); });
       const bollard = (i0, f) => { let armed = 1; TICK.push((dt, car) => { if (!car) return; const e = (car.idx - i0 + N) % N; if (e < 60) { if (armed) { armed = 0; f(car); } } else armed = 1; }); }; // f once per car pass at sample i0
-      const K = { startLine: 0, exitVille: 9, flatPart: 21, hangar0: 27, hangar1: 33, bridge0: 40, bridge1: 42, rampSec: 44, ravine: 52, traverse: 55, tunnel: 63, crest: 68, abutment: 75, hairpinHigh: 83, belvedere: 89, descent: 92, entryVille: 100, streetSouth: 112, ending: 116 }; // indices of the named checkpoints (captures/gen-pts.js K)
+      const K = { startLine: 0, exitVille: 9, flatPart: 21, hangar0: 27, hangar1: 33, bridge0: 40, bridge1: 42, rampSec: 44, ravine: 52, traverse: 55, tunnel: 63, crest: 68, abutment: 75, hairpinHigh: 83, belvedere: 89, descent: 92, entryVille: 100, streetSouth: 112, ending: 116 }; // indices of the named checkpoints
       const within = (i, a, b) => ((i - P(a) + N) % N) <= ((P(b) - P(a) + N) % N); // sample i between points a and b
       const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
       const pl = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let k = 1; k < T.length; k++) if (v <= T[k][0]) return mix(T[k - 1][1], T[k][1], (v - T[k - 1][0]) / (T[k][0] - T[k - 1][0])); return T[T.length - 1][1]; }; // table [[abscissa, value], …] read as a polyline
@@ -606,7 +606,7 @@
         for (const [R, crag, h0, h1, snowSurf, gr, veil] of [[1380, 0x5f7470, 190, 360, 1e9, 9, 0.3], [1520, 0x8296a0, 330, 620, 520, 6, 0.45], [1660, 0xa6b6c0, 480, 860, 560, 4, 0.6]]) { const br = new THREE.Color(h.TH.fog), cr = new THREE.Color(crag).lerp(br, veil), cn = new THREE.Color(0xeef2f4).lerp(br, veil * 0.6), b0 = P3.length / 3;
           for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2, kk = k % n, t = 0.5 + 0.3 * Math.sin(a * gr + R) + 0.2 * Math.sin(a * gr * 2.7 + R * 2) + 0.12 * Math.sin(a * gr * 6.1 + R * 3) + 0.06 * (hz(kk + R) - 0.5), y = h0 + (h1 - h0) * Math.max(0, Math.min(1, t)), x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, ym = Math.min(y, snowSurf + 30 * Math.sin(a * 31 + R));
             P3.push(x, -80, z, x, ym, z, x, ym, z, x, y, z); for (const c of [cr, cr, cn, cn]) C3.push(c.r, c.g, c.b); if (k < n) { const b = b0 + k * 4; I.push(b, b + 1, b + 4, b + 1, b + 5, b + 4, b + 2, b + 3, b + 6, b + 3, b + 7, b + 6); } } }
-        const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); g2.setIndex(I); const whiteTx = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); whiteTx.needsUpdate = true; // a texture: rhythm.js then leaves this large horizon plane calm (without it, the peaks pulsed with the music)
+        const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); g2.setIndex(I); const whiteTx = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); whiteTx.needsUpdate = true; // the white texture dates from the rhythm mode, since removed: it kept the peaks from pulsing with the music
         h.scene.add(new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ map: whiteTx, vertexColors: true, fog: false, side: THREE.DoubleSide }))); }
 
       // ---------- life, continued: silhouettes, take-offs, gliding birds, helicopter, cable crane, crest mist sheets, gantry lights, tunnel fans, site welding, quarry strip ----------

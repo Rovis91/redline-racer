@@ -1,5 +1,5 @@
 // Shapes specific to "piliers", family "rock": completes the shapes.js catalogue. Metres, Y up. Simple shapes only (three geometries), faceted (flat shading), with UVs in tiles of 16 m (u round the rock, v = altitude).
-// See docs/proposals/sky-pillars/AMBIANCE-V2.html, "Rock": this sandstone is stacked. Horizontal beds, vertical joints that cut the towers into square-edged columns, ledges, a wider foot. Not a smooth slope, not a cone.
+// "Rock": this sandstone is stacked. Horizontal beds, vertical joints that cut the towers into square-edged columns, ledges, a wider foot. Not a smooth slope, not a cone.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   // a faceted geometry from triangles of corners [x, y, z, u, v, colour]: the colour (white when absent) is read by the materials that ask for vertex colours, the rock

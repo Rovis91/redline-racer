@@ -1,4 +1,4 @@
-// Placement of the scenery for "wangan": adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Placement of the scenery for "wangan": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 
@@ -7,7 +7,7 @@
     // trench and submerged tunnel under the channel, back into the city. Water exists only where the road passes over it (bridge) or under it (tunnel). ----------
     wangan(h) {
       const { THREE, S, N, W, rnd, T } = h; const puts = (label, skin, list, o = {}) => Object.entries(h.zones(label, skin, ...(o.a || []))).forEach(([zn, g]) => { const G = indexed(h, g), t = zn === o.tintMat, mt = t && Object.assign(skin[zn].clone(), { vertexColors: true }); for (const p of list) { const Gp = t ? G.clone() : G; if (t) { const c = new THREE.Color(p[7]), n = Gp.attributes.position.count, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) A.set([c.r, c.g, c.b], i * 3); Gp.setAttribute('color', new THREE.BufferAttribute(A, 3)); } const m = new THREE.Mesh(Gp, t ? mt : skin[zn]); m.position.set(p[0], p[1], p[2]); m.rotation.y = p[3] || 0; m.scale.set(p[4] || 1, p[5] || p[4] || 1, p[6] || p[4] || 1); m.castShadow = m.receiveShadow = h.TH.sun[1] > 0.6; h.scene.add(m); } }); // like insts, but one mesh per instance: the merge cuts them into 500 m blocks, and those out of view are no longer drawn (a merged instance stays whole)
-      const mm = new Map(), M = (n, o = {}, ...a) => { const m = h.mat(n, o, ...a), k = JSON.stringify([n, o, a]); if (n === 'metalPale') m.userData.mc = 1, m.userData.family = 'metalPale'; return o.emis ? m : mm.get(k) || mm.set(k, m).get(k); }; // non-luminous materials shared with equal settings: same image, fewer merged batches (the luminous ones stay apart: rhythm.js modulates them). h.mat is still called: its textures draw on rnd, the scenery must not move
+      const mm = new Map(), M = (n, o = {}, ...a) => { const m = h.mat(n, o, ...a), k = JSON.stringify([n, o, a]); if (n === 'metalPale') m.userData.mc = 1, m.userData.family = 'metalPale'; return o.emis ? m : mm.get(k) || mm.set(k, m).get(k); }; // non-luminous materials shared with equal settings: same image, fewer merged batches (the luminous ones stay apart). h.mat is still called: its textures draw on rnd, the scenery must not move
       const CH0 = 62, CH1 = 520, ISLAND = [-880, 1650, 1045], PH = [1568, 958]; // channel between z = CH0 and CH1; the island runs from x = ISLAND[0] to ISLAND[1], up to z = ISLAND[2]; PH: the lighthouse, at the tip of the island, in the hairpin (points 11 to 16)
       const sea = (x, z) => (z > CH0 && z < CH1) || (z >= CH1 && (x < ISLAND[0] || x > ISLAND[1] || z > ISLAND[2]));
       const tun = i => h.zone(i, 0) === 1;

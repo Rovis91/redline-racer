@@ -1,4 +1,4 @@
-// Textures specific to "barrage": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand). See docs/methods/SCENERY.md.
+// Textures specific to "barrage": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand).
 // Soviet hydroelectric plant of the 1970s: board-marked concrete, large windows, wall mosaic, Cyrillic painted letters, water and the sprays of the open gates.
 (() => {
   const scatter = (g, { R, rand }, n, c, w = 64, h = 64) => { for (let i = 0; i < n; i++) R(g, c, rand() * w | 0, rand() * h | 0, 1 + (rand() * 2 | 0), 1); };

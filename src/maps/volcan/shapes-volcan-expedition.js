@@ -1,7 +1,7 @@
 // Shapes specific to "volcan", family "the scientific expedition and the farms": completes the shapes.js catalogue. Metres, origin on the ground at the centre, Y up.
 // Assemblies (boxes [zone, w, h, d, x, y, z, rotation]); X along the road, front toward -Z (the road). Zones are keys of the map's shared materials (MAT in scenery-volcan.js):
 // orange, white, yellow, red, blue (paint), trim, steel, dark, glass, concrete, flag, greywood, stone, roof, wood, lamp.
-// See docs/proposals/volcanic-island/AMBIANCE-V2.html, zones 3 to 6: the expedition is orange and white on black ground, plain working gear; the farms are one bright house, one red barn, grey stone.
+// Zones 3 to 6: the expedition is orange and white on black ground, plain working gear; the farms are one bright house, one red barn, grey stone.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   const pair = f => [-1, 1].map(f);

@@ -1,5 +1,5 @@
 // "autoroute", life and atmosphere (V3): everything that moves, lights or sounds. Runs after the six zones and before the merge of the kit, and returns the map's tick.
-// Specification: docs/proposals/sunken-highway/LIFE-V3.md; method: docs/methods/LIFE.md. What is set in the map's entry (src/data/maps.js): soft shadows, eye, haze, leaves, the wet lane; in src/audio/audio.js: the beds and events.
+// What is set in the map's entry (src/data/maps.js): soft shadows, eye, haze, leaves, the wet lane; in src/audio/audio.js: the beds and events.
 // Rules kept here: one clock t that only advances with dt (pause freezes everything); one wind, from the west (the sun) to the east (the river), in gusts of 6 to 12 s; nothing flips like a switch (lights dip and recover on ramps);
 // nothing that moves stands where a car drives, and nothing here collides: what is added stands above the lane, on a wreck, behind a wall or flat on the ground. No call to the shared randomness (h.rnd).
 (window.AUTOROUTE = window.AUTOROUTE || {}).vie = ({ h, I, O, MAT, kit, HH, water, cityY, TREES, LAMPS, REEDS }) => {

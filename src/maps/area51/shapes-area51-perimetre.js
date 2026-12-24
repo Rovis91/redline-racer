@@ -1,6 +1,6 @@
 // Shapes specific to "area51", family "perimeter and gates": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Assemblies; zones are the shared materials of the map (MAT in scenery-area51.js).
 // Roadside pieces: local Z runs along the road and their front looks toward -X (the placer `side` turns -X to the road on both sides).
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 4: chain-link fence with wire, lattice watchtowers, small booths, a striped barrier, earth-covered igloos with a concrete front and a steel door. Not a fortress wall, not a border post with lanes.
+// Zone 4: chain-link fence with wire, lattice watchtowers, small booths, a striped barrier, earth-covered igloos with a concrete front and a steel door. Not a fortress wall, not a border post with lanes.
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

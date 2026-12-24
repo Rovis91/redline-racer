@@ -1,4 +1,4 @@
-// "egee": life and atmosphere (docs/methods/LIFE.md). Everything that moves or sounds on the island, called by scenery-egee.js after the zones and before the weld: the fixed pieces placed here (poles, posts, lines)
+// "egee": life and atmosphere. Everything that moves or sounds on the island, called by scenery-egee.js after the zones and before the weld: the fixed pieces placed here (poles, posts, lines)
 // go into kit, everything that moves lives outside it with userData.dyn = 1. Returns the scenery's tick(dt, now, car). Pure scenery: nothing collides, nothing depends on the race.
 // One wind: the meltemi blows toward WIND (the bay boats at anchor point the other way). Flags, laundry, foam, the sea's drift and the clouds all follow it.
 // All motion runs on TV, the sum of dt: pause freezes it.
@@ -81,7 +81,7 @@
       return { x: p.x, y: p.y + (k & 1 ? 0.03 : 0.7), z: p.z, r: hsh(k, pk0) * 6.28, e: 1.9, c: GULL, vx: nx * (5 + hsh(k, 81) * 4) + p.tx * (hsh(k, 82) - 0.3) * 6, vy: 3 + hsh(k, 83) * 3, vz: nz * (5 + hsh(k, 81) * 4) + p.tz * (hsh(k, 82) - 0.3) * 6 }; }), c, r0); }
   for (const [pk, sd, off] of [[2705, -1, 19], [2972, -1, 16], [3782, 1, 21], [4132, -1, 17]]) { const p = pos(pk, sd, off), s = smp(pk); perch(Array.from({ length: 8 }, (_, k) => ({ x: p.x + (hsh(k, pk) - 0.5) * 4.4, y: p.y + 6.9, z: p.z + (hsh(pk, k) - 0.5) * 4.4, r: hsh(k, 91) * 6.28, e: 1.8, c: DOVE, // doves on the dovecotes: a fan across the sky ahead
       vx: s.tx * (6 + hsh(k, 92) * 4) + s.tz * sd * (hsh(k, 93) - 0.2) * 7, vy: 4 + hsh(k, 94) * 3.5, vz: s.tz * (6 + hsh(k, 92) * 4) - s.tx * sd * (hsh(k, 93) - 0.2) * 7 })), p, 95, { T: 4.2 }); }
-  { const PLU = { plumage: h.mat('paint', { c: 0xffffff, emis: 1, transparent: true, ...DS }) /* flat and self-lit, as on plage: lit from below a white bird comes out brown; transparent: rhythm.js leaves it alone */, beak: h.mat('paint', { c: 0x2a2a2a, ...DS }) };
+  { const PLU = { plumage: h.mat('paint', { c: 0xffffff, emis: 1, transparent: true, ...DS }) /* flat and self-lit, as on plage: lit from below a white bird comes out brown */, beak: h.mat('paint', { c: 0x2a2a2a, ...DS }) };
     const lo = BIRDS.map(o => [o.x || 0, -99, o.z || 0, 0, o.e, o.e, o.e, o.c]), oP = insts(h, 'birdPerched', PLU, lo, { tintMat: 'plumage' }).map(dyn), oV = insts(h, 'bird', PLU, lo, { tintMat: 'plumage' }).map(dyn);
     for (const m of [...oP, ...oV]) m.castShadow = false; BIRDS.forEach((o, k) => { hide(oV, k); o.pose ? met(oP, k, o.x, o.y, o.z, o.r, o.e) : hide(oP, k); });
     LIFE.push((dt, car) => {

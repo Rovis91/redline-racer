@@ -1,4 +1,4 @@
-// Textures specific to "touge" (Karasu-tōge): completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "touge" (Karasu-tōge): completes the textures.js catalogue, same conventions.
 (() => {
   Object.assign(TEXTURES, {
     // mist layer: a soft white patch, transparent at the edges (tinted and dosed at placement)

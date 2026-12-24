@@ -1,5 +1,5 @@
 // English translation of the interface. The texts stay written in French in the code; translated() translates them when they are displayed (txt, tag, padSaid of game.js):
-// accents removed, ordinals, then expressions from EN, longest first and never in the middle of a motorFam. A newly displayed text must have its line in EN: `node test-language.js` checks it.
+// accents removed, ordinals, then expressions from EN, longest first and never in the middle of a motorFam. A newly displayed text must have its line in EN: `node test-lang.js` checks it.
 // Loaded by a <script> tag before game.js, or by require() under node.
 (function (G) {
   const EN = {

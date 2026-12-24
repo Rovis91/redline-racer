@@ -1,0 +1,7 @@
+# 5. Low resolution pixel look
+
+**Context.** The game wants the look of a late 1990s console racer, and must run on a laptop without a graphics card.
+
+**Decision.** Low internal resolution, nearest filtering, few colours, ordered dithering, scanlines. Textures and shapes are drawn in code, not loaded from image or model files. Colour management is off: colours are tuned by eye.
+
+**Consequence.** Pixel cost and download stay small. Detail smaller than a pixel at that resolution is wasted. Turning colour management on would change every colour of the game. The rules are in [ART-STYLE.md](../ART-STYLE.md).

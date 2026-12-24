@@ -1,5 +1,5 @@
 // Shapes specific to "lune", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Simple shapes only, faceted (flat shading), with UVs in tiles of 8 m.
-// See docs/proposals/lunar-outpost/AMBIANCE-V2.html: faceted boulders in three sizes, angular, hard shadows; far relief as low rounded massifs, sharp at any distance. No detailed stones, nothing on the driving surface.
+// Art direction: faceted boulders in three sizes, angular, hard shadows; far relief as low rounded massifs, sharp at any distance. No detailed stones, nothing on the driving surface.
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
   // a faceted geometry from quads [a, b, c, d] (corners in order, each [x, y, z, u, v]); flat normals

@@ -1,5 +1,5 @@
-// Textures specific to "egee" (Aegean Cliffs): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only). See docs/ASSET-GENERATION.md.
-// These are the shared materials of the map (docs/proposals/aegean-cliffs/AMBIANCE-V2.html): three values carry the picture, dark asphalt, warm stone, white lime.
+// Textures specific to "egee" (Aegean Cliffs): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only).
+// These are the shared materials of the map: three values carry the picture, dark asphalt, warm stone, white lime.
 (() => {
   const grain = (g, { R, rand, veil }, n, a = 0.18, S = 64) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, i % 3 ? '#000' : '#fff', rand() * S | 0, rand() * S | 0, 1 + (rand() * 2 | 0), 1); });
   Object.assign(TEXTURES, {

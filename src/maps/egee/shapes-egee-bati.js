@@ -1,7 +1,7 @@
 // Shapes specific to "egee", family "lime-washed buildings": completes the shapes.js catalogue. Metres, origin at the foot (centre of the footprint), Y up.
 // Frame of every piece: +X is its front (the side turned to the road), w = size along X (across the road), d = size along Z (along the road). The placement turns it (scenery-egee.js, `set`).
 // Zones (materials of MAT in scenery-egee.js): lime = house wall with windows, blanc = plain lime wash, bleu = joinery and dome, pierre = dry stone, ocre = dressed stone, bois, toile = awning, chaume = thatch, feu = lit lantern.
-// See docs/proposals/aegean-cliffs/AMBIANCE-V2.html, zones 1, 3 and 4: stacked white cubes, flat roofs, few openings, one blue dome, one windmill. Not pitched tile roofs, not pastel facades.
+// Zones 1, 3 and 4: stacked white cubes, flat roofs, few openings, one blue dome, one windmill. Not pitched tile roofs, not pastel facades.
 (function () {
   const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i * 6.2832 / n, i));
   Object.assign(SHAPES, {

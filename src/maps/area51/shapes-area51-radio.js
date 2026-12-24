@@ -1,5 +1,5 @@
 // Shapes specific to "area51", family "dishes and radio", small pieces: completes the shapes.js catalogue (the dishes themselves are in shapes-area51-dish.js). Metres, origin on the ground, Y up.
-// See docs/proposals/area51/AMBIANCE-V2.html, zones 3 to 5: white radomes and shelters, lattice masts with red lights, aerials beyond the runway strips. Roadside pieces have local Z along the road.
+// Zones 3 to 5: white radomes and shelters, lattice masts with red lights, aerials beyond the runway strips. Roadside pieces have local Z along the road.
 (function () {
   const pair = f => [-1, 1].map(f);
   Object.assign(SHAPES, {

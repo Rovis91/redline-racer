@@ -1,4 +1,4 @@
-// Shapes specific to "canal": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "canal": completes the shapes.js catalog (same conventions: simple shape = geometry, assembly = list of boxes with zones).
 // Frame of the circuit pieces: origin at ground level at the middle of the facade, X along the track, Z moving away from the track (toward the back).
 (function () {
   const A1 = Math.atan2(14, 24), A2 = Math.atan2(16, 22); // slopes of the low and high terraces

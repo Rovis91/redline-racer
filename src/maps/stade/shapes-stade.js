@@ -1,4 +1,4 @@
-// Shapes specific to "stade" (Grand Vacarme): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "stade" (Grand Vacarme): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones).
 // Stand reference frame: origin at ground at the middle of the front, X along the perimeter, Z toward the back (moving away from the track).
 (function () {
   const A1 = Math.atan2(15, 26), A2 = Math.atan2(18, 22); // slopes of the lower and upper rings
@@ -16,7 +16,7 @@
     // display cube hung at the center of the arena, origin at its center: four screens, two belts, four hangers
     cubeScore: () => [['screen', 24, 13, 0.6, 0, 0, 12], ['screen', 24, 13, 0.6, 0, 0, -12], ['screen', 0.6, 13, 24, 12, 0, 0], ['screen', 0.6, 13, 24, -12, 0, 0],
       ['steelMat', 25.4, 1.2, 25.4, 0, 7.1, 0], ['bandStrip', 25.4, 1.2, 25.4, 0, -7.1, 0], ...[-1, 1].flatMap(a => [-1, 1].map(b => ['steelMat', 0.5, 22, 0.5, a * 9, 18.7, b * 9]))],
-    // the stage, the mound wall and the fire arch of the central area, origin at the center of the area (M.place.c): same footprints as its piers in mapDefs.js.
+    // the stage, the mound wall and the fire arch of the central area, origin at the center of the area (M.place.c): same footprints as its piers in maps.js.
     // 49 × 6 m stage to the east, light strip on both faces; 25 m chevron wall to the west; between the two, a 37 m span gantry, hanging sign, 8 m clearance underneath
     sceneArena: () => [['concretePart', 49, 4, 6, 34.5, 2, 0], ['screen', 46, 3, 0.3, 34.5, 2.2, 3.1], ['screen', 46, 3, 0.3, 34.5, 2.2, -3.1], ['bandStrip', 49.4, 0.5, 6.4, 34.5, 4.25, 0],
       ['chevrons', 25, 2.6, 2, -35.5, 1.3, 0], ['steelMat', 1.6, 11, 1.6, -24, 5.5, 0], ['steelMat', 1.6, 7, 1.6, 11, 7.5, 0], ['steelMat', 37, 1.4, 1.8, -6.5, 11.3, 0], ['signboard', 26, 2.2, 0.4, -6.5, 9.4, 0]],

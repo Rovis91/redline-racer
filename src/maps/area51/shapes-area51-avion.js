@@ -2,7 +2,7 @@
 // Three invented black prototypes whose silhouettes are those of the famous secret aircraft: a long twin-engine needle with chines (the SR-71), a flying wing with a saw-tooth trailing edge (the B-2), a faceted arrowhead with a V tail (the F-117).
 // Each is two pieces posed at the same origin: a "nappe" (simple shape: the lifting surface as a thin faceted solid, to be given the stealth material, DoubleSide) and an assembly of boxes (fuselage, engines, fins, canopy, gear).
 // The race passes close and low: the bellies and the landing gear are what the camera sees first, so each leg is a real one (oleo strut, drag brace, axle, octagonal tyres with their rims, an open door).
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 1. No scaffolding round them: the silhouette must read from the lane. No markings of a real air force.
+// Zone 1. No scaffolding round them: the silhouette must read from the lane. No markings of a real air force.
 (function () {
   const pair = f => [-1, 1].map(f), A8 = [0, 0.7854, 1.5708, 2.3562], tube = (z, w, len, x, y, zz) => A8.map(a => [z, w, w * 0.4142, len, x, y, zz, [0, 0, a]]); // tube: four slabs crossed along Z, a true octagon in section (two crossed squares would make a star)
   // nappe: V = [[x, z, top, bottom], …] for the right half and the axis (x >= 0), T = triangles as indices into V; mirrored to the left. Rim points have top = bottom, so the solid closes

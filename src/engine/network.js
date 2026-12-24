@@ -1,4 +1,4 @@
-// Online multiplayer: peer-to-peer WebRTC via PeerJS (peerjs.min.js, signalling by PeerJS's free public server; no server of our own). Behaviour and messages: docs/ARCHITECTURE.md "Online".
+// Online multiplayer: peer-to-peer WebRTC via PeerJS (peerjs.min.js, signalling by PeerJS's free public server; no server of our own).
 // One player is the host: their stepRace is the reference, and its states correct the same race that every guest steps by itself, with its own input applied at once. When the host is lost, another player takes over.
 // API for game.js (no rendering here):
 //   NET.hosting(ev) -> room code (4 letters) ; NET.joinLounge(code, ev) ; NET.closeBrowser() leaves the room. ev(m) receives:

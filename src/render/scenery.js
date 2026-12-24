@@ -61,7 +61,7 @@
   });
   const GLOW = { emis: 1 }; // self-lit material by itself: shop window, sign, light
   const boxMesh = (h, m, w, ht, d, x, y, z) => h.pose('boxMesh', m, h.scene, [x, y, z], w, ht, d); // single piece with free dimensions
-  // blockout (docs/methods/NEW-MAP.md, phase 2): a flat-colour box at the real size of what will replace it, base at y, local X across the road when ry = h.across(s),
+  // blockout: a flat-colour box at the real size of what will replace it, base at y, local X across the road when ry = h.across(s),
   // its name on a board above it, facing the car that arrives. Returns the group: phase 3 fills this footprint.
   const block = (h, label, c, w, ht, d, x, y, z, ry = 0) => { const T = h.THREE, g = new T.Group(), lw = Math.max(10, label.length * 2.2); g.position.set(x, y, z); g.rotation.y = ry; h.scene.add(g);
     h.pose('boxMesh', h.mat('paint', { c }), g, [0, ht / 2, 0], w, ht, d);
@@ -104,7 +104,7 @@
       if (ix < nx - 1 && iz < nz - 1) idx.push(k, k + nx, k + 1, k + 1, k + nx, k + nx + 1);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    // layers (o.layerSet, otherwise th.layerSet; docs/methods/MAP-ENGINE-OPTIONS.md): up to 4 textures on top of o.mat, each with its weight per vertex (slope, distance to the road, altitude); same draw pass
+    // layers (o.layerSet, otherwise th.layerSet): up to 4 textures on top of o.mat, each with its weight per vertex (slope, distance to the road, altitude); same draw pass
     const layerSet = o.layerSet || h.TH.layerSet; let mt = o.mat;
     if (layerSet && mt.map) {
       const N = g.attributes.normal.array, C = new Float32Array(nx * nz * 4), ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };

@@ -2,7 +2,7 @@
 
 <p align="center"><b><a href="https://rovis91.github.io/redline-racer/">▶ Play now in your browser</a></b> · no install, no download</p>
 
-<p align="center"><img src=".github/images/circuits.jpg" alt="The 12 tracks"></p>
+<p align="center"><img src=".github/images/circuits.jpg" alt="Twelve of the tracks"></p>
 
 ## How to play
 
@@ -10,36 +10,41 @@ Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.htm
 
 | Control | Keyboard | Gamepad |
 |---|---|---|
-| Accelerate / brake / steer | ↑ ↓ ← → or ZQSD | ZR / ZL, stick |
+| Accelerate / brake / steer | ↑ ↓ ← → or WASD (ZQSD on AZERTY) | ZR / ZL, stick |
 | Handbrake (starts a slide) | Space | A |
 | Nitro | X or N | X |
 | Automatic / manual gearbox | G | − |
-| Shift down / up (manual) | A / E | L / R |
+| Shift down / up (manual) | Q / E (A / E on AZERTY) | L / R |
 | Back on track (hold 0.5 s) | B (split screen: B or Backspace) | right stick click (Joy-Con: Home / Capture) |
 | Next radio station | C | left stick click |
 | Mute music | M | |
-| Ghost to chase (bronze, silver, gold, personal best) | F | |
 | Copy a challenge link of your last lap | L | |
-| Pause / restart | Esc or P / R | + |
+| Pause | Esc or P | + |
+| Restart (one player) | R | |
 
-Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: ZQSD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO (RESET, held, puts you back on track), and the car accelerates by itself (solo and online). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
+Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: WASD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO (RESET, held, puts you back on track), and the car accelerates by itself (solo and online). To play online, choose ONLINE on the screen after the title and share the 4-letter room code or the link.
 
 ## Features
 
-- **12 tracks**, each with its own layout, car, radio stations, scenery and HUD: a neon highway city, a mountain pass, a bay expressway, Paris at dawn, a Los Angeles canal at sunset, an indoor arena, a snowy pass, a dirt-road rally stage, a Persian bazaar, a dam, a lost jungle city and a beach.
-- **Game modes**: time attack with ghost medals, drift, race against three AI rivals, elimination, and a full-night **Tour** with points and a trophy.
-- **Up to 4 players** on one screen, or **online** peer-to-peer over WebRTC: no server of our own, no account.
-- **Driving model** inspired by a real Japanese GT: automatic or manual gearbox, handbrake slides, nitro, slipstream, smashable scenery.
+- **18 tracks**, each with its own layout, car, radio stations, scenery and HUD: a neon highway city, a mountain pass, a bay expressway, Paris at dawn, a Los Angeles canal at sunset, an indoor arena, a snowy pass, a dirt-road rally stage, a Persian bazaar, a dam, a lost jungle city, a beach, a Greek island, a secret desert base, rock pillars above the clouds, a volcanic island, a moon base and a drowned motorway.
+- **Game modes**: time attack against the ghost of the next medal, drift, race against three AI rivals, elimination, WRECK (damage and takedowns), and a full-night **Tour** with points and a trophy.
+- **Up to 4 players** on one screen, or **online** races, peer-to-peer over WebRTC: no server of our own, no account.
+- **Driving model** inspired by a real Japanese GT: automatic or manual gearbox, handbrake slides, nitro, slipstream, scenery and walls that break. In races, damage slows the car a little; in WRECK mode it can put you out.
 - **Live-synthesised soundtrack**: three or more radio stations per track (darksynth, eurobeat, g-funk, rumba…) that react to how you drive.
 - **Challenge links**: send a lap as a URL and your friend races your ghost.
-- **Responsive circuit selection**: local scenery previews and track cards; full circuits are prepared only after Start.
+- **Responsive circuit selection**: local scenery previews and track cards; a new circuit is prepared only after Start.
 - Pixel-art 3D with [three.js](https://threejs.org); a static site with no build step.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 
-- [three.js](https://threejs.org) r187 (MIT), [PeerJS](https://peerjs.com) 1.5.4 (MIT).
+- [three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT).
 - Fonts Press Start 2P and DotGothic16 (SIL Open Font License).
 - Drum samples: Roland TR-808 recordings by Michael Fischer (Technopolis, 1994), freely distributed by their author without a formal license; see `assets/samples/TR808.TXT`.
+- Acoustic drums: Versilian Community Sample Library (CC0).
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
 - Cars have invented names; their specs are inspired by real cars. Tracks, scenery, station names and music are original.
 

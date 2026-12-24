@@ -1,5 +1,5 @@
-// Textures specific to "piliers" (Sky Pillars): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only). See docs/ASSET-GENERATION.md.
-// These are the shared materials of the map (docs/proposals/sky-pillars/AMBIANCE-V2.html): each one is used by several asset families, so each tint is one draw pass for the whole map.
+// Textures specific to "piliers" (Sky Pillars): completes the textures.js catalogue (same conventions: 8 px per metre, a base tone, grain, joints, wear; `rand` only).
+// These are the shared materials of the map: each one is used by several asset families, so each tint is one draw pass for the whole map.
 (() => {
   const grain = (g, { R, rand, veil }, n, a = 0.18, S = 64) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, i % 3 ? '#000' : '#fff', rand() * S | 0, rand() * S | 0, 1 + (rand() * 2 | 0), 1); });
   Object.assign(TEXTURES, {

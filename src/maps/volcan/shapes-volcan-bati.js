@@ -1,7 +1,7 @@
 // Shapes specific to "volcan", family "buildings": completes the shapes.js catalogue. Metres, origin on the ground at the centre of the building, Y up.
 // Assemblies (boxes [zone, w, h, d, x, y, z, rotation]); X along the road, front toward -Z (the road), +Z away from it. Bodies go 3 m into the ground so that they sit on a slope.
 // Zones are keys of the map's shared materials (MAT in scenery-volcan.js): the paints red, yellow, blue, green, orange, violet, teal, white; trim, roof, dark, stone, concrete, paving, steel, wood, lamp.
-// See docs/proposals/volcanic-island/AMBIANCE-V2.html, zones 1, 5 and 6: small gabled timber houses, one strong colour each, white trims, dark roofs. Not stucco, not tiles, not pastel.
+// Zones 1, 5 and 6: small gabled timber houses, one strong colour each, white trims, dark roofs. Not stucco, not tiles, not pastel.
 (function () {
   const pair = f => [-1, 1].map(f);
   // gable roof over a w × d body whose eaves are at ht, ridge along X: two dark slopes, the two gable ends in the wall paint, white barge boards

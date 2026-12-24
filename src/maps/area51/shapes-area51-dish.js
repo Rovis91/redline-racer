@@ -1,5 +1,5 @@
 // Shapes specific to "area51", family "dishes and radio": completes the shapes.js catalogue. Metres, Y up. For the pilot only D1, the 120 m listening dish, the landmark of the lap.
-// See docs/proposals/area51/AMBIANCE-V2.html, zone 3: off-white dish, grey lattice back structure, a massive pale concrete pedestal (the 70 m Goldstone antenna is the model). Not a satellite-TV dish, not a radome.
+// Zone 3: off-white dish, grey lattice back structure, a massive pale concrete pedestal (the 70 m Goldstone antenna is the model). Not a satellite-TV dish, not a radome.
 // The reflector and its back structure have their origin at the vertex of the bowl and open toward +Y: the placement tilts them. The mount has its origin on the ground, its elevation axis at height hs.
 (function () {
   const pair = f => [-1, 1].map(f);

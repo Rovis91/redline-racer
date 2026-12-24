@@ -21,7 +21,7 @@
     const S = { race: null, raceEnd: false, tRace: 0, lapN: 1, best: store.get('best') || 0, bestG: store.get('glisse') || 0, glEnd: null, tnEnd: null, lastIdx: null, mode: 'solo', diff: 0, GLT, medal };
     S.ghostIdx = CHALLENGE_DEF ? 5 : medal(S.best) < 3 ? medal(S.best) + 2 : 1; // the first medal not yet won, otherwise the record
     S.chooseF = f => { S.ghostIdx = f; };
-    // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in traces-gold.js, brought back to the gold threshold time.
+    // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in gold-laps.js, brought back to the gold threshold time.
     S.traceF = () => { const f = S.ghostIdx, i = f - 2; if (f < 2) return f ? ghost : null; if (f === 5) return CHALLENGE_DEF.trace; if (medF[i]) return medF[i];
       const gold = i === 2 ? G.challengeRead((G.TRACES_GOLD || {})[M.id]) : { err: 1 }; return medF[i] = gold.err ? G.stretch(ref.trace, MED[i]) : G.stretch(gold.trace, REF * MED[2] / gold.t); };
     // Championship: one in progress per difficulty (vpr8.tourAll from the night's order, { handle, pts }), trophy per difficulty (vpr7.trophy, best final place from 1 to 3)
