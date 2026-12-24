@@ -7,9 +7,10 @@
       for (const q of gs) { A.set(q.attributes[n].array, b); b += q.attributes[n].array.length; } g.setAttribute(n, new THREE.BufferAttribute(A, n === 'uv' ? 2 : 3)); } g.computeVertexNormals(); return g; };
   const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { g.rotateZ(rz); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); return g; };
   Object.assign(SHAPES, {
-    // dovecote (Tinos), 5 × 5 m, 8 m: a lime tower, the upper storey pierced with two triangles of pigeon holes on the front, a finial on each corner, a low blue door
+    // dovecote (Tinos), 5 × 5 m, 8 m: a lime tower, the upper storey pierced with two triangles of pigeon holes on the front and on the two sides a car sees coming, a finial on each corner, a low blue door
     pigeonnierEgee: () => [['ocre', 5, 6, 5, 0, -3, 0], ['blanc', 5, 6.6, 5, 0, 3.3, 0, null, 1], ['blanc', 5.4, 0.3, 5.4, 0, 6.75, 0], ['bleu', 0.2, 1.8, 1, 2.52, 0.9, 0], ['pierre', 0.15, 0.25, 4.4, 2.52, 3.6, 0],
-      ...[-1, 1].flatMap(k => [0, 1, 2].flatMap(r => Array.from({ length: 3 - r }, (_, c) => ['tronc', 0.15, 0.36, 0.36, 2.52, 4.3 + r * 0.6, k * 1.15 + (c - (2 - r) / 2) * 0.6]))),
+      ...[-1, 1].flatMap(k => [0, 1, 2].flatMap(r => Array.from({ length: 3 - r }, (_, c) => { const y = 4.3 + r * 0.6, t = k * 1.15 + (c - (2 - r) / 2) * 0.6; return [['tronc', 0.15, 0.36, 0.36, 2.52, y, t], ...[-1, 1].map(e => ['tronc', 0.36, 0.36, 0.15, t, y, e * 2.52])]; }).flat())),
+      ...[-1, 1].map(e => ['pierre', 4.4, 0.25, 0.15, 0, 3.6, e * 2.52]),
       ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => ['blanc', 0.55, 1.2, 0.55, a * 2.3, 7.5, b * 2.3])],
     // well: a round-looking stone curb under a lime rim, two posts, the windlass and its bucket
     puitsEgee: () => [['pierre', 1.9, 3, 1.9, 0, -0.5, 0], ['blanc', 2.15, 0.16, 2.15, 0, 1.08, 0], ['tronc', 0.16, 1.7, 0.16, 0, 1.9, -0.85], ['tronc', 0.16, 1.7, 0.16, 0, 1.9, 0.85], ['tronc', 0.2, 0.2, 2.1, 0, 2.7, 0], ['boisB', 0.42, 0.42, 0.42, 0.75, 1.37, 0.5]],
