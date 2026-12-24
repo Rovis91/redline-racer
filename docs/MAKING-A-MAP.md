@@ -56,7 +56,7 @@ An entry in the `MAPS` array of `src/data/maps.js` (copy the theme of a close ma
 
 ## Looking at it
 
-`node tools/plan.js` shows a place, a zone or a whole lap in seconds, with a before and after. An object is accepted when it is recognised from the race camera at speed (`--step=15`); `--view=` only checks the model. Look at boards, not at single pictures, and use `--burst=6` for what moves.
+`node tools/plan.js` shows a place, a zone or a whole lap in seconds, with a before and after. An object is accepted when it is recognised from the race camera at speed (`--burst=6 --step=15`); `--view=` only checks the model. Look at boards, not at single pictures, and use `--burst=6` alone for what flickers.
 
 ## Traps
 
@@ -66,5 +66,5 @@ An entry in the `MAPS` array of `src/data/maps.js` (copy the theme of a close ma
 - Animating a texture moves every object that shares it.
 - A surface laid over the road by the scenery hides its wetness.
 - One tick serves all the split screen views and follows the first player. What depends on the car being looked at goes in `tick.view`.
-- A zone between two points (ambience, haze, spray, no chevrons) must not cross the start line: it would vanish without a word.
+- A zone between two points (ambience, haze given by two points, spray, no chevrons) must not cross the start line: it would vanish without a word.
 - The dynamic light takes `onBeforeCompile` of the materials it lights: a patch set there by a map is lost.

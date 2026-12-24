@@ -30,7 +30,7 @@ At speed and at this resolution, the player must read the road, the next corner 
 - A tunnel is a dark mouth from outside, too dark for a moment on entry, dazzling at the exit. Always a ramp, never a switch.
 - Fog takes the colour of the horizon.
 - Weak headlights on snow and at dawn: a full beam washes out the road.
-- Water is the one surface with filtered textures and a mirror image. Elsewhere, linear filtering breaks the pixel look, above all on near rock and walls; use it only against a pattern that shimmers.
+- Water has filtered textures and a mirror image; a wet road mirrors too. Elsewhere, linear filtering breaks the pixel look, above all on near rock and walls; use it only against a pattern that shimmers.
 - Glow stays small.
 
 ## Avoid

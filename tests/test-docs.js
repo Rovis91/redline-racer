@@ -6,6 +6,7 @@ for (const f of files) { if (f === 'CLAUDE.md' || f === 'tests/test-docs.js') co
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), bad = x => wrong.push(f + ' : ' + x), md = f.endsWith('.md');
   for (const [p] of s.matchAll(/\bdocs\/[\w./-]*\w/g)) if (!has(p)) bad(p);
   for (const [, p] of s.matchAll(/(?<![\w/.-])([A-Z][A-Z-]{3,}\.md)\b/g)) if (!['', 'docs/'].some(d => has(d + p))) bad(p);
+  for (const [, p] of s.matchAll(/(?<![\w\/.-])((?:methods|proposals|adr)\/[\w.-]+\.(?:md|html))\b/g)) if (!has('docs/' + p) && !has(path.join(path.dirname(f), p))) bad(p); // written without docs/
   if (!md) continue;
   for (const [, p] of s.matchAll(/\]\((?!https?:|#)([^)#]+)/g)) if (!has(path.join(path.dirname(f), p))) bad('link ' + p);
   for (const [, p, pattern] of s.matchAll(/`(?:node |sh |python (?:-I )?)?((?:src|tools|tests|pages|assets|vendor)\/[\w./-]*)([*<]?)/g)) if (!pattern && !has(p)) bad(p); } // `src/maps/<map>/` and `damage-*.js` are patterns

@@ -36,10 +36,10 @@ Around them: `network.js` replaces the step of the race when online, `devices.js
 
 1. `index.html` shows the title and loads the list of scripts, then the loader.
 2. The loader fetches the shared scripts in parallel and runs them in order.
-3. It adds the scripts of the chosen map only, then `launchGame` builds that map.
+3. It adds the scripts of the chosen map, and the few it borrows from others, then `launchGame` builds that map.
 4. The sampled notes, PeerJS and the debug tools load when they are first needed.
 
-Changing map stops the current instance and builds or resumes the other. The renderer and the sound engine are shared.
+Changing map puts the current one on standby, still in memory, and builds or resumes the other. The renderer and the sound engine are shared.
 
 ## One frame
 
@@ -47,4 +47,4 @@ Read the inputs, advance the simulation by as many fixed steps as the elapsed ti
 
 ## Where to tune
 
-Everything about one map is in its entry in `src/data/maps.js`; its fields are described at the top of that file. Handling, nitro, surfaces, rivals and wear are constants in `sim.js`. Light and the retro look are at the start of `game.js`.
+The settings of one map are in its entry in `src/data/maps.js`, most of them described at the top of that file; its drift medals are in `game.js` (`GLM`). Handling, nitro, surfaces, rivals and the wear of the cars are constants in `sim.js`; the strength of walls is in `destruction.js` (materials) and `damage-walls.js`. Light and the retro look are at the start of `game.js`.

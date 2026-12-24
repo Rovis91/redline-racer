@@ -6,16 +6,16 @@
 <script>
 // Runs a lap on autopilot and records a 960 × 540 capture at regular intervals, with no one watching the screen.
 // To be served by tools/capture.py. Parameters:
-//   carte=ville|touge|wangan|paris|canal|stade|givre|terre   pas=10 (race seconds between two captures)   tours=1   style=net (empty = default rendering)
-//   idx=700,1351   instead of pas: one capture as the car passes these track samples (to review a specific spot)
-//   mode=course   the game mode (remembered as in the menu, otherwise the browser's one); tour=3: the idx captures only from this lap on (with tours=3)
-//   vue=angle,distance,hauteur   inspection camera around the car (window.__g.view), otherwise the race camera
-//   degats=0.7   each zone of each car damaged to this level (0 to 1) from the start, instead of relying on the autopilot's impacts
-//   force=mur|wallL|droit|nitro|glisse   with idx: over the 40 samples before each capture, the car is pushed against the right wall (wallL: left), or goes straight, heading locked for 150 frames (droit: into the wall of a bend; in race the game calls the sim.js driver without going through this relay), or nitro held, or nitro held while skidding (sim.js skid driver) (the autopilot does neither)
-//   taille=1920x1080   size of the game page (960x540 by default): with the net style, the scene is rendered at this resolution (finer than the game, for detail review)
-//   jeu=1   each capture puts side by side, at the same height, the game's real rendering (270 lines, enlarged pixels, HUD) on the left and the style rendering (net by default) on the right
+//   map=ville|touge|wangan|paris|canal|stade|givre|terre   step=10 (race seconds between two captures)   laps=1   style=net (empty = default rendering)
+//   idx=700,1351   instead of step: one capture as the car passes these track samples (to review a specific spot)
+//   mode=raceCase   the game mode (remembered as in the menu, otherwise the browser's one); lap=3: the idx captures only from this lap on (with laps=3)
+//   view=angle,distance,height   inspection camera around the car (window.__g.view), otherwise the race camera
+//   damage=0.7   each zone of each car damaged to this level (0 to 1) from the start, instead of relying on the autopilot's impacts
+//   force=intoWall|wallL|straight|nitro|glisse   with idx: over the 40 samples before each capture, the car is pushed against the right wall (wallL: left), or goes straight, heading locked for 150 frames (straight: into the wall of a bend; in race the game calls the sim.js driver without going through this relay), or nitro held, or nitro held while skidding (sim.js skid driver) (the autopilot does neither)
+//   size=1920x1080   size of the game page (960x540 by default): with the net style, the scene is rendered at this resolution (finer than the game, for detail review)
+//   game=1   each capture puts side by side, at the same height, the game's real rendering (270 lines, enlarged pixels, HUD) on the left and the style rendering (net by default) on the right
 //   opt={"th":{…}}   map options tried without touching maps.js (merged into the map by game.js)
-// Result: captures/<carte>-NN.jpg and captures/<carte>.json = { vues: [{ n, t, idx, kmh, tunnel }], erreurs, msPerFrame, tour }.
+// Result: captures/<map>-NN.jpg and captures/<map>.json = { mapDef, views: [{ n, t, idx, kmh, tunnel }], errors, msPerFrame, lapRun }.
 // When the page title changes to "FINI", everything is written.
 (async () => {
   const q = new URLSearchParams(location.search), deg = +(q.get('damage') || 0), mapDef = q.get('map') || 'ville', stepSec = +(q.get('step') || 10), lapCount = +(q.get('laps') || 1), style = q.get('style') ?? 'net';
@@ -35,7 +35,7 @@
   await new Promise(r => setTimeout(r, 1000));
   const g = w.__g, gj = wj && wj.__g; if (!g || wj && !gj) { log('ERROR: the game does not start — ' + errors.join(' | ')); document.title = 'FINI (erreur)'; return; }
   if (gj && q.get('view')) gj.view = q.get('view').split(',').map(Number);
-  // jeu=1: the real-rendering page follows the car of the main page (copy of its state at each frame), then the two images are pasted together
+  // game=1: the real-rendering page follows the car of the main page (copy of its state at each frame), then the two images are pasted together
   const follows = t => { if (!gj) return; for (const k in g.car) if (typeof g.car[k] === 'number' || typeof g.car[k] === 'boolean') gj.car[k] = g.car[k]; gj.frame(t); };
   const image = async () => { const a = g.renderer.domElement; if (!gj) return a.toDataURL('image/jpeg', 0.8);
     const b = gj.renderer.domElement, kb = a.height / b.height, c = document.createElement('canvas'); c.width = Math.round(b.width * kb) + a.width; c.height = a.height;

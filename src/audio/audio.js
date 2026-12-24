@@ -8,7 +8,7 @@
 (() => {
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let TR = 0; // transposition of the last lap, in half-tones
-  const hz = m => 440 * 2 ** ((m + TR - 69) / 12), R = -99, OUT = 0.56, CLACK = 0.6, LEV = 1; // R: silence in a theme (see mel() in maps.js)
+  const hz = m => 440 * 2 ** ((m + TR - 69) / 12), R = -99, OUT = 0.56, CLACK = 0.6, LEV = 1; // R: silence in a theme (see seq() in maps.js)
   let M = MAP_DEF, ST = M.radio, TH = M.th;
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
   const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };

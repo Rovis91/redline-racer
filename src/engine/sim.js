@@ -5,7 +5,7 @@
   // This file reads no global map: several tracks can live side by side (tests, map change).
   // Units: metres, seconds, radians. The track is a closed loop of samples (T.S), one every 2 m or so; c.dist counts them since the line, laps included; c.d is the offset from the centre, positive to the right.
   // inp, the input of one step: { steer: -1 to 1 (right positive), gas: 0 to 1, brake: 0 to 1, hand: handbrake, nitro, back: put back on the track when held }. dt is always 1/120 s: every constant is tuned for it.
-  const TOP = 55; // reference speed (m/s) for the visual effects
+  const TOP = 55; // reference speed (m/s): nitro and visual effects
   // Speedometer reading (km/h) at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower;
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
   const dialKmh = (M, v) => { const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
@@ -181,7 +181,7 @@
     const road = (i, k) => { let q = mixed(SURF[sf.backdrop || 'sec'], SURF.damp, (rainFx[i] ? clamp(0.3 + (rainFx[i] - 1) * 0.35, 0, 1) : 0) * k * (M.tun ? 1 - tz(i) : 1)); for (const [z, t, f] of sz) q = mixed(q, t, z(i) * f); return q; };
     const surf = S.map((_, i) => road(i, 1)), surfDry = surf.map((q, i) => rainFx[i] ? road(i, MO.sec) : q); // surfDry: the same road on the dry line (see MO)
     // tun: the map has a tunnel, from t0 to t1; h0-h1: "hot" sector for the music; sp: the two intermediate times (sample indices)
-    KT.w0 *= CARD.grip || 1; KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard (all at 1 today)
+    KT.w0 *= CARD.grip || 1; KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard
     // jam [pt a, pt b, f]: between these points, trucks drive at f times their speed, so they pile up there (1/f times closer together). tau[j] = cumulative time (in samples at speed 1) up to j
     let tau = null; if (M.jam) { const [a, b, f] = M.jam, z = span(at(a), at(b), 10); tau = new Float64Array(n + 1); for (let j = 0; j < n; j++) tau[j + 1] = tau[j] + 1 / (1 - (1 - f) * z(j)); }
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())

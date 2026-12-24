@@ -1,8 +1,8 @@
 // The game's maps: one map = a track + a car + a radio + a theme (scenery, light, interface). No rendering here.
-// Loaded before sim.js (browser) or by it (node). The first map is chosen at load: ?map=<id>, otherwise the last one played. Changing map does not reload the page: see launchGame in game.js.
+// Loaded before sim.js (browser) or by it (node). The first map is chosen at load: a challenge link, then ?map=<id>, otherwise the last one selected. Changing map does not reload the page: see launchGame in game.js.
 //
 // Map fields:
-//   W half-width of the road (m) · dial [shown, true] speedometer: what it reads, in km/h, at the car's true peak speed on the map (the autopilot's flying lap, node tools/speed.js); the first number is the one to set by eye against the scenery, below the peak the reading falls faster than the speed (sim.js dialKmh) · wide [[a, b, w], …] half-width w between points a and b, wider or narrower than W · place { c: [x, z], r, a, piers, island, gap } circle where you can drive anywhere, with a monument's piers (boxes [x, z, half-widths] in its frame rotated by a) and its central island (island [radius of the ring of bollards, half-opening on the axis of the great arch]) · grip: not read by the game, only by test-speedometer.js (the grip that drives is car.grip) · sc scale of the track · pts [x, z, altitude], clockwise, start at [0]
+//   W half-width of the road (m) · dial [shown, true] speedometer: what it reads, in km/h, at the car's true peak speed on the map (the autopilot's flying lap, node tools/speed.js); the first number is the one to set by eye against the scenery, below the peak the reading falls faster than the speed (sim.js dialKmh) · wide [[a, b, w], …] half-width w between points a and b, wider or narrower than W: only the limits move, the drawn road stays at W in the open, and so do the guardrails unless the map has relief (a free-form tunnel follows w) · place { c: [x, z], r, a, piers, island, gap } circle where you can drive anywhere, with a monument's piers (boxes [x, z, half-widths] in its frame rotated by a) and its central island (island [radius of the ring of bollards, half-opening on the axis of the great arch]), gap: the circle is a wall only from this many metres off the road on, nearer the wall of the road goes straight on · grip: not read by the game, only by test-speedometer.js (the grip that drives is car.grip) · sc scale of the track · pts [x, z, altitude], clockwise, start at [0]
 //   camH camera height (m, 3.2 by default: raise it when the car hides the road) · spd [start, full] range of the speed effects in true km/h (shake, vignette, blur, wide angle; default 130, 200) · tun [a, b] tunnel between two points (or null) · hotList [a, b] sector where the music goes wild · amb [[a, b], …] zones where the place's ambience is heard · sect [a, b] the two intermediate sections
 //   jumps [[point, length, height, pit, depth], …] ramp that ends cleanly at the point, followed or not by a pit (m) · trough [[a, b, width, radius], …] rollable walls: a quarter tube on each side of the flat between points a and b. Either one activates the relief (height, gravity, flight: see sim.js); th.wallFace = texture of the rollable walls
 //   surf: surface (SURF in sim.js) { backdrop, zones: [[a, b, type, force]], wide }: wide = outside the asphalt band (wide parts, square); to match what the scenery lays there
@@ -23,7 +23,7 @@
   const car = (o) => Object.assign({ up: o.red * 0.94, down: o.red * 0.775, eff: 0.88, trac: 8.5, rwd: 1, sound: 1 }, o);
 
   // ---------- radio: three stations per map (four on touge), each with its own instrumentation and form (original compositions, played by audio.js) ----------
-  // A station: name, fq, vol (level, set by measurement in audition.html), genre, bpm, sw (swing, as a fraction of a sixteenth note), key (tonic of the themes) ·
+  // A station: name, fq, vol (level, set by measurement in listen.html), genre, bpm, sw (swing, as a fraction of a sixteenth note), key (tonic of the themes) ·
   //   drum kit (KIT in audio.js) · eq [low dB, mid Hz, mid dB, high dB] · rev reverb · echo [steps, feedback] · pump depth of the
   //   pump under the kick (1 = none) · sweep filter swept over 8 bars · drive saturation of the whole bus ·
   //   prog: chord progressions (the section chooses with P1) ·
@@ -911,7 +911,7 @@
         sec: { i: 'c1 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s1 h0 b1 c0', c: 'k1 s0 b0 c1 l0', x: 'c1 l1 P1', u: 'k0 h0 b1 c0 roll P1', e: 'k1 s1 b0 c1 l1 P1' }, form: 'iabcxucceabc' }),
 
     ],
-    // dam: the car radio of a 1974 state saloon, on the OIRT band (66 to 74 MHz). Levels (vol) not measured in audition.html: to be set
+    // dam: the car radio of a 1974 state saloon, on the OIRT band (66 to 74 MHz). Levels (vol) not measured in listen.html: to be set
     barrage: [
       themes.barrage,
       // krautrock motorik: hypnotic straight drums (eighth-note hi-hat, snare on 2 and 4), repetitive bass, guitar or looping sequence; no clap or break
@@ -925,7 +925,7 @@
         b: ['bassFingerS', '0 - - 0 - 12 - - 7 - - 0 - 12 7 -', '0 - 7 - 12 - 7 - 0 - 7 - 12 - 7 -'], c: ['rhodesSoft', '..x..x....x..x..', 'x.....x...x.....'], d: ['stringsSustained', 0],
         sec: { i: 'c1 lo', a: 'k0 s0 h0 b0 c0', b: 'k1 s0 b0 c0 d', c: 'k1 s0 h1 b1 c0', x: 'c1 d P1', u: 'k0 h1 b0 c1 roll P1', e: 'k1 s0 h1 b1 c0 P1' }, form: 'iabcxuceabcc' }),
     ],
-    chapada: [ // Chapada in the morning: three stations sketched for V1 (vol to be set by measurement in audition.html), original compositions, themes on the chord notes
+    chapada: [ // Chapada in the morning: three stations sketched for V1 (vol to be set by measurement in listen.html), original compositions, themes on the chord notes
       themes.chapada,
       // MPB: nylon guitar or piano, round bass, soft drums or light percussion, voice; no drum machine, clap, or thick pad
       st({ name: 'MPB AURORA', lO: -12, cO: -12, drumset: { sS: 'xs', hS: 'shk2', hA: 'shk' }, fq: '96.1', vol: 1.51, genre: 'MPB', bpm: 96, scl: 'majeur', key: 57, kit: 'lin', eq: [1, 900, -1, 1], rev: 0.2, echo: [3, 0.22], pump: 1, // four-note chords, electric piano, wordless voice
@@ -943,7 +943,7 @@
         sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 b1 c1 d', c: 'k0 s0 b0 c0 l0', x: 'c1 l1 d P1', e: 'k0 s0 b1 c0 l1 P1' }, form: 'iabccxecabcc' }),
     ],
     // route royale: late-90s rally music (breakbeat, house, techno) with santur and tar; borrowed minor second (E flat over D, B flat over A), like the hijaz mode.
-    // Original compositions: tempo, key and grooves taken from the user's references (separated with demucs), themes written here. Levels (vol) set by measurement in audition.html (to about -21 dB RMS, like the earth and the canal)
+    // Original compositions: tempo, key and grooves taken from the user's references (separated with demucs), themes written here. Levels (vol) set by measurement in listen.html (to about -21 dB RMS, like the earth and the canal)
     perse: [
       // 90s breakbeat: chopped sampled break, low bass or Reese, stabs or arpeggio; no four-on-the-floor kick, no dense pad, no clap
       st({ name: 'ROUTE 129', aO: -12, drumset: { sS: 'sn3', sR: 1.1, hS: 'tmb', hA: 'hhc' }, fq: '99.2', vol: 1, genre: 'BREAKBEAT', bpm: 129, sw: 0.04, scl: 'mineur', borrows: 'Eb D', key: 50, kit: 'brk', eq: [-4, 1600, 3, 4], rev: 0.18, echo: [3, 0.27], pump: 0.5, // in the style of late-90s rally game menus: broken kick, drone bass on the tonic, wide pad, santur arpeggio, rare theme on tar

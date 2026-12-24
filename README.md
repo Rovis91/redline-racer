@@ -19,9 +19,10 @@ Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.htm
 | Next radio station | C | left stick click |
 | Mute music | M | |
 | Copy a challenge link of your last lap | L | |
-| Pause / restart | Esc or P / R | + |
+| Pause | Esc or P | + |
+| Restart (one player) | R | |
 
-Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: WASD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO (RESET, held, puts you back on track), and the car accelerates by itself (solo and online). To play online, choose ONLINE on the title screen and share the 4-letter room code or the link.
+Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboard split in two: WASD on the left, arrows on the right). On a phone or a tablet, held sideways: slide the left thumb to steer, the right thumb holds BRAKE, DRIFT and NITRO (RESET, held, puts you back on track), and the car accelerates by itself (solo and online). To play online, choose ONLINE on the screen after the title and share the 4-letter room code or the link.
 
 ## Features
 
@@ -43,6 +44,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECT
 - [three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT).
 - Fonts Press Start 2P and DotGothic16 (SIL Open Font License).
 - Drum samples: Roland TR-808 recordings by Michael Fischer (Technopolis, 1994), freely distributed by their author without a formal license; see `assets/samples/TR808.TXT`.
+- Acoustic drums: Versilian Community Sample Library (CC0).
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
 - Cars have invented names; their specs are inspired by real cars. Tracks, scenery, station names and music are original.
 

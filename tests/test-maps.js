@@ -225,7 +225,7 @@ console.log(`OK  gold ghosts: ${goldTxt.join(' · ')} ; longest challenge link: 
   console.log(`OK  surfaces (touge) : ${txt}, an ice plate ${tp.toFixed(1)} s; braking from 200 km/h / radius at 120 km/h: ${surfTxt}`);
 }
 // radio: three stations per map (four at most); a form of at least 32 measures made of different sections; sound timbres and drum sets known to audio.js
-// (variety to the ear is measured in the browser: the "Station variety" button of audition.html; there is no Web Audio under node)
+// (variety to the ear is measured in the browser: the "Station variety" button of listen.html; there is no Web Audio under node)
 const SRC = require('fs').readFileSync(__dirname + '/../src/audio/audio.js', 'utf8'), seen = new Set();
 new Function(SRC); // audio.js parses without syntax error (otherwise the game stays silent: SOUND does not exist)
 const SCL = { mineur: [0, 2, 3, 5, 7, 8, 10], majeur: [0, 2, 4, 5, 7, 9, 11] }, LABELS = ['do', 'do#', 'ré', 'mib', 'mi', 'fa', 'fa#', 'ground', 'lab', 'la', 'sib', 'si'];

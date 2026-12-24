@@ -196,7 +196,7 @@
 
   // ---------- piste ----------
   // roadway: one slab of 2W × 32 m. Grain, patches, joints, crack, rubber on the wheel paths, worn paint.
-  // The alpha of the texture encodes the puddles (read by the dynamic light: the less opaque, the more it reflects); wet = 2: the central gutter of the canal
+  // No transparent hole here: it would show as a puddle, even when dry. The alpha of the texture encodes the puddles (read by the dynamic light: the less opaque, the more it reflects); wet = 2: the central gutter of the canal
   roadway: (asph, spk, edge, dash, k1, k2, wet) => [64, 256, (g, { R, rnd, veil, speckle }) => {
     R(g, asph, 0, 0, 64, 256); speckle(g, 900, spk, 1, 256);
     veil(g, 0.25, () => { speckle(g, 500, '#000', 1, 256); speckle(g, 160, '#fff', 1, 256); });

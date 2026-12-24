@@ -1,4 +1,4 @@
-// Listening bench: each sound of the game played alone by the real engine (audio.js), music validation, race mix, measures. The page (audition.html) is only a shell.
+// Listening bench: each sound of the game played alone by the real engine (audio.js), music validation, race mix, measures. The page (listen.html) is only a shell.
 (() => {
   const $ = id => document.getElementById(id);
   const FAMILY = { mus: 'Musique', motorFam: 'Engine and gearbox', tire: 'Tyres (skidding)', wind: 'Vent', amb: 'Place ambience', impact: 'Chocs, frottement, boost', ui: 'Interface (bips, jingle, radio)', rainFx: 'Pluie' };
