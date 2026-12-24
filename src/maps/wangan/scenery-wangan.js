@@ -7,9 +7,11 @@
     // trench and submerged tunnel under the channel, back into the city. Water exists only where the road passes over it (bridge) or under it (tunnel). ----------
     wangan(h) {
       const { THREE, S, N, W, rnd, T } = h;
-      const mm = new Map(), M = (n, o = {}, ...a) => { const m = h.mat(n, o, ...a), k = JSON.stringify([n, o, a]); if (n === 'metalPale') m.userData.mc = 1, m.userData.family = 'metalPale'; return o.emis ? m : mm.get(k) || mm.set(k, m).get(k); }; // non-luminous materials shared with equal settings: same image, fewer merged batches (the luminous ones stay apart: rhythm.js modulates them). h.mat is still called: its textures draw on rnd, the scenery must not move
+      // materials shared with equal settings, and one family per drawing, whatever its tint (game.js "merge"): fewer draw calls. h.mat is still called: its textures draw on rnd, the scenery must not move
+      const mm = new Map(), METAL = { matGray: 0x545861, gantryGray: 0x666a73, castiron: 0x22412f }, M = (n, o = {}, ...a) => { if (METAL[n]) [n, o] = ['metalPale', { c: METAL[n], ...o }]; const m = h.mat(n, o, ...a), k = JSON.stringify([n, o, a]); m.userData.family = m.map ? JSON.stringify([n, { ...o, c: 0 }, a]) : 'plain' + (o.emis || 0); return mm.get(k) || mm.set(k, m).get(k); };
       // ---------- the shapes of the map (shapes-wangan-*.js): one geometry per zone, already shaded in its vertex colours. DSK: what each zone is made of; a number is a paint, multiplied into the vertex colours of the one white sheet metal (PAINT), so all the paints share a draw call; [paint, material]: the same on another drawing ----------
-      const PAINT = h.mat('metalPale'), CONT = h.mat('conteneurWangan'), litMat = (n, ...a) => h.mat(n, { emissive: 0xffffff, emissiveMap: h.tx(n, 1, ...a) }, 0, ...a); // litMat: a surface that takes the light of the street, and its own lit windows
+      const DOTS = [[[], []], [[], []]], dots = (P, C, noFog = 0) => { const [p, c] = DOTS[noFog]; for (let i = 0; i < P.length; i++) { p.push(P[i]); c.push(C.length > 3 ? C[i] : C[i % 3]); } }; // the small still lights: one draw call through the fog, one above it; C: a colour each, or one for all
+      const PAINT = M('metalPale', { c: 0xffffff }), CONT = h.mat('conteneurWangan'), litMat = (n, ...a) => h.mat(n, { emissive: 0xffffff, emissiveMap: h.tx(n, 1, ...a) }, 0, ...a); // litMat: a surface that takes the light of the street, and its own lit windows
       const dyed = (g, c) => { const G = g.clone(), A = G.attributes.color.array, k = new THREE.Color(c); for (let i = 0; i < A.length; i += 3) { A[i] *= k.r; A[i + 1] *= k.g; A[i + 2] *= k.b; } return G; };
       const AUTO = [0xe8e4dc, 0x34343e, 0x9a9ea6, 0xc8302c, 0x34569a, 0xd8d4cc, 0x55555e, 0xb09a6a]; // paints of the parked cars
       const LEAF = h.mat('feuilleWangan', { side: THREE.DoubleSide }, '#2a4430', '#44664a', '#64864e'), HOUSES = litMat('cabinesWangan'), DSK = { structure: 0xe0b020, machinery: 0x9a9ea6, cabin: 0xe8e8e4, noir: 0x24262c, jante: 0xa8acb2, mat: 0x7c828c, steelMat: 0xc8ccd2, whiteN: 0xf2f0ea, craneEdge: 0xe0b020, chock: 0x8a3a2a, orange: 0xf06a1a, keel: 0x9a2c1e, hull: 0x1a2a4a, chimney: 0xc8442c, radiator: 0x3a3e46, vat: 0x9aa4ac, coil: 0x8a94a0, strap: 0xe08a1a, counterweight: 0x3a3e46, carBody: 0xe0a020, redTone: 0xc8202a, stripe: 0x1a2a4a, veil: 0x2a4a7a, peau: 0xd8a888, rimPart: 0xe8ecf4, arcRadius: 0xb8bcc8, hub: 0x5a5e66,
@@ -59,9 +61,10 @@
       }
       set(dress('lampadaireWangan', { lampObj: M('sodium', GLOW) }), masts);
       // green retroreflective expressway signs: each announces what comes next (bridge, port, tunnel under the channel, center)
-      const gray = M('gantryGray'), pan = t => M('signRoad', { emis: 1, retroRefl: 0.7 }, t);
-      for (const [ip, a, b] of [[1, '湾岸線 ↑', '橋 BRIDGE 1km'], [3, '橋 BRIDGE', '港 PORT →'], [17, '港 PORT', '出口 EXIT'], [27, '海底トンネル', 'UNDERSEA 1.4km'], [29, '水深 -25m', '危険物 ✕ HAZMAT'], [39, '湾岸線 WAN-9', '都心 CENTER']])
-        set(dress('portiqueRoute', { structure: 0x8a9098, signLeft: pan(a), signRight: pan(b) }, W), [[0, 0, 0]], marker(h, S[pt(h, ip)]));
+      const gray = M('gantryGray'), BOARDS = [[1, '湾岸線 ↑', '橋 BRIDGE 1km'], [3, '橋 BRIDGE', '港 PORT →'], [17, '港 PORT', '出口 EXIT'], [27, '海底トンネル', 'UNDERSEA 1.4km'], [29, '水深 -25m', '危険物 ✕ HAZMAT'], [39, '湾岸線 WAN-9', '都心 CENTER']], pan = M('panneauxWangan', { emis: 1, retroRefl: 0.7 }, BOARDS.flatMap(([, a, b]) => [a, b]));
+      BOARDS.forEach(([ip], i) => { const p = dress('portiqueRoute', { structure: 0x8a9098, signLeft: pan, signRight: pan }, W); // one sheet for the twelve boards: each takes its cell
+        p.filter(([, m]) => m === pan).forEach(([g], k) => { const u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, (u.getX(j) + k) / 2, 1 - (i + 1 - u.getY(j)) / BOARDS.length); });
+        set(p, [[0, 0, 0]], marker(h, S[pt(h, ip)])); });
       // cable-stayed bridge over the channel: two H-shaped pylons, cables running to the deck
       const wires = [], beaconList = [], pylon = dress('pyloneWangan', { concretePart: M('whiteBridge') }), legX = y => 11.6 - (y - 4) * 0.08, cableM = new THREE.MeshBasicMaterial({ color: 0x6e7480 }), cables = [];
       for (const [px, pz] of [[1407, 215], [1402, 430]]) {
@@ -78,7 +81,7 @@
       { const i0 = near(h, 1340, 150), n = (near(h, 1410, 640) - i0 + N) % N, steel = h.mat('metalPale', { c: 0x8a929c, side: THREE.DoubleSide }), lamps = []; // the deck: steel box girder under the road, walkway along each wall, a row of small lamps on its edge
         for (const sd of [-1, 1]) { h.ribbon(i0, n, sd * W, 0.25, sd * (W + 1.6), 0.25, steel, 8); h.ribbon(i0, n, sd * (W + 1.6), 0.45, sd * (W + 1.3), -1.4, steel, 8); h.ribbon(i0, n, sd * (W + 1.3), -1.4, sd * (W - 2.4), -3.2, steel, 8); for (let k = 0; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = edgePt(s, sd, W + 1.65); lamps.push(x, s.y + 0.2, z); } }
         h.ribbon(i0, n, -(W - 2.4), -3.2, W - 2.4, -3.2, steel, 8);
-        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3)); const lp = new THREE.Points(lg, new THREE.PointsMaterial({ color: 0xffe0b0, size: 2, sizeAttenuation: false })); lp.frustumCulled = false; h.scene.add(lp); }
+        dots(lamps, [1, 0.88, 0.69]); }
 
       // ---------- the submerged tunnel: access trenches, tunnel portals, ventilation towers, buoys marking the tube across the channel ----------
       const concretePart = M('concretePart'), berm = [];
@@ -87,11 +90,10 @@
         for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 15.6), ht = 1.4 - s.y; berm.push([x, s.y - 1 + ht / 2, z, h.across(s), 1, ht, 1]); }
       }
       inst(h, h.geo('berm'), M('concreteGray'), berm);
-      const headEl = { concretePart, cornice: gray, structure: gray, label: M('written', GLOW, 128, 22, '#0e5a38', '#f4f1e0', '湾岸海底トンネル  WAN-9 UNDERSEA TUNNEL', 9), lights: M('lightsLane', GLOW, 4),
-        limit: M('matGray', { visible: false }), signPanel: M('matGray', { visible: false }), structure: M('matGray', { visible: false }) }; // the clearance gauge at the portal is rigid, at 26 m: in the access curve it fell into the wall; placed separately, lower
-      for (const [i, rv] of [[T.t0, 0], [T.t1, Math.PI]]) { const r = marker(h, S[i]); r.rotation.y += rv; h.pose('headTunnel', headEl, r, [0, 0, 0], W); }
-      for (const [i, rv] of [[T.t0 - 13, 0], [T.t1 + 13, Math.PI]]) { const r = marker(h, S[(i + N) % N]); r.rotation.y += rv; // the clearance gantry, over the road itself, 26 m before each portal
-        h.pose('template', { limit: M('striping', GLOW), structure: gray, signPanel: M('written', GLOW, 16, 16, '#f4f0e0', '#c8102e', '4.3m', 7) }, r, [0, 0, 0], W); }
+      const SIGNS = { sign: M('ecriteauxWangan', GLOW), light: M('sodium', GLOW), nose: M('striping', GLOW), pink: M('lampObj', { emis: 1, c: 0xff3a8a }), green: 0x1f8f5a, gold: 0xe8c040, chestnut: 0x7a4428, concreteGray: M('concreteGray'), boards: M('boards', { c: 0xd8b07a }) }, on = (label, i, rv = 0, x = 0, ...a) => { const r = marker(h, S[(i + N) % N]); r.rotation.y += rv; set(dress(label, SIGNS, ...a), [[x, 0, 0]], r); };
+      on('teteTunnelWangan', T.t0, 0, 0, W); on('teteTunnelWangan', T.t1, Math.PI, 0, W); on('gabaritWangan', T.t0 - 13, 0, 0, W); on('gabaritWangan', T.t1 + 13, Math.PI, 0, W);
+      // inside: a ring at the joint of the tube elements every 100 m, jet fans between them, an emergency station on one side then the other
+      for (let i = T.t0 + 24, k = 0; i < T.t1 - 8; i += 25, k++) { if (k % 2 === 0) { on('anneauWangan', i, 0, 0, W); continue; } if (k % 4 === 1) on('ventilateurWangan', i); const s = S[i % N], sd = k % 4 === 1 ? 1 : -1, [x, z] = edgePt(s, sd, W - 0.02); set(dress('secoursWangan', SIGNS), [[x, s.y, z, Math.atan2(s.tz * sd, -s.tx * sd)]]); h.emis(i % N, x + s.tz * sd * 1.2, s.y + 4, z - s.tx * sd * 1.2, 0x50ff90, 12, 1.4, 1); }
       const shutters = M('shutters'), quay = M('asphalt'), lightsRed = [];
       { const s = S[T.t0], [x, z] = edgePt(s, 1, W + 46), r = marker(h, s); r.position.set(x, g.hAt(x, z), z); h.pose('ventilationTower', { shutters, concretePart }, r, [0, 0, 18], 24); lightsRed.push(x, 46, z); }
       { const s = S[T.t1], [x, z] = edgePt(s, -1, W + 40), r = marker(h, s); r.position.set(x, g.hAt(x, z), z); h.pose('ventilationTower', { shutters, concretePart }, r, [0, 0, -18], 20); lightsRed.push(x, 42, z); }
@@ -142,8 +144,7 @@
         if (rnd() < 0.45 && free(x, z, 18)) riders.push([x, g.hAt(x, z), z, Math.PI / 2 + (rnd() - 0.5) * 0.2]);
         x0 += L + walkway;
       }
-      const cabin = M('metalPale', { c: 0xe8e8e4 }), pane = M('paneDark');
-      const lodOf = p => g.dAt(p[0], p[2]) > 80 ? 1 : 0; // the machines deep in the yard: few faces
+            const lodOf = p => g.dAt(p[0], p[2]) > 45 ? 1 : 0; // the machines deep in the yard: few faces
       for (const lo of [0, 1]) { [0, 1].forEach(v => set(dress('cavalierWangan', { carBody: [cols[v ? 1 : 0], CONT] }, v, lo), riders.filter((p, k) => k % 2 === v && lodOf(p) === lo))); set(dress('portiqueParc', { structure: 0x2c6ab8 }, 24, 1, lo), gantries.filter(p => lodOf(p) === lo)); }
       // the quay: gantries over the moored ships, quay tractors waiting under the gantries
       const crane = [0, 1].map(v => dress('portiqueQuai', { structure: 0xd0482e, carBody: [cols[2], CONT] }, v));
@@ -241,8 +242,7 @@
         if (d < dr) { p.position.set(BX1 - d, -3, BZ - BR); p.rotation.y = Math.PI; return; } d -= dr;
         const a = d / BR; p.position.set(BX0 - Math.sin(a) * BR, -3, BZ - Math.cos(a) * BR); p.rotation.y = Math.PI + a;
       };
-      const nf = new THREE.BufferGeometry(); nf.setAttribute('position', new THREE.Float32BufferAttribute(lightsNav, 3));
-      const pnav = new THREE.Points(nf, new THREE.PointsMaterial({ color: 0xfff2d0, size: 2, sizeAttenuation: false, fog: false })); pnav.frustumCulled = false; h.scene.add(pnav);
+      dots(lightsNav, [1, 0.95, 0.82], 1);
 
       // ---------- the city, to the north: towers with lit windows lining the expressway, taller toward the inside ----------
       const FACADES = [0, 1, 2].map(k => litMat('facadeWangan', k)), REZ = [['SFHNG', '#1f8f5a'], ['BFNFBG', '#3a7ac8'], ['HFFSG', '#e07a1a']].map(a => litMat('rezWangan', ...a)), tl = [[], [], []], signs = [];
@@ -255,7 +255,7 @@
         if (nearby) { const s = S[near(h, x, z)], dx = s.x - x, dz = s.z - z, ax = Math.abs(dx) > Math.abs(dz), ox = ax ? Math.sign(dx) : 0, oz = ax ? 0 : Math.sign(dz), e = (seed & 1 ? 1 : -1) * w * 0.38; signs.push([x + ox * (w / 2 + 2.1) + (ax ? 0 : e), 5.4 + seed % 3, z + oz * (w / 2 + 2.1) + (ax ? e : 0), Math.atan2(-oz, ox), seed]); }
       }
       // vertical shop signs across the pavement of the towers along the road: common words only (sushi, pharmacy, karaoke, parking, bath house, coffee)
-      { const board = h.mat('enseignesWangan', GLOW); [2, 3, 4, 3, 3, 2].forEach((n, i) => { const l = signs.filter(p => p[4] % 6 === i).map(p => p.slice(0, 4)); if (l.length) set(dress('enseigneWangan', { enseigne: board }, i, n), l); }); }
+      { const board = h.mat('enseignesWangan', GLOW); [2, 2, 4, 3, 3, 2].forEach((n, i) => { const l = signs.filter(p => p[4] % 6 === i).map(p => p.slice(0, 4)); if (l.length) set(dress('enseigneWangan', { enseigne: board }, i, n), l); }); }
       // ---------- at ground level between the towers, now that the road runs there (points 36 to 3: tunnel return and straight): kerbed pavements, parked cars, pallets, trolleys, site barriers ----------
       { const i0 = pt(h, 36), n = (pt(h, 3) - i0 + N) % N, walk = M('slabsQuay', { c: 0x8c909a, rep: [0.55, 1] });
         for (const sd of [-1, 1]) { h.ribbon(i0, n, sd * (W + 0.6), 0.15, sd * (W + 5), 0.15, walk, 8); h.ribbon(i0, n, sd * (W + 5), 0.15, sd * (W + 5), -2, concretePart, 8); } // the pavement and its kerb, down to the ground
@@ -335,7 +335,7 @@
           else { parks.push([cx, cz]); for (const dz of [-8, 8]) for (let x = lx + 3; x < lx + 42; x += 3) if (al() < 0.65) autoList.push([x, -0.25, cz + dz, Math.PI / 2 + (al() < 0.5 ? 0 : Math.PI), 1, 1, 1, al() * 6 | 0]);
             rev.push([lx + 1, -0.25, cz, 0]); h.emis(near(h, lx, cz), lx + 2, 6, cz, 0xffd8a0, 26, 1.2); } }
         for (const [cx, cz] of parks) boxMesh(h, M('park'), 44, 0.3, 34, cx, -0.3, cz);
-        set(dress('restoWangan', { front: litMat('restoWangan'), enseigne: h.mat('written', GLOW, 80, 14, '#3a0e14', '#ffd070', '海 SEAFOOD', 10) }), halls);
+        set(dress('restoWangan', { front: litMat('restoWangan'), enseigne: h.mat('written', GLOW, 80, 14, '#3a0e14', '#ffd070', '海鮮 SEAFOOD', 10) }), halls);
         set(dress('hangarWangan', { front: litMat('entrepotWangan'), cote: h.mat('bardageWangan') }, 40, 9, 26), warehouses);
         inst(h, h.geo('boxMesh', 14, 1.6, 0.3), M('written', GLOW, 96, 12, '#0e3a5a', '#f4f1e0', '湾岸倉庫  BAY WAREHOUSE', 9), signboards);
         set(dress('palmierWangan'), palmT);
@@ -346,8 +346,7 @@
         insts(h, 'bollardQuay', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, bollards);
         insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, rev);
         sets('autoWangan', 'carBody', AUTO, autoList, { lightRed: 0x8a1a20 });
-        const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(lights.concat(brightF), 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(lights.map((v, k) => [1, 0.88, 0.66][k % 3]).concat(brightC), 3));
-        const pf = new THREE.Points(fg, new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true })); pf.frustumCulled = false; h.scene.add(pf); }
+        dots(lights, [1, 0.88, 0.66]); dots(brightF, brightC); }
       // in the distance, beyond the fog: the city behind, a headland across the bay, the industrial zone to the east, a large suspension bridge to the west
       const fars = [['#0a1020', ['#ffb85a', '#f4f1e0', '#ffd27a'], 90], ['#0c0e18', ['#9fd0ff', '#f4f1e0'], 60], ['#140c10', ['#ff9a5a', '#ffd27a'], 40]].map(([f, c, n]) => M('towerFar', { emis: 1, fog: false }, f, c, n)), ll = fars.map(() => []);
       const heapFn = (cx, cz, n, rx, rz, hmin, hmax, wmin) => { for (let i = 0; i < n; i++) { const hh = hmin + rnd() * rnd() * (hmax - hmin), w = wmin + rnd() * wmin; ll[i % 3].push([cx + (rnd() - 0.5) * rx, hh / 2 - 4, cz + (rnd() - 0.5) * rz, 0, w, hh, w]); } };
@@ -360,8 +359,7 @@
       for (let i = 0; i < 4; i++) fire(3500 + i * 60, 60 + i * 5, 300 + i * 220, [1, 0.6, 0.1]); // flare stacks
       for (let k = 0; k <= 80; k++) { const t = k / 80, x = -2600 + t * 1500, z = 1700 + t * 1900, cat = Math.abs(t - 0.5) < 0.25 ? 1 - ((t - 0.5) / 0.25) ** 2 : ((Math.abs(t - 0.5) - 0.25) / 0.25) ** 2 * 0.6; fire(x, 40, z, [1, 0.85, 0.5]); if (k % 2 === 0) fire(x, 40 + 130 * (1 - cat), z, [0.9, 0.95, 1]); } // suspension bridge: deck and main cable
       for (const t of [0.25, 0.75]) ll[1].push([-2600 + t * 1500, 85, 1700 + t * 1900, 0.67, 8, 180, 8]);
-      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(farAway, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(cFar, 3));
-      const pFar = new THREE.Points(lg, new THREE.PointsMaterial({ size: 1.5, sizeAttenuation: false, vertexColors: true, fog: false })); pFar.frustumCulled = false; h.scene.add(pFar);
+      dots(farAway, cFar, 1);
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(beaconList.concat(lightsRed), 3));
       const bp = new THREE.Points(bg, new THREE.PointsMaterial({ color: 0xff2030, size: 2, sizeAttenuation: false, fog: false })); bp.frustumCulled = false; h.scene.add(bp);
 
@@ -376,7 +374,7 @@
       // the foot of the wheel: paved esplanade, ticket booths, a turning carousel, a queue, garlands; the wheel rises from the ground kept between the two basins of the marina
       const carousel = new THREE.Group(); carousel.userData.dyn = 1; carousel.position.set(672, 0.05, 46); h.scene.add(carousel);
       { boxMesh(h, M('slabsQuay', { c: 0x8c909a }), 150, 0.3, 46, 620, -0.1, 37);
-        h.pose('carouselRide', { plinth: M('boards', { c: 0xd8b07a }), mat: M('metalPale', { c: 0xe8c040 }), roofM: M('metalPale', { c: 0xc8304a }), barLine: M('metalPale', { c: 0xe8c040 }), horse: M('metalPale', { c: 0xf4f0ea }) }, carousel);
+        set(dress('manegeWangan', SIGNS), [[0, 0, 0]], carousel); weld(h, carousel);
         const lm = [], lc = []; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; lm.push(Math.cos(a) * 8, 6.4, Math.sin(a) * 8); lc.push(...[[1, 0.85, 0.3], [1, 0.3, 0.6], [0.3, 0.9, 1]][k % 3]); }
         const mg2 = new THREE.BufferGeometry(); mg2.setAttribute('position', new THREE.Float32BufferAttribute(lm, 3)); mg2.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
         const pm2 = new THREE.Points(mg2, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true })); pm2.frustumCulled = false; carousel.add(pm2);
@@ -385,14 +383,13 @@
         const file = []; for (let k = 0; k < 14; k++) file.push([560 + (k % 7) * 2.2 + (k > 6 ? 108 : 0), 0.05, 15.5 + (rnd() - 0.5), rnd() * 6.3, 0.95 + rnd() * 0.1]);
         crowd(file);
         const gl = [], gc = []; for (let x = 548; x <= 692; x += 2) { gl.push(x, 4 - Math.abs(Math.sin((x - 548) / 12 * Math.PI)) * 1.2, 15); gc.push(...[[1, 0.85, 0.3], [1, 0.4, 0.7]][(x / 2) & 1]); } // scalloped garland along the esplanade
-        const gg2 = new THREE.BufferGeometry(); gg2.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)); gg2.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-        const pg2 = new THREE.Points(gg2, new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, vertexColors: true })); pg2.frustumCulled = false; h.scene.add(pg2);
+        dots(gl, gc);
         for (const x of [560, 620, 680]) h.emis(near(h, x, 0), x, 5, 24, x === 620 ? 0xff6ab0 : 0xffd890, 30, 1.8); }
       const NN = 24, dn = new THREE.Object3D(), cabM = new THREE.MeshBasicMaterial({ vertexColors: true }), gondolas = Object.entries(SHAPES.nacelleWangan()).map(([zn, g]) => { const m = new THREE.InstancedMesh(g, zn === 'vitre' ? M('lampObj', { emis: 1, c: 0xffe6b8 }) : cabM, NN); m.frustumCulled = false; wheelG.add(m); return m; }); // the lit panes, and the painted cabin that carries its colour
       for (let k = 0; k < NN; k++) for (const m of gondolas) if (m.material === cabM) m.setColorAt(k, new THREE.Color([0xff4a8a, 0x4ac8ff, 0xffd84a, 0x6aff8a][k % 4]));
 
       // ---------- the red and white lighthouse at the tip of the island, at the water's edge: the hairpin (points 11 to 16) goes round it; its beam turns, short and discreet ----------
-      const whiteP = M('metalPale', { c: 0xf2f0ea }), yPH = g.hAt(PH[0], PH[1]);
+      const yPH = g.hAt(PH[0], PH[1]);
       set(dress('phareWangan'), [[PH[0], yPH, PH[1], 0.6]]);
       for (let k = 0; k < 15; k++) { const a = k * 2.4, r = 7 + k % 4 * 2.6, q = 1.6 + k * 7 % 5 * 0.5; if (Math.abs(a % 6.283 - 3.7) > 0.7) set(dress('enrochementWangan', {}, q * 1.7, q, q * 1.4), [[PH[0] + Math.cos(a) * r, yPH - 0.1, PH[1] + Math.sin(a) * r, a * 3]]); } // riprap around its base, open on the side of the cottage
       const lightHeadlight = new THREE.Group(); lightHeadlight.userData.dyn = 1; lightHeadlight.position.set(PH[0], yPH + 27.8, PH[1]); h.scene.add(lightHeadlight);
@@ -402,7 +399,7 @@
 
       // ---------- the marina, along the start straight (points 0 to 3, at water level): promenade, quay with low lit bollards (no lamp posts),
       // main pontoon along the quay and comb pontoons, sailing boats and motor boats in place, and a yacht at the quay at the end of the basin, where the party is in full swing ----------
-      const party = []; // yacht garland groups, which tick makes blink in turn
+      const yacht = new THREE.Group(), party = []; // yacht garland groups, which tick makes blink in turn
       { const edges = [[30, 540], [700, 1040]], boards = M('boards', { c: 0xb89a70 });
         for (const [x0, x1] of edges) { boxMesh(h, water, x1 - x0, 1, CH0 - MQ, (x0 + x1) / 2, -3.5, (MQ + CH0) / 2); boxMesh(h, concretePart, x1 - x0, 4, 3, (x0 + x1) / 2, -2, MQ); // the basin water and its quay
           boxMesh(h, M('slabsQuay', { c: 0x8c909a }), x1 - x0, 0.3, MQ - W - 6.5, (x0 + x1) / 2, -0.1, (MQ - 1.5 + W + 5) / 2); } // the promenade, from the road to the quay
@@ -422,7 +419,7 @@
         insts(h, 'pontoon', { boards, floater: M('matGray') }, pontoons, { a: [1] }); // 1 m pontoon stretched to its length (the planks follow)
         for (const [label, l, tints] of [['voilierWangan', sailboats, [0xf2f0ea, 0xf2f0ea, 0x24406e, 0xe8e4dc]], ['vedetteWangan', motorboats, [0xf2f0ea, 0xe8e4dc, 0x9a2430]]]) [0, 1].forEach(lo => sets(label, 'hull', tints, l.map((p, k) => [...p, k]).filter(p => (p[2] > MQ + 28 ? 1 : 0) === lo), { mat: 0xc8ccd2 }, [lo])); // simpler ones beyond 28 m of the quay
         // the party yacht: at the quay at the end of the west main pontoon, parallel to the quay; partygoers on the aft deck and on the flybridge, garlands flashing, pink and cyan light
-        const YX = 470, YZ = MQ + 14, yacht = new THREE.Group(); yacht.position.set(YX, -3, YZ); yacht.rotation.y = Math.PI; h.scene.add(yacht);
+        const YX = 470, YZ = MQ + 14; yacht.position.set(YX, -3, YZ); yacht.rotation.y = Math.PI; h.scene.add(yacht);
         set(dress('yachtWangan', { hull: 0xf2f0ea, keel: 0x1a2a4a, portholes: M('lampObj', { emis: 1, c: 0xffc8d8 }) }), [[0, 0, 0]], yacht); weld(h, yacht);
         const people = []; for (let k = 0; k < 34; k++) { const fly = k > 20, x = fly ? -12 + rnd() * 8 : -20 + rnd() * 10, z = (rnd() - 0.5) * (fly ? 5.6 : 6.8); people.push([x, fly ? 7.65 : 2.52, z, rnd() * 6.3, 0.9 + rnd() * 0.2]); }
         { const hands = new THREE.Group(); yacht.add(hands); crowd(people, hands); weld(h, hands); } // in the yacht's frame
@@ -432,13 +429,11 @@
           const pg = new THREE.Points(gg, new THREE.PointsMaterial({ color: new THREE.Color(...cols2), size: 3, sizeAttenuation: false })); pg.frustumCulled = false; yacht.add(pg); party.push(pg); }
         yacht.userData.dyn = 1;
         h.emis(near(h, YX, 0), YX - 6, 8, YZ, 0xff3ab0, 40, 3.2); h.emis(near(h, YX + 20, 0), YX + 12, 11, YZ, 0x3ad0ff, 36, 2.4);
-        const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
-        const pm = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffe8c0, size: 2, sizeAttenuation: false })); pm.frustumCulled = false; h.scene.add(pm); }
+        dots(lights, [1, 0.91, 0.78]); }
 
       // ---------- opposite the marina, city side: a lit construction crane ----------
       const CG = CG0, craneC = new THREE.Group(); craneC.userData.dyn = 1; craneC.position.set(CG[0], g.hAt(CG[0], CG[1]), CG[1]); h.scene.add(craneC);
-      const yellow = M('metalPale', { c: 0xe8b020 });
-      h.pose('towerCrane', { concretePart, lattice: M('treillisWangan', { alphaTest: 0.5, side: THREE.DoubleSide }, '#e8b020'), steelMat: yellow, cabin, pane }, craneC);
+      set(dress('grueWangan'), [[0, 0, 0]], craneC); weld(h, craneC);
       set(dress('chantierWangan', { filet: M('metalPale', { c: 0x3a7a8a }) }), [[CG[0] - 34, g.hAt(CG[0], CG[1]), CG[1] - 10]]); // the tower under construction: bare storeys, no facade yet
       { const l = []; for (let x = CG[0] - 62; x < CG[0] + 24; x += 4) l.push([x, g.hAt(x, -19) - 0.1, -19]); set(dress('palissadeWangan'), l); h.emis(near(h, CG[0] - 40, 0), CG[0] - 40, 4, -16, 0xfff0d0, 26, 1.6); h.emis(near(h, CG[0] + 4, 0), CG[0] + 4, 4, -16, 0xfff0d0, 26, 1.6); } // hoarding of the worksite along the pavement
       { const lp = [], lc = []; // lamp garland along the mast and the jib (white), red lamps at the tip and end of the jib
@@ -454,22 +449,23 @@
       { const s = S[iPm], [x, z] = edgePt(s, 1, 18); h.emis(iPm, x, s.y + 22, z, 0xffc040, 40, 1.4); } // beacon and gantry lighting
 
       // ---------- the abandoned toll (points 30 to 31): platform on a slab on each side of the viaduct, booths switched off but with sodium-lit glass, canopy across the full width ----------
-      { const s = S[near(h, -450, -245)], r = marker(h, s), slab = M('asphalt'), L = 2 * W + 44, sentryBox = { concretePart, nose: M('striping', GLOW), cabin: whiteP, pane: M('sodium', GLOW) }; // the six sentry boxes share their materials: one draw pass per material, not per sentry box
-        h.pose('awningToll', { roofM: M('concreteGray'), lampObj: M('sodium', GLOW), steelMat: gray, signboard: M('written', GLOW, 128, 16, '#3a2a10', '#ffb040', '料金所  TOLL  閉鎖 CLOSED', 11) }, r, [0, 0, 0], L);
+      { const s = S[near(h, -450, -245)], r = marker(h, s), slab = M('asphalt'), L = 2 * W + 44;
+        set(dress('auventWangan', SIGNS, L, W), [[0, 0, 0]], r);
         for (const sd of [-1, 1]) { h.pose('boxMesh', slab, r, [sd * (W + 11.5), -0.6, 0], 21, 1, 36); // the slab of the closed lanes, at carriageway level
           for (const sz of [-12, 12]) h.pose('boxMesh', concretePart, r, [sd * (W + 11.5), -s.y / 2 - 1, sz], 3, s.y, 3); // ses piles
-          for (const e of [5, 11, 17]) h.pose('sentryBox', sentryBox, r, [sd * (W + e), 0, 0]); }
+          set(dress('guichetWangan', SIGNS), [5, 11, 17].map(e => [sd * (W + e), 0, 0]), r); }
         h.emis(near(h, -450, -245), s.x, s.y + 7, s.z, 0xffa040, 36, 2.6); }
 
       // ---------- the love hotel sign (point 32): the city's first pink light, on a mast at the viaduct edge, in front of the hotel ----------
       { const i = near(h, -175, -95), s = S[i], [x, z] = edgePt(s, -1, W + 9), r = marker(h, s); r.position.set(x, s.y - 2, z);
-        h.pose('signboardHotel', { steelMat: gray, signboard: M('written', GLOW, 128, 52, '#2a0418', '#ff4ab0', 'HOTEL ♥ LOVE', 30), heart: M('lampObj', { emis: 1, c: 0xff3a8a }), vacant: M('written', GLOW, 64, 14, '#08200e', '#5aff8a', '空室 VACANT', 10) }, r);
+        set(dress('enseigneHotelWangan', SIGNS), [[0, 0, 0]], r);
         const [hx, hz] = edgePt(s, -1, W + 40); tower(hx, g.hAt(hx, hz), hz, 24, 24, 9, 2, 5, 1);
         h.emis(i, x, s.y + 14, z, 0xff4ab0, 30, 1.8); }
 
       // ---------- trucks: a cab-forward tractor and a trailer (container, tank or reel flatbed), following the traffic of sim.js ----------
       const nt = h.M.traffic, dc = new THREE.Object3D(), types = ['remorqueConteneur', 'remorqueCiterne', 'remorquePlateau'];
-      const fleet = (label, skin, n) => { const grp = new THREE.Group(); set(dress(label, skin), [[0, 0, 0]], grp); weld(h, grp); return grp.children.map(({ geometry: geo, material: mt }) => { const m = new THREE.InstancedMesh(geo, mt, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; }); }; // zones of one material welded: one draw call per material
+      const LAMPS = new THREE.MeshBasicMaterial({ vertexColors: true }), lamps = (g, c) => { g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3)); return g; }; // the lights of a truck in one draw call, their colours in the vertices
+      const fleet = (label, skin, n) => { const grp = new THREE.Group(); set(dress(label, skin).map(([g, m]) => m.isMeshBasicMaterial && !m.map ? [lamps(g, m.color), LAMPS] : [g, m]), [[0, 0, 0]], grp); weld(h, grp); return grp.children.map(({ geometry: geo, material: mt }) => { const m = new THREE.InstancedMesh(geo, mt, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; }); }; // zones of one material welded: one draw call per material
       const cabinC = h.mat('metalPale'), bodyC = CONT.clone(); // their own materials: each truck has its paint, instance by instance
       const tractorsC = fleet('tracteurWangan', { cabin: cabinC }, nt);
       const trailers = types.map((label, t) => fleet(label, { carBody: bodyC, vat: M('stainless'), coil: M('coil') }, Math.ceil((nt - t) / 3)));
@@ -497,7 +493,13 @@
         });
         for (const m of viewed) m.instanceMatrix.needsUpdate = true;
       };
-      tick.view = placeCabo; return tick;
+      DOTS.forEach(([p, c], i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ size: i ? 1.6 : 2.2, sizeAttenuation: false, vertexColors: true, fog: !i })); m.frustumCulled = false; h.scene.add(m); });
+      // the props placed in number become plain meshes: only those merge by family (game.js "merge")
+      { const l = []; h.scene.traverse(o => { let p = o; while (p && !p.userData.dyn) p = p.parent; if (o.isInstancedMesh && !p && !o.instanceColor && o.material.userData.family) l.push(o); });
+        for (const o of l) { for (let k = 0; k < o.count; k++) { const m = new THREE.Mesh(o.geometry, o.material); o.getMatrixAt(k, m.matrix); m.matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; o.parent.add(m); } o.parent.remove(o); } }
+      // what moves far from the followed car is not drawn: [group, metres]
+      const nearby = [[carousel, 500], [yacht, 600], [craneC, 1100], [gantryM, 1000], ...passers.map(([p]) => [p, 650])];
+      tick.view = car => { placeCabo(car); for (const [p, d] of nearby) p.visible = Math.hypot(p.position.x - car.x, p.position.z - car.z) < d; }; return tick;
     },
   });
 })();
