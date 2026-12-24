@@ -121,6 +121,7 @@ window.DESTRUCTION.walls = K => {
         g.attributes.position.setXYZ(q, x, y, z); if (sh) { sh[0].attributes.position.setXYZ(sh[1] + q, x, y, z); stale = true; } C.lo = Math.min(C.lo, q); C.hi = Math.max(C.hi, q); sent.add(C); } }
     for (const C of sent) { const g = C.mesh.geometry, sh = g.userData.shadowAt, n = (C.hi - C.lo + 1) * 3; for (const [a, b] of sh ? [[g.attributes.position, 0], [sh[0].attributes.position, sh[1]]] : [[g.attributes.position, 0]]) { a.addUpdateRange((b + C.lo) * 3, n); a.needsUpdate = true; } C.lo = 1e9; C.hi = -1; }
     for (const t of new Set(l.flatMap(r => rows[r].tris.concat(rows[r].slide)))) K.scenery.solid.move(t.id, t.v0 || (t.v0 = K.scenery.solid.corners(t.id)), (x, y, z, k) => { const R = rows[t.at[k]]; if (!R) return [x, y, z]; const h = y - R.y, { o, c } = moved(R, x, z, h); return [x + R.nx * o, R.y + Math.min(h, c), z + R.nz * o]; }); // for what hits it
+    for (const b of pool) if (b.asleep && b.k < im.count && sent.size && l.includes(b.R.r)) settles(b); // the rubble that lay on it
     marksFollow(l); }
   const around = (r, n) => { const l = []; for (let k = -n; k <= n; k++) l.push(next(r, k)); return l; };
   // the row that a car at (x, z) touches: that of its edge, or of the circle of the plaza
@@ -132,7 +133,7 @@ window.DESTRUCTION.walls = K => {
   // ---------- breaking ----------
   const strength = R => 0.8 * MATERIALS[R.mat].strength * clamp(Math.sqrt(R.hi - R.foot), 0.8, 1.25) * (0.85 + 0.3 * chance(R.r, 1)), SPREAD = [1, 0.6, 0.25, 0.08], DIM = 0.3; // SPREAD: share of the wear on the rows beside the blow; DIM: the particles add light
   const middle = R => ({ x: R.x + R.nx * 0.2, y: R.y + R.foot + (R.hi - R.foot) * 0.6, z: R.z + R.nz * 0.2 });
-  function crumbs(R, n, force) { const p = middle(R); K.fragments.burst(R.mat, { ...p, ox: R.nx, oz: R.nz, vx: 0, vz: 0, idx: R.i, y0: R.y, n, color: tintOf(R.skin) }); for (let k = 0; k < 2; k++) emit(p.x + jit(2), p.y, p.z + jit(2), R.nx * 2 + jit(3), 0.5 + Math.random() * 2, R.nz * 2 + jit(3), 0.9, ...MATERIALS[R.mat].dust.map(c => c * DIM), 5 + force * 0.1); }
+  function crumbs(R, n, force) { const p = middle(R); K.fragments.burst(R.mat, { ...p, ox: R.nx, oz: R.nz, vx: 0, vz: 0, idx: R.i, y0: R.y, n, color: tintOf(R.skin), ground: e => Math.max(e.y0 - 60, landing(e)) }); for (let k = 0; k < 2; k++) emit(p.x + jit(2), p.y, p.z + jit(2), R.nx * 2 + jit(3), 0.5 + Math.random() * 2, R.nz * 2 + jit(3), 0.9, ...MATERIALS[R.mat].dust.map(c => c * DIM), 5 + force * 0.1); }
   function wears(r, m) { for (const q of around(r, 4)) if (rows[q].hi && !rows[q].holds && !rows[q].verts.length) rows[q].holds = 'still'; // nothing of it can move: it stands, and shelters
     const f = m.force / strength(rows[r]), l = [], chipped = []; let fell = [];
     for (let k = -3; k <= 3; k++) { const q = next(r, k), R = rows[q], was = worn[q]; if (!R.hi || down[q]) continue; const now = worn[q] = Math.min(R.holds ? 0.9 : 2, was + f * f * SPREAD[Math.abs(k)]); l.push(q);
@@ -163,17 +164,18 @@ window.DESTRUCTION.walls = K => {
     for (let j = 0; j < n; j++) { const flies = side ? 0 : j >= 3 || n === 1, k = nb++ % BLOCKS, s = 0.7 + Math.random() * 0.6, b = pool[k] || (pool[k] = { k, p: new V3(), v: new V3(), w: new V3(), q: new THREE.Quaternion(), size: new V3(), kind: FALL.object }); const i = live.indexOf(b); if (i >= 0) live.splice(i, 1);
       if (metal) b.size.set(flies ? 0.9 * s : 1.5 * s, 0.05, 0.3); else b.size.set(0.5 * s, 0.34 * s, 0.42 * s).multiplyScalar(clamp(R.hi, 0.7, 1.4) * (flies ? 0.7 : 1) * thin);
       const a = side ? side * (R.first === N ? -1 : 1) * (0.7 + 0.35 * j) : jit(T.len / N), o = flies ? 0.5 : side ? 0.15 + Math.random() * 0.2 : (0.25 + Math.random() * 0.5) * thin, push = flies ? 1.5 + m.force * (0.1 + Math.random() * 0.2) : 0.4;
-      b.R = R; b.stays = !flies; b.heap = side ? (R.hi - R.foot) * (0.1 + 0.17 * j) : 0; b.h = b.size.y / 2; b.r = metal ? 0.15 : b.size.x / 2; b.idx = R.i; b.y0 = b.last = R.y; b.t = 0; b.asleep = false;
-      b.p.set(R.x + R.nx * o - R.nz * a, R.y + R.foot + (R.hi - R.foot) * (0.4 + 0.5 * Math.random()), R.z + R.nz * o + R.nx * a); b.v.set(R.nx * push + m.car.vx * (flies ? 0.25 : 0.05), flies ? 1.5 + Math.random() * 2.5 : 0.5, R.nz * push + m.car.vz * (flies ? 0.25 : 0.05)); b.w.set(jit(8), jit(8), jit(8)); b.q.setFromEuler(metal ? eu.set(0, Math.atan2(-R.nx, -R.nz) + jit(0.5), 0) : eu.set(jit(6), jit(6), jit(6)));
+      b.R = R; b.stays = !flies; b.h = b.size.y / 2; b.r = metal ? 0.15 : b.size.x / 2; b.idx = R.i; b.t = 0; b.asleep = false;
+      b.p.set(R.x + R.nx * o - R.nz * a, R.y + R.foot + (R.hi - R.foot) * (0.4 + 0.5 * Math.random()), R.z + R.nz * o + R.nx * a); b.p.y = Math.max(b.p.y, K.scenery.floorAt(b, b.p.x, R.y + R.hi, b.p.z) + b.h); /* not inside the broken end or the bank */ b.v.set(R.nx * push + m.car.vx * (flies ? 0.25 : 0.05), flies ? 1.5 + Math.random() * 2.5 : 0.5, R.nz * push + m.car.vz * (flies ? 0.25 : 0.05)); b.w.set(jit(8), jit(8), jit(8)); b.q.setFromEuler(metal ? eu.set(0, Math.atan2(-R.nx, -R.nz) + jit(0.5), 0) : eu.set(jit(6), jit(6), jit(6)));
       im.setColorAt(k, hue.set(color).multiplyScalar(0.95 + Math.random() * 0.4)); im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
     while (live.length > (K.views.length > 1 ? 12 : 24)) { const b = live.shift(); for (let k = 0; k < 120 && !flight(b, 1 / 20); k++); rests(b); } }
-  const landing = b => { const { R } = b, y = K.scenery.land(b), o = lat(R, b.p.x, b.p.z); if (R.slide.length && o < BANK) { const low = R.y + cap[R.r] + b.heap; return low + (y - low) * clamp((o - 1) / (BANK - 1), 0, 1); } /* on the slope of the bank that slid */ return b.stays || R.foot ? Math.max(R.y + R.foot + b.heap, y) : y; }, was = new V3();
+  const landing = b => K.scenery.floorAt(b, b.p.x, b.p.y, b.p.z), was = new V3();
   // one step of a block: it stays outside the edge (the cars drive inside), stops at what holds, breaks what does not
   function flight(b, dt) { was.copy(b.p); b.t += dt; const asleep = fall(b, dt, landing), { R } = b, least = Math.max(b.size.x, b.size.z) / 2, o = lat(R, b.p.x, b.p.z), most = b.stays ? 0.9 : 1e9, back = o < least ? least - o : o > most ? most - o : 0;
     if (back) { b.p.x += R.nx * back; b.p.z += R.nz * back; const v = b.v.x * R.nx + b.v.z * R.nz; if (v * back < 0) { b.v.x -= v * R.nx; b.v.z -= v * R.nz; } }
     if (!b.stays && K.scenery.struck(was, b)) { b.p.copy(was); b.v.x *= -0.2; b.v.z *= -0.2; }
-    return asleep || b.t > 6; }
-  const rests = b => { b.asleep = true; if (b.R.mat === 'metal') b.q.setFromEuler(eu.set(0, Math.atan2(-b.R.nx, -b.R.nz) + jit(1.2), 0)); b.p.y = Math.max(b.p.y - 0.5, landing(b)) + b.h * 0.8; put(b); };
+    return asleep || b.t > 6 || b.p.y < b.R.y - 40; }
+  const rests = b => { b.asleep = true; if (b.R.mat === 'metal') b.q.setFromEuler(eu.set(0, Math.atan2(-b.R.nx, -b.R.nz) + jit(1.2), 0)); settles(b); };
+  const settles = b => { const y = landing(b); if (y < -1e8) b.size.setScalar(0); /* fallen into a void */ else b.p.y = y + b.h * 0.8; put(b); };
 
   // ---------- paint and cracks ----------
   const MN = 2000, mP = new Float32Array(MN * 24), mB = new Float32Array(MN * 24), mC = new Float32Array(MN * 32), mI = new Uint32Array(MN * 12), mK = new Int32Array(MN * 2), mGeo = new THREE.BufferGeometry(); let mi = 0;
@@ -199,7 +201,7 @@ window.DESTRUCTION.walls = K => {
   // cracks that run from one point of row R, longer as the wall gives way
   function cracks(R, s) { const y0 = Math.min(1.6, R.hi * (0.35 + 0.3 * chance(R.r, 5 + s))), a0 = jit(1.2), dark = [0.1, 0.085, 0.07, 0.85], at = (a, y) => [R.x - R.nz * a, R.y + y, R.z + R.nx * a], [x, , z] = at(a0, 0), o = face(R, x, R.y + y0, z); if (o === null) return;
     const n = 4 + s * 5 | 0, w = 0.018, top = Math.min(R.hi - 0.04, 3); for (let k = 0; k < n; k++) { let a = a0, y = y0, t = (k + Math.random() * 0.8) / n * 2 * Math.PI; const l = (0.16 + 0.2 * Math.random()) * (1 + s) * clamp(R.hi, 0.7, 1.6); const seg = [];
-      for (let j = 0; j < 4; j++) { const a2 = a + Math.cos(t) * l, y2 = clamp(y + Math.sin(t) * l, 0.03, top), dx = -Math.sin(t) * w, dy = Math.cos(t) * w, end = rowOf(...at(a2, y2)); if (end < 0 || around(end, 1).some(q => down[q])) break; seg.push([[a - dx, y - dy], [a + dx, y + dy], [a2 - dx, y2 - dy], [a2 + dx, y2 + dy]].flatMap(([p, q]) => { const c = at(p, q); return [c[0] + R.nx * o, c[1], c[2] + R.nz * o]; })); a = a2; y = y2; t += jit(1.6); }
+      for (let j = 0; j < 4; j++) { const a2 = a + Math.cos(t) * l, y2 = clamp(y + Math.sin(t) * l, 0.03, top), dx = -Math.sin(t) * w, dy = Math.cos(t) * w, p2 = at(a2, y2), end = rowOf(...p2); if (end < 0 || around(end, 1).some(q => down[q]) || !(Math.abs((face(R, ...p2) ?? 9) - o) < 0.25)) break; /* past the end of the wall */ seg.push([[a - dx, y - dy], [a + dx, y + dy], [a2 - dx, y2 - dy], [a2 + dx, y2 + dy]].flatMap(([p, q]) => { const c = at(p, q); return [c[0] + R.nx * o, c[1], c[2] + R.nz * o]; })); a = a2; y = y2; t += jit(1.6); }
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
 
   const breaking = () => !!(K.race && (K.race.broken || K.race.light));
