@@ -4,7 +4,7 @@
 // Asset families (P0, P1 of the sheet) and where they live: rock and relief (shapes-egee-relief.js: outcrops, far islands; cliffs, capes, terraces and the quay are terrain), lime-washed buildings (shapes-egee-bati.js: house, warehouse,
 // chapel and dome, mill, lighthouse, ruin), harbour and vegetation (shapes-egee-port.js: boat, pontoon, olive tree; cypress and bush are borrowed from perse and plage), island life (shapes-egee-vie.js: dovecote, well, cistern, goat pen, power pole, scooter, pick-up, fishing gear, café terrace, prickly pear, agave), walls (boxes laid along the road: `wall`, `cross`). What moves and sounds (sails, sea, boats, birds, cloth, clouds, place sounds) is in scenery-egee-life.js.
 (function () {
-  const { near, edgePt, terrain, weld, inst } = PLACERS;
+  const { near, edgePt, terrain, inst } = PLACERS;
   const ZONES = ['port', 'ascension', 'village', 'balcon', 'descente'], LAP = 4700, SEA = 6; // LAP: plan length of the layout, the unit of the chainages. SEA: water level; the quay road is at 8 m
   const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, win = (p, a, b, r = 60) => ss((p - a) / r) * ss((b - p) / r); // win: 1 between chainages a and b, fading over r metres inside them
   const hsh = (i, j = 0) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random: the scenery never calls the shared rnd
@@ -15,7 +15,7 @@
 
   Object.assign(SCENERY, {
     egee(h) {
-      const { THREE, S, N, T } = h, P = h.M.pts, DS = { side: THREE.DoubleSide };
+      const pack = CELLS(h), { THREE, S, N, T } = h, P = h.M.pts, DS = { side: THREE.DoubleSide };
       const inside = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
       // relief the road does not make. Sea side: the ground falls from 20 m off the axis (1.5 m per metre); capes hold it out 75 m further, the village plateau 34 m; along the Descente it goes down in 5 m terraces; in the harbour it is a quay, level for 10 m then a wall.
       // Under water the slope flattens into a 40 m shelf (the pale seabed shows through the water: cyan at the foot of the rock, deep blue offshore). Island side: cliffs rise over the Ascension and the Balcon, olive terraces where the groves are
@@ -134,11 +134,11 @@
           for (let i = 0; i <= nx && !hit; i++) for (let j = 0; j <= nz && !hit; j++) { v.set(B.min.x + (B.max.x - B.min.x) * i / nx, 0, B.min.z + (B.max.z - B.min.z) * j / nz).applyMatrix4(G.matrixWorld); const s = S[near(h, v.x, v.z)];
             hit = Math.hypot(s.x - v.x, s.z - v.z) < s.w + 1.5 && v.y + B.max.y * G.scale.y > s.y - 1 && v.y + B.min.y * G.scale.y < s.y + (G.name.startsWith('wire') ? 6 : 16); } // a wire may cross 6 m or more above the lane
           if (hit) { kit.remove(G); out.push(G.name || 'box'); } } if (out.length) console.info('egee: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
-      weld(h, kit); // one mesh per material
-      for (const v of [0, 1, 2]) for (const [kind, m] of [['olive', MAT.olive], ['figue', MAT.figue]]) { const l = PLANTS[kind].filter((p, i) => (p[7] ? 2 : i % 2) === v); inst(h, h.geo('olivierEgee', v), m, l); inst(h, h.geo('troncEgee', v), MAT.tronc, l); }
+      for (const v of [0, 1, 2]) for (const [kind, m] of [['olive', MAT.olive], ['figue', MAT.figue]]) { const l = PLANTS[kind].filter((p, i) => (p[7] ? 2 : i % 2) === v); for (const [shape, mt] of [['olivierEgee', m], ['troncEgee', MAT.tronc]]) { const q = h.geo(shape, v); if (v < 2) q.userData.far = h.geo(shape, 2); inst(h, q, mt, l); } }
       inst(h, h.geo('cypresEgee'), MAT.cypres, PLANTS.cypres); inst(h, h.geo('piedCypresEgee'), MAT.tronc, PLANTS.cypres);
       inst(h, h.geo('buissonEgee'), MAT.buisson, PLANTS.buisson); inst(h, h.geo('buissonEgee'), MAT.fleur, PLANTS.fleur); inst(h, h.geo('buissonEgee'), MAT.thym, PLANTS.thym);
       inst(h, h.geo('nopalEgee'), MAT.nopal, PLANTS.nopal); inst(h, h.geo('agaveEgee'), MAT.agave, PLANTS.agave); inst(h, h.geo('caillouEgee'), MAT.roche, PLANTS.caillou);
+      pack({ plain: /chaux|feuillage|bois|thatch|toile/, drawn: /facade|roche/, breaks: false }); CELLS.ground(h, g, 520, y => y > SEA - 8.4); // shapes-egee-cells.js: every fixed piece and the ground in blocks culled off screen, light versions far away; nothing of the ground that lies under the deep bed
       return tick;
     },
   });

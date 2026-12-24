@@ -7,7 +7,7 @@
     // In the middle, the open area (M.place): one drives everywhere on it, between the stage and the exit-hairpin mound one cuts under the fire arch. The game draws no wall here (th.wallH = 0):
     // it is this scenery that lays the floor of the wide sections and the walls, wherever the simulation puts some (track edge outside the area, area edge outside the track) ----------
     stade(h) {
-      const { THREE, S, N, W, M } = h, PL = M.place, [CX, CZ] = PL.c;
+      const pack = CELLS(h), { THREE, S, N, W, M } = h, PL = M.place, [CX, CZ] = PL.c;
       const AD = { emis: 1, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }; // added light: flames, lasers, beams
       const insideArea = (x, z, e = 0) => Math.hypot(x - CX, z - CZ) < PL.r + e, isOpen = s => s.w > W + 0.05 && !s.rc, pointAt = (s, d, y = 0) => [s.x - s.tz * d, s.y + y, s.z + s.tx * d];
       const high = s => s.rc ? s.rc - Math.sqrt(s.rc * s.rc - Math.min(s.w - s.pl, 0.98 * s.rc) ** 2) : 0; // height of the drivable wall at its top (sim.js: wall)
@@ -177,6 +177,7 @@
         else { const p = grad.reduce((a, b) => ((b[0] - c.x) ** 2 + (b[2] - c.z) ** 2 < (a[0] - c.x) ** 2 + (a[2] - c.z) ** 2 ? b : a)); tv.position.set(p[0], p[1] + 14, p[2]); tv.fov = 14; } // the nearest stand, with a telephoto lens
         tv.updateProjectionMatrix(); tv.lookAt(c.x + c.vx * 0.15, c.y + 0.8, c.z + c.vz * 0.15); tv.updateMatrixWorld();
         giants.forEach(m => { m.visible = false; }); R.setRenderTarget(RTV); R.render(h.scene, tv); giants.forEach(m => { m.visible = true; }); };
+      { const live = new Set([MAT.lamps, roofM, screenG]); pack({ plain: /paintStade|cladding|steps|concretePart/, breaks: false, block: 100, skip: m => live.has(m.material) }); } // egee/shapes-egee-cells.js; live: the materials the tick dims or slides
       return tick;
     },
   });

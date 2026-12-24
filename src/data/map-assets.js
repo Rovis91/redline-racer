@@ -254,6 +254,7 @@
         "src/maps/egee/shapes-egee-vie.js",
         "src/maps/egee/shapes-egee-blender.js",
         "src/maps/egee/shapes-egee-sculpt.js",
+        "src/maps/egee/shapes-egee-cells.js",
         "src/maps/egee/scenery-egee.js",
         "src/maps/egee/scenery-egee-port.js",
         "src/maps/egee/scenery-egee-ascension.js",
@@ -264,12 +265,16 @@
       ]
     },
     "dependencies": {
+      "paris": [
+        "src/maps/egee/shapes-egee-cells.js"
+      ],
       "wangan": [
         "src/maps/paris/textures-paris.js",
         "src/maps/paris/shapes-paris.js"
       ],
       "stade": [
-        "src/maps/canal/textures-canal.js"
+        "src/maps/canal/textures-canal.js",
+        "src/maps/egee/shapes-egee-cells.js"
       ],
       "terre": [
         "src/maps/canal/textures-canal.js"

@@ -29,31 +29,8 @@
     // island in the river, long along the X axis: stone quay walls from the water (y0) to the ground (y1), cutwaters at both ends; zones: quay (stone), ground (top)
     island: (L, D, y0, y1) => { const h = y1 - y0, c = (y0 + y1) / 2, p = D / Math.SQRT2; return [['quay', L, h, D, 0, c, 0, null, 1], ...pair(sx => ['quay', p, h, p, sx * L / 2, c, 0, [0, 0.785, 0]]),
       ['ground', L, 0.1, D - 0.4, 0, y1 + 0.05, 0], ...pair(sx => ['ground', p - 0.3, 0.1, p - 0.3, sx * L / 2, y1 + 0.05, 0, [0, 0.785, 0]])]; },
-    // Gothic cathedral, long along the X axis: west façade at -X (two square towers with sound-louvres, gallery, rose window, three portals), high nave and side aisles, transept with roses,
-    // choir and apse, flying buttresses over the side aisles down to pinnacled abutments, lead roofs, spire at the crossing. Zones: wall (walls with windows), stone, lead, rose, dark (portals, sound-louvres)
-    cathedral: () => {
-      const B = [], roofM = (x, l, w, y, ax = 'x') => { for (const [k, f] of [[0, 1], [1, 0.66], [2, 0.33]]) B.push(ax === 'x' ? ['lead', l, 3.4, w * f, x, y + 1.7 + k * 3.4, 0] : ['lead', w * f, 3.4, l, x, y + 1.7 + k * 3.4, 0]); };
-      B.push(['intoWall', 100, 33, 14, -5, 16.5, 0, null, 1], ...pair(sz => ['intoWall', 92, 18, 12, -1, 9, sz * 13, null, 1]), ...pair(sz => ['lead', 92, 1.2, 12.6, -1, 18.4, sz * 13]));
-      roofM(-5, 100, 14, 33); roofM(5, 50, 14, 33, 'z');
-      B.push(['intoWall', 14, 33, 50, 5, 16.5, 0, null, 1], ...pair(sz => ['pink', 0.3, 10, 10, 5, 24, sz * 25.1]), ...pair(sz => ['dark', 5, 8, 0.3, 5, 4, sz * 25.1]));
-      for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.55; B.push(['intoWall', 6, 33, 7, 45 + Math.cos(a) * 4.5, 16.5, Math.sin(a) * 4.5, [0, -a, 0], 1], ['intoWall', 6, 18, 9, 47 + Math.cos(a) * 12, 9, Math.sin(a) * 12, [0, -a, 0]]); }
-      for (const x of [-38, -29, -20, -11, 20, 29, 38, 47]) for (const sz of [-1, 1]) {
-        const zx = x === 47 ? 0.6 : 1; // the apse has its own, shorter ones
-        B.push(['stone', 2.2, 23, 3, x, 11.5, sz * 21 * zx], ['stone', 1, 6, 1, x, 26, sz * 21 * zx], ['stone', 1.6, 2, Math.hypot(14 * zx, 7) + 1, x, 27, sz * (7 + 14 * zx / 2), [sz * Math.atan2(7, 14 * zx), 0, 0]]);
-      }
-      B.push(['stone', 16, 43, 42, -62, 21.5, 0, null, 1], ['pink', 0.3, 11, 11, -70.1, 26, 0], ...[-12, 0, 12].map(z => ['dark', 0.4, z ? 8 : 10, z ? 5 : 6, -70.1, z ? 4 : 5, z]),
-        ['stone', 16.4, 1, 42.4, -62, 15, 0], ['stone', 16.4, 1, 42.4, -62, 34, 0], ['stone', 4, 4, 16, -66, 45, 0]);
-      for (const sz of [-1, 1]) B.push(['stone', 14, 26, 14, -63, 56, sz * 14, null, 1], ['stone', 14.6, 1, 14.6, -63, 69.5, sz * 14], ...[-1, 1].map(o => ['dark', 0.3, 14, 2.4, -70.1, 55, sz * 14 + o * 3]), ...[-1, 1].map(o => ['dark', 2.4, 14, 0.3, -63 + o * 3, 55, sz * (14 + 7.1)]));
-      [[3, 8], [2.2, 10], [1.5, 12], [0.9, 14], [0.4, 12]].reduce((y, [w, hh]) => { B.push(['lead', w, hh, w, 5, y + hh / 2, 0]); return y + hh; }, 41);
-      return B;
-    },
     // river bank, long along the X axis: quay wall from the water (y0) to the ground (y1); zones: quay, ground
     shore: (L, D, y0, y1) => [['quay', L, y1 - y0, D, 0, (y0 + y1) / 2, 0, null, 1], ['ground', L, 0.1, D, 0, y1 + 0.05, 0]],
-    // stone tunnel head under the bridge, in the road frame at the portal (X across, Z toward the back): wall pierced by a 17 × 8 m opening
-    // behind the bridge, relieving arch of eleven voussoirs, plaque; y0 = water-level height. Zones: stone, voussoir, plaque
-    headTunnelParis: y0 => { const B = [['stone', 8.5, 12 - y0, 1, -12.75, (12 + y0) / 2, 2.4], ['stone', 17, 4, 1, 0, 10, 2.4], ['keystone', 18.4, 0.6, 1.6, 0, 7.7, 2.6]], R = 17.9, cy = 9.6 - R;
-      for (let k = 0; k < 11; k++) { const a = (k / 10 - 0.5) * 1.09; B.push(['keystone', 1.75, 1.3, 0.8, Math.sin(a) * (R + 0.65), cy + Math.cos(a) * (R + 0.65), 3.2, [0, 0, -a]]); }
-      B.push(['plate', 11, 1.2, 0.15, 0, 11.4, 3.0]); return B; },
     // square furniture. Granite bollard of the central island (chains are placed separately); bronze slab and flame under the arch, flat: one drives over them
     bollard: () => [['stone', 0.55, 0.75, 0.55, 0, 0.375, 0], ['stone', 0.4, 0.18, 0.4, 0, 0.84, 0]],
     flame: () => [['bronze', 2.6, 0.05, 1.6, 0, 0.025, 0], ['bronze', 0.9, 0.1, 0.9, 0, 0.1, 0], ['fire', 0.3, 0.3, 0.3, 0, 0.3, 0], ['fire', 0.16, 0.22, 0.16, 0, 0.55, 0]],
@@ -69,10 +46,6 @@
       for (const x of [-18, -9, 0, 9, 18]) L.push(...pair(sz => ['relief', 3, 3, 0.4, x, 43.5, sz * 11.2]));
       return L;
     },
-    // the butte's staircase, origin at the bottom at the pavement's edge, climbing toward -Z (away from the street): n steps of 17 × 35 cm over 3.5 m wide, stone walls and handrail
-    stairsKnoll: (n = 22) => { const B = []; for (let k = 0; k < n; k++) B.push(['stairStep', 3.5, 0.17 * (k + 1), 0.36, 0, 0.085 * (k + 1), -0.35 * k - 0.18]);
-      for (let k = 0; k < n; k += 2) B.push(...pair(sx => ['lowwall', 0.4, 0.17 * (k + 2) + 0.7, 0.72, sx * 1.95, (0.17 * (k + 2) + 0.7) / 2, -0.35 * k - 0.36])); // walls in tiers: they follow the slope, the steps can be seen
-      B.push(['iron', 0.06, 0.06, 0.35 * n * 1.12, 0, 0.085 * n + 1.0, -0.175 * n, [Math.atan(0.17 / 0.35), 0, 0]]); return B; },
     // perched pigeon, origin at the ground, head toward +X (instanced by the dozens: a single grey block, darker head)
     pigeon: () => [['feather', 0.3, 0.16, 0.15, 0, 0.14, 0], ['feather', 0.12, 0.03, 0.14, -0.2, 0.18, 0], ['headEl', 0.09, 0.1, 0.08, 0.17, 0.26, 0]],
     // shutter of a shopfront, origin at the top of the opening, hangs toward -Y; scaled in height as it rises
