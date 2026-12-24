@@ -92,11 +92,11 @@ Object.assign(TEXTURES, {
     veil(g, 0.25, () => { for (let i = 0; i < 40; i++) R(g, '#000', 60 + rand() * 50 | 0, rand() * 128 | 0, 1 + (rand() * 2 | 0), 4 + (rand() * 20 | 0)); }); // coulures
     R(g, p[3], 116, 0, 12, 128);
   }]; },
-  // tunnel ceiling (128 px): the ceiling drawing runs first (rnd), then board-marked concrete slabs with joints, cable tray, damp stains
+  // tunnel vault, one tile per facet (128 px: x across, 1.6 m; y along the road, 16 m): the ceiling drawing runs first (rnd), then three courses of smoked stone with staggered joints, damp stains
   ceilingParis: pp => { const [, , d] = TEXTURES.ceiling(pp); return [128, 128, (g, o) => {
-    const { R, rand, veil } = o; d(g, o); R(g, pp[0], 0, 0, 128, 128);
-    veil(g, 0.2, () => { for (let i = 0; i < 500; i++) R(g, rand() < 0.5 ? '#000' : '#fff', rand() * 128 | 0, rand() * 128 | 0, 1 + (rand() * 3 | 0), 1); for (let y = 0; y < 128; y += 16) R(g, '#000', 0, y, 128, 1); });
-    veil(g, 0.3, () => { for (let i = 0; i < 6; i++) { const x = rand() * 110 | 0, y = rand() * 110 | 0; R(g, '#000', x, y, 10 + (rand() * 14 | 0), 6 + (rand() * 10 | 0)); } }); // damp
-    R(g, pp[3], 0, 62, 128, 3); R(g, pp[3], 56, 0, 14, 128); veil(g, 0.4, () => { for (let y = 0; y < 128; y += 8) R(g, '#000', 56, y, 14, 1); }); // central joint, cable tray and its clips
+    const { R, rand, veil } = o; d(g, o); R(g, '#4a463f', 0, 0, 128, 128);
+    for (let c = 0; c < 3; c++) for (let y = -4; y < 128; y += 8) { const v = rand() * 14 | 0; R(g, `rgb(${92 + v},${86 + v},${76 + v})`, c * 43 + 2, y + (c & 1) * 4, 40, 7); }
+    veil(g, 0.16, () => { for (let i = 0; i < 200; i++) R(g, rand() < 0.6 ? '#000' : '#fff', rand() * 128 | 0, rand() * 128 | 0, 6 + (rand() * 10 | 0), 1); });
+    veil(g, 0.25, () => { for (let i = 0; i < 5; i++) R(g, '#000', 0, rand() * 116 | 0, 128, 3 + (rand() * 7 | 0)); }); // damp
   }]; },
 });

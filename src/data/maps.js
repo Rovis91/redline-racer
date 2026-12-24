@@ -1113,7 +1113,7 @@
         orb: { dir: [0.8, 0.14, 0.3], col: '#fff0c0', shadows: '#fff0c0', imgSize: 260 }, hemi: [0xa8b8e8, 0xd9c9a8, 0.95], sun: [0xffc890, 0.75], headlights: 0.5, bloom: 0.03, scan: 0.05, exhaust: 0, // exhaust : no hot exhaust air on screen (at the rev limiter the image rippled nonstop)
         streets: [[0, 'boulevard'], [3, 'place'], [8, 'avenue'], [11, 'street'], [13, 'alley'], [19, 'street'], [24, 'avenue'], [26, 'riverbank'], [32, 'quay'], [33, 'boulevard']],
         wallH: 0, road: ['#4a4a52', '#56565e', '#e8e4d8', '#e8e4d8', '#8a8478', '#8a8478', false], intoWall: ['#8a8478', '#b0a898', '#8a8478', '#6a665e'], startLine: [0x1d2f6f, 0x2a7a4a, '#f4f0e0'],
-        tun: { tex: ['wallFaceParis', 'ceilingParis'], ground: ['#3a3a40', '#46464c', '#e8e4d8', '#e8e4d8', '#3a3a40', '#3a3a40'], wallMeshes: ['#dfeeff', '#dfeeff'], wallFace: ['#b8b4a8', '#d8d4c8', '#8a867a', '#5a564e'], ceiling: ['#3a3830', '#ffe9a0', '#ffe9a0', '#5a564e'], tiles: 1,
+        tun: { tex: ['wallFaceParis', 'ceilingParis'], vault: 2.2, without: ['gates'], ground: ['#3a3a40', '#46464c', '#e8e4d8', '#e8e4d8', '#3a3a40', '#3a3a40'], wallMeshes: ['#dfeeff', '#dfeeff'], wallFace: ['#b8b4a8', '#d8d4c8', '#8a867a', '#5a564e'], ceiling: ['#3a3830', '#ffe9a0', '#ffe9a0', '#5a564e'], tiles: 1,
           fog: 0x40382a, portal: 0x5d6b82, neons: [0xdfeeff, 0xdfeeff], hull: 14 }, // cold white neon, tiled walls
         hud: { y: '#ffffff', c: '#ffd05a', r: '#ff6a5a', backdrop: 'rgba(24,44,110,.92)', style: 'plate', gauge: 'needle', split: 0, jp: null, over: [null, 'PARIS · 5 H 30'], heading: ['PREMIER', 'METRO'] } } },
 

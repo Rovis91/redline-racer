@@ -12,7 +12,7 @@
     // ---------- First metro: the roadway width is the same everywhere (sim.js), but the street changes size: a grand boulevard with service roads
     // and a double row of trees, avenue, street, the lane of the butte's low houses built against the pavement, open quay on the Seine, square. ----------
     paris(h) {
-      const { THREE, S, N, W, rnd, M } = h, quay = (x, z) => z > 250 && x > -170 && x < 1060; // the river side of the quays
+      const pack = CELLS(h), { THREE, S, N, W, rnd, M } = h, quay = (x, z) => z > 250 && x > -170 && x < 1060; // the river side of the quays
       const PL = M.place, C = PL.c, RT = PL.r + 6, outsidePlace = (x, z) => (x - C[0]) ** 2 + (z - C[1]) ** 2 > (PL.r + 1) ** 2; // the square: centre, foot of the façades
       const IY = 1.5, WY = -8, shore = x => x > 180 && x < 820 ? 280 : 248; // the Seine's level; its bank: at the level of the expressway on the bank, set back from the tunnel that passes beneath it (it runs to z 272 at point 29)
       const g = terrain(h, { stepSec: 16, margin: 320, mat: h.mat('noise', {}, '#6e6a66', ['#7a7672', '#625e5a']), hollow: (x, z) => quay(x, z) ? Math.max(0, Math.min(9, (z - shore(x)) * 0.6)) : 0 });
@@ -25,9 +25,11 @@
         cloth: h.mat('clothStriped', DS), bois: h.mat('ecorcePlatane'), feuille: h.mat('feuillePlatane'), affiche: h.mat('posters'), presse: h.mat('kiosk'), livre: h.mat('livresParis'), lueur: glow };
       const quai = h.mat('quaiParis', DS), QUAI = { ...SKIN, pierre: quai }, MONU = { ...SKIN, pierre: h.mat('stone') };
       Object.assign(SKIN.facade, { emissive: new THREE.Color(0xffffff), emissiveMap: h.tx('facadesParis', 1), emissiveIntensity: 0.85 }); Object.assign(SKIN.vitrine, { emissive: new THREE.Color(0xffd8a0), emissiveMap: shopSheet.map, emissiveIntensity: 0.55 }); h.scene.userData.skin = SKIN;
-      // put(shape, [x, y, z, ry, s], o): a { zone: geometry } shape on the ground; o.a = its settings (the geometry is made once per set of settings), o.skin, o.g = a geometry already made, o.shade = 0: casts no shadow (small things)
-      const made = new Map(), CUT = [SKIN.fer, SKIN.cloth, glow], THIN = ['chaiseParis', 'gueridonParis', 'scooterParis', 'bancParis', 'bitteParis'], put = (label, [x, y, z, ry = 0, sc = 1], { a = [], skin = SKIN, g, shade = 1, to = h.scene } = {}) => { const k = label + JSON.stringify(a); if (!g && !(g = made.get(k))) made.set(k, g = SHAPES[label](...a));
-        return Object.entries(g).map(([zn, ge]) => { const m = new THREE.Mesh(ge, skin[zn]); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(sc); m.receiveShadow = true; m.castShadow = !!shade && !CUT.includes(m.material) && !THIN.includes(label); m.name = label; to.add(m); return m; }); };
+      // put(shape, [x, y, z, ry, s], o): a { zone: geometry } shape on the ground; o.a = its settings (the geometry is made once per set of settings), o.skin, o.g = a geometry already made, o.shade = 0: casts no shadow (small things; nor do chimney pots and the plinths of the far blocks)
+      // MADE: what the painted part of a shape is made of, for the destruction (damage-scenery.js reads it in the name of the zone)
+      const MADE = { chaiseParis: 'caneWood', bancParis: 'benchWood', etalParis: 'crates', boiteParis: 'boxWood', nicheParis: 'doorWood', immeubleParis: 'flowerpot', penicheParis: 'coque', parisien: 'clothes' };
+      const made = new Map(), CUT = [SKIN.fer, SKIN.cloth, glow], THIN = ['chaiseParis', 'gueridonParis', 'scooterParis', 'bancParis', 'bitteParis'], put = (label, [x, y, z, ry = 0, sc = 1], { a = [], skin = SKIN, g, shade = 1, to = h.scene } = {}) => { const k = label + JSON.stringify(a); if (!g && !(g = made.get(k))) made.set(k, g = SHAPES[label](...a)); for (const zn in g) Object.assign(g[zn].userData, { shape: label === 'parisien' ? 'passerbyParis' : label, zone: zn === 'uni' ? MADE[label] || 'ironwork' : zn, alone: Object.keys(g).length < 2 });
+        return Object.entries(g).map(([zn, ge]) => { const m = new THREE.Mesh(ge, skin[zn]); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(sc); m.receiveShadow = true; m.castShadow = !!shade && !CUT.includes(m.material) && !THIN.includes(label) && !(label === 'immeubleParis' && zn === 'uni') && !(label === 'massifParis' && zn === 'pierre'); m.name = label; to.add(m); return m; }); };
       const FACE = [0xe6d8bc, 0xdccdb0, 0xd8c6a4, 0xeadfc8, 0xcfc2a8, 0xe0cfa8], KNOLL = [0xe8cfa0, 0xd9b8a0, 0xd4d2bc, 0xdcc8a0, 0xcdb6a4, 0xe4d9c4]; // limestone of the avenues; renders of the butte
       let nBati = 0; const immeuble = (x, y, z, ry, w, H, o = {}) => { const seed = ++nBati, low = o.low || 0, n = Math.max(2, Math.min(7, Math.round((H - 4.4) / 3.15))); put('immeubleParis', [x, y, z, ry], { g: SHAPES.immeubleParis({ w, n, seed, low, c: (o.knoll ? KNOLL : FACE)[seed * 5 % 6] }) }); };
       const massif = (x, y, z, ry, w, d, H) => { const seed = ++nBati; put('massifParis', [x, y, z, ry], { g: SHAPES.massifParis({ w, d, seed, n: Math.max(3, Math.round((H - 4.4) / 3.15)), c: FACE[seed * 5 % 6] }) }); };
@@ -172,7 +174,7 @@
       // a planted square behind the apse, buildings at the western tip
       const IX = 30, IZ = 318;
       h.pose('island', { quay: quai, ground: slab }, h.scene, [IX, 0, IZ], 380, 96, WY - 1, IY);
-      h.pose('cathedral', { intoWall: h.mat('wallGothic'), stone: h.mat('stone', {}, '#e0d4bc'), lead: h.mat('lead'), pink: h.mat('pink'), dark: h.mat('matGray') }, h.scene, [IX + 10, IY, IZ]);
+      put('cathedraleParis', [IX + 10, IY, IZ], { skin: { pierre: h.mat('stone', {}, '#e0d4bc'), vitrail: h.mat('wallGothic'), rose: h.mat('pink'), toit: h.mat('lead'), uni: SKIN.uni } });
       for (let x = 120; x <= 200; x += 16) for (let z = IZ - 30; z <= IZ + 30; z += 15) tree(x, IY, z, 1);
       for (let x = -150; x <= 110; x += 18) for (const z of [IZ - 43, IZ + 43]) tree(x, IY, z, 1);
       for (const x of [-140, -112]) for (const z of [IZ - 26, IZ + 26]) { const H = 20 + al() * 4; massif(x, IY, z, 0, 26, 22, H); }
@@ -202,10 +204,13 @@
       insts(h, 'annulus', { iron: h.mat('castiron') }, rings);
       [1432, 1482, 1846, 1886, 1950].forEach((i, k) => { const s = S[i], [x, z] = edgePt(s, -1, s.w + 4.2); put('penicheParis', [x, WY, z, Math.atan2(-s.tz, s.tx) + (k & 1 ? Math.PI : 0)], { a: [[0x2a2a30, 0x2a4a6a, 0x6a2620, 0x2a4a38, 0x33333c][k]] }); }); // alongside the quay wall
       for (const [x, k] of [[330, 1], [470, 0], [640, 2], [-60, 3]]) put('penicheParis', [x, WY, x < 0 ? 262 : 392, k & 1 ? Math.PI : 0], { a: [[0x2a2a30, 0x2a4a6a, 0x6a2620, 0x2a4a38][k]] });
-      { const s = S[h.T.t0], gp = marker(h, s); h.pose('bridge', { stone: h.mat('stone'), deck: h.mat('cobbles'), iron: h.mat('castiron'), lampObj: h.mat('lantern', GLOW) }, gp, [0, 0, 0], 170, WY - s.y);
+      const tray = h.mat('matGray', { side: THREE.DoubleSide }); { const s = S[h.T.t0], gp = marker(h, s); h.pose('bridge', { stone: h.mat('stone'), deck: h.mat('cobbles'), iron: h.mat('castiron'), lampObj: h.mat('lantern', GLOW) }, gp, [0, 0, 0], 170, WY - s.y);
         for (const [x, w, y] of [[-1.25, 19.5, 5], ...[-14, -56, -98].map(x => [x - 21, 36, 5])]) put('arcadeParis', [x, 7, 10], { a: [w, y, 5.2, 15.96, 16, 0.8], skin: MONU, to: gp }); // its arches
-        // the tunnel head under the bridge: a pierced stone wall, relieving arch with voussoirs, tunnel plaque (like the portals of the quayside roads)
-        h.pose('headTunnelParis', { stone: h.mat('stone'), keystone: h.mat('stone', {}, '#a89878'), plate: h.mat('written', {}, 128, 16, '#1d2f6f', '#f4f0e0', 'SOUTERRAIN DES QUAIS', 13) }, gp, [0, 0, 0], WY - s.y); }
+        // the two heads of the tunnel: vaulted opening with voussoirs between pilasters (th.tun.vault gives its curve), a plaque at the entrance; inside, a stone rib every 16 m and a cable tray on brackets
+        const u = M.th.tun, spring = 8 - u.vault, plaque = h.pose('boxMesh', h.mat('written', {}, 128, 16, '#1d2f6f', '#f4f0e0', 'SOUTERRAIN DES QUAIS', 13), gp, [0, 0, 0], 8, 1, 0.15); plaque.geometry.translate(0, 10.45, 3.2);
+        put('porteSouterrainParis', [0, 0, 2.4], { a: [W, spring, u.vault, WY - s.y], skin: MONU, to: gp }); const e = marker(h, S[h.T.t1]); put('porteSouterrainParis', [0, 0, -0.5, Math.PI], { a: [W, spring, u.vault, -3], skin: MONU, to: e });
+        for (let i = h.T.t0 + 5; i < h.T.t1 - 3; i += 8) put('nervureParis', [S[i].x, S[i].y, S[i].z, h.across(S[i])], { a: [W, spring, u.vault], skin: MONU, shade: 0 });
+        for (const sd of [-1, 1]) for (const [a, ya, b, yb] of [[0.02, 4.95, 0.34, 4.95], [0.34, 4.95, 0.34, 5.15]]) ribbonFn(h.T.t0 + 1, h.T.t1 - h.T.t0 - 2, () => sd * (W - a), ya, () => sd * (W - b), yb, tray); }
       // the white dome at the top of the butte
       const chalk = h.mat('chalk'), yb = g.hAt(935, -598);
       h.pose('basilica', { chalk }, h.scene, [935, yb, -598]);
@@ -214,8 +219,8 @@
       // ---- the butte's landmarks (descent, points 19 to 23)
       // the butte's staircase climbing between two buildings, a lamp post at the bottom and one at the top
       { const s = S[iE], ox = -s.tz * sdE, oz = s.tx * sdE, [x, z] = edgePt(s, sdE, s.w + 3.7), rv = [];
-        h.pose('stairsKnoll', { stairStep: h.mat('stone', {}, '#b8b0a0'), lowwall: h.mat('stone'), iron: h.mat('castiron') }, h.scene, [x, s.y + 0.22, z]).forEach(m => m.rotation.y = Math.atan2(-ox, -oz));
-        for (const [k, dy] of [[-0.6, 0], [8.4, 3.74]]) { const px = x + ox * k + s.tx * 2.3, pz = z + oz * k + s.tz * 2.3; rv.push([px, s.y + 0.22 + dy, pz]); h.emis(iE, px, s.y + dy + 6.5, pz, 0xffd05a, 15, 1.6); }
+        put('escalierButte', [x, s.y + 0.22, z, Math.atan2(-ox, -oz)], { skin: MONU });
+        for (const [k, dy] of [[-0.6, 0], [5.6, 1.87]]) { const px = x + ox * k + s.tx * 2.3, pz = z + oz * k + s.tz * 2.3; rv.push([px, s.y + 0.22 + dy, pz]); h.emis(iE, px, s.y + dy + 6.5, pz, 0xffd05a, 15, 1.6); }
         for (const P of rv) put('lampadaireParis', P); }
       // the bakery raising its shutter as one arrives: frontage, awning, the light of the bakehouse
       const curtain = (() => { const s = S[iB], [fx, fz] = edgePt(s, sdB, s.w + TYPES.street.setback - 1.05), ry = h.across(s) - sdB * 1.5708, P = [fx, s.y + 0.22, fz, ry], sn = Math.sin(ry), cs = Math.cos(ry);
@@ -234,6 +239,7 @@
       const cam = h.T.cam, sCam = S[cam.i], gc = new THREE.Group(), distress = h.mat('paint', { emis: 1, c: 0xffa020 }); h.scene.add(gc); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
       put('camionParis', [0, 0, 0], { to: gc, skin: { ...SKIN, orange: distress } }); gc.userData.dyn = 1;
       { const sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22); for (const sz of [-1, 1]) h.pose('boxMesh', sign, gc, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); }
+      { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // egee/shapes-egee-cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
       return (dt, now, car) => {
         if (!car) return;
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car

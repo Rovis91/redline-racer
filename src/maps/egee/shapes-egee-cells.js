@@ -3,6 +3,7 @@
 //   pack({ plain, drawn, skip });        at the end: every fixed, opaque piece, posed or placed in number, goes into blocks of `block` metres (200) that exist twice, as built and light from D1 metres on, and four by four in a very light version from D2 on.
 //                                        plain: labels of the textures that are one colour from D1 on (merged, one draw call per block); drawn: those that keep their drawing beyond D2; skip(mesh): left alone;
 //                                        breaks: false where everything stands behind a wall that holds (plan.js <map> inventory)
+//   geometry.userData.alone = 1;         a vehicle in one zone, which can go into a block; the others stay as they are
 //   geometry.userData.far = other;      the shape already has a version with few faces: the light versions start from it
 //   CELLS.ground(h, g, 260, y => y > 0); a terrain cut into blocks, with squares twice as large where it is even; a triangle whose heights all fail the test is dropped
 // Each camera chooses for itself, just before it draws (split screen, mirror of the water, reflections on the car): by layers, not `visible`, which belongs to the game.
@@ -44,7 +45,7 @@
       const add = (o, g, mw, col) => { if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere.center).applyMatrix4(mw); const e = mw.elements, spot = [e[12], e[13], e[14]].map(x => Math.round(x * 10)).join(), k = mw.getMaxScaleOnAxis(), r = g.boundingSphere.radius * k, u = g.userData;
         size.set(spot, Math.max(size.get(spot) || 0, r)); E.push({ o, g, mw, k, r, col, x: v.x, z: v.z, spot, part: { shape: u.shape, zone: u.zone, key: u.shape && u.zone && u.shape + ',' + spot, keep: o.userData.keep } }); }; // spot: the zones of one object share their origin, they go together
       scene.traverse(o => { const m = o.material, g = o.geometry; if (!o.isMesh || Array.isArray(m) || m.transparent || m.isShaderMaterial || m.alphaTest || o.children.length || o.layers.mask !== 1 || o.renderOrder || taken.has(o) || o.userData.minor || g.userData.parts || g.drawRange.count !== Infinity || !still(o) || skip(o)) return;
-        if (Object.keys(g.attributes).some(k => !NAMES.includes(k)) || !g.attributes.uv || !g.attributes.normal || WHOLE.test(g.userData.shape)) return; for (let p = o; p; p = p.parent) if (before.has(p)) return;
+        if (Object.keys(g.attributes).some(k => !NAMES.includes(k)) || !g.attributes.uv || !g.attributes.normal || WHOLE.test(g.userData.shape) && !g.userData.alone) return; for (let p = o; p; p = p.parent) if (before.has(p)) return;
         if (!g.boundingSphere) g.computeBoundingSphere(); if (!o.isInstancedMesh && g.boundingSphere.radius > 400) return; // the road and its walls (they wear down on impacts), the horizon
         if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); add(o, g, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, M), o.instanceColor && new THREE.Color().fromArray(o.instanceColor.array, i * 3)); } else add(o, g, o.matrixWorld.clone()); gone.add(o); });
       const idOf = (e, bare) => { const m = e.o.material, f = m.userData.family; return [bare ? 'plain' + m.side : f ? f + m.type + m.side + (m.emissive ? m.emissive.getHex() : '') : m.uuid, +e.o.receiveShadow, bare || f ? '' : +!!(e.g.attributes.color || e.col)].join('|'); };
