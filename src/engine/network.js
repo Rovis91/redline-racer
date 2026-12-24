@@ -116,7 +116,7 @@
     const going = s => ({ t: 'go', mapDef: NET.map, diff: NET.diff, g, n: seats.length, i: seats.indexOf(s) });
     function go(mapDef, diff) {
       if (!host()) return false; const live = seats.filter(s => s === me || s.c); if (live.length < 2) return false;
-      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = null; fresh = false;
+      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = whole = null; fresh = false;
       seats.forEach(s => { s.ready = false; s.in = null; send(s.c, going(s)); }); lounge(); says(going(me)); return true;
     }
     function stop() { if (!host() || !NET.racing) return; Object.assign(NET, { racing: false, started: false, R: null }); seats = seats.filter(s => s === me || s.c); toAll({ t: 'stop' }); lounge(); } // the lounge stays, and reopens for late arrivals
@@ -167,7 +167,7 @@
         const was = roster.here; roster = m; if (NET.racing && m.g !== g) ends();
         if (NET.racing && was && Array.isArray(m.here)) m.here.forEach((h, i) => { if (h !== was[i] && i !== NET.self && i < MAXJ) says({ t: h ? 'back' : m.toks[i] ? 'away' : 'left', i }); });
         if (!NET.racing) { NET.n = m.toks.length; NET.self = num(m.i, 0, NET.n - 1) | 0; } says({ t: 'lounge', n: NET.n }); }
-      else if (m.t === 'go') { g = num(m.g, 0, 1e6); last = whole = null; fresh = false; newest = -1; NET.n = num(m.n, 1, MAXJ) | 0; NET.self = num(m.i, 0, NET.n - 1) | 0; Object.assign(NET, { racing: true, started: false, R: null, map: m.mapDef, diff: num(m.diff, 0, 9) | 0 }); says({ t: 'go', mapDef: NET.map, diff: NET.diff, n: NET.n }); }
+      else if (m.t === 'go') { g = num(m.g, 0, 1e6); last = null; whole = { hits: [], dmg: [] }; fresh = false; newest = -1; NET.n = num(m.n, 1, MAXJ) | 0; NET.self = num(m.i, 0, NET.n - 1) | 0; Object.assign(NET, { racing: true, started: false, R: null, map: m.mapDef, diff: num(m.diff, 0, 9) | 0 }); says({ t: 'go', mapDef: NET.map, diff: NET.diff, n: NET.n }); }
       else if (m.t === 'start') { if (NET.racing && !NET.started) { NET.started = true; tStart = now() + num(m.c, 0, 3) - 3; } }
       else if (m.t === 'full') { if (NET.R) setFull(NET.R, m); else whole = { ...whole, ...m }; }
       else if (m.t === 'hits') { const o = NET.R || whole; if (o && Array.isArray(o.hits) && Array.isArray(m.l) && m.n === o.hits.length) o.hits.push(...m.l.filter(isBlow)); if (NET.R) setWear(NET.R, m.dmg); else if (o && Array.isArray(o.dmg) && Array.isArray(m.dmg)) o.dmg.push(...m.dmg); } // another length: the whole list is on its way
@@ -219,7 +219,8 @@
     const setFull = (R, m, late) => { R.headEl = num(m.headEl, 0, 99); if (Array.isArray(m.laps)) R.glob.forEach((c, i) => { const l = m.laps[i]; if (Array.isArray(l) && (late || l[0] === c.rl)) { c.rl = num(l[0], 0, 99); c.rlT = num(l[1], 0, 1e6); c.bl = num(l[2], 0, 1e6); } }); R.moT = num(m.moT, 0, 1); setWear(R, m.dmg);
       if (Array.isArray(m.hits)) { const l = m.hits.filter(isBlow); if (R.hits.some((h, i) => String(h) !== String(l[i]))) R.hitsVu = -1; R.hits = l; } // this player knew blows that the new host never received: everything is played again from the host's list
       if (R.mo && typeof m.mo === 'string' && m.mo.length === R.mo.length) for (let i = 0; i < R.mo.length; i++) R.mo[i] = Math.min(1, m.mo.charCodeAt(i) / 127); };
-    const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; }; // (an old state must not serve twice)
+    const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; // (an old state must not serve twice)
+      R.when = []; R.glob.forEach((c, i) => { const K = c.ca || c.light; if (!K) return; K.t = -1; if (K.dead && !c.out) c.out = K.dead; for (const h of R.hits) if (h[1] === i) K.t = R.when[i * 3 + h[2]] = h[0]; }); }; // that state may be older than the last blows received: they are not counted twice
     function ready(R) {
       R.glob = R.cars.slice(); R.seat = [NET.self, ...R.glob.slice(0, R.h).map((_, i) => i).filter(i => i !== NET.self)]; R.cars = [...R.seat.map(i => R.glob[i]), ...R.glob.slice(R.h)];
       R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; Object.assign(R, { hits: [], hitsVu: 0, pend: [], told: [], when: [] }); if (whole) setFull(R, whole, true); whole = null;
@@ -237,11 +238,11 @@
       if (t - tFull > 2) { tFull = t; toAll(full(R)); }
     }
     // R.hitsVu: how many blows the page has shown, -1: start again (game.js); pend: blows of the host not sent yet; when: the last one of each car against each kind of thing; told: the last wear sent of each car
-    // One message per BATCH at most, with the strongest blows: the others are dropped for everyone, host included. The wear of the cars is a state, nothing of it is lost
+    // One message per BATCH at most, with the strongest blows, those against a wall first (two cars that touch only bend their bodies): the others are dropped for everyone, host included. The wear of the cars is a state, nothing of it is lost
     function counts(R, v, t) {
-      R.glob.forEach((c, i) => { for (const m of G.impacts(c, R.T, ...v[i])) { if (m.force <= 3) continue; R.sore = true; const k = i * 3 + SOURCES.indexOf(m.source); if (Math.abs(R.t - R.when[k]) < SAME) continue; R.when[k] = R.t; R.pend.push(packs(R.t, i, m)); } });
+      R.glob.forEach((c, i) => { for (const m of G.impacts(c, R.T, ...v[i])) { if (m.force <= 3) continue; R.sore = true; const k = i * 3 + SOURCES.indexOf(m.source); if (R.t - R.when[k] < SAME) continue; R.when[k] = R.t; R.pend.push(packs(R.t, i, m)); } });
       if (!R.sore || t - tHit < BATCH) return; R.sore = false;
-      const l = R.pend.splice(0).sort((a, b) => b[3] - a[3]).slice(0, MOST), dmg = R.glob.map((c, i) => [i, wearOf(c)]).filter(([i, o]) => { const s = JSON.stringify(o), was = R.told[i]; R.told[i] = s; return s !== was; }), n = R.hits.length;
+      const l = R.pend.splice(0).sort((a, b) => (a[2] === 2) - (b[2] === 2) || b[3] - a[3]).slice(0, MOST), dmg = R.glob.map((c, i) => [i, wearOf(c)]).filter(([i, o]) => { const s = JSON.stringify(o), was = R.told[i]; R.told[i] = s; return s !== was; }), n = R.hits.length;
       if (l.length || dmg.length) { tHit = t; R.hits.push(...l); toAll({ t: 'hits', n, l, dmg }); }
     }
     // The guest steps the whole race itself. A state from the host: we go back to it, replay our inputs up to our clock, and the difference on screen fades in a tenth of a second.

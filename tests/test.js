@@ -570,6 +570,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
 {
   const raceCase = light => { const R = newRace(T, 3, AI_LVL, 0, { light }); let t = 0; while (!R.done && t < 400) { const c = R.cars[0]; stepRace(R, { ...autopilot(c, T, 1.05, R.cars), gas: 1, brake: 0 }, H); t += H; } return R; }, state = R => JSON.stringify(R.cars.map(c => [c.x, c.z, c.ending, c.limp, c.pull, c.light]));
   const A = raceCase(true), B = raceCase(true), O = raceCase(false), j = A.cars[0];
+  { const R = newRace(T, 3, AI_LVL, 0, { light: true }); R.follows = true; let n = 0; for (let k = 0; k < 120 * 60; k++) { stepRace(R, { ...autopilot(R.cars[0], T, 1.05, R.cars), gas: 1, brake: 0 }, H); n += R.cars[0].hit > 6; } assert(n && !R.cars[0].limp && R.cars[0].light.z.every(v => !v), 'an online guest leaves the count to the host: ' + n); }
   assert.strictEqual(state(A), state(B), 'two identical races give the same light damage'); assert(O.cars.every(c => c.limp === undefined && c.pull === undefined), 'without the option, nothing');
   assert(j.limp > 0.02 && A.cars.every(c => c.limp >= 0 && c.limp <= 0.05 && Math.abs(c.pull) <= 0.04), 'capped at 5 % and a slight pull: ' + A.cars.map(c => [c.limp, c.pull])); assert(A.cars.every(c => c.ending && !c.out), 'nobody is put out');
   assert(newRace(T, 3, AI_LVL, 0, { light: true }).cars.every(c => c.limp === 0 && c.pull === 0), 'repaired at the next race'); assert(newRace(T, 3, AI_LVL, 0, { light: true, broken: true }).cars.every(c => c.ca && c.limp === undefined), 'CASSE keeps its own rules');
