@@ -565,3 +565,20 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
     assert(c.vf < d.vf * 0.92, 'CASSE: an engine at 65% accelerates less: ' + c.vf.toFixed(1) + ' contre ' + d.vf.toFixed(1)); }
   console.log(`OK  casse : bourrin ${j.ca.z.map(v => v.toFixed(2)).join('/')}, ${j.ca.pops.reduce((a, b) => a + b, 0)} flat tyre(s), finished in ${(j.ending || j.out).toFixed(0)} s contre ${O.cars[0].ending.toFixed(0)} s without breakage; ${A.td.length} takedown(s)`);
 }
+
+// light damage of a race, an elimination, a Tour round (opt.light): a little top speed and a slight pull, for the rivals too; nobody goes out, everything is new at the next race
+{
+  const raceCase = light => { const R = newRace(T, 3, AI_LVL, 0, { light }); let t = 0; while (!R.done && t < 400) { const c = R.cars[0]; stepRace(R, { ...autopilot(c, T, 1.05, R.cars), gas: 1, brake: 0 }, H); t += H; } return R; }, state = R => JSON.stringify(R.cars.map(c => [c.x, c.z, c.ending, c.limp, c.pull, c.light]));
+  const A = raceCase(true), B = raceCase(true), O = raceCase(false), j = A.cars[0];
+  { const R = newRace(T, 3, AI_LVL, 0, { light: true }); R.follows = true; let n = 0; for (let k = 0; k < 120 * 60; k++) { stepRace(R, { ...autopilot(R.cars[0], T, 1.05, R.cars), gas: 1, brake: 0 }, H); n += R.cars[0].hit > 6; } assert(n && !R.cars[0].limp && R.cars[0].light.z.every(v => !v), 'an online guest leaves the count to the host: ' + n); }
+  assert.strictEqual(state(A), state(B), 'two identical races give the same light damage'); assert(O.cars.every(c => c.limp === undefined && c.pull === undefined), 'without the option, nothing');
+  assert(j.limp > 0.02 && A.cars.every(c => c.limp >= 0 && c.limp <= 0.05 && Math.abs(c.pull) <= 0.04), 'capped at 5 % and a slight pull: ' + A.cars.map(c => [c.limp, c.pull])); assert(A.cars.every(c => c.ending && !c.out), 'nobody is put out');
+  assert(newRace(T, 3, AI_LVL, 0, { light: true }).cars.every(c => c.limp === 0 && c.pull === 0), 'repaired at the next race'); assert(newRace(T, 3, AI_LVL, 0, { light: true, broken: true }).cars.every(c => c.ca && c.limp === undefined), 'CASSE keeps its own rules');
+  // one hard blow on the front left, then a rival: the same rule, in steps
+  { const R = newRace(T, 3, AI_LVL, 0, { light: true }); let last = 0; for (const c of [R.cars[0], R.cars[2]]) { last = 0; for (let k = 1; k <= 8; k++) { c.lap = k; R.t += 1; c.hit = 20; c.bump = 0; c.th = 0; c.vx = c.vz = 0; lightImpact(R, c, 14, 14); assert(c.limp >= last, 'progressive'); last = c.limp; } assert(last > 0.045 && last <= 0.05 && c.pull === 0.04, 'the cap: ' + [last, c.pull]); } }
+  // top speed: never more than 5 % lost, engine or limiter, with nitro or not
+  for (const M of MAPS) { const T2 = buildTrack(THREE, M), b = T2.S.reduce((b, s, i) => Math.abs(s.sl || 0) + 3 * Math.abs(s.k || 0) + (T2.obst && T2.obst[i].length ? 1 : 0) < Math.abs(T2.S[b].sl || 0) + 3 * Math.abs(T2.S[b].k || 0) + (T2.obst && T2.obst[b].length ? 1 : 0) ? i : b, 0), s = T2.S[b];
+    const top = (limp, nitro) => { const c = newCar(T2); c.limp = limp; let m = 0; for (let k = 0; k < 40 / H; k++) { const v = Math.hypot(c.vx, c.vz); Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: b, d: 0, th: Math.atan2(s.tz, s.tx), yaw: 0, steer: 0, vx: v * s.tx, vz: v * s.tz, nitro, sec: 0 }); step(c, { gas: 1, steer: 0, brake: 0, nitro }, T2, H); if (k > 35 / H) m += Math.hypot(c.vx, c.vz); } return m; };
+    for (const nitro of [0, 1]) { const loss = 1 - top(0.05, nitro) / top(0, nitro); assert(loss > 0.015 && loss < 0.0505, M.id + ': top speed lost ' + loss); } }
+  console.log('OK  light damage: ' + A.cars.map(c => (c.limp * 100).toFixed(1) + ' %').join(', ') + ' of the top speed at the finish, ' + (j.ending - O.cars[0].ending).toFixed(1) + ' s over the race');
+}

@@ -21,10 +21,10 @@ assert(KEPT > MOVING);
 for (const k of ['glass', 'wood', 'metal', 'concrete', 'stone', 'fabric', 'plants']) assert(MATERIALS[k], 'material ' + k);
 for (const [k, m] of Object.entries(MATERIALS)) { assert(m.strength > 0 && m.dust.length === 3 && (m.sound.tones || m.sound.noise), k + ' is incomplete'); assert(m.fragment.n <= MOVING && m.fragment.lie > 0, k + ': fragments'); }
 // impact messages
-{ const T = buildTrack(THREE, MAPS.find(m => m.id === 'ville')), s = T.S[30], at = (d, o) => ({ x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, idx: 30, th: 0, vx: 0, vz: 0, hit: 0, bump: 0, ...o });
+{ const T = buildTrack(THREE, MAPS.find(m => m.id === 'ville')), s = T.S[30], at = (d, o) => ({ x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, idx: 30, th: 0, vx: 0, vz: 0, hit: 0, bump: 0, edge: 1, ...o });
   assert.strictEqual(impacts(at(0, {}), T, 5, 0).length, 0, 'nothing happened: no message');
   const edge = T.W - 1.1, [m, ...none] = impacts(at(edge, { hit: 9 }), T, -s.tz * 9, s.tx * 9); assert.strictEqual(none.length, 0); assert.strictEqual(m.source, 'wall'); assert.strictEqual(m.force, 9); assert.strictEqual(m.side, 1); near(m.dx * -s.tz + m.dz * s.tx, 1, 1e-9, 'comes from the wall');
-  assert.strictEqual(impacts(at(-edge, { hit: 9 }), T, 9, 0)[0].side, -1); assert.strictEqual(impacts(at(0, { hit: 9 }), T, 9, 0)[0].source, 'obstacle', 'a truck in the middle of the road');
+  assert.strictEqual(impacts(at(-edge, { hit: 9 }), T, 9, 0)[0].side, -1); assert.strictEqual(impacts(at(edge - 0.5, { hit: 9, edge: 0 }), T, 9, 0)[0].source, 'obstacle', 'a truck, even hit against the edge of the road');
   assert.deepStrictEqual(impacts(at(edge, { hit: 4, bump: 8 }), T, 9, 0).map(m => m.source + m.force), ['vehicle8', 'wall4'], 'strongest first'); assert.deepStrictEqual(impacts(at(edge, { hit: 8, bump: 4 }), T, 9, 0).map(m => m.source), ['wall', 'vehicle']);
   const both = impacts(at(edge, { hit: 8, bump: 4, who: { x: s.x, z: s.z } }), T, -s.tz * 9, s.tx * 9), out_ = both.map(m => m.dx * -s.tz + m.dz * s.tx); near(out_[0], 1, 1e-9, 'the wall is outside'); near(out_[1], -1, 1e-9, 'the other car is inside'); }
 // a real run into the wall gives one message, with the force the simulation measured

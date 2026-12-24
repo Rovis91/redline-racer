@@ -219,7 +219,7 @@
     if (vn > 0) {
       // the dry loss only falls at arrival on the wall: staying pressed against it, wheel turned, only rubs
       const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
-      c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
+      c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; c.edge = 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
       c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
       if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro /= 2; c.stun = 0.8; } // a real impact halves the gauge and cuts the engine for 0.8 s
     }
@@ -231,7 +231,7 @@
   // one driving step, wheels on the ground
   function rolling(c, inp, T, dt) {
     const S = T.S, KT = T.kt, CARD = T.car, ca = c.ca; // ca: the damage state (CASSE mode only, see brokenImpact)
-    c.steer += clamp(inp.steer + (ca ? ca.dir : 0) - c.steer, -12 * dt, 12 * dt); // a bent axle or a flat tyre makes the car pull
+    c.steer += clamp(inp.steer + (ca ? ca.dir : c.pull || 0) - c.steer, -12 * dt, 12 * dt); // a bent axle or a flat tyre makes the car pull; c.pull, c.limp: the light damage of a race (see lightImpact)
     let fx = Math.cos(c.th), fz = Math.sin(c.th);
     let vf = c.vx * fx + c.vz * fz, vl = c.vz * fx - c.vx * fz;
     const sp = Math.abs(vf);
@@ -266,7 +266,7 @@
     const spacer = inp.nitro && inp.gas && c.nitro > 0 && !c.sec ? 1 : 0; if (spacer && !c.boost) c.nBoost++;
     let acc = 0, rup = false;
     if (c.shiftT > 0) c.shiftT -= dt;
-    else if (wr > CARD.red && !(spacer && c.gear === CARD.ratios.length - 1)) { acc = -6 * Math.sign(vf); rup = true; } // over-rev: rev limiter and heavy engine braking
+    else if (wr > CARD.red * (c.gear === CARD.ratios.length - 1 ? 1 - (c.limp || 0) : 1) && !(spacer && c.gear === CARD.ratios.length - 1)) { acc = -6 * Math.sign(vf); rup = true; } // over-rev: rev limiter and heavy engine braking
     else {
       const tqe = inp.gas * torque(CARD, er) - (1 - inp.gas) * (20 + 0.01 * er) * Math.sign(vf); // engine torque, or engine braking off-throttle
       acc = Math.min(CARD.trac * (1 - Q.trac), tqe * ratio * CARD.final * CARD.eff / CARD.wheel / CARD.mass); // capped by grip (~1.1 g in 4WD, less in rear-wheel drive)
@@ -283,7 +283,7 @@
     if (vf < -12) vf = -12;
     // aerodynamic drag (½·ρ·Cd·A·v²), rolling resistance, and a little speed lost while turning
     if (c.asp) gains(c, NI.asp * c.asp * dt); // in the slipstream: less drag, and the gauge rises
-    vf -= (0.6 * CARD.cd * CARD.area * (1 - NI.acx * c.asp) * vf * Math.abs(vf) / CARD.mass / (ca ? ca.vf * ca.vf : 1) +((Math.abs(vf) > 0.3 ? 0.15 + Q.rollAmt : 0) + KT.tv * Math.abs(c.yaw) * Math.min(1, sp / 10)) * Math.sign(vf)) * dt;
+    vf -= (0.6 * CARD.cd * CARD.area * (1 - NI.acx * c.asp) * vf * Math.abs(vf) / CARD.mass / (ca ? ca.vf * ca.vf : (1 - (c.limp || 0)) ** 2) +((Math.abs(vf) > 0.3 ? 0.15 + Q.rollAmt : 0) + KT.tv * Math.abs(c.yaw) * Math.min(1, sp / 10)) * Math.sign(vf)) * dt;
     // no tyres breaking loose: the speed follows the car's nose (offset by the drift angle when drifting), without losing anything; a side impact is caught in a tenth of a second
     const v0 = Math.hypot(vf, vl);
     const dvl = (-Math.sin(c.sa) * v0 - vl) * Math.min(1, 25 * (c.dd ? Math.pow(traction, 0.35) : traction) * (1 - Q.aqc * c.aq) * dt); // on a slippery road (or a car with little grip), the speed follows the nose with a delay: the car fishtails
@@ -322,6 +322,7 @@
       // P.gap: the circle is only a wall beyond gap m from the road, where the scenery draws it; closer, the road wall continues straight (a gap between the two, at the join)
       if (!tube && pr < o && o > (P.gap || 0)) { const dx = (c.x - P.c[0]) / (pr + P.r - 1.1), dz = (c.z - P.c[1]) / (pr + P.r - 1.1), t = c.vx * -dz + c.vz * dx > 0 ? 1 : -1; intoWall(c, dx, dz, pr, -dz * t, dx * t, -t, 1 / P.r, dt); }
       else { const sg = Math.sign(c.d); c.d = sg * L; intoWall(c, nx * sg, nz * sg, o, s.tx, s.tz, sg, -s.k * sg, dt); }
+      c.edge = 1; // the last wall touched is the edge of the road, not something solid standing on it (see impacts)
     }
     if (T.racingLine && !c.rub && o > -1 && Math.hypot(c.vx, c.vz) > 15 && (b - T.racingLine[0] + n) % n < (T.racingLine[1] - T.racingLine[0] + n) % n) gains(c, NI.racingLine * dt); // the inside line grazing the wall, without touching it (M.racingLine)
     // the piers of a monument placed on the plaza (triumphal arch): boxes in the monument's frame, two circles per car as for car-to-car impacts
@@ -467,7 +468,7 @@
   // ---------- Race against BOTS opponents ----------
   // API for game.js (no rendering here):
   //   R = newRace(T, laps = 3, lvls = AI_LVL, el = 0, opt = {})  creates the raceCase. R.cars[0] = player (last on the grid), R.cars[1..] = opponents, fastest at the front; opt.grid[i] = starting place of car i (0 = pole), for a different grid.
-  //                                            opt.diff = the DIFF row played: gives the opponents their style (STYLES); without it they all drive alike.
+  //                                            opt.diff = the DIFF row played: gives the opponents their style (STYLES); without it they all drive alike. opt.light: light damage (lightImpact).
   //   stepRace(R, inp, dt)                     advances all cars by one step (dt = 1/120). inp = the player's controls, as step(), plus back (see backOnTrack) ;
   //                                            inp = null: the player is driven by the BOTS (?auto mode, or after finishing). Do not call during the detally.
   //   Several humans (split screen): newRace(T, laps, lvls, el, { humans: 2 }). The humans are the first cars (R.cars[0] = player 1, R.cars[1] = player 2, then the BOTS of lvls),
@@ -502,9 +503,9 @@
       return Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx), idx: j, dist: -8 - 4 * k, d, file: d, lvl, pos: k + 1, lap: 1, ending: 0, out: 0, bump: 0 });
     });
     const mo = T.rainFx.some(p => p) ? new Float32Array(T.n * MO.nbr).fill(1) : null; cars.forEach(c => { c.mo = mo; }); // race wetness (see MO), shared by its cars
-    if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); });
+    if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); }); else if (opt.light) cars.forEach(c => { c.limp = c.pull = 0; c.light = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1 }; });
     if (opt.diff && !opt.broken) cars.slice(h).forEach(c => { c.sty = { press: 0, wide: 0, out: 0, cover: 0, within: false }; }); // (CASSE has its own temperament, see seek)
-    return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
+    return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
   }
 
   // Championship: all the maps in a row, points at each handle. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
@@ -597,7 +598,7 @@
     cars.forEach((c, i) => {
       const vx0 = c.vx, vz0 = c.vz;
       step(c, ins[i], T, dt);
-      if (R.broken) brokenImpact(R, c, vx0, vz0);
+      if (R.follows) { } /* online guest: it steps the same blow several times, the host counts it (network.js) */ else if (R.broken) brokenImpact(R, c, vx0, vz0); else if (c.light) lightImpact(R, c, vx0, vz0);
       c.lap = clamp(Math.floor(c.dist / T.n) + 1, 1, R.laps);
       if (!c.ending && !c.out && c.dist >= R.laps * T.n) { c.ending = R.t; c.pts = R.timedOut && R.t > R.timedOut ? 0 : c.score; } // c.pts: drift score frozen at finish, zero outside the time limit
     });
@@ -623,19 +624,27 @@
   // The speed only tells where the strongest blow comes from; the second one points to the wall, or to the car it met.
   const NO_IMPACT = [];
   function impacts(c, T, vx0, vz0) { const hit = c.hit || 0, bump = c.bump || 0; if (!(hit > 0 || bump > 0)) return NO_IMPACT;
-    const blow = blowFrom(c, vx0, vz0), s = T.S[c.idx], side = Math.sign(c.d) || 1, out = [], solid = (T.vert || T.verge ? s.w : T.W) - Math.abs(c.d) > 1.6 ? 'obstacle' : 'wall';
+    const blow = blowFrom(c, vx0, vz0), s = T.S[c.idx], side = Math.sign(c.d) || 1, out = [], solid = c.edge ? 'wall' : 'obstacle';
     const add = (force, source, [bx, bz, l]) => { const dx = bx / l, dz = bz / l; out.push({ car: c, x: c.x + dx * CR, y: c.y, z: c.z + dz * CR, dx, dz, force, source, idx: c.idx, side }); };
     const toCar = () => { const o = c.who, x = o ? o.x - c.x : 0, z = o ? o.z - c.z : 0, l = Math.hypot(x, z); return l ? [x, z, l] : blow; }, toWall = () => solid === 'wall' ? [-s.tz * side, s.tx * side, 1] : blow;
     if (bump > hit) { add(bump, 'vehicle', blow); if (hit > 0) add(hit, solid, toWall()); } else { add(hit, solid, blow); if (bump > 0) add(bump, 'vehicle', toCar()); }
     return out; }
+  // the blow received in this step, written on the wear K of the car ({ z, z0, lap, t }): { f, lx, lz, type }, or null. A lasting contact only counts once (same reading as impact() of damage-car.js)
+  function struck(R, c, K, vx0, vz0, broken) {
+    if (c.lap !== K.lap) { K.lap = c.lap; K.z0 = K.z.slice(); }
+    const vo = c.bump || 0, f = Math.max(c.hit, vo); if (!(f > 3 && R.t - K.t >= 0.15)) return null; K.t = R.t;
+    const [dx, dz, l] = blowFrom(c, vx0, vz0), fx = Math.cos(c.th), fz = Math.sin(c.th), lx = (dx * fx + dz * fz) / l, lz = (dz * fx - dx * fz) / l, type = vo > c.hit ? 'vehicle' : 'intoWall';
+    wear(K.z, K.z0, lx, lz, f, type, broken); return { f, lx, lz, type };
+  }
+  // Light damage of a race, an elimination or a Tour round (opt.light): c.limp = share of the top speed lost, c.pull = steering toward the side of the hard front corner hits. It is repaired with the next race, and never puts a car out
+  const LIGHT = { speed: 0.05, pull: 0.04, step: 0.01 };
+  function lightImpact(R, c, vx0, vz0) { const K = c.light, b = struck(R, c, K, vx0, vz0, false); if (!b) return;
+    c.limp = LIGHT.speed * Math.min(1, Math.max(...K.z) / WEAR.cap); if (b.lx > 0 && b.lz * b.lz > 0.2 && b.f > 10) c.pull = clamp(c.pull + LIGHT.step * Math.sign(b.lz), -LIGHT.pull, LIGHT.pull); }
   function brokenImpact(R, c, vx0, vz0) {
     const K = c.ca; if (K.dead) return;
-    if (c.lap !== K.lap) { K.lap = c.lap; K.z0 = K.z.slice(); }
     const vo = c.bump || 0; if (vo > 2 && c.who) { K.lst = c.who; K.lstT = R.t; }
-    const f = Math.max(c.hit, vo);
-    if (f > 3 && R.t - K.t >= 0.15) { K.t = R.t; // a lasting contact only counts once (same reading as impact() of damage-car.js)
-      const [dx, dz, l] = blowFrom(c, vx0, vz0), fx = Math.cos(c.th), fz = Math.sin(c.th), lx = (dx * fx + dz * fz) / l, lz = (dz * fx - dx * fz) / l, type = vo > c.hit ? 'vehicle' : 'intoWall';
-      wear(K.z, K.z0, lx, lz, f, type, true);
+    const b = struck(R, c, K, vx0, vz0, true);
+    if (b) { const { f, lx, lz, type } = b;
       if (lx > 0 && lz * lz > 0.2 && f > 12) K.misalign = clamp(K.misalign + 0.02 * Math.sign(lz), -0.08, 0.08); // the front taken from the side: the car pulls to the side hit
       const ri = (lx > 0 ? 2 : 0) + (lz < 0 ? 0 : 1); if (lx * lx > 0.2 && lz * lz > 0.2 && f > 15 && K.z[lx > 0 ? 0 : 1] >= 0.5) K.pops[ri] = 1; // a big hit on an already damaged corner blows its tyre
       if (type === 'intoWall' && f > 15 && K.lst && R.t - K.lstT < 2) takedown(R, K.lst, c); } // sent into the wall by another: takedown
@@ -676,7 +685,7 @@
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
         c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
-        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; c.hit = Math.max(c.hit, vn); if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
+        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
       const dx = c.x - k.x, dz = c.z - k.z; if (!keyPress && Math.abs(dx * kx + dz * kz) < 7 && Math.abs(dz * kx - dx * kz) < 3.7 && c.vx * kx + c.vz * kz > Math.hypot(k.vx, k.vz) + 8) gains(c, NI.cam * dt);
@@ -744,5 +753,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);
