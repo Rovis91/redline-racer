@@ -28,6 +28,10 @@
         if (cut && cut[3] === 'rock' && hsh(j, sd + 40) < 0.22) { const [x, z] = edgePt(S[j], sd, W + 2.9); if (g.dAt(x, z) > W + 2) R[j % 3].push([x, g.hAt(x, z) - 0.2, z, j, 0.55 + 0.5 * hsh(j, 2)]); } }
       // sasa and stones on the bare slopes over the faces of the hairpins, low enough to keep the view of the lane above
       for (const [a, b, sd, , ht, hill] of T.CUTS) if (!hill) for (let j = a + 4; j < b - 4; j += 2) for (const o of [6.5, 9.5, 12.5].map(v => ht * 0.28 + v)) { const v = hsh(j, o), [x, z] = edgePt(S[j], sd, W + o + 2 * v); if (v < 0.55 && g.dAt(x, z) > W + 4) (v < 0.45 ? B : St).push([x, g.hAt(x, z) - 0.1, z, v * 40, 1.3 + v, 1.2 + v, 1.4]); }
+      // the open slopes, where no wood grows (the view to the city between points 7 and 9, both sides of the tea gardens): sasa in patches, stones, and low young trees further down, in groups with gaps for the view
+      for (const [a, b, sd, o0] of [[474, 612, 1, 5], [1556, 1634, 1, 8], [1484, 1634, -1, 8], [1634, 1742, -1, 21]]) for (let j = a; j < b; j += 2) for (let o = o0; o < 52; o += 3 + o * 0.08) { const v = hsh(j * 1.3, o + sd), u = hsh(o, j + sd), patch = Math.sin(j * 0.21 + o * 0.13) + Math.sin(j * 0.09 - o * 0.24 + 2), [x, z] = edgePt(S[j], sd, W + o + 3 * u);
+        if (g.dAt(x, z) < W + Math.min(o, 12) - 0.5 || taken(x, z, 3) || v > 0.44 + 0.28 * patch) continue; const p = [x, g.hAt(x, z) - 0.12, z, u * 6.28], w = hsh(v * 89, j);
+        if (o > 17 && w < 0.16) { const s = 0.4 + 0.3 * u; add((u < 0.5 ? 'pine1' : 'hinoki') + ':1', [...p, s, s * (0.9 + 0.3 * v), s]); } else if (w < 0.82) B.push([...p, 1.3 + 1.1 * u, 1 + 0.7 * v, 1.5 + u]); else St.push([...p, 1 + 1.4 * u]); }
       put(h.geo('fernTouge'), nature, F); put(h.geo('bushTouge'), nature, B); put(h.geo('stoneTouge'), nature, St); put(h.geo('logTouge'), nature, Lo); R.forEach((l, v) => put(h.geo('boulderTouge', 2.4, 1.9, 2, v), nature, l));
       for (const k in lists) { const [kind, far] = k.split(':'); put(h.geo('treeTouge', kind, +far), nature, lists[k]); }
       // tea gardens: rows along the slope, 3 m apart, a path across every 50 m
