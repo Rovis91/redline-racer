@@ -1,4 +1,4 @@
-// Textures specific to "canal": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand). See docs/methods/SCENERY.md.
+// Textures specific to "canal": completes the textures.js catalog (same conventions: flat fill for what emits light, drawing otherwise, randomness per o.rand).
 // The canal has become a large American-style oval: terraces full of people, boxes, fences, stands, ranking boards. Invented sponsors.
 (() => {
   const SKIN = ['#f0c8a0', '#d8a070', '#a86a40', '#6a4028', '#f4d8b8'], JERSEY = ['#e83f8c', '#ffc04a', '#2aa39a', '#f4f0e0', '#1848c8', '#c8102e', '#ff7a3d', '#1a1420', '#8ad040', '#7a4078'];

@@ -1,4 +1,4 @@
-// Textures specific to "plage" (Playa 307, Riviera Maya at noon): completes the texture catalogue of textures.js, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "plage" (Playa 307, Riviera Maya at noon): completes the texture catalogue of textures.js, same conventions.
 (() => {
   const grain = (g, o, n, cols, w = 64, h = 64) => { for (let i = 0; i < n; i++) o.R(g, cols[o.rand() * cols.length | 0], o.rand() * w | 0, o.rand() * h | 0, 1, 1); };
   Object.assign(TEXTURES, {

@@ -9,7 +9,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), zlib = require('zlib');
 const REPO_ROOT = path.join(__dirname, '..'), PORT = +process.env.PORT || 8871, DBG = +process.env.DBG || 9410;
 const CHROME = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(f => fs.existsSync(f));
-// The GitHub Pages scoring (docs/ARCHITECTURE.md "Performance"): decent 4G network, modest laptop
+// The GitHub Pages scoring: decent 4G network, modest laptop
 const BUDGET = { network: { throughput: 10e6 / 8, latencyMs: 100 }, cpu: 2, bytes: 2.5e6, requestCount: 60, readyMs: 6000, nextMs: 3000 };
 const args = process.argv.slice(2), opt = k => args.includes('--' + k);
 const ids = fs.readFileSync(path.join(REPO_ROOT, 'src', 'data', 'maps.js'), 'utf8').match(/\{ id: '(\w+)'/g).map(s => s.slice(7, -1));

@@ -1,4 +1,4 @@
-// Textures specific to "perse" (Royal Road, Persepolis at sunset): completes the textures.js catalogue (same conventions). See docs/methods/SCENERY.md.
+// Textures specific to "perse" (Royal Road, Persepolis at sunset): completes the textures.js catalogue (same conventions).
 // Persian miniature: flat colour with no gradient, clean outlines, motifs repeated everywhere except on the circuit. Palette from the spec (§2).
 (() => {
   const RED = '#c8323c', GOLD_COL = '#f0b840', TEAL = '#2aa39a', LAPIS = '#1d3a8a', CYPRESS = '#2f5a3a', STONE = '#d8b878', STONE_GRAY = '#8a8478', IVORY = '#f4ead0', BRICK = '#9a5a38', NIGHT_COL = '#1d2a5a';

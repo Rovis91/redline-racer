@@ -1,6 +1,6 @@
 // Scenery placement for "piliers" (Sky Pillars, V2: the complete static map). The relief is sculpted in the terrain (rock shoulders over the ravine, pillars, corniche walls, the mountain the tunnel goes through);
 // the rock that is seen is placed on it: stacked towers over the terrain pillars, bedded cut faces along the banks, then the stone road works, the sea of clouds, the bridge deck,
-// and the scenery of each zone (scenery-piliers-<zone>.js). Shapes: shapes-piliers-<family>.js; textures: textures-piliers.js. See docs/methods/NEW-MAP.md, phase 3, and docs/proposals/sky-pillars/AMBIANCE-V2.html.
+// and the scenery of each zone (scenery-piliers-<zone>.js). Shapes: shapes-piliers-<family>.js; textures: textures-piliers.js.
 (function () {
   const { near, edgePt, terrain, weld, inst } = PLACERS;
   const ZONES = ['foret', 'corniches', 'pont', 'plateaux', 'descente', 'tourisme', 'vie'], LAP = 4041.88, BRIDGE = [1813, 2063]; // LAP: plan length of the proposal, the unit of its chainages (PK); BRIDGE: the deck of the bible

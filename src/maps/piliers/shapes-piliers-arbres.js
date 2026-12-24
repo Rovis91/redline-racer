@@ -1,5 +1,5 @@
 // Shapes specific to "piliers", family "trees": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Simple shapes (three geometries, faceted), made to be instanced (PLACERS.inst): a tree is a trunk shape plus a foliage shape.
-// See docs/proposals/sky-pillars/AMBIANCE-V2.html, zone 1: dark trunks close to the road, angular pines in spaced silhouettes, dense undergrowth at ground level. Not a jungle (no palms, no lianas).
+// Zone 1: dark trunks close to the road, angular pines in spaced silhouettes, dense undergrowth at ground level. Not a jungle (no palms, no lianas).
 (function () {
   const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
   // several geometries as one, faceted; each is [geometry, x, y, z, u scale, v scale]

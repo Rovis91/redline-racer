@@ -1,4 +1,4 @@
-// Shapes specific to "chapada" (Manuscript 512, the lost city): complements the catalogue in shapes.js. See docs/methods/SCENERY.md.
+// Shapes specific to "chapada" (Manuscript 512, the lost city): complements the catalogue in shapes.js.
 // Unless stated, X = across the road (or moving away from it), Z = along the road, origin at the foot of the item.
 (function () {
   const pair = f => [-1, 1].map(f);

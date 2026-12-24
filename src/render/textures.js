@@ -8,7 +8,7 @@
 // Detail reference: the roadway. 8 pixels per metre, a grain, joints or ribs, wear (drips, rust, chips); no plain surface.
 // The shapes are in shapes.js; which texture goes on what, and where, is decided at placement (game.js for the track and the city, scenery-<map>.js for the other maps),
 // through mat('name', options, ...settings). The option c tints a light drawing (bodywork, container, wagon).
-// The colours specific to a map (roadway, faces, guardrails) stay in its theme, mapDefs.js, and arrive here as settings.
+// The colours specific to a map (roadway, faces, guardrails) stay in its theme, maps.js, and arrive here as settings.
 (() => {
   const M = 8; // material tile: 64 pixels for 8 m, the density of the roadway
   const scatter = (g, { R, rand }, n, c, w = 1, h = 1) => { for (let i = 0; i < n; i++) R(g, c, rand() * 64 | 0, rand() * 64 | 0, w, h); };

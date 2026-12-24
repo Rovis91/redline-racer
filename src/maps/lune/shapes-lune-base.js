@@ -1,4 +1,4 @@
-// Shapes specific to "lune", family "colony": completes the shapes.js catalogue. Metres, origin on the ground, Y up. See docs/proposals/lunar-outpost/AMBIANCE-V2.html: a 1970s colony at human scale,
+// Shapes specific to "lune", family "colony": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Art direction: a 1970s colony at human scale,
 // domes, short cylinders, lattice masts, orange guidance marks; analogue, a little dusty, lit windows. Not a city, not chrome science fiction, no glass greenhouse.
 // Assemblies are lists of boxes whose zones are the map's shared materials (MAT in scenery-lune.js): shell (ivory panels), hall (pale grey panels), dark, steel, lattice, amber (orange paint), glow (orange light),
 // hublot (warm lit windows), ceil (cold lit panels), solar, glass, tire. A building has its front on -X (the placement turns it toward the road); what stands along the road has the road along Z.

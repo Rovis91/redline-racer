@@ -58,7 +58,7 @@ assert(hairpin(0, 1) > 1.15 * hairpin(1, 0) && hairpin(0, 0) >= hairpin(1, 0), `
 // skid: steering without handbrake at medium speed does not spin out
 c = newCar(T); run(c, I(0, 1), 4); run(c, I(0.5, 1), 0.4);
 assert(!c.drift, 'spin out for no reason');
-// handbrake held + steering -> clean skid, locked in its direction; handbrake released -> the skid stops at once, with a boost if it lasted (skid laps: test-mapDefs.js)
+// handbrake held + steering -> clean skid, locked in its direction; handbrake released -> the skid stops at once, with a boost if it lasted (skid laps: test-maps.js)
 c = newCar(T); run(c, I(0, 1), 4); run(c, I(1, 1, 0, true), 0.1); run(c, I(-1, 1, 0, true), 0.6); // steering outward: it opens up but keeps turning on the same side
 const beta = Math.atan2(Math.abs(c.vl), Math.abs(c.vf)) * 180 / Math.PI;
 assert(c.drift && beta > 3 && beta < 60, 'drift angle out of range: ' + beta);
@@ -90,7 +90,7 @@ assert(c.nitro > 0.02 && c.nitro < 0.5, 'a held skid must fill the nitro gauge, 
 // ---------- Skid mode: the score (c.score), the points of the current skid (c.ongoing) and the chain multiplier (c.mult), computed apart from the physics ----------
 let skiddingTxt;
 {
-  // on an open plane, like test-mapDefs.js (no walls: a single track sample, pinned under the car at each step)
+  // on an open plane, like test-maps.js (no walls: a single track sample, pinned under the car at each step)
   const O = { x: 0, y: 0, z: 0, tx: 1, tz: 0, k: 0, sl: 0 }, TO = { S: [O], n: 1, mapDef: T.mapDef, car: T.car, kt: T.kt };
   const go = (c, inp, sec) => { for (let i = 0; i < sec / H; i++) { O.x = c.x; O.z = c.z; const v = Math.hypot(c.vx, c.vz) || 1; O.tx = c.vx / v; O.tz = c.vz / v; step(c, inp, TO, H); } return c; };
   const brandNew = () => Object.assign(newCar(T), { idx: 0 });
@@ -537,7 +537,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   console.log('OK  back on track and wrong way');
 }
 
-// car wear (docs/PHYSICS.md): scraping breaks nothing; a zone takes at most 0.4 per lap and never more than 0.7 outside CASSE mode; in CASSE, up to the wreck
+// car wear: scraping breaks nothing; a zone takes at most 0.4 per lap and never more than 0.7 outside CASSE mode; in CASSE, up to the wreck
 {
   const Z = [0, 0, 0, 0], Z0 = [0, 0, 0, 0];
   assert.strictEqual(wear(Z, Z0, 1, 0, 5.9), 0, 'under 6 m/s against a wall, nothing');
@@ -553,7 +553,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   console.log(`OK  usure : 14 m/s → ${a[0].toFixed(3)}, 20 m/s → ${b[0].toFixed(3)}; caps 0.4 per lap and 0.7`);
 }
 
-// CASSE mode (docs/PHYSICS.md): damage affects driving, deterministically; an ordinary race knows nothing of it
+// CASSE mode: damage affects driving, deterministically; an ordinary race knows nothing of it
 {
   const raceCase = broken => { const R = newRace(T, 3, AI_LVL, 0, { broken }); let t = 0; while (!R.done && t < 400) { const c = R.cars[0]; stepRace(R, { ...autopilot(c, T, 1.05, R.cars), gas: 1, brake: 0 }, H); t += H; } return R; };
   const A = raceCase(true), B = raceCase(true), O = raceCase(false), j = A.cars[0];

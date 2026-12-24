@@ -1,7 +1,7 @@
 // Quick bench: a single Chrome, launched on the first call then kept open (no window, sound muted but computed), driven by the debugging protocol.
 //   node tools/bench-quick.js                 → verdict on all maps: the measurement from tools/perf.js (lapRun()), against BUDGET, unchanged
 //   node tools/bench-quick.js paris canal     → these maps
-//   node tools/bench-quick.js --profile touge  → verdict, then profile (tools/profReport.js): per pass, per twentieth of track, per scenery object, worst frames, sound.
+//   node tools/bench-quick.js --profile touge  → verdict, then profile (tools/profile.js): per pass, per twentieth of track, per scenery object, worst frames, sound.
 //                                                 Writes captures/profil-<carte>.json and compares with the map's previous profile (captures/profil-<carte>.prevRun.json).
 //   --points: the fast bench, pointRun() from tools/perf.js: 20 fixed spots per map, 30 frames each, GPU drained between frames (seconds per map, no lap).
 //            Line: median of the dearest spot, worst frame, first frames arriving at a spot (shader compiles), draw passes. Details per spot in captures/bench-points[2].json
@@ -9,7 +9,7 @@
 //   --players=2: split screen (budget(2))      --window: Chrome with a window off-screen instead of windowless      --close: closes the kept Chrome, then exits
 // Noise: a shared machine skews timings (not draw passes nor vertices). A failing map is measured once more: PASS, FAIL (twice), or UNSTABLE (one time in two),
 // with the machine's load during the measurement. Above 40% load, milliseconds are not reliable.
-// Exit code 0 = everything passes. Variables: OPT (map options to try, JSON merged into the map: docs/methods/MAP-ENGINE-OPTIONS.md), CHROME, PORT (8851, tools/capture.py server), DBG (9400, debugging port of the kept Chrome).
+// Exit code 0 = everything passes. Variables: OPT (map options to try, JSON merged into the map), CHROME, PORT (8851, tools/capture.py server), DBG (9400, debugging port of the kept Chrome).
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const REPO_ROOT = path.join(__dirname, '..'), PORT = +process.env.PORT || 8851, DBG = +process.env.DBG || 9400, BASE = 'http://127.0.0.1:' + PORT + '/index.html';
 const CHROME = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(f => fs.existsSync(f));

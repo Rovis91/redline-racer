@@ -1,4 +1,4 @@
-// Shapes specific to "ville": completes the shapes.js catalogue (same conventions: simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "ville": completes the shapes.js catalogue (same conventions: simple shape = geometry, assembly = list of boxes with zones).
 (function () {
   Object.assign(SHAPES, {
     // night market stall: X along the counter, facade toward -Z (the street); counter, smoking stove, four poles, tarp sloping toward the street (canvas zone, tinted per element), string of bulbs

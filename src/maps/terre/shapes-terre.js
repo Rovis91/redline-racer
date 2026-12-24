@@ -1,4 +1,4 @@
-// Shapes specific to "terre" (Spéciale des Ocres): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "terre" (Spéciale des Ocres): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones).
 (function () {
   const A = 0.9; // slope of the spectator bank
   Object.assign(SHAPES, {

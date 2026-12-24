@@ -1,5 +1,5 @@
 // "area51", life and atmosphere (V3): everything that moves, lights or sounds. Runs after the six zones and before the merge of the kit: it takes out of the kit the pieces it animates
-// (REG, filled by the placers of scenery-area51.js, lists every placed piece by shape name) and returns the map's tick. Specification: docs/proposals/area51/LIFE-V3.md; method: docs/methods/LIFE.md.
+// (REG, filled by the placers of scenery-area51.js, lists every placed piece by shape name) and returns the map's tick.
 // Rules kept here: one clock T that only advances with dt (pause freezes everything); nothing flips like a switch (lights are discs that grow and shrink on ramps, or turn);
 // nothing moves at the hairpin (the telemetry dish stays still) nor in the fire-alley chicane; the wind blows from the west (the signal's side) to the east; no mover collides.
 // Light: the hall and the underground are declared indoor (tick.indoor, read by game.js like its own tunnels: sun and sky fade, the eye adapts, the sound takes the vault),

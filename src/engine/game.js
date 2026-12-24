@@ -1,6 +1,6 @@
 // Redline Racer — rendering, effects, HUD, controls and game loop. The track and physics are in sim.js.
 // File outline (search for "// ----------"): rendering and final pass · the three scenery entities (textures.js, shapes.js, placement) · track · city · horizon · car and effects · damage (wiring of destruction.js and damage-*.js) ·
-// game state and controls · HUD · loopSec. See README.md to find where to tune whatLine.
+// game state and controls · HUD · loopSec.
 window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   // One instance per map, kept in memory (window.__maps): switching map shows an instance already built (sleeps / resumes), without rebuilding anything.
   // A map not yet seen is built in chunks behind the current menu (backdrop = true), then resumes() displays it.
@@ -8,7 +8,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const whoosh = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); // not setTimeout: throttled to 1 per second in the background
   let active = false; // only the displayed instance listens to keyboard, mouse and window
   const halt = new AbortController(), addEventListener = (ev, f) => window.addEventListener(ev, e => { if (active) f(e); }, { signal: halt.signal }); // all listeners in this file are removed at once on stop
-  { // try map options without touching maps.js: ?opt={"th":{"lisse":["eau"]}} merged into the map (see docs/methods/MAP-ENGINE-OPTIONS.md); review tool, nothing is kept
+  { // try map options without touching maps.js: ?opt={"th":{"smooth":["waterGES"]}} merged into the map; review tool, nothing is kept
     const o = new URLSearchParams(location.search).get('opt'), fu = (a, b) => { for (const k in b) a[k] = b[k] && b[k].constructor === Object && a[k] && a[k].constructor === Object ? fu({ ...a[k] }, b[k]) : b[k]; return a; };
     if (o) MAP_DEF = fu({ ...MAP_DEF }, JSON.parse(o));
   }
@@ -24,7 +24,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const ambZ = (M.amb || []).map(([a, b]) => span(nearS(M.pts[a]), nearS(M.pts[b]), true)), ambAt = i => Math.max(0, ...ambZ.map(z => z(i, 60)));
   // th.seaSpray: [[point a, point b, strength], …]: between these track points, droplets land on the lens as in rain (spray from a fall, a river); absent: nothing
   const embZ = (TH.seaSpray || []).map(([a, b, k]) => [span(nearS(M.pts[a]), nearS(M.pts[b]), true), k]), embAt = i => Math.max(0, ...embZ.map(([z, k]) => k * z(i, 30)));
-  // haze by zone (th.haze: [[point a, point b, start, end in metres], …]): between these two track points, the map's haze tightens, 180 m fade at entry and exit (docs/methods/MAP-ENGINE-OPTIONS.md)
+  // haze by zone (th.haze: [[point a, point b, start, end in metres], …]): between these two track points, the map's haze tightens, 180 m fade at entry and exit
   const hazeZ = (TH.haze || []).filter(z => z.length > 3).map(([a, b, n0, n1]) => [span(nearS(M.pts[a]), nearS(M.pts[b]), true), n0, n1]);
   const chevExcept = (TH.chevExcept || []).map(([a, b]) => span(nearS(M.pts[a]), nearS(M.pts[b]), true)); // th.chevExcept: [[point a, point b], …], no corner chevrons between these track points
   // rain (theme): strength per sample computed in sim.js (T.rainFx: zones [point a, point b, strength], 120 m fade); cut in tunnels at draw time
@@ -282,7 +282,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     TZ.buttons = TL.map(b => ({ k: b.k, x: (vu.ox + b.x) * kx, y: b.y * k, r: b.r * k })); TZ.half = TZP.half = (vu.ox + HW / 2) * kx; TZP.buttons = TZ.buttons.filter(b => b.k === 'pause');
   };
 
-  const smooth = t => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }; // linear filtering and mipmaps: ?smooth=1 everywhere, th.smooth or mat(…, { smooth: 1 }) for one map (docs/methods/MAP-ENGINE-OPTIONS.md)
+  const smooth = t => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }; // linear filtering and mipmaps: ?smooth=1 everywhere, th.smooth or mat(…, { smooth: 1 }) for one map
   const tex = (w, h, draw, label) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: label === 'livery' || label === 'wheelCar' }));
     const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); // MipmapLinear: blends between two mipmap levels, no more step lines moving across the ground with the camera; anisotropy at the graphics card's maximum: without it, the mipmap steps of the ground seen at grazing angles move with the car, at 10-100 m (you think you see the textures loading); never linear filtering, except ?smooth=1
@@ -353,7 +353,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
 
   const hemi = new THREE.HemisphereLight(TH.hemi[0], TH.hemi[1], TH.hemi[2] * Math.PI); scene.add(hemi); // blue from above, magenta bounce of the city
   const sun = new THREE.DirectionalLight(TH.sun[0], TH.sun[1] * Math.PI); sun.castShadow = true; const SHDD = 2, SHDI = 3, SHDF = 4, SHDC = 5, shdM = []; // SHDC: the shadow of the cars, drawn with their own material (damage-car.js); shdM: the objects of the SHDD and SHDI layers (see shadows) // moonlight; SHDD, SHDI: layers of the moving objects that cast a shadow, simple and instanced (see shadows)
-  // th.shadows = { imgSize, field, soft } (docs/methods/MAP-ENGINE-OPTIONS.md): side of the shadow map in texels (2048), half-side covered in m (390), bilinear edge filtering (4 reads instead of one)
+  // th.shadows = { imgSize, field, soft }: side of the shadow map in texels (2048), half-side covered in m (390), bilinear edge filtering (4 reads instead of one: the cure for the stairs of a low sun). A larger imgSize costs far more than soft: the moving copy and the redraw of the fixed shadows grow with it
   const SHDO = TH.shadows || {}, OTX = SHDO.imgSize || 2048, OCH = SHDO.field || 300 * FAR;
   sun.shadow.mapSize.set(OTX, OTX); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.5;
   Object.assign(sun.shadow.camera, { left: -OCH, right: OCH, top: OCH, bottom: -OCH, near: 10, far: 800 * FAR });
@@ -467,7 +467,7 @@ getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, dir
   const SHD_SOFT = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/float depth = texture2D\( shadowMap, shadowCoord\.xy \)\.r;[\s\S]*?#endif/, `vec2 tp = shadowCoord.xy * shadowMapSize - .5, fp = fract(tp), b0 = (floor(tp) + .5) / shadowMapSize, dt = 1. / shadowMapSize;
         shadow = mix(mix(step(shadowCoord.z, texture2D(shadowMap, b0).r), step(shadowCoord.z, texture2D(shadowMap, b0 + vec2(dt.x, 0.)).r), fp.x),
           mix(step(shadowCoord.z, texture2D(shadowMap, b0 + vec2(0., dt.y)).r), step(shadowCoord.z, texture2D(shadowMap, b0 + dt).r), fp.x), fp.y);`); // getShadow of BasicShadowMap in bilinear (non-inverted depth, the game's own)
-  const illuminates = m => { // attaches a material to the dynamic light; userData.gloss = glossiness, userData.retroRefl = retroreflective
+  const illuminates = m => { // attaches a material to the dynamic light (replaces its onBeforeCompile, without chaining); userData.gloss = glossiness, userData.retroRefl = retroreflective
     if (m.userData.lu || !(m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
     m.userData.lu = 1;
     const readQ = m.fog !== false && m.blending === THREE.NormalBlending; // the sky and additive planes receive nothing, but shake with the rest
@@ -569,7 +569,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const tunMats = [];
   if (T.tun) {
     const u = TH.tun;
-    // tunnel shape (docs/methods/MAP-ENGINE-OPTIONS.md): th.tun.h (height under vault, 8 m), th.tun.vault (vault arc, 0 = flat ceiling), th.tun.opn (ceiling openings [[f0, f1], …]),
+    // tunnel shape: th.tun.h (height under vault, 8 m), th.tun.vault (vault arc, 0 = flat ceiling), th.tun.opn (ceiling openings [[f0, f1], …]),
     // th.tun.spokes (colour of the light columns under the openings). h and vault: a number, keys [[f, value], …] or a function (f, s); f = 0 at entry, 1 at exitAt.
     // With one of them, walls and floor follow the drivable half-width s.w (M.wide of sim.js: the physics walls) instead of W. Without them, nothing changes.
     let ground; const FT = u.h != null || !!u.vault || !!u.opn, FI = new Map(); for (let k = 0; k <= cT; k++) FI.set(S[(T.t0 + k) % N], k / cT);
@@ -686,7 +686,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // ---------- water (h.water): one surface for seas, harbours and floods, that works with the light ----------
   // water(y, o) lays a horizontal plane at height y and returns its mesh. Per pixel: the mirror image of the scenery and the sky (one more render of the scene per view, from under the plane: see waterFrame),
   // a Fresnel term (clear and showing the bed close to the camera, a mirror at grazing angles), the sun as a moving glitter path, ripples that flatten with distance (three layers of one normal map, filtered: no shimmer on a 270-line grid),
-  // depth colour and shore foam read from a map of the bed drawn once from above (waterBake). Options and costs: docs/methods/MAP-ENGINE-OPTIONS.md "Water". ?mirror=0 or o.mirror: 0: no extra render, the sky's colours instead.
+  // depth colour and shore foam read from a map of the bed drawn once from above (waterBake). ?mirror=0 or o.mirror: 0: no extra render, the sky's colours instead.
   // shortcut: one mirror per view, at the height of the first water of the map; a map with water at two levels needs one target per level.
   const WATERS = [], MIRROR = Q.get('mirror') !== '0' && TH.waterMirror !== 0; let WNORM = null; // th.waterMirror: 0 switches the mirror render off for a map
   const waterNormals = () => { if (WNORM) return WNORM; const n = 256, d = new Uint8Array(n * n * 4), hs = k => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); }; // 24 sine waves of whole frequencies: the image tiles; rg = slope, b = height (the foam's pattern)
@@ -694,6 +694,8 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let gx = 0, gz = 0, hg = 0; for (const [fx, fz, ph, a] of WV) { const t = 6.283 * (fx * i + fz * j) / n + ph, c = Math.cos(t) * a; gx += c * fx; gz += c * fz; hg += Math.sin(t) * a; }
       const o = (j * n + i) * 4; d[o] = 128 + clamp(gx * 14, -127, 127); d[o + 1] = 128 + clamp(gz * 14, -127, 127); d[o + 2] = clamp(128 + hg * 40, 0, 255); d[o + 3] = 255; }
     WNORM = new THREE.DataTexture(d, n, n); WNORM.wrapS = WNORM.wrapT = THREE.RepeatWrapping; WNORM.magFilter = THREE.LinearFilter; WNORM.minFilter = THREE.LinearMipmapLinearFilter; WNORM.generateMipmaps = true; WNORM.needsUpdate = true; return WNORM; };
+  // o: size [width, depth], x, z of the plane · shallow, deep colours · clarity depth at which the bed fades · depth deepest bed recorded (keep it above a tunnel under the water) · top height over the water above which nothing is shore ·
+  //    foam width of the shore foam as a depth, 0 = none, foamCol · ripple size and rough strength of the ripples, wind [x, z], flow speed · glitter of the sun · sky zenith colour without the mirror · lift for water just over a road · order renderOrder
   const water = (y, o = {}) => {
     const col = (c, d) => ({ value: new THREE.Color(c ?? d) }), [sw, sh] = o.size || [12000, 12000], [wx, wz] = o.wind || [0.7, 0.3];
     const mt = new THREE.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, // alpha of the target stays at 1 or more: ssr reads "not a wet road"
@@ -878,7 +880,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     return { hist: [], P, C, geo, tr, gR: [[], []], gOn: [0, 0], gP, gC, gGeo, vAcc: 0 };
   };
   // ground marks: one ribbon per rear wheel, one point every GD meters at most, kept for the whole race (the last GN points of each wheel)
-  // TR: what each surface keeps (docs/PHYSICS.md): black rubber on dry asphalt, grooves on earth and ruts in snow (even while rolling), nothing on ice or wet
+  // TR: what each surface keeps: black rubber on dry asphalt, grooves on earth and ruts in snow (even while rolling), nothing on ice or wet
   const TR = { sec: { c: [0.02, 0.02, 0.025], a: 0.7, rolling: 0, w: 1 }, terre: { c: [0.2, 0.12, 0.06], a: 0.8, rolling: 0.38, w: 1.25 }, snowSurf: { c: [0.55, 0.6, 0.7], a: 0.8, rolling: 0.4, w: 1.35 } };
   const genre = q => q.corner >= 0.2 && q.corner < 0.4 && q.rollAmt > 0.1 ? 'snowSurf' : q.rollAmt >= 0.2 && q.corner < 0.2 ? 'terre' : 'sec'; // snow: slippery and rolling; earth: rolling, not very slippery (an earth-to-asphalt fade stays earth, not snow)
   const trGround = q => q.corner >= 0.4 || q.aq > 0.05 ? null : TR[genre(q)]; // nothing on ice or wet (the city drizzle, at 30% of wet, keeps the rubber)
@@ -1074,7 +1076,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   backdrop && await whoosh();
   // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
-  // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
+  // Purely visual and sound: driving and times know nothing of it (what slows a car is computed apart, in sim.js); online, the blows shown are those of the host (dmgOnline), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
     OFF: s => T.vert ? s.w : W, // half-width where the wall is
@@ -1104,7 +1106,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 51; m.userData.dyn = 1; m.visible = false; scene.add(m); return m; })() : null; // renderOrder 51: after the bank's veil (50)
 
-  // ---------- dirt (docs/PHYSICS.md, prototype 3): visual ----------
+  // ---------- dirt: visual ----------
   // Dirt: each car has its level (0 to 1) and its colour, mixed in as it goes over surfaces (earth: mud, snow: snow, dry asphalt: slow dust); rain, wet and the ford wash it off.
   // In the livery (dirtyPainted, after illuminates): each cell of the body has its threshold, fine splashes then patches, faster at the bottom than at the roof; matte and without reflection under the dirt.
   const DIRTIES = { terre: [0.42, 0.28, 0.15, 0.025], snowSurf: [0.92, 0.94, 0.97, 0.02], sec: [0.45, 0.43, 0.4, 0.002] }, TMP = new THREE.Color();
@@ -1194,7 +1196,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const o0 = l[0], m = new THREE.Mesh(G, o0.material); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.frustumCulled = o0.frustumCulled; m.renderOrder = o0.renderOrder; m.layers.mask = o0.layers.mask;
       m.matrixAutoUpdate = false; m.userData.minor = l.some(o => o.userData.minor); scene.add(m); shadows.push([G, null, m]);
       { let base = 0; l.forEach((o, i) => { if (o.loose) damage.scenery.place(o, m, base, src[i].attributes.position.count); if (o.wall || o.leg) damage.walls.claim(m, base, src[i], o); base += src[i].attributes.position.count; }); }
-      if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count]; }); // tools/profReport.js: where the merged parts come from
+      if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count]; }); // tools/profile.js: where the merged parts come from
       for (const o of l) (o.realMesh || o).userData.fade = 1;
     }
     // the shadow of the fixed scenery (see shadows) only reads depth: everything that carries it, merged or single, is drawn there into one position mesh per patch and per shadow face, on the SHDF layer that only the shadow camera sees,
@@ -1261,7 +1263,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (a === 'v' || a === 'h') choosesLang(language === 'en' ? 'fr' : 'en');
     else if (a === 'ok') { tFlash = performance.now(); SOUND.stinger(true); enter(); choice = true; csel = two() ? 1 : 0; if (Q.get('room') && !NET.role) { csel = 2; joins(Q.get('room')); } } // came in through a lobby link: join it
   };
-  // Game choice, between the home screen and the main menu: solo (all modes, one view), split screen (2 to 4 players), online (not done yet). Esc returns to it from the menu, and goes back from there to the language.
+  // Game choice, between the home screen and the main menu: solo (all modes, one view), split screen (2 to 4 players), online. Esc returns to it from the menu, and goes back from there to the language.
   let choice = false, csel = 0;
   const CHOICE = [['SOLO', 'COURSES CONTRE IA, GLISSE, CHRONO'], ['ECRAN PARTAGE', '2 A 4 JOUEURS SUR CET ECRAN'], ['EN LIGNE', 'COURSE A PLUSIEURS, PAR CODE DE SALON']];
   const choiceAct = (code, key) => {
@@ -1318,7 +1320,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // sectors (entry and exit of the interchange) and record ghost: [x, y, z, heading] at 20 Hz
   // mode: 'solo' (time trial with chained laps), 'glisse' (two laps, scored: the score is kept by sim.js, see GL), 'course' (3 laps against sim.js's BOTS), 'casse' (the same race, but damage affects the driving; score: place + takedowns, see BROKEN_PTS) 'elim' (elimination race: the last one out at each line crossing) or 'tournee' (all maps in a row, see below); race = the current race, otherwise null
   const MODES = ['solo', 'glisse', 'raceCase', 'broken', 'elim', 'tourAll'], MODES2 = ['raceCase', 'broken', 'elim', 'glisse'], USING_AI = ['raceCase', 'broken', 'elim', 'tourAll'], isRaceMode = () => USING_AI.includes(mode);
-  // challenge by link: the address "…#defi=version.mapDef.données" (challengeCode of sim.js) carries another player's lap. mapDefs.js has already opened its map; here we read the trace again: the game opens as a time trial against this ghost.
+  // challenge by link: the address "…#defi=version.mapDef.données" (challengeCode of sim.js) carries another player's lap. maps.js has already opened its map; here we read the trace again: the game opens as a time trial against this ghost.
   // Link unreadable, damaged, from another version of the physics or for an unknown map: CHALLENGE_DEF stays null and the menu says why (challengeErr).
   const linkRead = (h => h && challengeRead(h[1]))(/^#defi=(.*)$/.exec(location.hash)), challengeErr = linkRead && (linkRead.err || (linkRead.mapDef !== M.id ? 'LIEN DE DEFI : CARTE INCONNUE' : '')), CHALLENGE_DEF = linkRead && !challengeErr ? linkRead : null;
   addEventListener('hashchange', () => location.reload()); // a link pasted into the game's tab does not reload the page by itself
@@ -1349,10 +1351,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     try { navigator.clipboard.writeText(url).then(says, watch); } catch (e) { watch(); }
   }
   // Glisse mode: the score only counts if both laps are completed in less than GLT (two laps at bronze time, plus 30%); record and medals per map
-  // GLM = [bronze, silver, gold] in points, set by hand per map from the Glisse test driver in test-mapDefs.js over two laps (its score is roughly the bronze). Map without a line here: 8, 16 and 28 points per meter of lap
+  // GLM = [bronze, silver, gold] in points, set by hand per map from the Glisse test driver in test-maps.js over two laps (its score is roughly the bronze). Map without a line here: 8, 16 and 28 points per meter of lap
   const GLT = ses.GLT, GLM = { ville: [20000, 40000, 70000], touge: [20000, 40000, 70000], wangan: [50000, 90000, 140000], paris: [15000, 30000, 55000], canal: [150000, 250000, 350000], stade: [18000, 36000, 60000], givre: [40000, 75000, 120000], terre: [75000, 135000, 200000] }[M.id] || [8, 16, 28].map(k => Math.round(k * T.len / 1000) * 1000);
   const medG = s => GLM.filter(k => s >= k).length;
-  // Tournée: all maps in a row, in night order (EVENING of mapDefs.js, from dusk to dawn), in 3-lap races against each mapDef's rivals. Points, grid, save and trophy: the session (tn, tnOu, enclosed, trophy)
+  // Tournée: all maps in a row, in night order (EVENING of maps.js, from dusk to dawn), in 3-lap races against each mapDef's rivals. Points, grid, save and trophy: the session (tn, tnOu, enclosed, trophy)
   const tn = () => ses.tn(diff), tnOu = () => ses.tnOu(diff), trophy = () => ses.trophy(diff);
   const summary = vu => { const c = vu.car, l = vu.lap0, b = [c.nDrift - l[0], c.nBoost - l[1], c.nWall - l[2]]; vu.lap0 = [c.nDrift, c.nBoost, c.nWall]; return b; }; // slides, nitro boosts and walls of the lap completed by this view's player
 

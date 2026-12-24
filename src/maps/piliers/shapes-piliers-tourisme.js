@@ -1,6 +1,6 @@
 // Shapes specific to "piliers", family "tourist park" (round 4): completes the shapes.js catalogue. Metres, origin on the ground, Y up. Assemblies (lists of boxes [zone, w, h, d, x, y of the centre, z, rotation]) except the roof;
 // zones are names of the map's shared materials (MAT in scenery-piliers.js). A building looks toward -X (its front, the road when it is placed beside it) and its length runs along Z; bases go 3 m into the ground, for a slope.
-// The tiled roofs are separate (toitTemplePiliers), posed by the helpers of scenery-piliers-tourisme.js. See docs/proposals/sky-pillars/AMBIANCE-V2.html, "The tourist layer": Hunan mountain architecture, not Japanese.
+// The tiled roofs are separate (toitTemplePiliers), posed by the helpers of scenery-piliers-tourisme.js. "The tourist layer": Hunan mountain architecture, not Japanese.
 (function () {
   const pair = f => [-1, 1].map(f), row = (n, f) => Array.from({ length: n }, (_, k) => f(n > 1 ? k / (n - 1) * 2 - 1 : 0, k));
   Object.assign(SHAPES, {

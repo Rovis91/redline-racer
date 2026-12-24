@@ -1,8 +1,10 @@
 // Track + pure physics (no rendering): shared by the game and by `node test.js`.
 (function (G) {
-  if (!G.MAPS) require('../data/maps.js'); // node: the browser loads mapDefs.js before this file
-  // Everything that depends on the map (layout, width, grip, car) comes from mapDefs.js, passed to buildTrack and carried by the track: T.mapDef, T.car (car spec sheet), T.kt (driving settings, see KT0), T.trucks.
+  if (!G.MAPS) require('../data/maps.js'); // node: the browser loads maps.js before this file
+  // Everything that depends on the map (layout, width, grip, car) comes from maps.js, passed to buildTrack and carried by the track: T.mapDef, T.car (car spec sheet), T.kt (driving settings, see KT0), T.trucks.
   // This file reads no global map: several tracks can live side by side (tests, map change).
+  // Units: metres, seconds, radians. The track is a closed loop of samples (T.S), one every 2 m or so; c.dist counts them since the line, laps included; c.d is the offset from the centre, positive to the right.
+  // inp, the input of one step: { steer: -1 to 1 (right positive), gas: 0 to 1, brake: 0 to 1, hand: handbrake, nitro, back: put back on the track when held }. dt is always 1/120 s: every constant is tuned for it.
   const TOP = 55; // reference speed (m/s) for the visual effects
   // Speedometer reading (km/h) at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower;
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
@@ -602,10 +604,10 @@
   }
 
 
-  // ---------- CASSE mode: damage affects driving (docs/PHYSICS.md, prototype 4) ----------
+  // ---------- CASSE mode: full damage ----------
   // c.ca = { z: zone wear (wear, no cap), z0, lap, t: last impact counted, misalign: bent steering (rad of wheel), pops: flat wheel [rear left, rear right, front left, front right],
   //          dead: out of service (time), lst / lstT: the last car that touched it and when, td: takedowns inflicted; p, vf, grip, dir: what rolling() draws from it }
-  // Computed in stepRace at each step, like the rest of the race: deterministic, the host and guests see the same thing.
+  // Computed in stepRace at each step, like the rest of the race: deterministic. Online, only the host counts it and sends it to the guests (R.follows, network.js).
   const brokenFresh = () => ({ z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1, misalign: 0, pops: [0, 0, 0, 0], dead: 0, lst: null, lstT: -9, td: 0, p: 1, vf: 1, grip: 1, dir: 0 });
   const takedown = (R, via, vic) => { if (!via || !via.ca || via === vic) return; via.ca.td++; R.td.push({ via, vic, t: R.t }); vic.ca.lst = null; };
   // where a blow comes from: horizontal vector [x, z, its length], the opposite of what it did to the speed (vx0, vz0: the speed before)
@@ -651,7 +653,7 @@
     if (best === null) return; p.steer = clamp(p.steer + clamp(best * 0.25, -0.6, 0.6) * aggr, -1, 1);
     if (blon > 2) { p.gas = 1; p.brake = 0; if (blon < 10 && aggr > 1) p.nitro = true; } } // behind it: full throttle (the hothead uses nitro)
 
-  // ---------- Traffic (maps that have some: traffic field of mapDefs.js) ----------
+  // ---------- Traffic (maps that have some: traffic field of maps.js) ----------
   // Trucks at constant speed on three lanes. Their position depends only on the time elapsed since the start: the same traffic at each attempt.
   // traffic(T, t) returns the list (reused objects: x, y, z, th, idx, d, vx, vz), usable also as `others` of the autopilot.
   // hitTraffic(c, T, t): car-against-lorry hit. The lorry does not move; the car is pushed back and the hit is flagged in c.hit, like an intoWall.
@@ -699,7 +701,7 @@
     return { t: t - t1, trace };
   }
   // --- challenge by link ---
-  // A challenge = "version.mapDef.data": the physics version (the one used by the record keys, vpr7), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
+  // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr8), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
   // Compression: x and z as second differences (the gap to the speed of the previous point: almost always one byte), y and the heading as differences. We carry positions, never inputs:
   // the simulation does not give exactly the same result from one browser to another. The gold traces of the maps (traces-gold.js) are in the same format.
@@ -729,7 +731,7 @@
     return ok && tr.length >= 8 && t > 0 && Math.abs((tr.length / 4 - 1) / 5 - t) < 1.5 ? { mapDef: m[2], t, trace: stretch(tr, 4) } : { err: CHALLENGE_ERR[2] };
   }
 
-  // ---------- Car wear (docs/PHYSICS.md, "Impact mechanics") ----------
+  // ---------- Car wear ----------
   // wear(Z, Z0, lx, lz, vn, type, broken): an impact coming from (lx, lz) (car frame, x forward, unit vector), at the normal speed vn (m/s), against a "wall", a "truck" or a "car".
   //   Z = wear of the zones [front, rear, side z < 0, side z > 0] from 0 to 1, modified in place; Z0 = the zones at the start of the lap; returns the wear added (all zones).
   //   Only the normal speed breaks (rubbing a wall does nothing); quadratic wear (close to the energy), a corner takes 1.3 times more, diminishing returns;

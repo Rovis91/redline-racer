@@ -3,7 +3,7 @@
 // A single Chrome, kept open and shared with tools/bench-quick.js (no window, graphics card); nothing is ever erased in captures/.
 //   node tools/plan.js perse 14            → captures/plans/perse/14.jpg: shot 14 (the track is cut into 20 shots, 1 to 20, a twentieth each)
 //   node tools/plan.js perse 3 4 14        → a board of the three shots (640 × 360 per view, 12 views at most per image): this is the one to hand over for reading
-//   node tools/plan.js perse tour          → the 20 shots on two boards
+//   node tools/plan.js perse lapRun        → the 20 shots on two boards
 //   node tools/plan.js perse @516          → at track sample 516      node tools/plan.js perse porte → a named shot from tools/plans.json
 //   --before        stores the capture as the starting state (<nom>.before.jpg). The same command without --before, after the change, writes <nom>.jpg
 //                  and <nom>.duo.jpg: before on the left, after on rightDir.

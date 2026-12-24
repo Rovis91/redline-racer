@@ -1,4 +1,4 @@
-// Scenery placement for "area51" (Area 51 / Signal Unknown): terrain, roadway, guardrails, the shared materials, then each zone (scenery-area51-<zone>.js). See docs/methods/NEW-MAP.md, phases 2 and 3.
+// Scenery placement for "area51" (Area 51 / Signal Unknown): terrain, roadway, guardrails, the shared materials, then each zone (scenery-area51-<zone>.js).
 // The whole static map is real scenery (V2): shapes by family in shapes-area51-*.js, textures in textures-area51.js. What moves, lights and sounds (V3) is in scenery-area51-vie.js, which returns the map's tick.
 // Coordinates are plan metres (x = east, z = south), the frame of the proposal's technical plan, so a position can be read off a plan directly.
 // Site logic, as on a real flight-test base: dry lake to the north, the two runways on its edge, then going south taxiway, apron, hangar row, service road, and the alluvial fan rising to the range;

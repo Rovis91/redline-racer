@@ -1,4 +1,4 @@
-// Scenery placement for "givre": adds its function to SCENERY. The shared placers come from scenery.js. See docs/methods/SCENERY.md.
+// Scenery placement for "givre": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
   const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 
@@ -19,7 +19,7 @@
       h.ribbon(iG, nG, s => -s.w, -2, s => s.w, -2, concretePart, 8); // the deck (its sides are the road's low walls), on two piers
       inst(h, h.geo('pierViaduct'), concretePart, [1, 2].map(k => { const s = S[iG + Math.round(nG * k / 3)], y0 = g.hAt(s.x, s.z) - 2; return [s.x, (s.y - 2 + y0) / 2, s.z, h.across(s), 1, s.y - 2 - y0, 0.5]; }));
       // the ice: wherever the road has it (T.surf, the physics table), a dark glossy plate laid on the packed snow, both ends tapered.
-      // Threshold 0.33 (the snow is at 0.3): the frozen lake, less slippery than bare ice so that the slide pays off there (force 0.2 in mapDefs.js), is also visible
+      // Threshold 0.33 (the snow is at 0.3): the frozen lake, less slippery than bare ice so that the slide pays off there (force 0.2 in maps.js), is also visible
       const opt = { alphaTest: 0.1, gloss: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, lively = i => T.surf[(i + N) % N].corner > 0.33, plates = [];
       const grp = (x, y, z, ry, k = 1) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(k); h.scene.add(o); return o; }; // a placed, rotated object (local X = rotation ry)
       const plate = h.mat('iceVivid', opt, 0), startMat = h.mat('iceVivid', opt, 1), ending = h.mat('iceVivid', { ...opt, rep: [1, -1] }, 1), B = 5; // B samples (10 m) per end

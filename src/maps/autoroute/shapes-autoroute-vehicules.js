@@ -1,7 +1,7 @@
 // Shapes specific to "autoroute", family "vehicles": completes the shapes.js catalogue. Metres, origin on the ground at the centre, Z = length (front toward -Z), X = width, Y up.
 // Assemblies (lists of boxes [zone, w, h, d, x, y, z, rotation]); zones: body (bodywork, tinted per copy or per material), pane (dark glass), tyre, steel, olive (army), canvas, concrete, stripe (the line colour of the tram), dark, yellow.
 // Wrecks left for decades: flat tyres (the body sits low), no lights, nothing shiny. One period for all: mid-size saloons, pickups, vans, buses, lorries.
-// See docs/proposals/sunken-highway/AMBIANCE-V2.html: grouped where a jam, a checkpoint or an accident put them. Not a scrapyard row. (Round 5: the trams of the line, stopped where the power went off.)
+// Art direction: grouped where a jam, a checkpoint or an accident put them. Not a scrapyard row. (Round 5: the trams of the line, stopped where the power went off.)
 (function () {
   const wheels = (w, zs, r = 0.62) => zs.flatMap(z => [-1, 1].map(s => ['tyre', 0.28, r, r, s * (w / 2 - 0.1), r / 2 - 0.08, z]));
   Object.assign(SHAPES, {

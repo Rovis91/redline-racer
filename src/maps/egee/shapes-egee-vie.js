@@ -1,6 +1,6 @@
 // Shapes specific to "egee", family "island life": what makes the island inhabited, in the fields, on the town pavement and on the quay. Completes the shapes.js catalogue. Metres, origin at the foot, Y up.
 // Frame of every piece: +X is its front (the side turned to the road), Z runs along the road. Zones are the materials of MAT in scenery-egee.js (coque and poil are picked by the placement).
-// See docs/proposals/aegean-cliffs/AMBIANCE-V2.html ("an island that is lived in"). Edge details, read between 0 and 15 m: few boxes, bold colours. Not street furniture of a big city, not a resort.
+// "an island that is lived in". Edge details, read between 0 and 15 m: few boxes, bold colours. Not street furniture of a big city, not a resort.
 (function () {
   // several faceted geometries (position, uv) in one: the dry plants are placed in number, one geometry each
   const join = gs => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'uv']) { const A = new Float32Array(gs.reduce((s, q) => s + q.attributes[n].array.length, 0)); let b = 0;

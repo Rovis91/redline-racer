@@ -1,4 +1,4 @@
-// Redline Racer — audio: everything is synthesised (original, adaptive soundtrack). Each map's stations: RADIO in mapDefs.js.
+// Redline Racer — audio: everything is synthesised (original, adaptive soundtrack). Each map's stations: RADIO in maps.js.
 // Interface (window.SOUND): init() on the first gesture · frame(dt, e) every frame · quitGame() / reprendre(m) around a map change in the menu · setStation(i), toggleMusic(), mapDef(M), volume(family, v) ·
 // beep(f), radio(syllables, pitch, rate), crash(), stinger(rec), thunder() · music editor: audition, resync(), note(portion, n), backdrop, stepSec, timbres, kits · read by the game: station, name, fq, genre, musicOn, beat, pulse, ana · listening bench and measure:
 // init(offline context), pump(), readyMs, live, vol, stations, raceEvent(), roar(v), monitor(gain), vu, and the one-shot sounds clack(), lever(), impact(v), hiss(),
@@ -8,7 +8,7 @@
 (() => {
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let TR = 0; // transposition of the last lap, in half-tones
-  const hz = m => 440 * 2 ** ((m + TR - 69) / 12), R = -99, OUT = 0.56, CLACK = 0.6, LEV = 1; // R: silence in a theme (see mel() in mapDefs.js)
+  const hz = m => 440 * 2 ** ((m + TR - 69) / 12), R = -99, OUT = 0.56, CLACK = 0.6, LEV = 1; // R: silence in a theme (see mel() in maps.js)
   let M = MAP_DEF, ST = M.radio, TH = M.th;
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
   const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
@@ -438,7 +438,7 @@
     if (a !== '.') tone(mn.arp, hz(ch[+a] + 12 + mn.oct + (bar & 1 ? 12 : 0)), t, 0.9, 0.05 * (PATCH[mn.arp].lv || 1), strip.a.in);
   }
   // A sixteenth-note step. The station gives a form (a sequence of 4-bar sections: intro, verses, chorus, break, rise…); each
-  // section says which parts play and with which pattern variant (format: see RADIO in mapDefs.js). The race adds to it: nothing but the
+  // section says which parts play and with which pattern variant (format: see RADIO in maps.js). The race adds to it: nothing but the
   // countdown tick; in the hot sector and on the last sector (big), parts marked "!" come in.
   // Race themes keep their written form. Older stations switch to the chorus, except the variation (e).
   // Nothing abrupt outside a race event: parts fade in, drums withdraw before a break and fade back in, the chorus
@@ -466,7 +466,7 @@
     const hum = (p, place, j) => K.hum ? hj(p, place, j) + Math.random() * K.hum : t + J * (Math.random() - 0.5) * 0.002; // an acoustic drum kit plays around the beat; a drum machine falls exactly on it
     // human feel of the instruments: velocity that follows the bar (strong beat, off-beat), a bit of chance on the strength (±), a bit of offset (s, doubled with an acoustic drum kit)
     const acc = q % 4 === 0 ? 1.08 : q % 2 === 0 ? 0.97 : 0.88, jit = a => 1 + (Math.random() - 0.5) * 2 * a, lt = j => t + (Math.random() - 0.5) * 2 * (K.hum ? 2 * j : j);
-    const vch = pr.V ? pr.V[bar % pr.V.length] : ch; // the chord in the inversion closest to the previous one (see voice() in mapDefs.js)
+    const vch = pr.V ? pr.V[bar % pr.V.length] : ch; // the chord in the inversion closest to the previous one (see voice() in maps.js)
     const runSuite = st.sec[big && !st.raceTheme && nxt !== 'e' ? st.hot : nxt], dur = S16 * 16; // the coming section; duration of a bar
     const fillN = (bar & 3) === 3 && K.fill && sec.k && runSuite.k ? (nxt !== st.form[fmi] ? 8 : 4) : 0, fill = d && fillN && q >= 16 - fillN;
     if (q === 0) { // start of a bar: nothing comes in or goes out at once

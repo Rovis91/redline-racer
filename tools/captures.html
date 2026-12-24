@@ -14,7 +14,7 @@
 //   force=mur|wallL|droit|nitro|glisse   with idx: over the 40 samples before each capture, the car is pushed against the right wall (wallL: left), or goes straight, heading locked for 150 frames (droit: into the wall of a bend; in race the game calls the sim.js driver without going through this relay), or nitro held, or nitro held while skidding (sim.js skid driver) (the autopilot does neither)
 //   taille=1920x1080   size of the game page (960x540 by default): with the net style, the scene is rendered at this resolution (finer than the game, for detail review)
 //   jeu=1   each capture puts side by side, at the same height, the game's real rendering (270 lines, enlarged pixels, HUD) on the left and the style rendering (net by default) on the right
-//   opt={"th":{…}}   map options tried without touching mapDefs.js (merged into the map by game.js; docs/methods/MAP-ENGINE-OPTIONS.md)
+//   opt={"th":{…}}   map options tried without touching maps.js (merged into the map by game.js)
 // Result: captures/<carte>-NN.jpg and captures/<carte>.json = { vues: [{ n, t, idx, kmh, tunnel }], erreurs, msPerFrame, tour }.
 // When the page title changes to "FINI", everything is written.
 (async () => {

@@ -1,4 +1,4 @@
-// Shapes specific to "touge" (Karasu-tōge): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones). See docs/methods/SCENERY.md.
+// Shapes specific to "touge" (Karasu-tōge): completes the shapes.js catalogue (simple shape = geometry, assembly = list of boxes with zones).
 // Unless stated otherwise, X = going away from the road, Z = along the road, origin at the foot of the item.
 (function () {
   const pair = f => [-1, 1].map(f);

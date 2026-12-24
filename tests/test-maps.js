@@ -1,4 +1,4 @@
-// node test-mapDefs.js — each map of mapDefs.js runs through the real physics: valid track, lap completed on autopilot, plausible car.
+// node test-maps.js — each map of maps.js runs through the real physics: valid track, lap completed on autopilot, plausible car.
 // The city has its own, more complete tests, in test.js (its figures must not move: the city's records).
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 require('../src/data/maps.js'); require('../src/data/gold-laps.js'); require('../src/engine/sim.js');

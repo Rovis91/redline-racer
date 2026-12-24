@@ -3,7 +3,7 @@
 // and real(): the scenery of every solid box of the map. Collision follows the objects: M.obst (src/data/maps.js) lists the boxes the cars hit, each with the name of what stands there,
 // and real() builds that thing inside the footprint. Nothing the car can reach is placed any other way: what the zone files add stands out of reach (behind a box, above the lane, under the deck).
 // The city itself is scenery-autoroute-ville.js; each zone file builds its own structure (deck, cave, tram line); shapes and textures are shapes-autoroute-*.js and textures-autoroute*.js.
-// See docs/methods/NEW-MAP.md, phase 3, and docs/proposals/sunken-highway/AMBIANCE-V2.html.
+// A drowned city, not a circuit: no chevrons, no kerbs, no tyre walls, no wrecks set out as a slalom.
 (function () {
   const { near, terrain, inst, weld } = PLACERS;
   const ZONES = ['ville', 'boulevard', 'quartier', 'pont', 'trou', 'metro'], G = 110; // G: grid pitch, node (i, j) is at (i * G, j * G), j grows to the south

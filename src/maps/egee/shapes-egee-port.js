@@ -1,5 +1,5 @@
 // Shapes specific to "egee", families "harbour" and "vegetation": completes the shapes.js catalogue. Metres, Y up.
-// See docs/proposals/aegean-cliffs/AMBIANCE-V2.html, zones 1 and 5: small painted fishing boats, wooden pontoons; olive trees as round grey-green crowns. Not yachts, not cranes; not lush green.
+// Zones 1 and 5: small painted fishing boats, wooden pontoons; olive trees as round grey-green crowns. Not yachts, not cranes; not lush green.
 (function () {
   Object.assign(SHAPES, {
     // fishing boat (kaiki), 9 m, bow to +X, origin at the waterline: painted hull (zone coque: the placement picks coral, blue or white), white rubbing strake, raised bow, small cabin, mast and boom

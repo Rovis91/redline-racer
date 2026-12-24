@@ -1,4 +1,4 @@
-// Textures specific to "givre" (Nuit Blanche): complements the catalogue in textures.js, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "givre" (Nuit Blanche): complements the catalogue in textures.js, same conventions.
 (() => {
   Object.assign(TEXTURES, {
     // virgin snow on the slopes: pale and dark wind ripples, blue shadows of the drifts, a few crystals catching the light

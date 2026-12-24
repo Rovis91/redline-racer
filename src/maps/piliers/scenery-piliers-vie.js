@@ -1,4 +1,4 @@
-// "piliers", what lives (docs/methods/LIFE.md, docs/proposals/sky-pillars/LIFE-V3.md): the cloud layers and their shadows, the mist sheets and the banks drifting among the pillars, the falls, the cable car,
+// "piliers", what lives: the cloud layers and their shadows, the mist sheets and the banks drifting among the pillars, the falls, the cable car,
 // the prayer flags, the lift cabins, birds, smoke and spray, and the placed sounds. Called last (ZONES of scenery-piliers.js): the other zone files declare (FALLS, FLAGS, CABINS, SITES), this one builds.
 // One wind, to the west (-x). Everything animates on the tick's dt (pause freezes it). Nothing here stands on the roadway or collides. Costs: see "Draw passes" at each block.
 (window.PILIERS = window.PILIERS || {}).vie = ({ h, g, S, N, at, idx, nz, LIFE, flows, FALLS, FLAGS, CABINS, SITES, STEPS, THREE }) => {

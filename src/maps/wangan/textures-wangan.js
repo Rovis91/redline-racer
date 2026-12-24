@@ -1,4 +1,4 @@
-// Textures specific to "wangan": completes the textures.js catalogue, same conventions. See docs/methods/SCENERY.md.
+// Textures specific to "wangan": completes the textures.js catalogue, same conventions.
 (() => {
   Object.assign(TEXTURES, {
     // light slabs of the district and the promenade (8 m tile, 8 px/m; sidewalk, 16 px stretched over hundreds of metres, made it 0.1):

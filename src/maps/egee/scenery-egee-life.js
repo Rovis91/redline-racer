@@ -1,4 +1,4 @@
-// "egee": life and atmosphere (docs/methods/LIFE.md). Everything that moves or sounds on the island, called by scenery-egee.js after the zones and before the weld: the fixed pieces placed here (poles, posts, lines)
+// "egee": life and atmosphere. Everything that moves or sounds on the island, called by scenery-egee.js after the zones and before the weld: the fixed pieces placed here (poles, posts, lines)
 // go into kit, everything that moves lives outside it with userData.dyn = 1. Returns the scenery's tick(dt, now, car). Pure scenery: nothing collides, nothing depends on the race.
 // One wind: the meltemi blows toward WIND (the bay boats at anchor point the other way). Flags, laundry, foam, the sea's drift and the clouds all follow it.
 // All motion runs on TV, the sum of dt: pause freezes it.
