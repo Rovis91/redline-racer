@@ -181,7 +181,7 @@
       for (const z of ZONES) LUNE[z]({ h, g, S, N, at, LAP, MAT, kit, stand, add, by, sit, tunnel: [S[T.t0], S[T.t1]], lip: S[(iLip - 30 + N) % N], THREE, M, T, EAST, RAD, iLip, nArena, edgePt, hash, walk, drive, trail, spot, crew, flood, roadOff });
       const tick = LUNE.vie({ h, g, S, N, T, LAP, MAT, kit, add, by, REG, iLip, EAST, PL, THREE, edgePt, weld }); // what moves, lights and sounds: it takes its movers out of the kit before the merge
       for (const B of BANDS.values()) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); geo.setIndex(B.ix); geo.computeVertexNormals(); kit.add(new THREE.Mesh(geo, B.m)); }
-      { const geo = h.geo('caillouLune'); for (const [x, y, z, ry, sx, sy, sz] of STONES) { const m = new THREE.Mesh(geo, MAT.nature); m.position.set(x, y, z); m.rotation.y = ry; m.scale.set(sx, sy, sz); m.userData.small = sx < 1; kit.add(m); } } // plain meshes, not an instance: the engine only cuts those into patches it can leave out of the view
+      { const geo = h.geo('caillouLune'); for (const [x, y, z, ry, sx, sy, sz] of STONES) { const m = new THREE.Mesh(geo, MAT.nature); m.position.set(x, y, z); m.rotation.y = ry; m.scale.set(sx, sy, sz); m.userData.noShadow = sx < 1; kit.add(m); } } // plain meshes, not an instance: the engine only cuts those into patches it can leave out of the view
       // nothing over the road nor in the arena: a piece whose footprint (its box, read every 3 m) comes within 1.2 m of the drivable band at road height is taken out, whatever placed it: a piece set beside one stretch can reach another one further along the lap.
       // Left alone: what belongs there (frames, hall, mouths, posts of the guidance: grp.userData.road) and what is laid on the ground
       { const built = []; const B = new THREE.Box3(), b = new THREE.Box3(), v = new THREE.Vector3(), out = [], ROAD = /sasLune|SasLune|portique|bouche|poteau|pieu|fleche|balise|terreLune|crite|piton|^$/; for (const G of [...kit.children]) { if (!G.isGroup || ROAD.test(G.name)) continue; G.updateMatrixWorld(true); B.makeEmpty();
@@ -193,7 +193,7 @@
           for (const G of [...kit.children]) if (G.name === 'bloc' && built.some(([x, z, r0, r1]) => Math.hypot(x - G.position.x, z - G.position.z) < (r0 + r1) / 2 + 2)) kit.remove(G); // no scattered boulder in the middle of a work site
         if (out.length) console.info('lune: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
       // the engine merges the kit by material, in blocks it can leave out of the view; boulders, buildings and hills cast the hard shadows of an airless sun
-      { const flat = new Set([MAT.plain]); kit.traverse(o => { const m = o.material; if (!o.isMesh || !m.isMeshLambertMaterial) return; o.receiveShadow = true; if (!o.userData.small && !m.alphaTest && !m.polygonOffset && !flat.has(m) && !/crite/.test(o.parent.name)) o.castShadow = true; }); }
+      { const flat = new Set([MAT.plain]); kit.traverse(o => { const m = o.material; if (!o.isMesh || !m.isMeshLambertMaterial) return; o.receiveShadow = true; if (!o.userData.noShadow && !m.alphaTest && !m.polygonOffset && !flat.has(m) && !/crite/.test(o.parent.name)) o.castShadow = true; }); }
       return tick;
     },
   });
