@@ -1087,8 +1087,8 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   function dmgReset() { slowT = 0; for (const D of DMGS) D.reset(); DK.fragments.reset(); dirtyReset(); for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0; }
   // Online the damage comes from the blows counted by the host (race.hits, network.js), the same list in the same order for everyone, host included: so the same walls fall. The shake and the sparks stay those of the local step, at once.
   // After a reconnection the whole list is played again, 4 ms per frame, without the sound of what is over
-  function dmgOnline() { const l = race.hits, t0 = performance.now(); if (race.hitsVu < 0) { race.hitsVu = 0; for (const D of DMGS) D.reset(); }
-    while (race.hitsVu < l.length && performance.now() - t0 < 4) { const h = l[race.hitsVu++], m = NET.blow(race, h), s = objSound; dmgT++; /* the host has already set apart the contacts that last */ for (const D of DMGS) if (D.impact) D.impact(m); if (race.t - h[0] > 2) objSound = s; }
+  function dmgOnline() { const l = race.hits, t0 = performance.now(); if (race.hitsShown < 0) { race.hitsShown = 0; for (const D of DMGS) D.reset(); }
+    while (race.hitsShown < l.length && performance.now() - t0 < 4) { const h = l[race.hitsShown++], m = NET.blow(race, h), s = objSound; dmgT++; /* the host has already set apart the contacts that last */ for (const D of DMGS) if (D.impact) D.impact(m); if (race.t - h[0] > 2) objSound = s; }
     for (const c of race.cars) (c.ca || c.light).z.forEach((v, i) => { model(c).userData.dmgP.z[i] = v; }); }
   function dmgFrame(dt) { if (race && race.hits) dmgOnline(); const cars = race ? race.cars : VIEWS.map(v => v.car); DK.fragments.frame(dt); for (const D of DMGS) D.frame(dt, cars); for (const c of cars) if (!c.out) dirtyFrame(c, dt);
     if (race && race.broken) { // CASSE: takedown messages

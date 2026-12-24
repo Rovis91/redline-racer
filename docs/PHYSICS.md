@@ -143,7 +143,7 @@ Refill per second: `gl` 0.3 (held drift at `TOP`, full rate after 0.6 s), `intoW
 
 ## Damage and wear
 
-After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, wherever they stand: `c.edge` is 1 when the last wall touched was the edge of the road, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. It is cosmetic in every mode: the simulation never reads it. What slows a car is worked out in `sim.js` alone, in CASSE and with light damage; time trial and online carry neither, so ghosts, medals and records stay valid. `tools/impacts.js` replays this model on real races to measure it.
+After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messages, strongest first: `{ car, x, y, z, dx, dz, force, source, idx, side }` (`dx, dz`: unit vector to where the blow comes from, read from the velocity change for the strongest, toward the wall or the other car for the second; `source`: `wall`, `obstacle` for trucks and solid objects, wherever they stand: `c.edge` is 1 when the last wall touched was the edge of the road, `vehicle`). `game.js` hands them to the damage modules, the camera shake and the sound; the driving never reads them. Visual damage is in `damage-car.js`: the strongest "hard" impact (`force > 3`, at most every 0.15 s) is fed to `wear` with the same model as below (engine smoke, oil, sound), and strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always looks worse. It is cosmetic in every mode: the simulation never reads it. What slows a car is worked out in `sim.js` alone, in CASSE and with light damage; time trial carries neither, so ghosts, medals and records stay valid. `tools/impacts.js` replays this model on real races to measure it.
 
 ### `wear(Z, Z0, lx, lz, vn, type, broken)` (l.605)
 
@@ -158,7 +158,7 @@ After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messa
 
 ### Light damage (`newRace(..., { light: true })`)
 
-Race, elimination and Tour, for every car; not in time trial, drift or online. `lightImpact` wears `c.light.z` with the model and the caps above, and gives two numbers that the driving reads:
+Race, elimination and Tour, for every car; not in time trial or drift. `lightImpact` wears `c.light.z` with the model and the caps above, and gives two numbers that the driving reads:
 
 - `c.limp`: loss of top speed, `LIGHT.speed` (5 %) at the cap of the worst zone. It never puts a car out.
 - `c.pull`: steering offset towards the side that was hit, at most `LIGHT.pull` (4 % of full lock), always less than the player's own steering.
@@ -167,7 +167,7 @@ A new race, so each Tour round, starts from new cars.
 
 ### CASSE mode (`newRace(..., { broken: true })`)
 
-Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead lst lstT td p vf grip dir`. `brokenImpact(R, c, vx0, vz0)` (l.499) runs in `stepRace` after each step, deterministic (host and guests agree).
+Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead lst lstT td p vf grip dir`. `brokenImpact(R, c, vx0, vz0)` (l.499) runs in `stepRace` after each step, deterministic. An online guest skips it, and `lightImpact` too (`R.follows`): the host sends the wear.
 
 - Wear without caps (`wear(..., broken = true)`), one impact counted per 0.15 s.
 - Impact direction `(lx, lz)` = velocity change in the car frame; `type` = car if `bump > hit` else wall.
@@ -191,7 +191,7 @@ Each car gets `c.ca = brokenFresh()` (l.497): `z z0 lap t misalign pops[4] dead 
 
 - Same inputs and fixed `H` give the same state in Node (tests assert exact lap time, identical drying maps, identical CASSE states for two runs). No `Math.random` in `sim.js`; trucks depend only on time; the drying line depends only on car positions.
 - Across browsers/engines floating-point results can differ, hence positions rather than inputs in links and ghosts.
-- Online: the host runs `stepRace` and broadcasts state; guests apply it (`NET.applySetting`) and only recompute the drying line.
+- Online: the host runs `stepRace` and broadcasts state; guests apply it (`NET.applySetting`) and only recompute the drying line. The blows and the wear of the cars come from the host (`hits`, see `docs/ARCHITECTURE.md`, "Online").
 
 ## What the tests guarantee (`tests/test.js`, `node tests/test.js`)
 

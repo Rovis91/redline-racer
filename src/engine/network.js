@@ -10,6 +10,7 @@
 //   NET.countdown()           seconds before the start, 0 once racing; 4 as long as someone is still loading.
 //   NET.step(R, inp, dt)      in place of stepRace, host and guest alike; inp null = autopilot. NET.still: true when it did not advance.
 //   NET.stop()                host: ends the race for everyone, the room stays.
+//   NET.blow(R, h)            entry h of R.hits as an impact message (impacts() in sim.js). R.hits: the blows counted by the host, that the page shows; R.hitsShown: how many it has shown, set to -1 when all is to be shown again
 //   To read: role ('hostRole' / 'guest' / null), code, n, self (place, 0 to 3; -1 before being admitted), racing, started, lost, still, diff (difficulty of the race), MAXJ (places in a room), LETTERS (those a code can have). ev may be replaced: a new map takes over the messages.
 // freshNet(env) builds one; env = { now() s, peer(id) PeerJS Peer, hidden() tab not visible, tok identity of this player, load(ok, fail), wake() starts calling tick() }; leaves() is for a page that closes. tests/test-online.js plugs a simulated network there.
 // The ?room=ABCD link opens the lounge directly (see game.js).
@@ -217,13 +218,13 @@
     const state = R => ({ ...full(R), hits: R.hits, dmg: R.glob.map((c, i) => [i, wearOf(c)]) }); // for a player who enters: the destruction too
     // late: a race just built takes the laps of the host as they are; afterwards only the times of the laps both have counted
     const setFull = (R, m, late) => { R.headEl = num(m.headEl, 0, 99); if (Array.isArray(m.laps)) R.glob.forEach((c, i) => { const l = m.laps[i]; if (Array.isArray(l) && (late || l[0] === c.rl)) { c.rl = num(l[0], 0, 99); c.rlT = num(l[1], 0, 1e6); c.bl = num(l[2], 0, 1e6); } }); R.moT = num(m.moT, 0, 1); setWear(R, m.dmg);
-      if (Array.isArray(m.hits)) { const l = m.hits.filter(isBlow); if (R.hits.some((h, i) => String(h) !== String(l[i]))) R.hitsVu = -1; R.hits = l; } // this player knew blows that the new host never received: everything is played again from the host's list
+      if (Array.isArray(m.hits)) { const l = m.hits.filter(isBlow); if (R.hits.some((h, i) => String(h) !== String(l[i]))) R.hitsShown = -1; R.hits = l; } // this player knew blows that the new host never received: everything is played again from the host's list
       if (R.mo && typeof m.mo === 'string' && m.mo.length === R.mo.length) for (let i = 0; i < R.mo.length; i++) R.mo[i] = Math.min(1, m.mo.charCodeAt(i) / 127); };
     const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; // (an old state must not serve twice)
       R.when = []; R.glob.forEach((c, i) => { const K = c.ca || c.light; if (!K) return; K.t = -1; if (K.dead && !c.out) c.out = K.dead; for (const h of R.hits) if (h[1] === i) K.t = R.when[i * 3 + h[2]] = h[0]; }); }; // that state may be older than the last blows received: they are not counted twice
     function ready(R) {
       R.glob = R.cars.slice(); R.seat = [NET.self, ...R.glob.slice(0, R.h).map((_, i) => i).filter(i => i !== NET.self)]; R.cars = [...R.seat.map(i => R.glob[i]), ...R.glob.slice(R.h)];
-      R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; Object.assign(R, { hits: [], hitsVu: 0, pend: [], told: [], when: [] }); if (whole) setFull(R, whole, true); whole = null;
+      R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; Object.assign(R, { hits: [], hitsShown: 0, pend: [], told: [], when: [] }); if (whole) setFull(R, whole, true); whole = null;
       if (host()) { rewinds(R); me.ready = true; tReady = now(); lounge(); if (NET.started) toAll(state(R)); } else send(link, { t: 'ready', g });
     }
     const drivers = (R, inp) => R.seat.map(i => i === NET.self ? inp : host() ? (s => s && now() - s.tIn < COAST ? s.in : null)(seats[i]) : last ? clean(last.ins[i]) : null);
@@ -237,7 +238,7 @@
       const s = text({ ...wraps(R), g, ins: R.glob.slice(0, R.h).map((_, i) => ins[R.seat.indexOf(i)]), at: seats.map(s => [s.n, s.at]) }); seats.forEach(x => quick(x.c, s));
       if (t - tFull > 2) { tFull = t; toAll(full(R)); }
     }
-    // R.hitsVu: how many blows the page has shown, -1: start again (game.js); pend: blows of the host not sent yet; when: the last one of each car against each kind of thing; told: the last wear sent of each car
+    // pend: blows of the host not sent yet; when: the last one of each car against each kind of thing; told: the last wear sent of each car
     // One message per BATCH at most, with the strongest blows, those against a wall first (two cars that touch only bend their bodies): the others are dropped for everyone, host included. The wear of the cars is a state, nothing of it is lost
     function counts(R, v, t) {
       R.glob.forEach((c, i) => { for (const m of G.impacts(c, R.T, ...v[i])) { if (m.force <= 3) continue; R.sore = true; const k = i * 3 + SOURCES.indexOf(m.source); if (R.t - R.when[k] < SAME) continue; R.when[k] = R.t; R.pend.push(packs(R.t, i, m)); } });

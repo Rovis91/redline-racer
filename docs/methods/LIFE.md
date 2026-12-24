@@ -74,7 +74,7 @@ The phase that follows static scenery: water, light, motion, wildlife, sound and
 ### Engine
 
 - Wet: `th.wetVisible`, `surf` `damp` zones. Fog: `th.haze`. Luminaires: `h.emis()`, 20 at most, fixed. Halo: `TH.bloom`. See `docs/methods/MAP-ENGINE-OPTIONS.md`.
-- Breakable scenery: everything fixed beside the road, plus cones, `th.objects` and `th.small`; purely visual, not synchronised online. See `docs/ARCHITECTURE.md`, "Destruction". People and animals never break: name the shape so, or set `userData.keep = 1`.
+- Breakable scenery: everything fixed beside the road, plus cones, `th.objects` and `th.small`; purely visual; online, only the walls are the same on every screen. See `docs/ARCHITECTURE.md`, "Destruction". People and animals never break: name the shape so, or set `userData.keep = 1`.
 - Particles: `softPuffs()`, `emit()`, `strokeLn()` are internal to `src/engine/game.js`; only `h.steam` is open to scenery.
 
 ## To build (base)
