@@ -2,7 +2,7 @@
 const assert = require('assert'), path = require('path'), THREE = require('../vendor/three/three.module.js'), src = f => path.join(__dirname, '..', 'src', f);
 global.window = globalThis; for (const f of ['data/maps.js', 'engine/sim.js', 'data/gold-laps.js', 'engine/destruction.js', 'render/scenery.js', 'render/shapes-small.js', 'engine/damage-walls.js', 'engine/damage-scenery.js']) require(src(f));
 const world = race => { const M = MAPS.find(m => m.id === 'ville'), T = buildTrack(THREE, M), s = T.S[60], scene = new THREE.Scene(), cand = [], mt = new THREE.MeshLambertMaterial(), ry = -Math.atan2(s.tz, s.tx);
-  const K = { THREE, scene, T, S: T.S, N: T.n, M, TH: { ...M.th, small: null, cones: 0 }, cO: 1e9, WALL_SIDES: { '-1': [], 1: [] }, BREAKABLES: [], BRIGHTS: [], emit() { }, jit: a => (Math.random() - 0.5) * a, OFF: s => s.w, tex: () => null, views: [{ car: { x: 0, z: 0 } }], sound() { }, fragments: { burst() { } }, shadowsStale() { }, race, time: 0, model: () => ({ userData: {} }) }; K.ground = DESTRUCTION.groundUnder(T);
+  const K = { THREE, scene, T, S: T.S, N: T.n, M, TH: { ...M.th, small: null, cones: 0 }, cO: 1e9, BREAKABLES: [], BRIGHTS: [], emit() { }, jit: a => (Math.random() - 0.5) * a, OFF: () => 1, tex: () => null, views: [{ car: { x: 0, z: 0 } }], sound() { }, fragments: { burst() { } }, shadowsStale() { }, race, time: 0, model: () => ({ userData: {} }) }; K.ground = DESTRUCTION.groundUnder(T);
   const W = K.walls = DESTRUCTION.walls(K), D = K.scenery = DESTRUCTION.scenery(K);
   const box = (shape, w, h, d, o, y, al = 0, cuts = 1) => { const g = new THREE.BoxGeometry(w, h, d, cuts); g.userData.shape = shape; const q = new THREE.Mesh(g, mt); q.position.set(s.x - s.tz * o + s.tx * al, s.y + y, s.z + s.tx * o + s.tz * al); q.rotation.y = ry; q.updateMatrixWorld(true); cand.push(q); return q; };
   const wall = (shape, h, o = 0.2) => box(shape, 34, h, 0.3, s.w + o, h / 2, 0, 17); // cut every 2 m, like the ribbons of the maps
@@ -27,6 +27,7 @@ for (const race of [null, { light: false, broken: false }]) { const w = world(ra
 { const w = world(RACE); w.wall('concrete', 1.2); w.box('ground', 40, 1.2, 20, w.s.w + 11, 0.6); w.done(); for (let k = 0; k < 20; k++) w.blow(40); assert(!w.W.down.some(Boolean), 'it holds the earth back'); }
 // what stands on the wall falls with it
 { const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25); w.done(); w.blow(9); assert(!pot.loose[0].gone); w.blow(30); assert(pot.loose[0].gone, 'a jar on the wall'); }
+{ const w = world(RACE); w.wall('concrete', 1); const pot = w.box('jar', 0.4, 0.5, 0.4, w.s.w + 0.2, 1.25); w.done(); while (w.top() > 0.98) w.blow(7); assert(!w.W.down[w.row] && pot.loose[0].gone, 'nothing floats over a chipped wall'); }
 // a block breaks what is within reach, and bounces off what a wall shelters
 { const w = world(RACE); w.wall('concrete', 1); const crate = w.box('crate', 0.8, 0.8, 0.8, w.s.w + 3, 0.4); w.done(); const p = crate.loose[0], b = { p: new THREE.Vector3(p.x, w.s.y + 0.5, p.z), v: new THREE.Vector3(-w.s.tz * 12, 0, w.s.tx * 12), size: new THREE.Vector3(0.4, 0.3, 0.4) }, from = b.p.clone().addScaledVector(b.v, -0.1); assert(p.behind);
   assert(w.D.struck(from, b) && !p.gone, 'sheltered'); p.behind = false; assert(w.D.struck(from, b) && p.gone, 'within reach'); }

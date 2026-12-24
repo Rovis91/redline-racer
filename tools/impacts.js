@@ -30,7 +30,7 @@ const onlyMap = process.argv[2], allRes = {};
 for (const M of MAPS) { if (onlyMap && M.id !== onlyMap) continue;
   const T = buildTrack(THREE, M); console.log('== ' + M.id);
   for (const p in PROFILES) {
-    resetRng(); const R = newRace(T, 3), S = R.cars.map(tracker), circuit = R.cars; let t = 0;
+    resetRng(); const R = newRace(T, 3, undefined, 0, { light: true }), S = R.cars.map(tracker), circuit = R.cars; let t = 0;
     while (!R.cars[0].ending && t < 600) { const inp = PROFILES[p](R.cars[0], T, circuit); stepRace(R, inp, H); t += H; S.forEach(o => note(o, t)); S.forEach(o => { while (o.lapRun.length < Math.min(2, (o.c.lap || 1) - 1)) o.lapRun.push(o.Z.slice()); }); }
     console.log(`  ${p.padEnd(8)} ${fmt(S[0])}  (${Math.round(t)} s, frotte ${S[0].fric.toFixed(1)} s)`);
     (allRes[p] = allRes[p] || []).push(Math.max(...S[0].Z));
