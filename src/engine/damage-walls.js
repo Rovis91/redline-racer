@@ -115,10 +115,12 @@ window.DESTRUCTION.walls = K => {
     if (!Q.hi || !(f > 0.02)) { M1.o = push(R); M1.c = cap[R.r]; } else { M1.o = push(R) * (1 - f) + push(Q) * f; M1.c = cap[R.r] > 1e8 && cap[Q.r] > 1e8 ? 1e9 : least(R) * (1 - f) + least(Q) * f; } return M1; }
   // the wall no longer goes up to the point (x, y, z)
   const broken = (x, y, z) => { const r = rowOf(x, y, z); return r >= 0 && rows[r].hi > 0 && y > rows[r].y + moved(rows[r], x, z, y - rows[r].y).c; };
+  const hurt = (mesh, on) => { const b = mesh.userData.block; if (b) b.box.hurt = b.BOX.hurt = on; }; // the light versions of a block do not follow its walls: it is drawn as built while one is damaged (cells.js)
   function written(some) { const sent = new Set(), l = [...new Set(some.flatMap(r => around(r, 1)))];
     for (const r of l) { const R = rows[r], V = R.verts; touched.add(r);
       for (let k = 0; k < V.length; k += 5) { const C = meshes[V[k]], q = V[k + 1], h = V[k + 3] - R.y, { o, c } = moved(R, V[k + 2], V[k + 4], h), x = V[k + 2] + R.nx * o, y = c > 1e8 ? V[k + 3] : R.y + Math.min(h, c), z = V[k + 4] + R.nz * o, g = C.mesh.geometry, sh = g.userData.shadowAt;
         g.attributes.position.setXYZ(q, x, y, z); if (sh) { sh[0].attributes.position.setXYZ(sh[1] + q, x, y, z); stale = true; } C.lo = Math.min(C.lo, q); C.hi = Math.max(C.hi, q); sent.add(C); } }
+    for (const { mesh } of sent) hurt(mesh, true);
     for (const C of sent) { const g = C.mesh.geometry, sh = g.userData.shadowAt, n = (C.hi - C.lo + 1) * 3; for (const [a, b] of sh ? [[g.attributes.position, 0], [sh[0].attributes.position, sh[1]]] : [[g.attributes.position, 0]]) { a.addUpdateRange((b + C.lo) * 3, n); a.needsUpdate = true; } C.lo = 1e9; C.hi = -1; }
     for (const t of new Set(l.flatMap(r => rows[r].tris.concat(rows[r].slide)))) K.scenery.solid.move(t.id, t.v0 || (t.v0 = K.scenery.solid.corners(t.id)), (x, y, z, k) => { const R = rows[t.at[k]]; if (!R) return [x, y, z]; const h = y - R.y, { o, c } = moved(R, x, z, h); return [x + R.nx * o, R.y + Math.min(h, c), z + R.nz * o]; }); // for what hits it
     for (const b of pool) if (b.asleep && b.k < im.count && sent.size && l.includes(b.R.r)) settles(b); // the rubble that lay on it
@@ -209,7 +211,7 @@ window.DESTRUCTION.walls = K => {
   function frame(dt, cars) { for (const c of cars) if (c.rub && !c.out && Math.hypot(c.vx, c.vz) >= 3) mark(c, Math.sign(c.d) || 1, 0); // along a wall: a paint trail (head-on hits go through impact)
     let n = 0; for (const b of live) { if (flight(b, dt)) rests(b); else { live[n++] = b; put(b); } } live.length = n;
     staleT -= dt; if (stale && staleT <= 0) { stale = false; staleT = 0.3; K.shadowsStale(); } } // redrawing the fixed shadows is dear
-  function reset() { const l = [...touched]; for (const a of [worn, dz, lean, down]) a.fill(0); cap.fill(1e9); written(l); touched.clear(); for (const t of TRIS) K.scenery.solid.open(t.id, false);
+  function reset() { const l = [...touched]; for (const a of [worn, dz, lean, down]) a.fill(0); cap.fill(1e9); written(l); touched.clear(); for (const C of meshes) hurt(C.mesh, false); for (const t of TRIS) K.scenery.solid.open(t.id, false);
     live.length = nb = im.count = 0; im.visible = false; mB.fill(0); mP.fill(0); mi = 0; mSend(); }
   // for the tools and the tests: how many samples of the edges have a wall, by material, and which never fall
   const survey = () => { const o = { none: 0, shared }; for (const R of rows) { const k = R.hi ? (R.holds ? 'holds (' + R.holds + ') ' : '') + R.mat : 'none'; o[k] = (o[k] || 0) + 1; } return o; };

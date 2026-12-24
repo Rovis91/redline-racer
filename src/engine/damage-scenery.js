@@ -7,7 +7,7 @@
 window.DESTRUCTION.scenery = K => {
   const { THREE, scene, T, S, N, M, TH, BREAKABLES, BRIGHTS, emit, jit, OFF } = K, { fall, FALL, MATERIALS, boxAround, boxesMeet, entersBox } = DESTRUCTION, V3 = THREE.Vector3;
   const REACH = 10, WIDE = 6, TALL = 14, CROWN = 14, MASS = 5; // m: how far behind the road edge things react, the largest footprint and height of a piece, the footprint of a tree's crown or a banner; m3: what is too massive to move, in stone (four times that in wood or metal)
-  const ALIVE = /passerby|people|character|person|folk|passer|horse|tourist|^extra|donkey|camel|goat|sheep|mouton|deer|flamingo|bird|^owl|egret|alien|crowd|gull|pigeon(?!n)|crab|turtle|iguana|parrot|monkey|statueLiving|capybara|macaw|toucan|jaguar|^gens|macareux/i; // people and animals are never broken
+  const ALIVE = /passerby|people|character|person|folk|passer|horse|tourist|^extra|donkey|camel|goat|sheep|mouton|deer|flamingo|bird|^owl|egret|alien|crowd|gull|pigeon(?!n)|crab|turtle|iguana|parrot|monkey|statueLiving|capybara|macaw|toucan|jaguar|^gens|macareux|macaque|pelican|flamenco|chevre|husky|ibex|poney|^(?:croc|dog|fox|stag(?!e)|raven|renard|heron|cerf|biche|koi)|passant|villager|habitant|visiteur|survivant|astronaut|^(?:crew|driver|fanStade|mascot|bodyPlage)/i; // people and animals are never broken
   const WHOLE = /carParked|sedan|pickup|scooter|tractor|trolley|voiture|camion|snowplow/i; // vehicles: every part of one goes together
   // some maps name their zones and textures in French
   const WATER = /\b(water|eau|sea|lave)/;

@@ -125,7 +125,7 @@
       const clear = (x, z, r) => { const s = S[near(h, x, z)]; return Math.hypot(s.x - x, s.z - z) > s.w + r + 1; };
       const ctx = { h, THREE, S, N, W, g, m, al, hsh, ss, put, solid, board, side, ground, occ, empty, takes, clear, near, between, nearby, inside, n3, MAT, crest, GR, free, park, flatPart, stream, street, cut, CL, iG, iB, nB, vx, vz, SKIN };
       const ticks = [TERRE.village(ctx), TERRE.rallye(ctx), TERRE.nature(ctx)].filter(Boolean); flush();
-      pack({ plain: /nature|matiere/, drawn: /ocres|tiles|crepi/, breaks: false, block: 300, skip: m => !m.isInstancedMesh }); for (const o of h.scene.children) if (o.name === 'cell' || o.name === 'cell rare') delete o.geometry.userData.parts; // (in one piece for the destruction, as the cells of 420 m were)
+      pack({ plain: /nature|matiere/, drawn: /ocres|tiles|crepi/, block: 300, skip: m => !m.isInstancedMesh });
       CELLS.ground(h, g, 400);
       return (dt, now, car) => { water.map.offset.y -= dt * 0.25; waterR.map.offset.x += dt * 0.08; for (const t of ticks) t(dt, now, car); };
     },

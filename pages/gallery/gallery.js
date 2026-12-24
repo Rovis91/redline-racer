@@ -1,5 +1,5 @@
 // Asset gallery: every shape of a map in its real materials and at its real size, beside a 1.75 m post. pages/gallery.html?map=egee[&only=text in the name], through the dev server (it reads the game in a hidden frame: not from file://).
-// A map appears here once its scenery leaves its materials in scene.userData.skin (see scenery-egee.js). Rules the assets are held to: docs/ART-STYLE.md "Common construction rules".
+// A map appears here once its scenery leaves its materials in scene.userData.skin (see scenery-egee.js). Rules the assets are held to: docs/ART-STYLE.md "Construction".
 (async () => {
   const q = new URLSearchParams(location.search), map = q.get('map') || 'egee', info = document.getElementById('info'), grid = document.getElementById('grid'), frame = document.createElement('iframe');
   frame.src = '../index.html?auto&style=net&map=' + map; document.body.append(frame);

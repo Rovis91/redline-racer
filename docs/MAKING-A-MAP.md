@@ -39,7 +39,7 @@ Three separate things, three kinds of file:
 
 Reuse a shape of another map before drawing a new one.
 
-What is straight (buildings, walls, furniture) is built in code. What is organic or a landmark is sculpted by a Blender script, `tools/blender/<map>.py`, which writes the generated `shapes-<map>-blender.js`; `shapes-<map>-sculpt.js` wraps each model (`SHAPES.sculpt`). Then:
+What is straight (buildings, walls, furniture) is built in code. What is organic or a landmark is sculpted by a Blender script, `tools/blender/<map>.py`, which writes the generated `shapes-<map>-blender.js`, and a second `shapes-` file wraps each model (`SHAPES.sculpt`). Then:
 
 - give a repeated shape a light version for what stands far from the road;
 - draw every zone of a shape, and give a deep foot to what stands on a slope;

@@ -177,7 +177,7 @@
         else { const p = grad.reduce((a, b) => ((b[0] - c.x) ** 2 + (b[2] - c.z) ** 2 < (a[0] - c.x) ** 2 + (a[2] - c.z) ** 2 ? b : a)); tv.position.set(p[0], p[1] + 14, p[2]); tv.fov = 14; } // the nearest stand, with a telephoto lens
         tv.updateProjectionMatrix(); tv.lookAt(c.x + c.vx * 0.15, c.y + 0.8, c.z + c.vz * 0.15); tv.updateMatrixWorld();
         giants.forEach(m => { m.visible = false; }); R.setRenderTarget(RTV); R.render(h.scene, tv); giants.forEach(m => { m.visible = true; }); };
-      { const live = new Set([MAT.lamps, roofM, screenG]); pack({ plain: /paintStade|cladding|steps|concretePart/, breaks: false, block: 100, skip: m => live.has(m.material) }); } // src/render/cells.js; live: the materials the tick dims or slides
+      { const live = new Set([MAT.lamps, roofM, screenG]); pack({ plain: /paintStade|cladding|steps|concretePart/, block: 100, skip: m => live.has(m.material) }); } // src/render/cells.js; live: the materials the tick dims or slides
       return tick;
     },
   });

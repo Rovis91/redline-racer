@@ -1326,7 +1326,7 @@
     lune: ['AVANT-POSTE LUNAIRE', ['AVANT-POSTE', 'LUNAIRE'], ['GENE', 'VALYA', 'DEKE'], 'MATIN LUNAIRE · 1978'], autoroute: ['AUTOROUTE ENGLOUTIE', ['AUTOROUTE', 'ENGLOUTIE'], ['NOE', 'MAYA', 'ELIAS'], 'VILLE EVACUEE · HEURE DOREE'] }, asked = id;
   for (id in NEW) { G.MAP_DEF = null; // the next line is then a no-op kept in place (a buffer line for merges): the block of this id sets G.MAP_DEF
   G.MAP_DEF = G.MAP_DEF || G.MAPS.find(m => m.id === id) || G.MAPS[0];
-  // Sky Pillars proposal, V2 static map (Zhangjiajie; outside MAPS like egee below: no menu, no tests, no records): ?map=piliers
+  // Sky Pillars (Zhangjiajie): ?map=piliers
   // Layout: 101 control points, one every 40 m (x east, z = -north, altitude above the ravine floor): low forest at +150 (pts 0-18), corniches (18-43),
   // bridge at +215 (span pts 45-52), high plateau and tunnel at +225 (pts 60-62), descent (71-0). 14 m wide, 16 m at the start and on the corniches (drift zones of the bible).
   // Tunnel lights borrowed from barrage (rock lining and dark fog of its own). Scenery: src/maps/piliers/, the complete static map.
@@ -1338,7 +1338,7 @@
         orb: { dir: [-0.5, 0.6, 0.5], col: '#fff4d8', shadows: '#fff4d8', imgSize: 200, spokes: 0.7 }, hemi: [0xdcecff, 0x86a07a, 1], sun: [0xfff0d0, 0.9], headlights: 0, bloom: 0.03, scan: 0.05,
         chev: 1, chevK: 0.0125, wallH: 0, guardM: 0, shadows: { soft: 1 }, road: ['#343e44', '#414c52', '#ece4d2', '#ece4d2', '#343e44', '#343e44', false], intoWall: ['#e3dcc0', '#b6aa8f', '#9b9a7e', '#687c65'], startLine: [0xed8f89, 0xf0e8d8, '#f0e8d8'],
         hud: { y: '#ffffff', c: '#70c9df', r: '#ed8f89', backdrop: 'rgba(22,46,57,.88)', style: 'signPanel', split: 0, jp: null, over: [null, null], heading: ['SKY', 'PILLARS'] } } }; }
-  // Blockout of the Lunar Outpost proposal, layout V3 (outside MAPS, like egee below: no menu, no tests, no records): ?map=lune
+  // Lunar Outpost, layout V3: ?map=lune
   // Layout drawn for the game, one control point every 40 m (x east, z = -north, altitude), clockwise, about 5300 m: the start in the middle of a 300 m straight, in the base (22 m wide, pts 129-6),
   // chicane between two impacts and relay hairpin (12-34), a winding ridge round the great eastern crater by the north (34-66), a hairpin (67) and a 220 m run-up to the rim, raised 3 m at its end (jumps): the jump,
   // from 73 m down to -30 m. grav 8 and evenJump: 5.7 s in the air at 216 km/h, to the centre of the crater; 310 m at 100 km/h. The crater is an arena (place, driven anywhere): a flat floor with small craters (dents)
@@ -1449,9 +1449,9 @@
         tun: { ground: ['#33383a', '#33383a', '#33383a', '#33383a', '#33383a', '#33383a'], wallMeshes: ['#2c2a24', '#2c2a24'], wallFace: ['#2c3a34', '#3a4a40', '#4a5a4c', '#141a16'], ceiling: ['#1c1a16', '#2a2620', '#2a2620', '#2a2620'],
           fog: 0x2e3c34, portal: 0x8f8c82, neons: [0xd8e8c8, 0xd8e8c8], hull: 0, h: 5, without: ['walls', 'gates', 'lamps', 'lights'], day: 0.4 }, // the scenery builds the tram line's box
         hud: { y: '#ffffff', c: '#29c0c4', r: '#e97e56', backdrop: 'rgba(10,39,49,.88)', style: 'signPanel', split: 0, jp: null, over: [null, 'BLOCKOUT · TRACE 6'], heading: ['SUNKEN', 'HIGHWAY'] } } }; }
-  // Blockout of the Aegean Cliffs V2 proposal (outside MAPS, like the test track below: no menu, no tests, no records): ?map=egee
+  // Aegean Cliffs V2: ?map=egee
   // Layout: one control point every 40 m (x east, z = -north, altitude): harbour at 8 m (pts 0-16), climb (16-50), perched village at 12 m wide (50-70), balcony (70-88), descent (88-0).
-  // Area 51 / Signal Unknown, blockout (outside MAPS, like egee): ?map=area51. Third layout, after the author's reviews of the V5 bible's line: 6.8 km on the service roads a real test base has.
+  // Area 51 / Signal Unknown: ?map=area51. Third layout, after the author's reviews of the V5 bible's line: 6.8 km on the service roads a real test base has.
   // Lap: start on the apron in front of the hangar doors, fire-alley chicane, weave between the docks of H1, the underground complex B1 in the mesa (lobby, reactor hall, labs, silo), the dish D1 in its bowl,
   // the array arm, radar hairpin on the ridge, then the final approach: 600 m straight down the extended axis of runway A through the munitions depot and the main gate, at a constant 8.7 %, the runway and its lights
   // dead ahead and seen from above; a right-hander before the threshold onto the taxiway, west connector, runway A sprint, high-speed exit, tight right back onto the apron.
@@ -1464,7 +1464,7 @@
         orb: { dir: [-0.7, 0.35, -0.4], col: '#ffd9a0', shadows: '#ffd9a0', imgSize: 200 }, hemi: [0xc8b8f0, 0xd69a72, 1], sun: [0xffd9b0, 0.8], headlights: 0, bloom: 0.05, scan: 0.05, haze: [[146, 200, 0.8]], tun: { fog: 0x141826, skyDay: 1 }, eye: { tun: 0.5 }, // tun: no engine tunnel (M.tun null); only the fog colour and the sky rule of the hall and the underground, which the scenery declares dark (tick.indoor, scenery-area51-vie.js)
         chev: 0, wallH: 0, road: ['#313a46', '#3d4650', '#e8e2d7', '#f2c37b', '#313a46', '#313a46', false], intoWall: ['#e8e9df', '#d69a72', '#a97459', '#708071'], startLine: [0xf5aa75, 0xe8e9df, '#e8e9df'],
         hud: { y: '#ffffff', c: '#7fd6dc', r: '#f5aa75', backdrop: 'rgba(49,58,70,.88)', style: 'signPanel', split: 0, jp: null, over: [null, 'BLOCKOUT · V8'], heading: ['SIGNAL', 'UNKNOWN'] } } }; }
-  // Volcanic Island V2 "La Couronne Brisée" (outside MAPS: no menu, no gold trace, no records): ?map=volcan. Car and radio of the pass. 14 m roadway, one point every 40 m: point k is PK k × 40 m.
+  // Volcanic Island V2 "La Couronne Brisée": ?map=volcan. Car and radio of the pass. 14 m roadway, one point every 40 m: point k is PK k × 40 m.
   // Layout "through the crater" (6578 m), chosen by the author over the bible's 6906 m loop: the bible's road run the other way (sea on the right) from the harbour up Les Cendres and round La Couronne
   // (traced from its plan image), then a new road across the crater, in and out through its wall by two basalt galleries (points 101 to 106 and 112 to 117), and hairpins down to the quay.
   // tun: the north gallery; the engine has one tunnel per map, so the south-west one is built by scenery-volcan-cratere.js. The crater keeps a closed rim (scenery-volcan.js). 12 m roadway.

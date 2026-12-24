@@ -137,7 +137,7 @@
       inst(h, h.geo('cypresEgee'), MAT.cypres, PLANTS.cypres); inst(h, h.geo('piedCypresEgee'), MAT.tronc, PLANTS.cypres);
       inst(h, h.geo('buissonEgee'), MAT.buisson, PLANTS.buisson); inst(h, h.geo('buissonEgee'), MAT.fleur, PLANTS.fleur); inst(h, h.geo('buissonEgee'), MAT.thym, PLANTS.thym);
       inst(h, h.geo('nopalEgee'), MAT.nopal, PLANTS.nopal); inst(h, h.geo('agaveEgee'), MAT.agave, PLANTS.agave); inst(h, h.geo('caillouEgee'), MAT.roche, PLANTS.caillou);
-      pack({ plain: /chaux|feuillage|bois|thatch|toile/, drawn: /facade|roche/, breaks: false }); CELLS.ground(h, g, 520, y => y > SEA - 8.4); // src/render/cells.js: every fixed piece and the ground in blocks culled off screen, light versions far away; nothing of the ground that lies under the deep bed
+      pack({ plain: /chaux|feuillage|bois|thatch|toile/, drawn: /facade|roche/ }); CELLS.ground(h, g, 520, y => y > SEA - 8.4); // src/render/cells.js: every fixed piece and the ground in blocks culled off screen, light versions far away; nothing of the ground that lies under the deep bed
       return tick;
     },
   });
