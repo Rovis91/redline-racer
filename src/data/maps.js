@@ -735,11 +735,14 @@
         b: ['bDark', '0 - 0 0 - - 12 0 - - 0 3 0 - -2 1 | 0 - 0 0 - - 12 0 - 0 7 - 6 - 5 3', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 0'], d: ['chorusPad', 0],
         l: ['e_tenorSax', '19 - - - . . 17 - 19 - - - 22 - - - | 19 - - - - - . - 15 - 17 - 15 - - - | 20 - - - . . 19 - 20 - - - 24 - - - | 22 - - - - - . - 17 - 19 - 17 - - - | 19 - - - . . 17 - 19 - - - 22 - - - | 19 - - - - - . - 15 - 17 - 15 - - - | 20 - - - . . 17 - 20 - - - 25 - - - | 23 - - - - - - - 26 - - - - - - -', '20 - - - 24 - - - 27 - 24 - 20 - - - | 22 - - - 26 - - - 29 - 26 - 22 - - - | 29 - - 27 - - 24 - 20 - - - 24 - - - | 23 - - - 26 - - - 31 - - - - - - -'],
         sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b0 d0', b: 'k0 s0 h1 b0 d0', c: 'k1 s0 b0 l0 d0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k1 s0 h1 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // industrial techno: saturated 909 kick, metal and noise, muffled sequence; neither pad nor theme, minimal hi-hat, rare clap
-      st({ name: 'USINE 130', fq: '130.0', genre: 'TECHNO INDUSTRIELLE', scl: 'mineur', outOf: [1], key: 57, vol: 2.3, bpm: 130, sw: 0.1, pump: 0.5, rev: 0.18, echo: [3, 0.24], eq: [-16, 1300, 10, -4], drive: 1, kit: 'dur', mx: { h: 0.95, b: 0.6 }, aO: -12, drumset: { sS: 'cp', sR: 0.7, hS: 'ch', hR: 0.6 }, // neither chords nor melody: saturated kick, noise, toms, sequence on one note; rises without kick, then the drop
-        prog: ['Am'], k: ['x...x...x...x...', 'x...x...x...x.x.', 'x..x..x.x..x..x.'], s: ['....x.......x...', '....x..x....x.xx'], h: ['..X...X...X...X.', 'x.X.x.X.x.X.xxXx'],
-        b: ['bDist', '. . 0 - . . 0 - . . 0 - . . 0 1', '0 - . 0 - . 0 - . 0 - . 0 - 1 0'], a: ['seqInd', '..0..0.4..0...2.', '.0..0.0..0..4.0.'],
-        sec: { i: 'k0 h0', a: 'k0 s0 h0 b0', b: 'k1 s0 h1 b0 a0', c: 'k1 s1 h1 b1 a0', x: 'h0 a1 lo', u: 'h1 a1 roll lo', e: 'k2 s1 h1 b1 a1' }, form: 'iabucbxuceuc' }),
+      // liquid drum and bass: rolling two-step with ghost snares, long round sub, seventh chords on electric piano, warm pad, vibraphone, wordless voice on the theme
+      raceTheme({ name: 'MINUIT 174', fq: '91.4', genre: 'LIQUID DNB', scl: 'mineur', key: 55, vol: 0.72, bpm: 174, sw: 0.06, game: 0.7, hn: [1, 0.5, 0.8, 0.55], pump: 0.75, rev: 0.22, echo: [3, 0.28], eq: [0, 900, 0, 3], kit: 'dnb', drumset: { sS: 'sn2', sR: 1.15, sG: 'sn2g', hS: 'hhcp', hOo: 'hho' }, cO: -12, mx: { b: 0.28, c: 2, a: 2.8, l: 1.6, s: 1.6, h: 1.8 },
+        prog: ['EbM7 Dm7 Gm7 Gm7 EbM7 F Gm7 Dm7', 'Cm7 Dm7 EbM7 F'], k: ['x.........x.....', 'x..x......x.....', 'x...............'], s: [SN, '....x..g.g..x..g', '....r.......r...'], h: ['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.o.'],
+        b: ['bBoost', '0 - - - - - - - . - 0 - - - 7 -', '0 - - - - - 0 - . - 12 - - - 7 -', '0 - - - - - - - - - - - - - - -'], d: ['warm', 0], c: ['rhodesSoft', '..x...x....x....', 'x.....x...x..x..'], a: ['vibraArp', '0...2...4...2...', '0.2.4.2.1.2.4.2.'],
+        l: ['voiceSilk', '19 - - - - - 17 - 15 - - - 12 - - - | 14 - - - - - 17 - 22 - - - - - - - | 22 - - - 19 - - - 15 - - - 17 - - - | 19 - - - - - - - . - - - 12 - 14 - | 15 - - - - - 17 - 19 - - - 24 - - - | 22 - - - - - 17 - 14 - - - 17 - - - | 19 - - - 22 - - - 26 - - - 24 - 22 - | 19 - - - - - - - . - - - . - - -',
+          '24 - - - - - 22 - 19 - - - 15 - - - | 17 - - - 22 - - - 26 - - - - - 24 - | 27 - - - - - 26 - 22 - - - 19 - - - | 22 - - - - - 19 - 14 - - - . - - - | 24 - - - 27 - - - 29 - - - 27 - - - | 29 - - - - - 26 - 22 - - - 24 - - - | 26 - - - - - 22 - 19 - - - 15 - - - | 17 - - - - - - - 14 - - - . - - -',
+          '24 - - - - - - - 20 - - - 15 - - - | 22 - - - - - - - 17 - - - 14 - - - | 19 - - - - - - - 22 - - - 27 - - - | 26 - - - - - - - . - - - . - - -'],
+        sec: { i: 'k0 s0 h0 b0 c0 a0 d', a: 'k0 s0 h0 b0 c0 l0 d', b: 'k1 s1 h1 b1 c1 a1 d', c: 'k1 s1 h1 b1 c0 l1 d', x: 'k2 s2 h0 b2 a0 l2 d P1', e: 'k1 s1 h1 b1 c1 a1 l2 d P1' }, form: 'iaabbccxxaabbccee' }),
       // big beat: heavy sampled breakbeat, dirty bass, stabbed guitar or brass, siren; no pad, no clap, few keyboards
       st({ name: 'KAIZO BREAKS', lO: -12, drumset: { sS: 'sn1', sR: 0.9, hS: 'hhc', hOo: 'hho' }, fq: '87.5', vol: 0.8, genre: 'BIG BEAT', bpm: 132, scl: 'mineur', key: 64, kit: 'brk', eq: [-6, 1800, 4, 8], rev: 0.13, echo: [2, 0.18], pump: 0.5, mx: { h: 0.65 }, // in the style of Prodigy / Chemical Brothers: dirtied breakbeat, stabbed overdriven guitar, siren; sustained dirty bass, almost no octave jumps (the acid bounced)
         prog: ['Em Em Em G Em Em Am Bm', 'Em G Am Bm'], k: ['x..x......x.....', 'x..x...x..x..x..', 'x.....x...x..x..'], s: ['....x..g.g..x..g', '....x.......x.gg'], h: ['x.x.x.x.x.x.x.o.', 'x.xxx.x.x.xxx.o.'], 
@@ -954,13 +957,15 @@
         l: ['ldTar', '12 - - - 15 - 14 - 12 - - - 7 - - - | 10 - - - 7 - 5 - 7 - - - - - - - | 13 - - - 12 - 10 - 8 - - - 5 - - - | 12 - - - - - - - . - - - - - - - | 19 - - - 17 - 15 - 17 - - - 19 - - - | 22 - - - 19 - 17 - 15 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 19 - - - 14 - - - 11 - - - 7 - - -',
           '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 25 - - - 22 - - - 20 - - - 17 - - - | 19 - - - - - - - 23 - - - - - - -'],
         sec: { i: 'h0 a0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 a0', c: 'k0 s0 b1 l0 d', x: 'a0 l1 d P1', u: 'k0 h0 b0 roll P1', e: 'k0 s0 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // hard techno: saturated kick around 150, bass rolling on the offbeat, open hi-hat, saturated stabs; no pad, no clap, little melody
-      st({ name: 'TEHRAN 152', drumset: { sT: [200], sN: ['highpass', 1500, 0.6], hF: 8000, hD: 0.02 }, fq: '70.7', vol: 0.95, genre: 'HARD TECHNO', bpm: 152, scl: 'mineur', outOf: [1], borrows: 'B', key: 58, kit: 'k909', eq: [-8, 1400, 6, 2], rev: 0.15, echo: [3, 0.24], pump: 0.45, drive: 0.6, // a single chord, bass rolling on the tonic and grazing the minor second, santur loop, short theme on tar; rises without kick
-        prog: ['Bbm', 'Bbm Bbm B Bbm'], k: [F4, 'x...x...x...x.xx'], s: [CP], h: [OFF, 'xxXxxxXxxxXxxxXx'],
-        b: ['bDist', '0 - 0 0 . 0 0 . 0 - 0 0 . 0 1 0', '0 0 12 0 0 0 12 0 0 0 12 0 1 0 12 0'], a: ['santour', '0.0.1.0.2.0.1.0.', '..0..0.4..0...2.'],
-        l: ['ldTar', '12 - 13 - 12 - 10 - 12 - - - 7 - - - | 8 - 7 - 5 - 3 - 5 - - - 7 - - - | 12 - 13 - 15 - 13 - 12 - - - 10 - - - | 7 - - - - - - - . - - - - - - -',
-          '19 - - - 17 - - - 15 - - - 13 - - - | 12 - - - 13 - - - 12 - - - . - - - | 19 - - - 20 - - - 22 - - - 20 - - - | 19 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 a0 lo', a: 'k0 s0 h0 b0', b: 'k1 s0 h1 b0 a0', c: 'k1 s0 h0 b1 l0', x: 'h0 a1 lo P1', u: 'h1 a1 roll lo', e: 'k1 s0 h1 b1 l1 P1', f: 'k1 s0 h1 b0 a1 l1 P1' }, form: 'iabucbxuceufcbxe' }),
+      // hard techno: clean four-on-the-floor kick, rolling bass, santur riff, theme on tar; the major dominant (F) gives the eastern step (G flat, A).
+      // No bus saturation and no bass cut: three stacked distortions made the first version unlistenable
+      raceTheme({ name: 'TEHRAN 152', drumset: { kf: 230, kd: 0.22, sS: 'clap2', sV: 0.8, hS: 'hhcp', hOo: 'hho' }, fq: '70.7', vol: 1.2, genre: 'HARD TECHNO', bpm: 152, game: 0.4, scl: 'mineur', borrows: 'F', key: 58, kit: 'k909', eq: [0, 1400, -1, 1], rev: 0.14, echo: [3, 0.2], pump: 0.55, pumpT: 0.12, aO: -12, mx: { a: 1.3, l: 2.1, h: 0.7 },
+        prog: ['Bbm Bbm Gb F Bbm Bbm Ebm F', 'Gb Ab Bbm F'], k: [F4, 'x...x...x...x..x', 'x.......x.......'], s: [CP, '....c.......c..c'], h: [OFF, 'x.o.x.o.x.o.x.o.'], p: ['h..l..h.l..h..l.'],
+        b: ['bSeq', '. . 0 0 . . 0 0 . . 0 0 . . 0 0', '. 0 0 12 . 0 0 0 . 0 0 12 . 0 7 0', '0 - - - - - - - 0 - - - - - 0 -'], d: ['warm', 0], a: ['santour', '0..2..1.0..2..1.', '0.2.1.2.4.2.1.2.'],
+        l: ['ldTar', '12 - - 14 - - 15 - - - 14 - 12 - - - | 19 - - - 17 - 15 - 14 - - - 12 - - - | 20 - - - 24 - - - 22 - 20 - 15 - - - | 19 - - - 20 19 17 - 14 - - - 11 - - - | 12 - - 14 - - 15 - - - 19 - 15 - - - | 22 - - - 19 - 17 - 15 - - - 14 - - - | 17 - - - 20 - - - 24 - - - 20 - 17 - | 23 - - - - - 19 - 14 - - - . - - -',
+          '24 - - 26 - - 27 - - - 26 - 24 - - - | 22 - - - 19 - - - 22 - 24 - 19 - - - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - - 23 - - - 19 - - - 23 - - - | 24 - - 26 - - 27 - - - 31 - 27 - - - | 29 - - - 27 - 26 - 24 - - - 19 - - - | 29 - - - 27 - - - 24 - - - 20 - - - | 23 - - - 26 - - - 29 - - - . - - -',
+          '24 - - - - - - - 20 - - - 15 - - - | 22 - - - - - - - 26 - - - 22 - - - | 19 - - - - - - - 24 - - - 27 - - - | 26 - - - - - 23 - 19 - - - . - - -'],
+        sec: { i: 'k0 s0 h0 b0 a0', a: 'k0 s0 h0 b0 a0 l0', b: 'k1 s0 h1 b1 a1 p0', c: 'k1 s1 h1 b1 l1 d p0', x: 'k2 s0 h0 b2 a0 l2 d P1', e: 'k1 s1 h1 b1 a1 l2 d P1' }, form: 'iaabbccxxaabbccee' }),
     ],
     plage: [
       // Electro-reggaeton remix of QUINTA FM: original melody over a quicker, denser dembow.
@@ -1386,7 +1391,9 @@
     ob('EBOULIS', 210.25, 189.5, 10.25, 19.5, 0, 2.5, 5); ob('EBOULIS', 246.75, 189, 11.25, 19, 0, 2.5, 4); ob('IMMEUBLE EFFONDRE', 247.5, 221, 13, 10.5, PI / 2, 2.5, 10); ob('TRAVEE EFFONDREE', 229, 246, 29, 6, 0, 2.5, 6);
     bend(206, 206, 30, -6, 102, 2.5); ob('FLECHE CHANTIER D', 228, 229.8, 1.3, 0.7, 0, 2.5, 4);                                                        // the right turn onto row 2: barriers and chevrons round the outside of it, and straight ahead of the span a road-works arrow board still flashing
     // the same barriers round the outside of every street corner the route takes (the army's diversion), and an arrow board where the boulevard ends
-    bend(316, -14, 25, 100, -10, 0); ob('FLECHE CHANTIER G', 331.6, 2.2, 1.3, 0.7, PI / 2 - 0.1, 0, 4); bend(344, -96, 25, 180, 270, -0.3); bend(426, -124, 25, 90, 0, -0.3); bend(426, -206, 25, 0, -90, -0.3); bend(344, -234, 25, 90, 180, -0.3); bend(316, -316, 25, 0, -90, -0.3); bend(260, -316, 25, 270, 180, 1.5);
+    bend(316, -14, 25, 100, -10, 0); ob('FLECHE CHANTIER G', 331.6, 2.2, 1.3, 0.7, PI / 2 - 0.1, 0, 4); bend(344, -96, 25, 180, 270, -0.3); bend(426, -124, 25, 90, 0, -0.3); bend(426, -206, 25, 0, -90, -0.3); bend(344, -234, 25, 90, 180, -0.3); bend(316, -316, 25, 0, -90, -0.3); bend(260, -316, 25, 270, 200, 1.5);
+    // the foot of the slip road is narrower than the corner: two barriers carry the chevrons on to the very tip of the west parapet, one joins the tip of the east one to the building: no way in behind the parapets, no pocket to get caught in
+    ob('BALISE', 237, -322.46, 0.45, 2.2, 0.228, 1.6, 1.9); ob('BALISE', 237.97, -318.29, 0.45, 2.2, 0.228, 1.7, 1.9); ob('BARRIERES', 255.39, -316.47, 0.5, 1.95, 1.816, 1.7); ob('BARRIERES', 259.17, -317.42, 0.5, 1.95, 1.816, 1.7);
     // under the break of the motorway north of the slip road: the span that fell (built by the bridge's file)
     ob('TRAVEE TOMBEE', 214.5, -233, 9, 22, 0, 1.8, 6);
     for (const sd of [-1, 1]) ob(0, -280, sd * 9.2, 1.2, 1.2);                                                                                       // the feet of the start gantry (the engine's, 14 m wide in a road of 34)
@@ -1484,7 +1491,7 @@
     { const [label, heading, rivals, sub] = NEW[id]; Object.assign(G.MAP_DEF, { label, rivals }); Object.assign(G.MAP_DEF.th.hud, { heading, over: [null, sub] }); G.MAPS.push(G.MAP_DEF); } }
   id = asked; G.MAP_DEF = G.MAPS.find(m => m.id === id) || G.MAPS[0];
   // La Tournée runs one day round, from the afternoon to the next noon: its heats in clock order, not menu order. hour: what the clock shows at the heat (demo mode follows the same order)
-  G.EVENING = [['egee', '14:30'], ['volcan', '17:30'], ['autoroute', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
+  G.EVENING = [['egee', '14:30'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
     .map(([id, hour]) => Object.assign(G.MAPS.find(m => m.id === id), { hour }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {
