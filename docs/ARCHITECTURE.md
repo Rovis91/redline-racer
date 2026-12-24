@@ -99,7 +99,7 @@ Visual only: the simulation reads nothing from it. `src/engine/destruction.js` h
 - The wall stays inside the merged meshes: a row moves its own vertices (`moved`), their copy in the fixed shadows' mesh and its triangles in `solids`. Blocks are one instanced mesh, one draw call once something has fallen.
 - It only breaks in CASSE and in the races with light damage (`breaking`). Elsewhere: dents and paint. Online: not yet, the blows on the other cars are not sent.
 - The ground behind never hangs over a hole. A bank that ends within 4 m slides with the wall and becomes a slope (`banks`); under wider ground, the wall stays up to its height and only the part above falls (`foot`, `heldBy`).
-- What never falls: higher than 3.5 m (metal 7), less than 35 cm above the ground it holds back, or inside a solid box of the map (`M.obst`: more than half of the edges of `autoroute`). `__g.scenery.walls.survey()` counts the rows by material and by reason.
+- What never falls: higher than 3.5 m (metal 7), less than 35 cm above the ground it holds back, under the front of a house or a cliff that goes on above (`carries`), or inside a solid box of the map (`M.obst`: more than half of the edges of `autoroute`). `__g.scenery.walls.survey()` counts the rows by material and by reason.
 - A material comes from the name (`wallOf`): masonry unless it says otherwise. Give the material's `userData.label` a telling name when it is wrong.
 - When rows fall, `opened` in `damage-scenery.js` computes again what is sheltered near them, and drops what stood on the wall.
 
