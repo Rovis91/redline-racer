@@ -6,7 +6,7 @@
   for (const [k, pk] of [LAP - 30, 10, 50, 90].entries()) { add(by(pk, 0), 'sasLune'); add(by(pk, 0), 'dehorsSasLune', [28, 14, 40, k]); } // the hall, and what it shows outside
   for (const pk of [LAP - 52, 112]) add(by(pk, 0), 'portiqueLune', [24, 14, 'amber']);          // the frames of its two doors
   add(by(200, 1, 26, [70, 70], 0, true), 'domeLune', [35, 30]);                                 // hero, dead ahead when leaving the hall: on the outside of the first bend, where the technical plan draws it
-  add(by(330, 1, 56, [46, 46], 0, true), 'serreDomeLune', [23, 20]);                            // the greenhouse dome behind it, smaller, its violet light
+  add(by(735, -1, 24, [46, 46], 0, true), 'serreDomeLune', [23, 20]);                           // the greenhouse dome, smaller, its violet light: on the level plain past the chicane (behind the habitat dome the ground falls 30 m, it could not be seen)
   // modules along the road on both sides and on the way in, rigid and inflatable by turns, joined by their docking tubes (none on the crater side past the dome: the ground falls away there)
   module(150, 1, 10, 1, 0, 1); module(160, -1, 12, 2, 0, 1); module(215, -1, 12, 3, 1); tube(187.5, -1, 12, 28); module(345, -1, 14, 5, 1, 1); module(LAP - 130, 1, 12, 8, 1); module(LAP - 85, 1, 12, 9, 0, 1); tube(LAP - 107.5, 1, 12, 18);
   add(by(135, -1, 34, [10, 10]), 'tourLune'); add(by(265, -1, 40, [50, 70]), 'hangarLune'); add(by(230, 1, 120, [4, 4]), 'antenneLune'); add(by(LAP - 110, -1, 14, [30, 50]), 'entrepotLune');
