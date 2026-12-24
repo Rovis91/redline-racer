@@ -86,11 +86,11 @@
         for (let i = i0 + 8, k = 0; i < i1 - 4; i += 16, k++) { const s = S[i], [x, z] = edgePt(s, k & 1 ? 1 : -1, W + 5); emis(i, x, s.y + 2.2, z, 0xff9a40, 13, 2.2); } // the stoves and bulbs of the stalls spill onto the slab, the crowd and the road edge: one side then the other
         for (let k = 0; k < 70; k++) { const s = S[i0 + 2 + (al() * (n - 4) | 0)], sd = al() < 0.5 ? -1 : 1, [x, z] = edgePt(s, sd, W + 3.5 + al() * 4.5), ht = 1.55 + al() * 0.3;
           people.push([x, s.y - 0.15 + ht / 2, z, al() * 6, 1, ht / 1.7, 1]); if (al() < 0.55) parap.push([x, s.y + ht + 0.2, z, 0, 0.9 + al() * 0.3]); }
-        inst(h, geo('boxMesh', 0.5, 1.7, 0.35), mat('paint', { c: 0x3a3448 }), people);
+        inst(h, geo('boxMesh', 0.5, 1.7, 0.35), mat('paint', { c: 0x3a3448 }), people).userData.keep = 1; // keep: people, never broken (damage-scenery.js)
         insts(h, 'stallStand', { counterTop: mat('boards', { c: 0x8a6a4a }), stove: mat('paint', { emis: 1, c: 0xff7a20 }), rod: steelMat, cloth: mat('paint', { side: DS }), bulbs: mat('lantern', GLOWI) }, stalls, { tintMat: 'cloth' });
         const gp = new THREE.ConeGeometry(0.9, 0.45, 10, 1, true); gp.translate(0, -0.22, 0); // umbrella: an open cone, point up
-        inst(h, gp, new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.28, side: DS, depthWrite: false }), parap);
-        inst(h, geo('boxMesh', 0.04, 0.9, 0.04), steelMat, parap.map(p => [p[0], p[1] - 0.6, p[2]]));
+        inst(h, gp, new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.28, side: DS, depthWrite: false }), parap).userData.keep = 1;
+        inst(h, geo('boxMesh', 0.04, 0.9, 0.04), steelMat, parap.map(p => [p[0], p[1] - 0.6, p[2]])).userData.keep = 1;
         // the lanterns: a wire every 7 samples between two masts, seven lanterns hanging with the sag of the wire; one line in three lights the street
         for (let i = i0 + 2, k = 0; i < i1; i += 7, k++) { const s = S[i];
           for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 1.9); wires.push([x, s.y + 3.9 - 0.15, z, 0, 1, 1, 1]); }

@@ -264,11 +264,12 @@
         // one draw pass per material and per cell in view, instead of one per piece or an instance group drawn everywhere (three r128 does not cull them)
         const via = new Map(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(); h.scene.updateMatrixWorld();
         const met = (m, mw) => { const ge = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); ge.applyMatrix4(mw); v.setFromMatrixPosition(mw);
-          const k = m.material.uuid + (Math.floor(v.x / 150) * 1000 + Math.floor(v.z / 150)); if (!via.has(k)) via.set(k, [m.material]); via.get(k).push(ge); };
+          const k = m.material.uuid + (Math.floor(v.x / 150) * 1000 + Math.floor(v.z / 150)); if (!via.has(k)) via.set(k, [m.material]); via.get(k).push(ge); ge.userData = { shape: m.geometry.userData.shape, zone: m.geometry.userData.zone }; };
         for (const o of h.scene.children.slice(n0)) { h.scene.remove(o);
           o.traverse(m => { if (!m.isMesh) return; if (!m.isInstancedMesh) return met(m, m.matrixWorld); for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, M4); met(m, M4.premultiply(m.matrixWorld)); } }); }
         for (const [mt, ...l] of via.values()) { const ge = new THREE.BufferGeometry();
           for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(l.reduce((n, e) => n + e.attributes.position.count, 0) * sz); let o = 0; for (const e of l) { A.set(e.attributes[k].array, o); o += e.attributes.position.count * sz; } ge.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
+          ge.userData.parts = l.map(e => ({ n: e.attributes.position.count, ...e.userData })); // the objects stay separable for the destruction (damage-scenery.js)
           const m = new THREE.Mesh(ge, mt); ge.computeBoundingSphere(); nears.push(m); h.scene.add(m); } }
       if (line) { // the substation, the pylons (crossarms perpendicular to the line), six conductors per span: from the substation gantry to the anchor
         const o = new THREE.Object3D(), wires = [], at6 = (P, i) => { o.position.set(...P); o.rotation.y = line.ry; o.scale.setScalar(i ? line.k : 1); o.updateMatrixWorld(); return (i ? CONS : GANTRY).map(([lx, ly]) => o.localToWorld(new THREE.Vector3(lx, ly, 0)).toArray()); };
