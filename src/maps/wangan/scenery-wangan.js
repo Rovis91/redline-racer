@@ -90,6 +90,14 @@
         for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 15.6), ht = 1.4 - s.y; berm.push([x, s.y - 1 + ht / 2, z, h.across(s), 1, ht, 1]); }
       }
       inst(h, h.geo('berm'), M('concreteGray'), berm);
+      { // what the driver sees of them: ribbed panels hung from the quay level, a pale coping, a pillar every 8 m and, on every other one, a lamp
+        const TOP = 1.45, cut = i => !tun(i) && S[i].y < -0.3 && S[i].y > -20, P = [], U = [], C = [], pillars = [], lampsT = [], quad = (q, u, k) => { for (const j of [0, 1, 2, 0, 2, 3]) { P.push(...q[j]); U.push(...u[j]); C.push(k, k, k); } };
+        for (let i = 0; i < N; i++) { if (!cut(i) || !cut((i + 1) % N)) continue; const a = S[i], b = S[(i + 1) % N];
+          for (const sd of [-1, 1]) { const v = (s, o, y) => { const [x, z] = edgePt(s, sd, W + o); return [x, y, z]; }, u = i / 4, u1 = u + 0.25, line = (o0, y0, o1, y1, k) => quad([v(a, o0, y0(a)), v(b, o0, y0(b)), v(b, o1, y1(b)), v(a, o1, y1(a))], [y0(a), y0(b), y1(b), y1(a)].map((y, j) => [j === 1 || j === 2 ? u1 : u, (y - TOP) / 8]), k), at = y => () => y;
+            line(0.52, s => s.y - 0.5, 0.52, at(TOP), 1); line(0.24, at(TOP - 0.1), 0.24, at(TOP + 0.3), 1.5); line(0.24, at(TOP + 0.3), 0.9, at(TOP + 0.3), 1.7); line(0.24, at(TOP - 0.1), 0.52, at(TOP - 0.1), 0.4);
+            if (i % 4 === 0) { const [x, z] = edgePt(a, sd, W + 0.45), ht = TOP - a.y + 0.4; pillars.push([x, a.y - 0.5 + ht / 2, z, h.across(a), 0.3, ht, 0.7]); if (i % 8 === 0 && ht > 3) { const [lx, lz] = edgePt(a, sd, W + 0.24); lampsT.push([lx, TOP - 0.45, lz, h.across(a), 0.14, 0.24, 1.1]); } } } }
+        const G = new THREE.BufferGeometry(); for (const [n, A, k] of [['position', P, 3], ['uv', U, 2], ['color', C, 3]]) G.setAttribute(n, new THREE.Float32BufferAttribute(A, k)); G.computeVertexNormals();
+        h.scene.add(new THREE.Mesh(G, h.mat('murTranchee', { side: THREE.DoubleSide, vertexColors: true }))); inst(h, h.geo('blk'), concretePart, pillars); inst(h, h.geo('blk'), M('sodium', GLOW), lampsT); }
       const SIGNS = { sign: M('ecriteauxWangan', GLOW), light: M('sodium', GLOW), nose: M('striping', GLOW), pink: M('lampObj', { emis: 1, c: 0xff3a8a }), green: 0x1f8f5a, gold: 0xe8c040, chestnut: 0x7a4428, concreteGray: M('concreteGray'), boards: M('boards', { c: 0xd8b07a }) }, on = (label, i, rv = 0, x = 0, ...a) => { const r = marker(h, S[(i + N) % N]); r.rotation.y += rv; set(dress(label, SIGNS, ...a), [[x, 0, 0]], r); };
       on('teteTunnelWangan', T.t0, 0, 0, W); on('teteTunnelWangan', T.t1, Math.PI, 0, W); on('gabaritWangan', T.t0 - 13, 0, 0, W); on('gabaritWangan', T.t1 + 13, Math.PI, 0, W);
       // inside: a ring at the joint of the tube elements every 100 m, jet fans between them, an emergency station on one side then the other
@@ -274,7 +282,7 @@
         set(dress('chariotWangan', { steelMat: 0x6a6e76 }), carts);
         insts(h, 'barrierRail', { striping: M('striping', GLOW), blinker: M('blinker', GLOW) }, barr);
         // street furniture: lit drink vending machines, bins, benches, turned toward the road; 6 m street lamps on the straight (city side), no motorway lamps
-        { const l = []; for (let k = 9; k < n; k += 9) { if (k % 15 === 0 || k % 12 === 6) continue; const s = S[(i0 + k) % N]; for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 4); if (ok(x, z, 2)) l.push([x, s.y + 0.15, z, k, 0.85 + k % 4 * 0.08]); } } set(dress('arbreWangan'), l); } // street trees along the kerb, between the lamps and the furniture
+        { const l = []; for (let k = 9; k < n; k += 9) { if (k % 15 === 0 || k % 12 === 6) continue; const s = S[(i0 + k) % N]; for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 4); if (ok(x, z, 2)) l.push([x, s.y + 0.15, z, k, 0.85 + k % 4 * 0.08]); } } set(dress('arbreWangan'), l); inst(h, h.geo('blk'), M('concreteDark'), l.map(([x, y, z, r]) => [x, y + 0.5, z, r, 1.4, 1, 1.4])); } // street trees along the kerb, between the lamps and the furniture, each in a dark tub that shows over the low wall
         const dis = [], binList = [], benches = [], rev = [], face = (s, sd) => Math.atan2(s.tz * sd, -s.tx * sd);
         for (let k = 6; k < n; k += 12) { const s = S[(i0 + k) % N];
           for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 3.6), u = al(); if (!ok(x, z, 1)) continue; const y = s.y + 0.15, r = face(s, sd);

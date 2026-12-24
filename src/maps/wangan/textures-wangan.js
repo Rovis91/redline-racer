@@ -9,6 +9,13 @@
       for (let y = 0; y < 64; y += 8) for (let x = (y & 8) ? 4 : 0; x < 64 + 4; x += 8) { const v = rand() * 14 - 7 | 0; R(g, `rgb(${184 + v},${176 + v},${162 + v})`, x % 64, y + 1, 7, 7); if (x % 64 > 57) R(g, `rgb(${184 + v},${176 + v},${162 + v})`, 0, y + 1, x % 64 - 57, 7); }
       veil(g, 0.12, () => { for (let i = 0; i < 300; i++) R(g, rand() < 0.5 ? '#000' : '#fff', rand() * 64 | 0, rand() * 64 | 0, 1, 1); for (let i = 0; i < 6; i++) R(g, '#000', rand() * 56 | 0, rand() * 56 | 0, 4 + (rand() * 6 | 0), 3 + (rand() * 5 | 0)); });
     }, 8],
+    // retaining wall of the trenches, 8 m tile measured from its top: precast panels of 2 m ribbed on their upper part, a pale painted band with a green line for the headlights, dark seams, seepage under the joints
+    murTranchee: () => [128, 128, (g, { R, veil }) => { const rd = own(41);
+      R(g, '#8f8c88', 0, 0, 128, 128); for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 64) { const v = 128 + rd() * 24 | 0; R(g, `rgb(${v},${v - 3},${v - 6})`, x, y, 32, 64); }
+      for (let y = 0; y < 128; y += 64) { veil(g, 0.32, () => { for (let x = 2; x < 128; x += 4) if (x % 32 < 30) R(g, '#000', x, y + 6, 2, 28); }); R(g, '#d8d6cc', 0, y + 40, 128, 12); R(g, '#1f8f5a', 0, y + 45, 128, 3); }
+      veil(g, 0.55, () => { for (let x = 0; x < 128; x += 32) R(g, '#000', x, 0, 1, 128); for (let y = 0; y < 128; y += 64) R(g, '#000', 0, y, 128, 1); });
+      veil(g, 0.16, () => { for (let i = 0; i < 16; i++) R(g, '#000', (rd() * 4 | 0) * 32 + (rd() * 4 | 0), rd() * 90 | 0, 2, 14 + (rd() * 30 | 0)); });
+    }, 8],
     // port floor, one 32 m tile: 4 m concrete slabs in uneven tints with dark joints, oil stains, dark smooth puddles,
     // a pair of sunken rails (gantries on rails), a yellow traffic lane line and white storage bays
     groundPort: () => [128, 128, (g, { R, rand }) => {
