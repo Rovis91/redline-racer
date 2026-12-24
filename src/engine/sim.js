@@ -704,7 +704,7 @@
   // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr8), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
   // Compression: x and z as second differences (the gap to the speed of the previous point: almost always one byte), y and the heading as differences. We carry positions, never inputs:
-  // the simulation does not give exactly the same result from one browser to another. The gold traces of the maps (traces-gold.js) are in the same format.
+  // the simulation does not give exactly the same result from one browser to another. The gold traces of the maps (gold-laps.js) are in the same format.
   const CHALLENGE_V = 8, CHALLENGE_ERR = ['LIEN DE DEFI ILLISIBLE', "LIEN D'UNE AUTRE VERSION DU JEU", 'LIEN DE DEFI ABIME OU TRONQUE'];
   const checksum = (headEl, B, n) => { let s = 7; for (let i = 0; i < headEl.length; i++) s = (s * 31 + headEl.charCodeAt(i)) & 65535; for (let i = 0; i < n; i++) s = (s * 31 + B[i]) & 65535; return s; };
   function challengeCode(mapDef, t, tr) {

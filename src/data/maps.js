@@ -18,7 +18,7 @@
 (function (G) {
   const _ = null;
   // car: up / down = shift points of the automatic gearbox; trac = maximum acceleration the tyres put down on the ground (m/s²);
-  // rwd = propulsion: accelerating hard takes from the lateral grip of the rear wheels; sound = engine pitch; engine = architecture (l4 l5 l6 v8 v10 rot, timbre: MOTOR in audio.js), turbo = whistle and valve; look = silhouette (type: the model of shapes-cars.js, gtr by default);
+  // rwd = rear-wheel drive (0: 4WD), a note only: nothing reads it; sound = engine pitch; engine = architecture (l4 l5 l6 v8 v10 rot, timbre: MOTOR in audio.js), turbo = whistle and valve; look = silhouette (type: the model of shapes-cars.js, gtr by default);
   // grip = the car's grip (default 1, see KT0 in sim.js): multiplies what it can take in corners and the speed at which it gets back on line
   const car = (o) => Object.assign({ up: o.red * 0.94, down: o.red * 0.775, eff: 0.88, trac: 8.5, rwd: 1, sound: 1 }, o);
 
@@ -1216,7 +1216,7 @@
     // the 660 m crest heading west, reservoir on the right, drop on the left (pts 35-40); the west bank cornice dropping above the river (pts 41-49); the big bridge crossing it (pts 49-53).
     // Dam 74: a mountain gravity-arch dam (Saïano-Chouchenskaïa at 1/2.5) early May, low reservoir (85 m for a 105 m crest). x east, z south; the river flows south.
     // The town crossed in a zigzag between the blocks (start in the street, heading north), S of the valley between the garrison and the post, slalom between the groups in the turbine hall, basin quay, bridge over the river (wet from the spray), ramp up the west slope and the ravine hairpin, west abutment tunnel that comes out on the crest,
-    // 600 m-radius arc crest (west to east), S of the east abutment, two hairpins on the shoulder of the east slope, descent onto the town. Altitudes at constant slope per ramp (captures/gen-pts.js from the rework).
+    // 600 m-radius arc crest (west to east), S of the east abutment, two hairpins on the shoulder of the east slope, descent onto the town. Altitudes at constant slope per ramp.
     { id: 'barrage', label: 'BARRAGE 74', rivals: ['ILYA', 'VERA', 'OLEG'], W: 9, dial: [130, 246], spd: [219, 281], grip: 20, sc: 1, tun: [63, 68], hotList: [68, 75], sect: [44, 75], racingLine: [68, 74], amb: [[27, 42], [68, 75], [100, 116], [0, 9]], lookAhead: 1, // amb: the hall and the bridge, the crest, the town (which was silent); line: on the crest, grazing the guardrail without touching it fills the nitro
       wide: [[100, 9, 11.5]], // the town's streets, wider than the road (from the town entrance to its exit, via the start line)
       surf: { zones: [[39, 45, 'damp', 1], [63, 65, 'damp', 0.5], [68, 79, 'damp', 0.5]] }, // the bridge at the foot of the wall and the lower ramp, wet from the spray of the drains (no downpour: th.rainFx only places drops there); the concrete seeping in the straight of the tunnel; the crest and the S of the abutment, damp from fog (half-way)

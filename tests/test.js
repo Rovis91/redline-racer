@@ -473,7 +473,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   assert(p <= 10, `corner alert: silent from ${p} m from the bend`);
   console.log(`OK  alerte de virage : ${n} on a city lap; at 288 km/h, countdown from ${Math.abs(a)} m to ${p} m`); }
 
-// ---------- English interface translation (language.js): ordinals, whole expressions, never in the middle of a word ----------
+// ---------- English interface translation (lang.js): ordinals, whole expressions, never in the middle of a word ----------
 {
   require('../src/engine/lang.js'); const tr = s => translated(s, 'en');
   for (const [fr, en] of [['3E SUR 4', '3RD OF 4'], ['ARRIVEE : 1ER', 'FINISH: 1ST'], ['FANTÔME : OR', 'GHOST: GOLD'], ['RECORD 1\'00"00', 'RECORD 1\'00"00'], ['GRAND PRIX FM', 'GRAND PRIX FM'], ['4,2 KM   TRAFIC', '4.2 KM   TRAFFIC']])

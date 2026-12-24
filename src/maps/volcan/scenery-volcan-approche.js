@@ -8,7 +8,7 @@
   const lay = (m, pts, t, lift = 0.12) => { for (let n = 1; n < pts.length; n++) { const [ax, az] = pts[n - 1], [bx, bz] = pts[n], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6));
     for (let e = 0; e < k; e++) { const x0 = ax + (bx - ax) * e / k, z0 = az + (bz - az) * e / k, x1 = ax + (bx - ax) * (e + 1) / k, z1 = az + (bz - az) * (e + 1) / k; span(m, [x0, g.hAt(x0, z0) + lift, z0], [x1, g.hAt(x1, z1) + lift, z1], t); } } };
   const alongRoad = (a, b, off, step = 12) => [...range(a, b, step), b].map(pk => beside(pk, -1, off));
-  // the supply track, continuous from the first stakes to the camp (the three stretches of falaises.js are already laid): cairns every 58 m, taller poles between, then the cable and the pipe run beside it
+  // the supply track, continuous from the first stakes to the camp (the three stretches of scenery-volcan-falaises.js are already laid): cairns every 58 m, taller poles between, then the cable and the pipe run beside it
   track(alongRoad(2020, 2460, 9, 22), 2.2); track(alongRoad(2740, 3460, 9, 22), 2.2);
   by('cairnVolcan', range(1620, 3730, 58), -1, 7.5, { a: [1.6], seed: 1 }); by('jalonVolcan', range(1649, 3730, 58), -1, 11, { a: [3.4] });
   lay('dark', alongRoad(2160, 3740, 3.5), 0.1); lay('steel', alongRoad(2900, 3740, 5), 0.32, 0.3);                  // the instrument cable towards the camp; the hot-water pipe of the camp

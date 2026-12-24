@@ -195,7 +195,7 @@ for (const M of MAPS) {
   const R = newRace(T); let wall = 0, bump = 0;
   while (!R.done && R.t < 900) { stepRace(R, null, H); for (const x of R.cars) { assert(Number.isFinite(x.x) && (Math.abs(x.d) <= S[x.idx].w || insidePlace(T, x.x, x.z)), M.id + ' : race, car off track'); if (x.hit > 3) wall++; if (x.bump > 3) bump++; } }
   assert(R.done, M.id + ' : the race does not end');
-  // medal ghosts: the reference lap is that of the medals (tni); the map's gold trace (traces-gold.js) is replayed, stays on the road from one end to the other, starts from the line, takes its time, and that time is under the gold threshold
+  // medal ghosts: the reference lap is that of the medals (tni); the map's gold trace (gold-laps.js) is replayed, stays on the road from one end to the other, starts from the line, takes its time, and that time is under the gold threshold
   // longest plausible challenge link: a lap at bronze time
   { const ref = lapRef(T), med = M.med || [1.1, 1.03, 0.97], gold = challengeRead(TRACES_GOLD[M.id]), cutoff = ref.t * med[2];
     assert(ref.t === tni, `${M.id} : tourRef (${ref.t} s) is not the medal reference lap (${tni} s)`);

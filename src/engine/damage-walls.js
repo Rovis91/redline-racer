@@ -26,19 +26,19 @@ window.DESTRUCTION.walls = K => {
     return [next(l[0], lo), n + 1]; };
   const TRIS = []; // the triangles of `solids` that belong to a wall: { id, r, n, at }, at: the row of each corner
   // damage-scenery.js gives every fixed triangle, with its number in `solids`. own: { o, mat, skin }, no mat when it cannot belong to a wall; j: its place in o
-  let all = [];
-  function found(a, b, c, id, own, j) { const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z), at = new Set(), v = [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z];
-    const top = Math.max(a.y, b.y, c.y), low = Math.min(a.y, b.y, c.y), P0 = Math.floor(x0 / CELL), Q0 = Math.floor(z0 / CELL), P1 = Math.floor(x1 / CELL), Q1 = Math.floor(z1 / CELL), add = l => { for (const r of l) if (top - rows[r].y > 0.2 && low - rows[r].y < 9) at.add(r); };
-    if ((P1 - P0 + 1) * (Q1 - Q0 + 1) < cells.size) { for (let p = P0; p <= P1; p++) for (let q = Q0; q <= Q1; q++) { const l = cells.get(p * 65536 + q); if (l) add(l); } } else for (const [k, l] of cells) { const p = Math.round(k / 65536), q = k - p * 65536; if (p >= P0 && p <= P1 && q >= Q0 && q <= Q1) add(l); } // a ground of several hundred metres: fewer cells along the edges than under it
-    if (!at.size) return;
-    const l = own.mat && tri(a, b, c), t = { at: null, leg: false, id, own, j, v, r: l ? l[0] : -1, n: l ? l[1] : 0, wall: false, bank: false }; let used = l;
+  let all = [], squares = null; // squares: [column, row, its rows of wall] of each entry of cells
+  function found(a, b, c, id, own, j) { const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z); let at = null;
+    const top = Math.max(a.y, b.y, c.y), low = Math.min(a.y, b.y, c.y), P0 = Math.floor(x0 / CELL), Q0 = Math.floor(z0 / CELL), P1 = Math.floor(x1 / CELL), Q1 = Math.floor(z1 / CELL), add = l => { for (const r of l) if (top - rows[r].y > 0.2 && low - rows[r].y < 9) (at = at || new Set()).add(r); };
+    if ((P1 - P0 + 1) * (Q1 - Q0 + 1) < cells.size) { for (let p = P0; p <= P1; p++) for (let q = Q0; q <= Q1; q++) { const l = cells.get(p * 65536 + q); if (l) add(l); } } else for (const [p, q, l] of squares = squares || Array.from(cells, ([k, l]) => { const p = Math.round(k / 65536); return [p, k - p * 65536, l]; })) if (p >= P0 && p <= P1 && q >= Q0 && q <= Q1) add(l); // a ground of several hundred metres: fewer cells along the edges than under it
+    if (!at) return;
+    const v = [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z], l = own.mat && tri(a, b, c), t = { at: null, leg: false, id, own, j, v, r: l ? l[0] : -1, n: l ? l[1] : 0, wall: false, bank: false }; let used = l;
     for (const r of at) { const q = beside(rows[r], t); if (q) { rows[r].near.push(q); used = true; } }
     if (used) all.push(t); }
   // where the line along axis w through (x, y) of the two other axes meets triangle p, or null
-  const pierce = (p, x, y, u, v, w) => { const [a, b, c] = p, D = (b[u] - a[u]) * (c[v] - a[v]) - (c[u] - a[u]) * (b[v] - a[v]); if (Math.abs(D) < 1e-6) return null; const f = ((x - a[u]) * (c[v] - a[v]) - (c[u] - a[u]) * (y - a[v])) / D, g = ((b[u] - a[u]) * (y - a[v]) - (x - a[u]) * (b[v] - a[v])) / D; return f < 0 || g < 0 || f + g > 1 ? null : a[w] + f * (b[w] - a[w]) + g * (c[w] - a[w]); };
+  const pierce = (p, x, y, u, v, w) => { const a = p[0], b = p[1], c = p[2]; if (x < a[u] && x < b[u] && x < c[u] || x > a[u] && x > b[u] && x > c[u] || y < a[v] && y < b[v] && y < c[v] || y > a[v] && y > b[v] && y > c[v]) return null; /* beside it: nearly always */ const D = (b[u] - a[u]) * (c[v] - a[v]) - (c[u] - a[u]) * (b[v] - a[v]); if (Math.abs(D) < 1e-6) return null; const f = ((x - a[u]) * (c[v] - a[v]) - (c[u] - a[u]) * (y - a[v])) / D, g = ((b[u] - a[u]) * (y - a[v]) - (x - a[u]) * (b[v] - a[v])) / D; return f < 0 || g < 0 || f + g > 1 ? null : a[w] + f * (b[w] - a[w]) + g * (c[w] - a[w]); };
   // how high the wall of row R is without a break along the edge: 0 for chairs, a post, a roof overhead
   const BINS = 16, LVL = 0.2, TOP = 40; function continuous(R) { const full = new Uint8Array(BINS * TOP), Q = rows[next(R.r, 1)], O = rows[next(R.r, -1)], rise = (Q.y - O.y) / (along(R, Q.x, Q.z) - along(R, O.x, O.z)), w = STEP / BINS;
-    for (const { t, p } of R.near) if (t.n) for (let k = 0; k < BINS; k++) { const l = (k - BINS / 2) * w, r = l + w; let lo = 1e9, hi = -1e9; const put = (a, h) => { h -= a * rise; lo = Math.min(lo, h); hi = Math.max(hi, h); };
+    for (const { t, p } of R.near) if (t.n) for (let k = 0; k < BINS; k++) { const l = (k - BINS / 2) * w, r = l + w; if (p[0][0] < l && p[1][0] < l && p[2][0] < l || p[0][0] > r && p[1][0] > r && p[2][0] > r) continue; let lo = 1e9, hi = -1e9; const put = (a, h) => { h -= a * rise; lo = Math.min(lo, h); hi = Math.max(hi, h); };
       for (let e = 0; e < 3; e++) { const A = p[e], B = p[(e + 1) % 3]; if (A[0] >= l && A[0] <= r) put(A[0], A[1]); for (const x of [l, r]) if ((A[0] - x) * (B[0] - x) < 0) put(x, A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0])); }
       for (let q = Math.max(0, Math.floor(lo / LVL)); q <= Math.min(TOP - 1, Math.floor(hi / LVL)); q++) full[q * BINS + k] = 1; }
     let top = -1; for (let q = 0; q < TOP; q++) { let n = 0; for (let k = 0; k < BINS; k++) n += full[q * BINS + k]; if (n >= BINS - 1 && q - top <= 5) top = q; } // a gap of 0.8 m at most, as under a rail
@@ -101,7 +101,7 @@ window.DESTRUCTION.walls = K => {
     for (const t of all) if (t.bank) { const w = { id: t.id, at: t.at, v0: null }; (t.own.o.wall = t.own.o.wall || new Set()).add(t.j); t.slid = w; }
     for (const R of rows) { if (R.hi) R.slide = R.near.filter(q => q.t.slid).map(q => q.t.slid); delete R.near; if (R.hi && !R.mat) R.hi = 0; if (R.hi) R.holds = R.carries || R.hi > highest(R.mat) ? 'high' : R.hi - R.foot < LOW ? 'earth' : R.still && 'still'; }
     for (const o of new Set(all.filter(t => t.wall || t.bank).map(t => t.own.o))) refit(o);
-    all = null; tints(rows.filter(R => R.hi).map(R => R.skin.mt)); }
+    all = squares = null; tints(rows.filter(R => R.hi).map(R => R.skin.mt)); }
   // the vertices of a mesh that a wall moves: those that only its own triangles use. src: the geometry of the part, base: where it starts in the mesh, o: the part, with its triangles that are wall (o.wall) and those of the posts that stand on one (o.leg)
   const meshes = []; let shared = 0; const onWall = (x, y, z) => { const r = rowOf(x, y, z); return r >= 0 && y < rows[r].y + rows[r].hi + 0.3; };
   function claim(mesh, base, src, { wall, leg, back }) { const A = mesh.geometry.attributes.position, I = src.index, n = I ? I.count : src.attributes.position.count, use = new Map(), C = { mesh, lo: 1e9, hi: -1 }, c = meshes.push(C) - 1;

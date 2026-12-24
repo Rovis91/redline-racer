@@ -99,7 +99,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const Z = TH.haze.filter(z => z.length === 3).map(([a, b, k]) => [pi(a), (pi(b) - pi(a) + N) % N, k]); return Float32Array.from({ length: N }, (_, i) => Z.reduce((f, [a, L, k]) => { const d = (i - a + N) % N, w = d < L ? 1 : Math.max(0, 1 - (d - L) / 60, 1 - (N - d) / 60); return Math.min(f, 1 - (1 - k) * w); }, 1)); })();
   // One "view" per player (just one in solo): everything specific to a camera. The scene, the renderer and the final-pass shader stay shared.
   // Each frame, the simulation advances once; then, for each view, viewFrame() sets the camera, light, fog and rain, draws its HUD, the scene into its target, and runs its final pass.
-  // One more view = one call to freshView() (after the scenery is built: it copies the list of light fixtures and the rain seeds); frees() gives back the target and texture of each to the GPU.
+  // One more view = one call to freshView() (after the scenery is built: it copies the list of light fixtures and the rain seeds); frees() would give back the target and texture of each to the GPU (nothing calls it today).
   // The number of views is the number of players; it is set by players(n), further down (removeView() removes the last). With two, the views are stacked, player 1 on top, each on its 270-line grid: the canvas makes 540 of them.
   // A view is a player: its place (rank n, device, image input, lap count, "arrived"), its car (self) and its animated model (hu), plus what its camera looks at (car: self, unless eliminated in two-player).
   // VIEWS[0] is player 1: VIEWS[0].self is the game's car outside a race (there is no other "player's car" variable).
@@ -1054,7 +1054,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const brakeParts = (g, fr, sp, dt) => { const u = g.userData, h = u.ch = clamp((u.ch || 0) + (fr && sp > 12 ? fr * sp / TOP * 0.9 : -0.35) * dt, 0, 1); u.fr = fr;
     u.fire.color.setHex(fr ? 0xff7080 : 0x8a1020); u.ground.opacity = fr * (0.25 + 0.5 * Math.min(1, nightV)); g.children[7].visible = fr > 0.001; u.wheelPart.emissive.setRGB(1.6 * h * h, 0.55 * h ** 3, 0.12 * h ** 4); }; // dark red, then orange when it is worked hard; g.children[7]: the glow plane, hidden outside braking (one draw call less per car)
   // The three rivals have a personality, set by their rank (OPP, from fastest to slowest): the reference, the hothead, the rookie.
-  // A line at the start, when we pass them, when they pass us (solo, outside demo; at most one every 7 s, shown for 3 s). Texts in capitals without accents: their English text is in language.js.
+  // A line at the start, when we pass them, when they pass us (solo, outside demo; at most one every 7 s, shown for 3 s). Texts in capitals without accents: their English text is in lang.js.
   const SPIKES = [
     { grid: ["ON SE RETROUVE A L'ARRIVEE.", 'REGARDE BIEN MES FEUX ARRIERE.'], double: ['PROFITE, CA NE DURERA PAS.', 'JOLI. TIENS LE RYTHME.'], pass: ["LA VOIE RAPIDE, C'EST MOI.", "IL TE FAUDRA PLUS D'UNE NUIT."] },
     { grid: ['PAS DE FREIN CE SOIR.', 'PREMIER VIRAGE : PORTE A PORTE'], double: ["HE ! TU M'AS FROTTE !", 'JE REVIENS, JE REVIENS !'], pass: ['POUSSE-TOI !', 'TROP LENT, TROP TARD !'] },
@@ -1245,7 +1245,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const PRE = 'vpr8.' + (M.id === 'ville' ? '' : M.id + '.');
   const store = { get: k => { try { return JSON.parse(localStorage.getItem(PRE + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { } } };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-  // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: language.js
+  // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: lang.js
   let language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en';
   const tr = s => translated(s, language);
   const ROTATE = document.getElementById('rotate'); // covers the page in portrait while the touch screen is in use (see loop)
@@ -1340,7 +1340,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // the game session (start, end of race, records, medals, ghost, Tournée): session.js; this file draws it and plays it
   const ses = freshSession({ T, mapDef: M, mapDefs: EVENING, store, prefs: { get: pref, set: setPref }, auto: AUTO, challenge: CHALLENGE_DEF, ref: REFT, med: MED }), medal = ses.medal;
   // time-trial ghost, chosen by the game: the first medal not yet won, otherwise the record (or the challenge, came in by a link). ghostIdx = index in GHOSTS
-  // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in traces-gold.js (a lap with slides and nitro, which the autopilot cannot do), scaled to the gold threshold time.
+  // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in gold-laps.js (a lap with slides and nitro, which the autopilot cannot do), scaled to the gold threshold time.
   // Beating a medal's ghost therefore means winning that medal: the ghost then moves on to the next one (after gold: the record).
   const GHOSTS = ['NON', 'RECORD', ...MEDN, ...(CHALLENGE_DEF ? ['DEFI'] : [])], GHOSTC = ['#000000', '#00f0ff', ...MEDC, '#ff4fd8']; // (came in by a challenge link: one more choice, the sender's ghost, in pink)
   const labelF = (f = ses.ghostIdx) => GHOSTS[f] + (f === 5 ? ' ' + fmt(CHALLENGE_DEF.t) : f > 1 ? ' ' + fmt(REF * MED[f - 2]) : f && ses.best ? ' ' + fmt(ses.best) : '');
@@ -2301,7 +2301,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (window.__mapBuilding && state === 'title' && now - previewAt < 1000 / 24) return;
     previewAt = now; frame(now); GAME_LOADER.previewFrame(M.id, renderer.domElement, COM && COM.c); uiFrame();
   };
-  // full stop, only for a map without wakeup(): a map change calls wakeup(), below. No more loop or listeners; then frees() gives back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
+  // Not used today: every map has wakeup() (below), so a map change never calls ending(), and nothing calls frees(). ending() would stop the loop and the listeners for good, frees() give back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
   const ending = () => { cancelAnimationFrame(raf); halt.abort(); clearTimeout(padNoteT); padNote.remove(); if (COM) COM.c.remove(); };
   const frees = () => {
     for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });

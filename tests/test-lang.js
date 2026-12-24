@@ -1,4 +1,4 @@
-// node test-language.js: every text shown by the interface has its English translation in language.js.
+// node test-lang.js: every text shown by the interface has its English translation in lang.js.
 // Interface texts are written in capitals: any literal string in capitals in game.js (or in pieces, inside a `…${…}…` string) goes through translated();
 // with the EN expressions removed, each word left must be in SAME (identical in both languages, or not interface text). Plus the names, subtitles and titles of the maps (maps.js) and the levels (sim.js).
 // the French titles passed to headingMap() only show in French: we only check that their map is in HEADING_EN.
