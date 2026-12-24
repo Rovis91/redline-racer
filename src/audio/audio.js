@@ -13,7 +13,7 @@
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
   const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
   const pv = (st, p) => (EC.solo ? EC.solo === p : !EC.mute[p]) ? (st.mx && st.mx[p] != null ? st.mx[p] : 1) : 0; // level of a part: st.mx, set in the editor
-  let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
+  let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
   const vol = { mus: 1, motorFam: 1, tire: 1, wind: 1, amb: 1, impact: 1, ui: 1, rainFx: 1 }, V = {}; // volume per family (listening bench) and their nodes
   // musical state driven by the race: mix = hot sector, inten = speed, driftL = skid, drums = drums, fin = last sector
@@ -540,11 +540,13 @@
   function retune(t, retain) { // guard: the editor changes a setting while listening, the sequencer does not restart from the beginning // (re)sets the sequencer, the bus and the mix slices to the station or to the menu loop
     const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = 60 / (menu ? MENU.bpm : st.bpm) / 4; if (!retain) { t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
     if (!AC) return;
-    // The race themes retain their drum transients. Returning to an older station restores the original master settings.
-    const compression = !menu && st.raceTheme ? [-16, 3, 12, 0.018, 0.1] : [-24, 12, 30, 0.003, 0.25];
+    // The race themes retain their drum transients; the older stations and the menu loop go through the hard compression they were mixed with. It works on the music alone:
+    // on the master, a loud station pulled the engine down with it, by 6 to 15 dB. trim: takes back the gain the compressor adds by itself
+    const soft = !menu && st.raceTheme, compression = soft ? [0, 1, 0, 0.003, 0.25] : [-24, 12, 30, 0.003, 0.25];
+    musTrim.gain.cancelScheduledValues(t); musTrim.gain.setValueAtTime(soft ? 1 : 0.7, t);
     for (const [i, parameter] of ['threshold', 'ratio', 'knee', 'attack', 'release'].entries()) {
-      masterComp[parameter].cancelScheduledValues(t);
-      masterComp[parameter].setValueAtTime(compression[i], t);
+      musComp[parameter].cancelScheduledValues(t);
+      musComp[parameter].setValueAtTime(compression[i], t);
     }
     const e = menu ? [3, 0.5] : st.echo || [3, 0.4], q = menu ? [0, 1000, 0, 0] : st.eq || [0, 1000, 0, 0];
     dly.delayTime.value = Math.min(0.95, S16 * e[0]); dlyFb.gain.value = e[1];
@@ -915,6 +917,9 @@ class Moteur extends AudioWorkletProcessor {
 }
 registerProcessor('engine', Moteur);`;
   let modOk = false, modP = Promise.resolve();
+  // The rpm that is heard, from the real one. In a race the engine lives between 73 and 93 % of the limiter: at its true pitch it screams all lap long. Heard lower (78 % at the limiter),
+  // and lower again in top gear, like a long cruising ratio; idle unchanged. Sound only: shifting earlier in sim.js cost up to 7 % of lap time and removed most gear changes
+  const heard = (x, top) => (0.05 + 0.58 * x + 0.15 * x * x) * (top ? 0.86 : 1), topGear = c => c.gear === M.car.ratios.length - 1;
   function plug(v) { // the physical engine arrives once the module is loaded (a moment after init)
     try { const n = new AudioWorkletNode(AC, 'engine', { numberOfInputs: 0, outputChannelCount: [1] }); n.connect(v.eng); v.node = n; v.typ = null;
       v.src.push({ stop: () => setTimeout(() => { n.disconnect(); n.port.postMessage(0); }, 400) }); } catch (e) { }
@@ -927,8 +932,8 @@ registerProcessor('engine', Moteur);`;
   function voice(ns, motorFam, tire, src = []) {
     const vm = gain(0, motorFam), vp = gain(0, tire), go = o => { o.start(0, Math.random() * 2); src.push(o); return o; }, os = (type, f) => { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.start(); src.push(o); return o; };
     const slowSrc = r => { const s = AC.createBufferSource(); s.buffer = nbuf; s.loop = true; s.playbackRate.value = r; return go(s); }; // noise read very slowly: a random variation, below 50 Hz
-    const out = gain(0, vm), lim = gain(1, out), body = filt('peaking', 120, 1, lim), hp = filt('highpass', 35, 0.7, body), eng = gain(0.6, shaper(1.5, hp));
-    body.gain.value = 3;
+    const out = gain(0, vm), lim = gain(1, out), soft = filt('lowpass', 4000, 0.6, lim), pres = filt('peaking', 420, 0.6, soft), body = filt('peaking', 120, 1, pres), hp = filt('highpass', 35, 0.7, body), eng = gain(0.6, shaper(1.5, hp));
+    body.gain.value = 0; pres.gain.value = 5; // the engine is heard by its low mids (the music's kick and bass cover everything below 200 Hz), without its shrill top
     const limD = gain(0, lim.gain); os('square', 19).connect(limD); // contact breaker: ignition cut, restored, cut
     const twG = gain(0, vm), tw = os('sine', 1500); tw.connect(twG); ns.connect(filt('bandpass', 1800, 2, gain(0.1, twG))); // turbo: whistle and whoosh
     const rollAmt = gain(0, vp), rm = gain(0.7, rollAmt), rl = filt('bandpass', 900, 0.8, filt('lowpass', 2500, 0.7, rm)); ns.connect(rl); ns.connect(filt('lowpass', 120, 0.7, gain(0.8, rm))); // asphalt: rolling band + rumble of bumps
@@ -1006,7 +1011,9 @@ registerProcessor('engine', Moteur);`;
     vu = AC.createAnalyser(); vu.fftSize = 2048; outG.connect(vu); // what actually comes out, for the listening bench's VU meter
     lastHit = 0; lastMus = -9; ambT = 2; rubT = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; dip = tens = 0; glisse = acquired = acqSaid = boostPend = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
     master = gain(0.9, masterComp); ana = AC.createAnalyser(); ana.fftSize = 64; master.connect(ana);
-    for (const k in vol) V[k] = gain(vol[k], master);
+    masterComp.threshold.value = -16; masterComp.ratio.value = 3; masterComp.knee.value = 12; masterComp.attack.value = 0.018; masterComp.release.value = 0.1;
+    musTrim = gain(1, master); musComp = AC.createDynamicsCompressor(); musComp.connect(musTrim);
+    for (const k in vol) V[k] = gain(vol[k], k === 'mus' ? musComp : master);
     nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // tunnel reverb: noise that dies out in 1.6 s; the music and the engine are sent to it according to e.tun
@@ -1018,7 +1025,10 @@ registerProcessor('engine', Moteur);`;
       const sideOf = p => { const g = gain(0, eIn), d = AC.createDelay(0.5), lp = filt('lowpass', 3500, 0.7, gain(0.25, d)), pn = AC.createStereoPanner(); pn.pan.value = p; g.connect(d); d.connect(pn); pn.connect(master); d.connect(lp); return { g, d }; };
       const L = sideOf(-0.85), R = sideOf(0.85), conv = AC.createConvolver(), lp = filt('lowpass', 3000, 0.7, master), rvG = gain(0, conv); eIn.connect(rvG); conv.connect(lp);
       acoustic = { L, R, conv, lp, rvG }; }
-    musF = filt('lowpass', 18000, 0.7, V.mus); musicG = gain(musicOn ? 1 : 0, musF);
+    musF = filt('lowpass', 18000, 0.7, V.mus);
+    // balance of all the music: less kick and bass, more melody. Measured on the stations, the mids sat 10 to 20 dB under the lows, and the lows alone drove the master compressor
+    const musLow = filt('lowshelf', 150, 0.7, musF), musHigh = filt('highshelf', 500, 0.7, musLow); musLow.gain.value = -5; musHigh.gain.value = 4;
+    musicG = gain(musicOn ? 1 : 0, musHigh);
     // mix bus: the turntables feed into it; during a DJ transition, it goes through a compression that glues the two tracks together (without it, they add up)
     musIn = AC.createGain(); mixDry = gain(1, musicG); musIn.connect(mixDry); const mc = AC.createDynamicsCompressor(); musIn.connect(mc);
     mc.threshold.value = -28; mc.ratio.value = 4; mc.knee.value = 12; mc.attack.value = 0.012; mc.release.value = 0.25; mixW = gain(0, musicG); mc.connect(mixW);
@@ -1132,11 +1142,11 @@ registerProcessor('engine', Moteur);`;
       // engine (under the music): timbre of its architecture, brighter and rougher under load, dark when lifting off; contact breaker, turbo, gears, backfires
       if (j.up || j.down) (c.manual ? lever : clack)(j.down, t, v.motorFam); // manual gearbox: the lever; automatic: the transmission
       const P = MOTOR[CARD.engine] || MOTOR.l6;
-      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), rpm * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the real rpm: the pitch comes from the physics
+      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), heard(rpm, topGear(c)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm of the physics, brought down by heard()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
       v.airS = c.air ? (v.airS || 0) + dt : 0; const fly = TH.vacuum && v.airS > 0.25; // th.vacuum (lune): after a quarter of a second in the air the cabin falls silent, the engine drops to a murmur (the tyres are already cut in the air)
-      k(v.out.gain, (state === 'title' ? 0.004 : 0.025 + 0.022 * load + 0.0125 * rpm) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // under the music, but present
-      const li = state !== 'title' && j.gas && rpm > 0.985 ? 0.5 : 0; k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
+      k(v.out.gain, (state === 'title' ? 0.004 : 0.045 + 0.04 * load + 0.023 * rpm) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // level with the music
+      const li = state !== 'title' && j.gas && rpm > 0.985 && !topGear(c) ? 0.5 : 0; /* no stutter flat out in top gear: some maps hold it for most of the lap */ k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
       const tb = CARD.turbo ? j.spool : 0; k(v.tw.frequency, 900 + 2600 * tb, 0.1); k(v.twG.gain, 0.005 * tb * tb * (0.25 + 0.75 * load), 0.1);
       if (v.gas && !j.gas && racing) { if (rpm > 0.55 && j.spool > 0.5) backfire(j.spool, t, v.motorFam); if (tb > 0.4) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
       if (j.gas || !racing) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second
@@ -1199,9 +1209,9 @@ registerProcessor('engine', Moteur);`;
     inten += (r - inten) * Math.min(1, dt * 2); driftL += ((car.drift ? 1 : 0) - driftL) * Math.min(1, dt * 6);
     dip -= dip * Math.min(1, dt * 3); k(dipG.gain, 1 - 0.12 * dip, 0.03); // the dip is recovered in about a second
     // the music opens up with speed; a big impact muffles it; in a tunnel it is muffled and reverberated, and the engine resonates
-    // (the music is no longer muffled by an impact, and barely when slowing: low-pass from 5 to 18 kHz depending on speed; it fades behind the finish board)
-    k(musF.frequency, e.finished ? 900 : Math.min(state === 'title' ? 7000 : 5000 * 3.6 ** Math.min(1, inten * 1.4 + mix), lerp(18000, 2500, tun)), 0.08);
-    k(musSend.gain, 0.7 * tun, 0.2); k(motorSend.gain, 2.5 * tun, 0.2);
+    // (the music is no longer muffled by an impact, and barely when slowing: low-pass from 9 to 18 kHz depending on speed; it fades behind the finish board)
+    k(musF.frequency, e.finished ? 900 : Math.min(state === 'title' ? 7000 : 9000 * 2 ** Math.min(1, inten * 1.4 + mix), lerp(18000, 2500, tun)), 0.08);
+    k(musSend.gain, 0.7 * tun, 0.2); k(motorSend.gain, 1.2 * tun, 0.2);
     // space: the two echoes (the side of the wall you hug answers louder and sooner), the place's room; in a tunnel, short strong echo on both sides
     { const P = ACOUSTICS[M.id] || ACOUSTICS.attempt, mu = state === 'title' ? 0 : e.intoWall || 0, on = state === 'title' ? 0.3 : 1;
       for (const [s, sideOf] of [[-1, acoustic.L], [1, acoustic.R]]) { const pr = P.intoWall * Math.max(0, mu * s); k(sideOf.g.gain, on * (P.sl * (1 - tun) * (1 + 1.5 * pr) + 0.45 * tun), 0.1); k(sideOf.d.delayTime, lerp(lerp(P.slap, 0.008, pr), 0.014, tun) * (s > 0 ? 1.13 : 1), 0.1); }
@@ -1212,9 +1222,9 @@ registerProcessor('engine', Moteur);`;
       if (!o || state === 'title') { k(v.g.gain, 0, 0.15); k(v.wh.gain, 0, 0.15); sleep(v, 1); continue; }
       const P = o.lorry ? TRUCK : MOTOR[CARD.engine] || MOTOR.l6, d = Math.max(3, o.dist), dop = clamp(343 / (343 - clamp(o.vr, -150, 150)), 0.7, 1.5), a = 1 - Math.exp(-dt / 0.12);
       v.dop = v.dop ? v.dop + (dop - v.dop) * a : dop; v.oc = (v.oc || 0) + ((o.occ || 0) * (0.4 + 0.6 * (ACOUSTICS[M.id] || ACOUSTICS.attempt).intoWall) - (v.oc || 0)) * (1 - Math.exp(-dt / 0.25)); // Doppler and occlusion smoothed (the closing speed jumps from one frame to the next); on open ground, nothing really masks
-      sleep(v, (o.lorry ? 0.12 : 0.09) / d < 6e-4); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
-      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), o.rpm * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
-      k(v.g.gain, (o.lorry ? 0.12 : 0.09) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);
+      sleep(v, (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
+      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), (o.lorry ? o.rpm : heard(o.rpm / CARD.red) * CARD.red) * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
+      k(v.g.gain, (o.lorry ? 0.2 : 0.18) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);
       if (v.pan.positionX) { k(v.pan.positionX, o.lat, 0.05); k(v.pan.positionZ, -o.fwd, 0.05); } else v.pan.setPosition(o.lat, 0, -o.fwd);
       k(v.wh.gain, 0.12 * clamp(o.vrel / 30, 0, 1) * clamp(1 - d / 14, 0, 1) ** 2 * (1 - v.oc), 0.04);
       if (o.lorry && racing) { if (v.pf > 0 && o.fwd <= 0 && Math.abs(o.lat) < 8 && t - (AU.kt || 0) > 4) { AU.kt = t; klaxon(t + 0.12, gain(clamp(10 / d, 0.4, 1), v.pan)); } v.pf = o.fwd; } else v.pf = 0; } // we just overtook a truck: it honks
