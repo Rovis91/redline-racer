@@ -601,6 +601,8 @@
       insts(h, 'lamppost', SKIN, L.lamp); insts(h, 'poleElec', SKIN, L.polesE); insts(h, 'benchPlage', SKIN, L.benches); L.stalls.forEach((p, k) => put('puestoPlage', [k * 3 % 4], p[0], p[1], p[2], p[3], p[4], p[7]));
       for (const p of L.boats) put('lanchaPlage', [], p[0], p[1], p[2], p[3], p[4], p[7]); tinted(inst(h, h.geo('boxMesh', 1, 1, 1), mStucco, L.cubes), L.cubes); tinted(inst(h, h.geo('pennant'), h.mat('papelPicado', { side: D, alphaTest: 0.5 }), L.pennants), L.pennants).castShadow = true;
       flush();
+      // the edges of the sascab: damp earth and dead leaves pushed aside by the wheels. Road, rock and verge are the same beige, this dark band draws the way out. Made last: a texture uses the shared draw of chance, on which the placements above depend
+      { const mLitter = grain('#6e5c3c', ['#5e4e32', '#82704a', '#566034'], OFF, 0.45); for (const [i0, n] of [[i25 + 10, tT - i25 - 10], [t1, ix - t1 + 14]]) for (const [a, b] of [[s => -s.w, s => 0.9 - s.w], [s => s.w - 0.9, s => s.w]]) h.ribbon(i0, n, a, 0.035, b, 0.035, mLitter, 6); }
       // sorted at the first frame of the race, once the engine has merged the scenery: the inside of the cave is drawn from its approaches only, the small signs within 300 m
       { let L0 = null; LIFE.push((dt, car) => { if (!car) return;
           if (!L0) { L0 = []; const root = h.scene; root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || o.userData.dyn || o.material.transparent || !o.geometry.attributes.position) return; const b = new THREE.Box3().setFromObject(o), x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, l = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z);
