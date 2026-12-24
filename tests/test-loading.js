@@ -15,4 +15,6 @@ for (const M of MAPS) {
   assert.strictEqual(typeof context.SCENERY[M.th.scenery], 'function', M.id + ': isolated scenery unavailable');
   assert.deepStrictEqual(Object.keys(context.SCENERY), [M.th.scenery], M.id + ': another circuit was loaded');
 }
+// the dots of the loading screen: only opacity is animated, the one thing the compositor keeps moving while the page is blocked; hidden from screen readers
+const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), frames = page.match(/@keyframes loading-dot \{(.*)\}/)[1]; assert.deepStrictEqual([...new Set(frames.match(/[a-z-]+(?=:)/g))], ['opacity']); assert(/class="loading-dots" aria-hidden="true"/.test(page));
 console.log('OK  lazy loading: complete inventory, isolated catalogues for ' + MAPS.length + ' circuits');

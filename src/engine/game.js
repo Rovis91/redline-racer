@@ -6,6 +6,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   // A map not yet seen is built in chunks behind the current menu (backdrop = true), then resumes() displays it.
   // loader.js loads the selected catalogue before calling this function; GAME_READY resolves once the first map is displayed.
   const whoosh = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); // not setTimeout: throttled to 1 per second in the background
+  const buildStep = (...bar) => { if (!backdrop || GAME_LOADER.raceLoading && window.__wanted === M.id) GAME_LOADER.progress(...bar); return whoosh(); }; // the bar moves at the end of each long blocked stretch, for the map awaited only
   let active = false; // only the displayed instance listens to keyboard, mouse and window
   const halt = new AbortController(), addEventListener = (ev, f) => window.addEventListener(ev, e => { if (active) f(e); }, { signal: halt.signal }); // all listeners in this file are removed at once on stop
   { // try map options without touching maps.js: ?opt={"th":{"smooth":["waterGES"]}} merged into the map; review tool, nothing is kept
@@ -811,7 +812,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const splash = new THREE.Points(splGeo, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   splash.frustumCulled = false; scene.add(splash);
 
-  backdrop && await whoosh();
+  await buildStep(0.6, 'PREPARATION DU CIRCUIT', 2); // the scenery is built
   // ---------- car: geometry in shapes-cars.js, livery in textures-cars.js; here the placement, the wheels that turn and steer, the brake lights, the roll ----------
   const carG = new THREE.Group(), body = new THREE.Group(); carG.add(body); carG.userData.dyn = 1; scene.add(carG); // dyn: do not merge into the fixed scenery (see "merge")
   const L = CARD.look, K = L.type || 'gtr'; // the model from shapes-cars.js
@@ -1238,7 +1239,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     return up;
   }
 
-  backdrop && await whoosh();
+  await buildStep(0.8, "PREPARATION DE L'IMAGE", 3); // the scenery is merged; what remains is the shaders and the first image
   // ---------- game state ----------
   // keys "vpr8.": V3 changes the driving (progressive slide, rear brake, ground × car grip, visible surfaces), the "vpr7." records are no longer comparable.
   // one record series per map; Ville keeps its original keys
@@ -1429,7 +1430,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (!api) return;
       if (window.__wanted !== c.id || window.__g === api) return;
       setPref('vpr.carte', c.id); try { sessionStorage.setItem('vpr.menu', 1); } catch (e) { } address(c);
-      SOUND.mapDef(c); api.resumes(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide();
+      SOUND.mapDef(c); api.resumes(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) { GAME_LOADER.progress(1, 'PRET A ROULER', 3); GAME_LOADER.hide(); }
     }).catch(e => { if (window.__wanted === c.id) { preparingRace = false; outTarget = null; padSaid('CHARGEMENT IMPOSSIBLE'); if (online()) quitsLounge(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide(); } console.error(e); });
   }
   function menuAct(d) {
@@ -1983,7 +1984,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const attitude = c => { const s = S[c.idx], ax = Math.cos(c.th), az = Math.sin(c.th), gn = slope(s, c.d), [df, dr] = tilt(T, c); // tilt: the slope of craters (M.dents, M.bowls), zero on every map without them
     return [c.air ? 0.7 * Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : Math.atan(s.sl + gn * (s.tx * az - s.tz * ax) + df), -Math.atan(gn * (s.tx * ax + s.tz * az) + (c.air ? 0 : dr))]; };
   freshView(); // the player's view: the scenery is built, all its light fixtures are declared
-  if (!backdrop) { GAME_LOADER.progress(0.88, "PREPARATION DE L'IMAGE", 3); await whoosh(); }
   // Background maps warm the full scene; first boot can display its visible materials while off-screen programs finish compiling.
   if (backdrop) await renderer.compileAsync(scene, VIEWS[0].cam); else renderer.compile(scene, VIEWS[0].cam);
   // the fragments (glass: MeshStandardMaterial + envMap) make their PMREM and their shader at the first break: one of each rendered once into an 8 px target, during loading
