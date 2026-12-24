@@ -1190,7 +1190,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       }
       const o0 = l[0], m = new THREE.Mesh(G, o0.material); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.frustumCulled = o0.frustumCulled; m.renderOrder = o0.renderOrder; m.layers.mask = o0.layers.mask;
       m.matrixAutoUpdate = false; m.userData.minor = l.some(o => o.userData.minor); scene.add(m); shadows.push([G, null, m]);
-      { let base = 0; l.forEach((o, i) => { if (o.loose) damage.scenery.place(o, m, base, src[i].attributes.position.count); if (o.wall) damage.walls.claim(m, base, src[i]); base += src[i].attributes.position.count; }); }
+      { let base = 0; l.forEach((o, i) => { if (o.loose) damage.scenery.place(o, m, base, src[i].attributes.position.count); if (o.wall) damage.walls.claim(m, base, src[i], false, o.loose); base += src[i].attributes.position.count; }); }
       if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count]; }); // tools/profReport.js: where the merged parts come from
       for (const o of l) (o.realMesh || o).userData.fade = 1;
     }

@@ -26,14 +26,14 @@ window.DESTRUCTION.walls = K => {
     return [next(l[0], lo), n + 1]; };
   const TRIS = []; // the triangles of `solids` that belong to a wall: { id, r, n }
   // damage-scenery.js gives each fixed triangle, with its number in `solids`; true: it is part of a wall
-  function found(a, b, c, id, mat, skin) { const l = tri(a, b, c); if (!l) return false; const t = { id, r: l[0], n: l[1] }, nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), ys = [a.y, b.y, c.y], top = Math.max(...ys), R0 = rows[l[0]], area = Math.hypot(nx, nz) * clamp((top - R0.y) / (top - Math.min(...ys) + 1e-6), 0, 1) * (lat(R0, a.x, a.z) < 0.3 ? 1 : 0.5); TRIS.push(t); // area: what shows of it from the road
+  function found(a, b, c, id, mat, skin, whole) { const l = tri(a, b, c); if (!l) return false; const t = { id, r: l[0], n: l[1], whole, v0: null }, nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), ys = [a.y, b.y, c.y], top = Math.max(...ys), R0 = rows[l[0]], area = Math.hypot(nx, nz) * clamp((top - R0.y) / (top - Math.min(...ys) + 1e-6), 0, 1) * (lat(R0, a.x, a.z) < 0.3 ? 1 : 0.5); TRIS.push(t); // area: what shows of it from the road
     for (let k = 0; k < t.n; k++) { const R = rows[next(t.r, k)]; R.tris.push(t); R.hi = Math.max(R.hi, top - R0.y); R.area[mat] = (R.area[mat] || 0) + area; if (!R.mat || R.area[mat] >= R.area[R.mat]) { R.mat = mat; R.skin = skin; } } return true; }
   // once all are known: what is too high, or holds back earth as high as itself, never falls
   function done(groundAt) { for (const R of rows) if (R.hi) { const back = [2.6, 4].map(o => groundAt(R.x + R.nx * o, R.z + R.nz * o) - R.y); R.holds = R.hi > highest(R.mat) ? 'high' : back.every(g => g > Math.max(0.6, R.hi - 0.35)) && 'earth'; } }
-  // the vertices of a mesh that a wall moves: those that only its own triangles use. src: the geometry of the part, base: where it starts in the mesh
+  // the vertices of a mesh that a wall moves: those that only its own triangles use. src: the geometry of the part, base: where it starts in the mesh, loose: its pieces that break by themselves (damage-scenery.js)
   const meshes = []; let shared = 0;
-  function claim(mesh, base, src, strip) { const A = mesh.geometry.attributes.position, I = src.index, n = I ? I.count : src.attributes.position.count, use = new Map(), p = [new V3(), new V3(), new V3()], C = { mesh, strip, lo: 1e9, hi: -1 }, c = meshes.push(C) - 1;
-    for (let j = 0; j + 2 < n; j += 3) { const v = [0, 1, 2].map(k => base + (I ? I.getX(j + k) : j + k)); v.forEach((q, k) => p[k].fromBufferAttribute(A, q)); const m = tri(...p) ? 1 : 2; for (const q of v) use.set(q, use.get(q) | m); }
+  function claim(mesh, base, src, strip, loose = []) { const A = mesh.geometry.attributes.position, I = src.index, n = I ? I.count : src.attributes.position.count, use = new Map(), p = [new V3(), new V3(), new V3()], C = { mesh, strip, lo: 1e9, hi: -1 }, c = meshes.push(C) - 1;
+    for (let j = 0; j + 2 < n; j += 3) { const v = [0, 1, 2].map(k => base + (I ? I.getX(j + k) : j + k)); if (loose.some(q => v[0] >= base + q.v0 && v[0] < base + q.v0 + q.n)) continue; v.forEach((q, k) => p[k].fromBufferAttribute(A, q)); const m = tri(...p) ? 1 : 2; for (const q of v) use.set(q, use.get(q) | m); }
     for (const [q, m] of use) { if (!(m & 1)) continue; const x = A.getX(q), y = A.getY(q), z = A.getZ(q), r = rowOf(x, y, z); if (m === 3) { if (y > rows[r].y + LOW) shared++; continue; } rows[r].verts.push(c, q, x, y, z); } }
 
   // ---------- state of the rows ----------
@@ -46,6 +46,7 @@ window.DESTRUCTION.walls = K => {
       for (let k = 0; k < V.length; k += 5) { const C = meshes[V[k]], q = V[k + 1], h = V[k + 3] - R.y, { o, c } = moved(R, V[k + 2], V[k + 4], h, C.strip), x = V[k + 2] + R.nx * o, y = c > 1e8 ? V[k + 3] : R.y + Math.min(h, c), z = V[k + 4] + R.nz * o, g = C.mesh.geometry, sh = g.userData.shadowAt;
         g.attributes.position.setXYZ(q, x, y, z); if (sh) { sh[0].attributes.position.setXYZ(sh[1] + q, x, y, z); stale = true; } C.lo = Math.min(C.lo, q); C.hi = Math.max(C.hi, q); sent.add(C); } }
     for (const C of sent) { const g = C.mesh.geometry, sh = g.userData.shadowAt, n = (C.hi - C.lo + 1) * 3; for (const [a, b] of sh ? [[g.attributes.position, 0], [sh[0].attributes.position, sh[1]]] : [[g.attributes.position, 0]]) { a.addUpdateRange((b + C.lo) * 3, n); a.needsUpdate = true; } C.lo = 1e9; C.hi = -1; }
+    for (const t of new Set(l.flatMap(r => rows[r].tris))) K.scenery.solid.move(t.id, t.v0 || (t.v0 = K.scenery.solid.corners(t.id)), (x, y, z) => { const R = rows[rowOf(x, y, z)], h = y - R.y, { o, c } = moved(R, x, z, h, t.whole); return [x + R.nx * o, R.y + Math.min(h, c), z + R.nz * o]; }); // for what hits it
     marksFollow(l); }
   const around = (r, n) => { const l = []; for (let k = -n; k <= n; k++) l.push(next(r, k)); return l; };
   // the row that a car at (x, z) touches: that of its edge, or of the circle of the plaza
@@ -55,7 +56,7 @@ window.DESTRUCTION.walls = K => {
     around(r, n).forEach((q, j) => { const u = 1 - Math.abs(j - n) / (n + 1); dz[q] = Math.min(0.45, dz[q] + d * u * u * (3 - 2 * u)); }); written(around(r, n)); }
 
   // ---------- breaking ----------
-  const strength = R => MATERIALS[R.mat].strength * clamp(Math.sqrt(R.hi), 0.8, 1.4) * (0.85 + 0.3 * chance(R.r, 1)), SPREAD = [1, 0.6, 0.25, 0.08], DIM = 0.3; // SPREAD: share of the wear on the rows beside the blow; DIM: the particles add light
+  const strength = R => 0.8 * MATERIALS[R.mat].strength * clamp(Math.sqrt(R.hi), 0.8, 1.25) * (0.85 + 0.3 * chance(R.r, 1)), SPREAD = [1, 0.6, 0.25, 0.08], DIM = 0.3; // SPREAD: share of the wear on the rows beside the blow; DIM: the particles add light
   const middle = R => ({ x: R.x + R.nx * 0.2, y: R.y + R.hi * 0.6, z: R.z + R.nz * 0.2 });
   function crumbs(R, n, force) { const p = middle(R); K.fragments.burst(R.mat, { ...p, ox: R.nx, oz: R.nz, vx: 0, vz: 0, idx: R.i, y0: R.y, n, color: tintOf(R.skin) }); for (let k = 0; k < 2; k++) emit(p.x + jit(2), p.y, p.z + jit(2), R.nx * 2 + jit(3), 0.5 + Math.random() * 2, R.nz * 2 + jit(3), 0.9, ...MATERIALS[R.mat].dust.map(c => c * DIM), 5 + force * 0.1); }
   function wears(r, m) { const f = m.force / strength(rows[r]), l = []; let fell = [];
@@ -64,7 +65,7 @@ window.DESTRUCTION.walls = K => {
       for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s && (brittle || s > 0.3)) cracks(R, s);
       if (now > 0.5 && !R.holds) { cap[q] = R.hi * (1 - (now - 0.4) * (0.25 + 0.7 * chance(q, 2)) * (brittle ? 1 : 0.4)); if (!brittle) lean[q] = 0.4 * (now - 0.5); if (was <= 0.5) { crumbs(R, 5, m.force); blocks(R, 1, m); } } }
     if (fell.includes(r)) fell = [...new Set([...fell, ...around(r, 1).filter(q => rows[q].hi && !rows[q].holds && !down[q])])]; // an opening is never narrower than two samples
-    for (const q of fell) { const R = rows[q]; worn[q] = 1; down[q] = 1; cap[q] = 0.12 + 0.12 * chance(q, 3); lean[q] = R.mat === 'metal' ? 0.5 : 0.1; crumbs(R, 6, m.force); blocks(R, 5, m); }
+    for (const q of fell) { const R = rows[q]; worn[q] = 1; down[q] = 1; cap[q] = 0.12 + 0.12 * chance(q, 3); lean[q] = 0.15; dz[q] = Math.min(dz[q], 0.15); crumbs(R, 6, m.force); blocks(R, 5, m); }
     { const gone = new Set(fell.flatMap(q => around(q, 1))); for (let n = 0; n < MN; n++) if (gone.has(mK[n * 2]) || gone.has(mK[n * 2 + 1])) mB.fill(0, n * 24, n * 24 + 24); } // no paint nor crack on what is broken off
     for (const q of fell) if (rows[q].mat !== 'metal') for (const s of [-1, 1]) if (!down[next(q, s)] && rows[next(q, s)].hi) blocks(rows[q], 3, m, s); // the broken end of what still stands
     if (l.length) written(l.concat(fell));
@@ -110,7 +111,7 @@ window.DESTRUCTION.walls = K => {
   // two bands of the ring: each is [end a: two points, end b: two points], its colour
   function laid(ra, rb, bands) { const n = mi; mi = (mi + 1) % MN; bands.forEach(([p, c], k) => { mB.set(p, n * 24 + k * 12); for (let v = 0; v < 4; v++) mC.set(c, n * 32 + k * 16 + v * 4); }); if (bands.length < 2) mB.fill(0, n * 24 + 12, n * 24 + 24); mK[n * 2] = ra; mK[n * 2 + 1] = rb; mPut(n); }
   // how far outside the edge the face of the wall is at (x, z) and height y, or null: nothing to paint
-  const face = (R, x, y, z) => { const o = lat(R, x, z), a = Math.min(0, o) - 0.1, p = d => [x + R.nx * (d - o), y, z + R.nz * (d - o)], t = K.scenery.solid.cast(p(a), p(1.2)); return t < 0 ? null : a + t * (1.2 - a) - 0.04; };
+  const face = (R, x, y, z) => { const o = lat(R, x, z), a = Math.min(0, o) - 0.1, p = d => [x + R.nx * (d - o), y, z + R.nz * (d - o)], t = K.scenery.solid.cast(p(a), p(1.2)); return t < 0 ? null : a + t * (1.2 - a) - 0.04 - moved(R, x, z, y - R.y, true).o; }; // (where it was built: moved() brings the paint along)
   function mark(c, sg, vn) { // contact of car c with the wall on side sg (+1: z > 0 of the track, to the left of the normal); vn = normal speed, higher band if strong
     const r = contact(c, sg), R = rows[r], o0 = lat(R, c.x, c.z); if (o0 < -1.6 || down[r]) return; const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), f = [y0, y0 + h].map(y => face(R, c.x, y, c.z)); if (f.includes(null)) return; const o = Math.min(...f) - o0, x = c.x + R.nx * o, z = c.z + R.nz * o, L = MK.get(c), t = K.time;
     let a, b, ra, rb; if (L && rows[L.r].first === R.first && t - L.t < 0.3 && Math.hypot(x - L.x, z - L.z) < 3) { if (Math.hypot(x - L.x, z - L.z) < 0.5) return; a = [L.x, L.z]; b = [x, z]; ra = L.r; rb = r; }
@@ -126,7 +127,7 @@ window.DESTRUCTION.walls = K => {
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
 
   const breaking = () => !!(K.race && (K.race.broken || K.race.light));
-  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking()) wears(r, m); }
+  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking() && m.force > 5) wears(r, m); }
   function frame(dt, cars) { for (const c of cars) if (c.rub && !c.out && Math.hypot(c.vx, c.vz) >= 3) mark(c, Math.sign(c.d) || 1, 0); // along a wall: a paint trail (head-on hits go through impact)
     let n = 0; for (const b of live) { if (flight(b, dt)) rests(b); else { live[n++] = b; put(b); } } live.length = n;
     staleT -= dt; if (stale && staleT <= 0) { stale = false; staleT = 0.3; K.shadowsStale(); } } // redrawing the fixed shadows is dear
