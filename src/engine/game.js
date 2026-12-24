@@ -2,7 +2,7 @@
 // File outline (search for "// ----------"): rendering and final pass · the three scenery entities (textures.js, shapes.js, placement) · track · city · horizon · car and effects · damage (wiring of destruction.js and damage-*.js) ·
 // game state and controls · HUD · loopSec. See README.md to find where to tune whatLine.
 window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
-  // One instance per map, kept in memory (window.__maps): switching map shows an instance already built (sleeps / resumes), without rebuilding anything.
+  // One instance per map, the last two kept in memory (window.__maps, see resumes): switching back shows the instance already built (sleeps / resumes), without rebuilding anything.
   // A map not yet seen is built in chunks behind the current menu (backdrop = true), then resumes() displays it.
   // loader.js loads the selected catalogue before calling this function; GAME_READY resolves once the first map is displayed.
   const whoosh = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); // not setTimeout: throttled to 1 per second in the background
@@ -1382,7 +1382,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     ses.enclosed();
     if (mode === 'tourAll' && EVENING[tnOu().handle] !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
-      if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } changeMap(); } return; } // (tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
+      if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } if (AUTO || ST) changeMap(); else { preparingRace = true; GAME_LOADER.beginRace(outTarget).then(changeMap); } } return; } // (behind the loading screen, as from the menu: built behind the standings, the map froze them for seconds; tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
     race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
     if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
@@ -1629,7 +1629,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // ---------- menus: menu-ui.js draws them from a model of the screen; the state and the actions stay here ----------
   // Front page (language), game choice (Solo / Split screen / Online), map menu in three steps (the wheel with La Tournée as a 19th row, then the mode, then
   // the settings and START), pause, finish (another map in the same mode, or the main menu). The online lobby, the sign-up, La Tournée's and online finishes keep the screens below.
-  window.__menuTr = s => tr(s); const UI = window.__menuUI || (window.__menuUI = MenuUI({ tr: s => window.__menuTr(s) })); // one canvas for all maps, the text in this map's language
+  window.__menuTr = s => tr(s); const UI = window.__menuUI || (window.__menuUI = MenuUI()); // one canvas for all maps, the text in this map's language
   const TOUR = { id: 'tour' }, ONLINE_V = MAPS[Math.random() * MAPS.length | 0].id; // the online tile shows a random map
   let mstep = 'pick', mpick = 0, mrow = 0, quick = false, uiScreen = '';
   const wheelMaps = () => two() || online() ? MAPS : [...MAPS, TOUR];
@@ -2135,7 +2135,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
   const [V0, V1] = (M.spd || [130, 200]).map(v => v / 3.6); // the map's speed-effects range, in true m/s
-  const VG = CARD.red / 60 * 2 * Math.PI * CARD.wheel / (CARD.ratios[CARD.ratios.length - 1] * CARD.final); // the car's peak at the limiter, on the last gear (as sim.js)
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
@@ -2145,24 +2144,22 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
-    const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (shake, field, vignette, blur, aberration): from M.spd[0] to M.spd[1] true km/h
+    const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (field, vignette, blur, aberration): from M.spd[0] to M.spd[1] true km/h
     const rv = vu.rv += (rv0 - vu.rv) * Math.min(1, dt * 5); // smoothed over ~0.2 s: an impact or a braking jolt no longer makes field, vignette and blur jump from one frame to the next
-    const vib = () => Math.random() * 2 - 1; // vibration drawn each frame: sines faster than 30 Hz fold back on screen as a slow roll, and a position jolt is erased by the lookAt
-    const rs = rv * clamp((sp - 0.9 * VG) / (0.1 * VG), 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: only in the last 10 % before the car's peak (a map driven flat out at the top of its effects range stays playable); impact: brief, sharp
+    const impact = stun > 0 ? stun * 0.35 : 0; // the camera only shakes on an impact, brief and sharp: never with the speed nor the nitro, a good driver spends half the lap flat out (the author's decision)
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
     // smoothed heights: glued to the car, the camera jumped at takeoff and dropped sharply on landing; softer in flight (~0.4 s) than on the ground (~0.1 s, the slope is still followed). Gap > 20 m (start, reposition): we snap straight to it
     const ky = Math.min(1, dt * (car.air ? 2.5 : 10)), smoothNoise = (k, t) => (vu[k] = Math.abs(t - vu[k]) < 20 ? vu[k] + (t - vu[k]) * ky : t);
     const yc = Math.max(smoothNoise('cy', yGround(-3)), yAt(car, -3) + 0.8 - (M.camH || 3.2)), yl = smoothNoise('ly', yGround(5)); // never under the road at the camera's position
-    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + lookP - 0.5 * rc) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
+    cam.position.set(px + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + lookP - 0.5 * rc) + (Math.random() - 0.5) * impact, pz);
     // M.fallCam (a map with a long fall: the Moon's crater jump): in flight the two smoothed heights get the car's vertical speed (views loop: at 30 m/s of fall their 0.4 s of lag left the car 12 m under the frame),
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
     cam.lookAt(car.x + cx * 10, yl + 1.1 + 6 * dive, car.z + cz * 10); cam.rotateZ(-0.6 * roll);
-    cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // the image itself jerks (≈ 0.4° at the peak), sharp and small
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + 20 * rc + 10 * rv * rv + 3 * car.slide + 6 * nitE; // + grand-angle en fin de course : l'effet tunnel
+    cam.fov = 62 + 20 * rc + 4 * rv * rv + 3 * car.slide + 3 * nitE; // + grand-angle en fin de course : l'effet tunnel
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
@@ -2256,9 +2253,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (; n < 4; n++) RC[n].setScalar(0);
     }
     drawHUD(vu, dt, sp, state === 'race' ? alertCorner(T, car.idx, sp) || (overIce && { iceSurf: overIce }) : 0);
-    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.6 * nitE + 1.3 * rv * rv; // vignette tightened by speed and nitro; the final pass is shared: its inputs are those of the view
+    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.2 * nitE + 0.4 * rv * rv; // vignette tightened by speed and nitro; the final pass is shared: its inputs are those of the view
     // speed blur: nothing below 130 km/h, it then rises to the peak; the chromatic aberration follows
-    post.uniforms.amt.value = 1.1 * rv * rv; post.uniforms.ab.value = 0.002 + 0.016 * rv * rv + (stun > 0 ? stun * 0.04 : 0);
+    post.uniforms.amt.value = 0.2 * rv * rv; post.uniforms.ab.value = 0.002 + 0.002 * rv * rv + (stun > 0 ? stun * 0.04 : 0);
     // drops on the lens (see AIR): rain leaves them, not snow; they slide, then the race wind pulls them up while stretching them, and beyond M.spd[0] it chases them off
     const gt = vu.gt || (vu.gt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, r: 0, a: 0, vitality: 0 }))), ve = Math.min(1, sp / V0), chase = clamp((sp - V0) / (V1 - V0), 0, 1), pg = NG ? 0 : Math.max(pl, embAt(car.idx));
     for (let i = 0; i < 8; i++) { const g = gt[i], u = U.gt.value[i];
@@ -2295,7 +2292,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const menuSound = { state: 'title', T, car: null, r: 0, sp: 0, gas: 0, rpm: 0.3, load: 0, spool: 0, hit: 0, bump: 0, tun: 0, amb: 0, otherCars: [] };
   const loop = now => {
     raf = requestAnimationFrame(loop); touchFrame();
-    if (preparingRace && state === 'title') { GAME_LOADER.menuHide(); UI.hide(); return; }
+    if (preparingRace) { if (state !== 'title') { menuSound.state = 'pause'; menuSound.car = VIEWS[0].self; SOUND.frame(0, menuSound); } GAME_LOADER.menuHide(); UI.hide(); return; }
     if ((state === 'title' || state === 'pause') && !AUTO && !ST) {
       last = Math.max(last, now);
       for (const c of PER.poll({ menu: true, home, two: two() })) command(c);
@@ -2314,7 +2311,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // stop (map change): no more loop or listeners; then frees() gives back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
   const ending = () => { cancelAnimationFrame(raf); halt.abort(); clearTimeout(padNoteT); padNote.remove(); if (COM) COM.c.remove(); };
   const frees = () => {
-    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
+    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
     VIEWS.forEach(renderView); WATERS.forEach(w => w.rt && w.rt.dispose()); if (WNORM) WNORM.dispose(); CUBE.dispose(); refRT.dispose(); post.dispose(); ssr.dispose(); quad.geometry.dispose(); if (sun.shadow.map) sun.shadow.map.dispose();
   };
   // arrival on this map (first display or return): what the previous map left in sessionStorage
@@ -2336,6 +2333,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     { const n = +(Q.get('players') || pref('vpr7.joueurs', '1')); players(n > 1 && !CHALLENGE_DEF && !NET.role ? n : 1); }
     if (COM) COM.c.style.display = '';
     arrival(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    const seen = window.__seen = [M.id, ...(window.__seen || []).filter(id => id !== M.id)]; // the map shown and the one before stay built; the older ones give back their memory (a Tour goes through 18, some 300 MB each)
+    for (const id of seen.splice(2)) { const old = window.__maps[id]; delete window.__maps[id]; delete window.__inProgress[id]; if (old) { old.ending(); old.frees(); } }
   };
   // Catalogue downloads are cached; serialize construction because all map instances share one WebGL renderer.
   const built = c => {

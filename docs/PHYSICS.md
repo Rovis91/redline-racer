@@ -16,7 +16,7 @@ All of it lives in `src/engine/sim.js` (about 600 lines, no rendering). It runs 
 
 1. Control points `M.pts = [x, z, altitude]`, scaled by `M.sc`, closed `CatmullRomCurve3` (centripetal). Resampled to `n = round(length / 2)` evenly spaced samples. Per sample: position, tangent `tx,tz`, slope `sl`, signed curvature `k` (smoothed over +-3 samples), half-width `w`.
 2. `M.W` is the base half-width. `M.wide = [[a, b, w], ...]` widens (or narrows) between control points `a` and `b`, blended over 60 m each side (smoothstep). Only sample `s.w` changes. Walls sit at `s.w - 1.1` (car radius). `M.shoulder = [width, surface]` then moves the walls back: `s.w` grows, `s.a` keeps the asphalt half-width and `s.pl` stays on it.
-3. `M.trough = [[a, b, largeur, arcRadius], ...]` rollable walls: a quarter-tube of radius `s.rc` on each side of the flat part `s.pl`, opening over 40 m. `wallFace/slope/tube` (l.82-86) give the height and slope; the tube stops at 0.98 radius, then a flat top. Climbing costs `CLIMB` (4) times the potential energy, descending gives it back (l.81, l.309).
+3. `M.trough = [[a, b, largeur, arcRadius], ...]` rollable walls: a quarter-tube of radius `s.rc` on each side of the flat part `s.pl`, opening over 40 m. `wallFace/slope/tube` (l.82-86) give the height and slope; the tube stops at 0.98 radius: keep the width under that, so the car is held leaning at the top (beyond it the ledge is flat). Climbing costs `CLIMB` (4) times the potential energy, descending gives it back (l.81, l.309).
 4. `M.jumps = [[point, longueur, hauteur, pit, profondeur], ...]` ramps: the ribbon rises as a parabola `h*(k/nl)^2` and ends sharply at `point`; behind it an optional pit (depth `P`, 16 m exit ramp). A missed jump costs time, never blocks. `T.vert = !!(jumps || trough)` switches the vertical physics on; without it `c.y = ground` and the air/slope code is skipped.
 5. **Autopilot line** (`s.dl` offset from centre, `s.kl` curvature): a relaxation of 6000 passes on one point per 8 m, each pulled to where its 4 neighbours want it, clamped to `s.pl - 3.2` (2.1 m from walls). Result: outside-inside-outside regardless of width. Allocation-free typed arrays on purpose (this was the map load time; result must stay bit-identical).
 6. Rain `th.rainFx` (`true` = everywhere, or `[[a, b, force], ...]` blended over 120 m) gives `T.rainFx[i]`. Surfaces: see below -> `T.surf[i]` and `T.surfDry[i]`.
@@ -49,7 +49,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 |---|---|
 | Steering/drift feel `KT0` (`w0 w1 vref lift tv brakeRear kIn kN kOut yr scrub sar angMax aIn aN aOut`) | l.18 |
 | Reference speed for visuals/nitro `TOP` = 55 m/s | l.6 |
-| Wall friction/loss `WALL_RUB WALL_SOFT WALL_LOSS WALL_HARD WALL_MU WALL_MAX` | l.7 |
+| Wall friction/loss `WALL_RUB WALL_SOFT WALL_LOSS WALL_HARD WALL_MU WALL_MAX STUN SPILL` | l.7 |
 | Air/landing `GRAV DROOP LAND0 LANDK LANDX`, wall climb cost `CLIMB` | l.78, l.81 |
 | Car body circles `CR=1.1`, `CO=1.2` (2 circles, 4.6 x 2.2 m) | l.400 |
 | Engine, gears, mass, grip per car | `src/data/maps.js`, `car:` of each map |
@@ -74,7 +74,7 @@ The car sheet is `T.car` (= `M.car`, see `maps.js` header `car()` helper l.18): 
 - Pushback to the wall line, no bounce. Continuous rub brake `exp(-(WALL_RUB + WALL_MU*max(0, kw*v - 0.1))*dt)`: the outer wall of a corner costs speed proportional to how much it turns the car (`kw`, the wall curvature).
 - Heading is pulled along the wall (25/s if the nose points into it, else 4/s).
 - Impact only on arrival (`wallT` = 0.4 s debounce): speed loss `clamp((sin(angle) - WALL_SOFT)*WALL_LOSS, 0, WALL_MAX)`; `c.hit = vn` (normal speed). Grazing below `WALL_SOFT` costs nothing.
-- A hard hit (`sin > WALL_HARD` and `vn > 5`) halves the nitro gauge and cuts the engine 0.8 s (`c.stun`; thrust x0.2).
+- A hard hit (`sin > WALL_HARD` and `vn > 5`) takes a quarter of the nitro gauge (`SPILL`) and cuts the engine 0.35 s (`STUN`, `c.stun`; thrust x0.2).
 - `c.rub = 1` while touching; brushing a wall above 15 m/s fills nitro (`NI.intoWall`).
 - A loop is always valid: you cannot cut the track outside the square (walls everywhere). `?hitbox` (`src/engine/hitbox.js`) draws these limits and must be kept in line with this section.
 
@@ -150,18 +150,18 @@ After each step `impacts(c, T, vx0, vz0)` in `sim.js` turns the state into messa
 `Z` = wear per zone `[front, rear, left flank z<0, right flank z>0]`, 0..1, mutated in place; `Z0` = zones at lap start; returns wear added.
 
 - Only the **normal** speed `vn` damages; rubbing a wall does nothing (the wall code gives `hit` only on arrival).
-- Thresholds `WEAR.cutoff`: wall 6, truck 6, car 4 m/s. Below: 0.
+- Thresholds `WEAR.cutoff`: wall 9, truck 9, car 7 m/s. Below: 0.
 - Wear `u = min(1, ((vn - cutoff)/24)^2) * mult[type] * corner`, `mult`: wall 1, truck 1.5, car 0.8; corner (both `lx^2` and `lz^2` > 0.2) x1.3.
-- Split between face (front/rear by sign of `lx`) and flank (sign of `lz`) by the squares of the direction components. Each zone: `+= min(max, k*u*weight) * (1 - Z)` (diminishing returns). Normal mode `k` 0.75, `max` 0.5 per impact; CASSE `kC` 1, `maxC` 0.8.
-- **Caps (not CASSE)**: a zone never exceeds `WEAR.cap` 0.7 and gains at most `WEAR.lapRun` 0.4 per lap (against `Z0`). Heavily damaged, never a wreck.
-- Constants: `WEAR` l.604. Rough scale: 8 m/s gives about 0.007; 20 m/s about 3x 14 m/s squared.
+- Split between face (front/rear by sign of `lx`) and flank (sign of `lz`) by the squares of the direction components. Each zone: `+= min(max, k*u*weight) * (1 - Z)` (diminishing returns). Normal mode `k` 0.4, `max` 0.25 per impact; CASSE `kC` 0.75, `maxC` 0.6.
+- **Caps (not CASSE)**: a zone never exceeds `WEAR.cap` 0.7 and gains at most `WEAR.lapRun` 0.2 per lap (against `Z0`). Heavily damaged, never a wreck.
+- Constants: `WEAR` l.604. Rough scale: `node tools/impacts.js`.
 
 ### Light damage (`newRace(..., { light: true })`)
 
 Race, elimination and Tour, for every car; not in time trial or drift. `lightImpact` wears `c.light.z` with the model and the caps above, and gives two numbers that the driving reads:
 
-- `c.limp`: loss of top speed, `LIGHT.speed` (5 %) at the cap of the worst zone. It never puts a car out.
-- `c.pull`: steering offset towards the side that was hit, at most `LIGHT.pull` (4 % of full lock), always less than the player's own steering.
+- `c.limp`: loss of top speed, `LIGHT.speed` (2 %) at the cap of the worst zone. It never puts a car out.
+- `c.pull`: steering offset towards the side that was hit, at most `LIGHT.pull` (1 % of full lock), always less than the player's own steering.
 
 A new race, so each Tour round, starts from new cars.
 
@@ -200,7 +200,7 @@ Run with `sh tools/check.sh`. On the default map ('ville'):
 - Geometry: min curvature radius > 25 m; the track never comes within `2W + 8` m of itself; drizzle wets the road a little but not the tunnel; no jump/wall relief on a flat map (`!T.vert`, car always on `ground`).
 - Autopilot lap: valid between 30 and 120 s, less than 1 s of drift, exact solo lap time pinned (42.66 s, `Math.abs(t - 42.66) < 0.01`). A change that moves it is a physics change: update the pin and bump the physics version.
 - Powertrain: 0-100 km/h between 3 and 4.5 s, shift speeds near 68 and 110 km/h, rpm within `idle..red+200`, 1st-gear limiter near 62-76 km/h, manual box, nitro in 1st does not break the limiter.
-- Walls: full gas into walls is slower than braking; grazing at shallow angles costs little and fills nitro; a hard hit halves the gauge and stuns.
+- Walls: full gas into walls is slower than braking; grazing at shallow angles costs little and fills nitro; a hard hit costs a quarter of the gauge and stuns.
 - Steering and drift: lifting or braking tightens the turn; no drift without input; slip angle 3-60 degrees; steering does not reverse a drift; held drift fills nitro slowly; leaving a drift does not push.
 - Nitro: full gauge does nothing until triggered, empty gauge has no effect, gauge drains gradually, gains ground, helps recovery more at low speed, no effect in the air.
 - Glisse scoring: banked on exit, faster and longer drifts pay more, chain multiplier, decay after 3 s, zigzags score nothing, a wall breaks the chain.
@@ -211,7 +211,7 @@ Run with `sh tools/check.sh`. On the default map ('ville'):
 - Relief (stade map): lands correctly after a jump, no passing under the ground, free-fall flight, range grows with speed, ballistic range matches, the pit is cleared at 200 km/h and costs time at 80, rollable walls climbable at speed and descended at 20 km/h, clean lap has one flight per ramp and no hit, cars at different heights do not collide.
 - Turn warning: 1-3 alerts per lap of the default map, countdown 2 m per sample, silent at standstill.
 - Drying line: the racing line dries, the edge stays wet, same race gives the same map, no mouillure outside race.
-- Wear: thresholds, quadratic growth, 0.4 per lap, 0.7 cap, corner-pounding reaches wreck in CASSE.
+- Wear: thresholds, quadratic growth, 0.2 per lap, 0.7 cap, corner-pounding reaches wreck in CASSE.
 - CASSE: two runs identical, ordinary race has no `c.ca`, a heavy hitter ends with a zone above 0.7, engine/grip/steering affected, an engine at 65 % accelerates less.
 - Online packing (`network.js`), English UI strings, other test files cover maps (`test-maps.js`), sessions, devices, fonts.
 

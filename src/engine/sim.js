@@ -8,7 +8,7 @@
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
   // A map that shows its true peak (shown = true) reads the true speed everywhere.
   const dialKmh = (M, v) => { if (M.dial[0] === M.dial[1]) return v * 3.6; const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
-  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.21; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
+  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
   //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same for all cars and all maps: a single way of turning,
@@ -221,7 +221,7 @@
       const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
       c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; c.edge = 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
       c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
-      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro /= 2; c.stun = 0.8; } // a real impact halves the gauge and cuts the engine for 0.8 s
+      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro *= SPILL; c.stun = STUN; } // a real impact takes a quarter of the gauge and cuts the engine for a moment
     }
     c.wallT = 0.4;
   }
@@ -637,7 +637,7 @@
     wear(K.z, K.z0, lx, lz, f, type, broken); return { f, lx, lz, type };
   }
   // Light damage of a race, an elimination or a Tour round (opt.light): c.limp = share of the top speed lost, c.pull = steering toward the side of the hard front corner hits. It is repaired with the next race, and never puts a car out
-  const LIGHT = { speed: 0.05, pull: 0.04, step: 0.01 };
+  const LIGHT = { speed: 0.02, pull: 0.01, step: 0.0025 };
   function lightImpact(R, c, vx0, vz0) { const K = c.light, b = struck(R, c, K, vx0, vz0, false); if (!b) return;
     c.limp = LIGHT.speed * Math.min(1, Math.max(...K.z) / WEAR.cap); if (b.lx > 0 && b.lz * b.lz > 0.2 && b.f > 10) c.pull = clamp(c.pull + LIGHT.step * Math.sign(b.lz), -LIGHT.pull, LIGHT.pull); }
   function brokenImpact(R, c, vx0, vz0) {
@@ -685,7 +685,7 @@
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
         c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
-        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
+        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro *= SPILL; c.truckT = 0.4; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
       const dx = c.x - k.x, dz = c.z - k.z; if (!keyPress && Math.abs(dx * kx + dz * kz) < 7 && Math.abs(dz * kx - dx * kz) < 3.7 && c.vx * kx + c.vz * kz > Math.hypot(k.vx, k.vz) + 8) gains(c, NI.cam * dt);
@@ -742,7 +742,7 @@
   //   Z = wear of the zones [front, rear, side z < 0, side z > 0] from 0 to 1, modified in place; Z0 = the zones at the start of the lap; returns the wear added (all zones).
   //   Only the normal speed breaks (rubbing a wall does nothing); quadratic wear (close to the energy), a corner takes 1.3 times more, diminishing returns;
   //   outside CASSE mode, a zone never exceeds WEAR.cap and takes no more than WEAR.lapRun per lap: badly damaged, never a wreck (measures: tools/impacts.js).
-  const WEAR = { cap: 0.7, lapRun: 0.4, cutoff: { intoWall: 6, lorry: 6, vehicle: 4 }, mult: { intoWall: 1, lorry: 1.5, vehicle: 0.8 }, k: 0.75, max: 0.5, kC: 1, maxC: 0.8 }; // k, max: share of the wear from an impact and cap per impact (C: in CASSE, stronger)
+  const WEAR = { cap: 0.7, lapRun: 0.2, cutoff: { intoWall: 9, lorry: 9, vehicle: 7 }, mult: { intoWall: 1, lorry: 1.5, vehicle: 0.8 }, k: 0.4, max: 0.25, kC: 0.75, maxC: 0.6 }; // k, max: share of the wear from an impact and cap per impact (C: in CASSE, stronger)
   function wear(Z, Z0, lx, lz, vn, type = 'intoWall', broken = false) {
     const s = WEAR.cutoff[type]; if (vn <= s) return 0;
     const wx = lx * lx, wz = lz * lz, u = Math.min(1, ((vn - s) / 24) ** 2) * WEAR.mult[type] * (wx > 0.2 && wz > 0.2 ? 1.3 : 1);
