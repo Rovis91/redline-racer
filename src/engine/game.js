@@ -1369,7 +1369,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mode === 'tourAll' && EVENING[tnOu().handle] !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
       if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } changeMap(); } return; } // (tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
-    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
+    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps, light: !online() }); fsel = 0;
     if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
     if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1; back in a race under way, the laps already timed
     if (race) race.cars.forEach((c, i) => { c.k = i < nj ? (i ? 2 + i : -1) : i - nj; }); // rank of each car in OPP and opps: player 2 takes the last model, the rivals the first ones
