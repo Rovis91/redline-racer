@@ -66,7 +66,7 @@
 
   // ---------- the hole breathes (Z4-01 to Z4-06): the low sun comes in over what is left of the street (x = 96) and falls east across the cave in one wide bar and a thin one, dust turning in it, a warm pool where it lands;
   // a broken main pours out of the south bank into a runnel at its foot; cables hang from the broken edge ahead and swing in the draught ----------
-  { const L = [0.867, -0.379, -0.325], A = [104, 2.6, 227.5], LEN = 15; shaft(A, L, LEN, 2.6, 1.5, 0xffd9a0, 0.16); shaft([100, 2.6, 215.5], L, LEN, 1.1, 0.8, 0xffd9a0, 0.12);
+  { const c0 = scene.children.length, L = [0.867, -0.379, -0.325], A = [104, 2.6, 227.5], LEN = 15; shaft(A, L, LEN, 2.6, 1.5, 0xffd9a0, 0.16); shaft([100, 2.6, 215.5], L, LEN, 1.1, 0.8, 0xffd9a0, 0.12);
     h.emis(I.bord + 10, 117, -1.6, 222.6, 0xffd8a0, 14, 1.5);
     const dust = puffs(70, [1, 0.9, 0.7], 0.22, 4.5, 0.05); let acc = 0;
     TICK.push((dt, car) => { if (car.idx < I.bord - 70 || car.idx > T.t0 + 10) return; for (acc += dt; acc > 0.1; acc -= 0.1) { const f = 0.2 + 0.75 * Math.random(); dust.emit(A[0] + L[0] * LEN * f + rnd(3), A[1] + L[1] * LEN * f + rnd(2), A[2] + L[2] * LEN * f + rnd(4), 0.3, 0.1, 0); } });
@@ -80,17 +80,19 @@
     TICK.push((dt, car) => { fallM.map.offset.y = (fallM.map.offset.y - 0.9 * dt + 1) % 1; runM.map.offset.y = (runM.map.offset.y + 0.25 * dt) % 1; if (car.idx < I.bord - 70 || car.idx > T.t0 + 10) return; for (ac2 += dt; ac2 > 0.05; ac2 -= 0.05) spray.emit(X + rnd(2.4), Y + 0.3, 227.3 + rnd(0.8), rnd(2), 0.8 + Math.random() * 1.6, -0.6 + rnd(1.5)); });
     // (the cables: two lines still strung across the street above the hole, seen against the sky from the street and in the fall; from each hang cut ends that swing)
     const C = [[128, 9.5, [[213, 4.5], [218.5, 3], [226, 5.5]]], [107, 8.5, [[211.5, 5], [222, 3.5], [227.5, 6]]]].flatMap(([x, y, l]) => { box(MAT.dark, 0.14, 0.14, 23, x, y, 220); return l.map(([z, len], k) => { const p = hinge(x, y, z); box(MAT.dark, 0.18, len, 0.18, 0, -len / 2, 0, p); if (k & 1) box(MAT.dark, 0.5, 0.6, 0.4, 0, -len, 0, p); return p; }); });
-    TICK.push(() => C.forEach((p, k) => { p.rotation.z = (0.04 + 0.1 * gust) * Math.sin(t * (1.1 + 0.13 * k) + k * 2.1); p.rotation.x = 0.03 * Math.sin(t * 0.8 + k); })); }
+    const HOLE = scene.children.slice(c0).filter(o => o.userData.dyn); // drawn from the street before the hole to the mouth of the line's box only
+    TICK.push((dt, car) => { const on = car.idx > I.bord - 110 && car.idx < T.t0 + 60; for (const o of HOLE) o.visible = on; if (on) C.forEach((p, k) => { p.rotation.z = (0.04 + 0.1 * gust) * Math.sin(t * (1.1 + 0.13 * k) + k * 2.1); p.rotation.x = 0.03 * Math.sin(t * 0.8 + k); }); }); }
 
   // ---------- the tram line under cover (Z5-01, Z5-02, Z5-06): every lamp drawn is a real light. Box: green-white emergency lamps, one in five sags to a third and recovers (never off); stop: the live strip lights, one in two stuttering;
   // ventilation grates in the roof (the street is just above), two on the run and two over the stop, let the day down: a pale panel behind its bars, a bar of light to the floor, a warm pool ----------
-  { const DIP = []; LAMPS.forEach(([i, x, y, z, kind], n) => { const l = h.emis(i, x, y, z, kind === 1 ? 0xfff0d0 : kind === 2 ? 0xd8f0e0 : 0xa8ffc0, kind ? 17 : 13, kind ? 2.6 : 2.4); if (kind ? n & 1 : n % 5 === 2) DIP.push([l, l.c.clone(), n * 1.7, kind]); });
+  { const c0 = scene.children.length, DIP = []; LAMPS.forEach(([i, x, y, z, kind], n) => { const l = h.emis(i, x, y, z, kind === 1 ? 0xfff0d0 : kind === 2 ? 0xd8f0e0 : 0xa8ffc0, kind ? 17 : 13, kind ? 2.6 : 2.4); if (kind ? n & 1 : n % 5 === 2) DIP.push([l, l.c.clone(), n * 1.7, kind]); });
     TICK.push(() => { for (const [l, c, ph, kind] of DIP) { const u = Math.sin(t * (kind ? 1.7 : 0.9) + ph) * Math.sin(t * 0.37 + ph * 2.3), d = ss((u - 0.3) / 0.3); l.c.copy(c).multiplyScalar(1 - 0.66 * d * (0.82 + 0.18 * Math.sin(t * 11 + ph))); } });
     const sky = h.mat('lampObj', { emis: 1, c: 0xffe9c0, ...DS }), pool = glow('#ffe2b0', { opacity: 0.5 }), dg = discG();
     for (const i of [T.t0 + 70, T.t0 + 150, I.station + 14, I.station + 38]) { const s = S[i], g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = Math.atan2(s.tx, s.tz); kit.add(g);
       box(sky, 3.2, 0.06, 6, 0, 4.97, 0, g); for (let k = -2; k <= 2; k++) box(MAT.dark, 3.3, 0.1, 0.14, 0, 4.9, k * 1.2, g); box(MAT.dark, 0.14, 0.1, 6.1, 0, 4.9, 0, g);
       shaft([s.x, s.y + 4.9, s.z], [0.12, -1, 0.05], 5, 2.6, 0.9, 0xffe6b8, 0.09); const d = new THREE.Mesh(dg, pool); d.position.set(s.x, s.y + 0.12, s.z); d.rotation.y = g.rotation.y; d.scale.set(1.9, 1, 3.6); d.userData.dyn = 1; d.renderOrder = 3; scene.add(d);
-      h.emis(i, s.x, s.y + 2.6, s.z, 0xffe0b0, 12, 2.8); } }
+      h.emis(i, s.x, s.y + 2.6, s.z, 0xffe0b0, 12, 2.8); }
+    const BARS = scene.children.slice(c0).filter(o => o.userData.dyn); TICK.push((dt, car) => { const on = car.idx > T.t0 - 60 && car.idx < I.tremie; for (const o of BARS) o.visible = on; }); }
 
   // ---------- who lives here now: animals out of reach (behind the park's wall, on the cut carriageway, on the roofs of drowned wrecks), lilies on the still water, and survivors: a camp on the platform of the stop, another on the
   // length of motorway that no longer leads anywhere. A fire in a drum in each: two flames that breathe, a real light ----------

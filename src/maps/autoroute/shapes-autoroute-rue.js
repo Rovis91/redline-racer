@@ -38,6 +38,9 @@
       ...Array.from({ length: 6 }, (_, i) => ['steel', 0.2, 1.3, 0.2, (i - 2.5) * (2 * W / 6), 7.85, 0, [0, 0, i & 1 ? 0.5 : -0.5]]), ['sign', 8, 2.2, 0.2, -W * 0.25, 8, -0.35]],
     // collapsed scaffolding w × ht × d: standards and ledgers fallen every way, torn netting
     echafaudageAutoroute: (w = 20, ht = 5, d = 8, v = 0) => [...Array.from({ length: 14 }, (_, i) => ['steel', 0.15, 0.15, 5 + 4 * H(v, i), (H(v, i + 30) - 0.5) * w * 0.8, ht * 0.2 + ht * 0.6 * H(v, i + 60), (H(v, i + 90) - 0.5) * d * 0.6, [(H(v, i + 120) - 0.5) * 2, H(v, i + 150) * 3, (H(v, i + 180) - 0.5) * 2]]),
-      ['canvas', w * 0.5, 0.1, d * 0.7, -w * 0.15, ht * 0.4, 0, [0.4, 0.3, 0.5]], ['dark', w * 0.3, 0.12, 2.4, w * 0.25, ht * 0.25, 0, [0.2, 0.9, -0.3]]],
+      // two frames of it still lean on the heap, with their boards; rags of its netting hang from them, more boards lie about
+      ...[-0.28, 0.2].flatMap((u, k) => { const x = u * w, a = k ? 0.22 : -0.3, r = []; for (const e of [-1.1, 1.1]) for (const z of [-0.6, 0.6]) r.push(['steel', 0.12, ht * 0.95, 0.12, x + e, ht * 0.5, z, [0, 0, a]]); for (const y of [0.3, 0.6, 0.88]) { const o = -(y - 0.5) * ht * Math.sin(a); r.push(['wood', 2.5, 0.09, 1.3, x + o, y * ht, 0, [0, 0, a]], ['steel', 2.4, 0.08, 0.08, x + o, y * ht + 0.9, 0.6, [0, 0, a]]); }
+        for (let i = 0; i < 3; i++) r.push(['canvas', 0.8, 1.3 + 0.9 * H(v, i + k * 3), 0.05, x + (i - 1) * 0.85 - (0.35) * ht * Math.sin(a), ht * (0.82 - 0.09 * i), 0.7, [0.12 * (i - 1), 0, a + 0.1 * i]]); return r; }),
+      ...Array.from({ length: 7 }, (_, i) => ['wood', 0.3, 0.08, 2.6 + 1.6 * H(v, i + 210), (H(v, i + 220) - 0.5) * w * 0.85, 1.5 + 0.5 * H(v, i + 230), (H(v, i + 240) - 0.5) * d * 0.5, [(H(v, i + 250) - 0.5) * 0.7, H(v, i + 260) * 3, 0]])],
   });
 })();

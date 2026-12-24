@@ -13,7 +13,7 @@
   h.ribbon(i0, n, -7.5, -1.6, 7.5, -1.6, MAT.dark);
   for (const d of [-6, -2, 2, 6]) for (const e of [-0.2, 0.2]) h.ribbon(iF, iT - iF, d + e, -1.6, d + e, -2.5, MAT.rust); // (its girders, bare and rusted, seen from the boulevard and the street below)
   // lane lines: two dashed lines and the two edge lines, worn
-  { const m = h.mat('marquageAutoroute', { side: THREE.DoubleSide, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 1); for (const d of [-6.2, -2.3, 2.3, 6.2]) h.ribbon(iF - 20, iT - iF + 30, d - 0.11, 0.03, d + 0.11, 0.03, m, 16); }
+  const LINES = h.mat('marquageAutoroute', { side: THREE.DoubleSide, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 1); for (const d of [-6.2, -2.3, 2.3, 6.2]) h.ribbon(iF - 20, iT - iF + 30, d - 0.11, 0.03, d + 0.11, 0.03, LINES, 16);
   // piers every 40 m under the deck (none over a street that crosses under it), an expansion joint over each; the west carriageway's piers stand beside them, bars sticking out of their heads where it has gone
   const on = z => WEST.some(([a, b]) => z > a && z < b);
   for (let i = iF + 6; i < iT; i += 20) { const s = S[i], y0 = groundY(s.x) - 1, top = s.y - 1.6; if (Math.abs(s.z - Math.round(s.z / 110) * 110) < 15) continue;
@@ -23,10 +23,11 @@
       set('dalleAutoroute', 213.5, s.z, { y: top - 0.3, ry: 1.2 + HH(i, 3) * 4, a: [8, 7.5, 0.5] }); } }                                               // (and a stump of its deck still lies tipped on the head of each lone pier, higher than the lane's barrier)
   // what is left of the west carriageway (x = 206 to 220.5): deck, parapet, and at each broken end a slab hanging on its bars and the bars of the one that fell
   // (the first is level, the two others have dropped on their outer side and tip away from the lane, 2.4 and 4.5 m: wrecks have slid down the last one against its parapet)
-  WEST.forEach(([a, b], q) => { const ia = zi(a), nb = zi(b) - ia, t = [0, -2.4, -4.5][q]; h.ribbon(ia, nb, 7.5, 0, 21.5, t, h.mat('asphalteAutoroute', { side: THREE.DoubleSide }, '#55585c')); h.ribbon(ia, nb, 7.5, -1.6, 21.5, t - 1.6, MAT.dark);
+  const AS = h.mat('asphalteAutoroute', { side: THREE.DoubleSide }, '#55585c');
+  WEST.forEach(([a, b], q) => { const ia = zi(a), nb = zi(b) - ia, t = [0, -2.4, -4.5][q]; h.ribbon(ia, nb, 7.5, 0, 21.5, t, AS); h.ribbon(ia, nb, 7.5, -1.6, 21.5, t - 1.6, MAT.dark);
     h.ribbon(ia, nb, 21.5, t + 0.9, 21.5, t - 1.6, MAT.concrete); h.ribbon(ia, nb, 21, t, 21, t + 0.9, MAT.concrete); h.ribbon(ia, nb, 21, t + 0.9, 21.5, t + 0.9, MAT.concrete);
     // a span of it hinged on its last pier at each broken end towards a gap, its far end down on the street 40 m on: a road going down into the ground beside the lane, a lorry and two cars still on the first
-    for (const [z, dir] of q === 0 ? [[b, 1]] : q === 1 ? [[a, -1], [b, 1]] : [[a, -1]]) { const i1 = zi(z), i2 = zi(z + dir * 40), ja = Math.min(i1, i2), drop = s => -Math.min(1, Math.abs(s.z - z) / 40) * (s.y - groundY(213) - 0.6) + t, AS = h.mat('asphalteAutoroute', { side: THREE.DoubleSide }, '#55585c');
+    for (const [z, dir] of q === 0 ? [[b, 1]] : q === 1 ? [[a, -1], [b, 1]] : [[a, -1]]) { const i1 = zi(z), i2 = zi(z + dir * 40), ja = Math.min(i1, i2), drop = s => -Math.min(1, Math.abs(s.z - z) / 40) * (s.y - groundY(213) - 0.6) + t;
       h.ribbon(ja, Math.abs(i2 - i1), 7.6, drop, 21.5, drop, AS); h.ribbon(ja, Math.abs(i2 - i1), 7.6, s => drop(s) - 1.4, 21.5, s => drop(s) - 1.4, MAT.dark); h.ribbon(ja, Math.abs(i2 - i1), 7.6, drop, 7.6, s => drop(s) - 1.4, MAT.concrete); h.ribbon(ja, Math.abs(i2 - i1), 21, drop, 21, s => drop(s) + 0.9, MAT.concrete);
       if (q === 0) { const s1 = S[zi(z + 14)], s2 = S[zi(z + 24)]; set('camionAutoroute', 212, s1.z, { y: s1.y + drop(s1), ry: 0.25, rx: 0.3, a: [0, 0x9a5230] }); set('voitureAutoroute', 217, s2.z, { y: s2.y + drop(s2), ry: 2.6, rx: 0.3, a: [1] }); } }
     if (q === 2) for (let k = 0; k < 3; k++) set('voitureAutoroute', 209.5 + k * 0.8, a + 7 + k * 8.5, { y: yD(a + 7 + k * 8.5) - 3.9 + k * 0.25, ry: 0.5 + k * 1.3, rz: -0.31, a: [k] });
@@ -41,7 +42,7 @@
   { const gy = groundY(214), A = [206.5, 10.3, -255.2], B = [220.5, 10.3, -255.2], C = [221.5, gy + 1.5, -224], E = [205.5, gy + 0.9, -226], dn = p => [p[0], p[1] - 1.5, p[2]];
     quad('asphalt', A, B, C, E); quad('dark', dn(A), dn(B), dn(C), dn(E)); quad('concrete', A, dn(A), dn(E), E); quad('concrete', B, dn(B), dn(C), C); quad('concrete', E, C, dn(C), dn(E));
     for (const [x, sx] of [[206.6, 0], [220.4, 1]]) quad('concrete', [x, 10.3, -255.2], [x, 11.2, -255.2], [x + sx, gy + (sx ? 2.4 : 1.8), sx ? -224 : -226], [x + sx, gy + (sx ? 1.5 : 0.9), sx ? -224 : -226]);
-    { const m = h.mat('marquageAutoroute', { side: THREE.DoubleSide, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 1), ln = (x, sx) => quad(m, [x - 0.11, 10.33, -255], [x + 0.11, 10.33, -255], [x + sx + 0.11, gy + 1.25, -225], [x + sx - 0.11, gy + 1.25, -225], 16); ln(211, -0.3); ln(216, 0.3); }
+    { const ln = (x, sx) => quad(LINES, [x - 0.11, 10.33, -255], [x + 0.11, 10.33, -255], [x + sx + 0.11, gy + 1.25, -225], [x + sx - 0.11, gy + 1.25, -225], 16); ln(211, -0.3); ln(216, 0.3); }
     real('EBOULIS', 16, 3, 15, 214, gy, -218.5); set('dalleAutoroute', 213, -216, { y: gy + 1.2, ry: 0.35, a: [11, 8, 0.22] }); slab('concrete', 208.5, gy + 0.6, -219, 1.2, 1.4, 13, 0.5); slab('concrete', 219, gy + 1.4, -215.5, 1.2, 1.4, 11, -0.9);
     set('dalleAutoroute', 221.5, -249, { y: gy, ry: Math.PI, a: [7, 11.5, 1.05] }); set('dalleAutoroute', 209, -246, { y: gy, ry: Math.PI + 0.3, a: [6, 9, 0.9] });   // two lengths of it stand on end against the cut, high enough to show over the slip road's parapet
     for (let k = 0; k < 9; k++) { slab('rust', 207.2 + k * 1.6, 9.6 - HH(k, 61) * 0.5, -254.2, 0.09, 0.09, 1.6 + HH(k, 62)); if (k % 2) slab('rust', 207.6 + k * 1.6, 8.8 - 2.2 * HH(k, 63), -255, 0.08, 1 + 2.2 * HH(k, 63), 0.08); }
