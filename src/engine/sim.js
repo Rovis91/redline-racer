@@ -357,10 +357,10 @@
       const ax = -ex / d, az = -ez / d, Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }
-    // relief: free fall, unless the ground is there
+    // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)
     const g = ground(T, c);
     if (!T.vert) { c.y = g; return; }
-    const vy = c.vy - T.grav * (c.air && c.gk || 1) * dt, y = c.y + vy * dt, sg = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? S[(b - 1 + n) % n] : s, dv = !T.dent || inTube(T, c, sg.y) ? 0 : T.loft ? (T.dent(c.x, c.z) - T.dent(c.x - c.vx * dt, c.z - c.vz * dt)) / dt : (T.dent(c.x + c.vx * 0.05, c.z + c.vz * 0.05) - T.dent(c.x, c.z)) / 0.05, vg = sg.sl * (c.vx * sg.tx + c.vz * sg.tz) + (T.loft && dv > 0 ? dv * T.loft[0] : dv); c.land = 0; // (and the slope of craters, M.dents and M.bowls: going down one the car stays on the ground, coming out of one it is thrown up) // sg: the ribbon section under the car; vg: the vertical speed its slope gives the car (the wall does not count here: climbing it does not launch into the air)
+    const vy = c.vy - T.grav * (c.air && c.gk || 1) * dt, y = c.y + vy * dt, sg = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? S[(b - 1 + n) % n] : s, dv = !T.dent || inTube(T, c, sg.y) ? 0 : T.loft ? clamp((T.dent(c.x, c.z) - T.dent(c.x - c.vx * dt, c.z - c.vz * dt)) / dt, -1.5 * Math.hypot(c.vx, c.vz), 1.5 * Math.hypot(c.vx, c.vz)) : (T.dent(c.x + c.vx * 0.05, c.z + c.vz * 0.05) - T.dent(c.x, c.z)) / 0.05, vg = sg.sl * (c.vx * sg.tx + c.vz * sg.tz) + (T.loft && dv > 0 ? dv * T.loft[0] : dv); c.land = 0; // (and the slope of craters, M.dents and M.bowls: going down one the car stays on the ground, coming out of one it is thrown up) // sg: the ribbon section under the car; vg: the vertical speed its slope gives the car (the wall does not count here: climbing it does not launch into the air)
     const p = slope(s, c.d);
     if (y > g && (c.airT || !p)) { const was = c.air; c.y = y; c.vy = vy; c.air = y - g > DROOP;
       if (c.air && !was) c.gk = T.loft && (c.lo || dv) ? T.loft[1] : T.even ? clamp(Math.hypot(c.vx, c.vz) / T.even[0], T.even[2], 1.3) ** T.even[1] : 1; // M.evenJump: gravity of this flight, lighter for a slow car (c.gk): everyone lands in the same area

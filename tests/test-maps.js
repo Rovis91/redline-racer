@@ -310,3 +310,8 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
       still = Math.hypot(c.vx, c.vz) < 2 ? still + H : 0; slowest = Math.max(slowest, still); assert(still < 1, `autoroute: a car is stopped at sample ${c.idx}, ${c.d.toFixed(1)} m off the axis (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
     least = Math.min(least, c.dist - i0); assert(c.dist - i0 > 30, `autoroute: a car is trapped at sample ${c.idx} (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
   console.log(`OK  autoroute: ${runs} cars thrown at the edges, none stopped (${slowest.toFixed(2)} s under 2 m/s at most) nor trapped (${least * 2} m in 10 s at least)`); }
+// lune: from the floor of the crater, whatever the heading, nobody is thrown out of sight: the edge of the rim is a step, not a springboard
+{ const M = MAPS.find(M => M.id === 'lune'), T = buildTrack(THREE, M), { S } = T; let top = 0;
+  for (let i0 = 1536; i0 < 1660; i0 += 12) for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { const s = S[i0], c = newCar(T), th = Math.atan2(s.tz, s.tx) + a; Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: i0, dist: i0, th, vx: Math.cos(th) * 40, vz: Math.sin(th) * 40 });
+    for (let k = 0; k < 15 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); top = Math.max(top, c.y); } }
+  assert(top < 120, `lune: a car leaving the crater floor is thrown ${top.toFixed(0)} m up`); console.log(`OK  lune: from the crater floor, ${top.toFixed(0)} m up at most`); }
