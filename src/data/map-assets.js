@@ -124,6 +124,8 @@
       "volcan": [
         "src/maps/volcan/textures-volcan.js",
         "src/maps/volcan/textures-volcan-route.js",
+        "src/maps/volcan/shapes-volcan-atelier.js",
+        "src/maps/volcan/shapes-volcan-blender.js",
         "src/maps/volcan/shapes-volcan-roche.js",
         "src/maps/volcan/shapes-volcan-bati.js",
         "src/maps/volcan/shapes-volcan-port.js",
@@ -141,6 +143,7 @@
         "src/maps/volcan/scenery-volcan-galerie.js",
         "src/maps/volcan/scenery-volcan-descente.js",
         "src/maps/volcan/scenery-volcan-cote.js",
+        "src/maps/volcan/scenery-volcan-relief.js",
         "src/maps/volcan/scenery-volcan-flore.js",
         "src/maps/volcan/scenery-volcan-vie.js"
       ],
