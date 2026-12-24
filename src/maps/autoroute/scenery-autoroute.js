@@ -30,9 +30,9 @@
         tunnel: h.mat('tunnelAutoroute', { ...DS, c: 0xb4b4ac }), rib: h.mat('tunVouteAutoroute', { ...DS, emis: 1, c: 0x7c7c76 }),
         earth: h.mat('terreAutoroute', DS), moss: h.mat('mousseAutoroute', { ...CUT, c: 0xa09a84 }), crack: h.mat('fissureAutoroute', CUT), mark: h.mat('marquageAutoroute', CUT), leaves: h.mat('feuillesAutoroute', CUT),
         plaque: h.mat('plaqueAutoroute', { emis: 1 }, 'PLACE ORPHEA'), stripe: gr(0x2f7a70), far: h.mat('bureauAutoroute', { c: 0xa88e80 }),
-        concrete: h.mat('concretePart', DS), dark: h.mat('concreteDark', DS), yellow: gr(0xc0a850), steel: gr(0x77756e), rubble: gr(0xa09888), tile: h.mat('carrelageAutoroute', { ...DS, c: 0xa0a69c }), stone: gr(0xa89e8c), wood: gr(0x9a7a54), slime: gr(0x38502c), rust: gr(0x9a5230), olive: gr(0x6a7248), canvas: gr(0x8a8458),
+        concrete: h.mat('concretePart', DS), dark: h.mat('concreteDark', DS), yellow: gr(0xc0a850), steel: gr(0x77756e), rubble: gr(0xa09888), tile: h.mat('carrelageAutoroute', { ...DS, c: 0xa0a69c }), stone: gr(0xa89e8c), wood: gr(0x9a7a54), slime: gr(0x38502c), rust: gr(0x9a5230), olive: gr(0x6a7248), canvas: gr(0x8a8458), paveWet: gr(0xe0dcc8), 
         pane: h.mat('paneDark'), lamp: h.mat('lampObj', { emis: 1 }), sign: h.mat('panneauAutoroute', {}, 'CENTRE VILLE'), chevron: h.mat('chevronAutoroute', DS), arrowG: h.mat('flecheAutoroute', CUT, 0), arrowD: h.mat('flecheAutoroute', CUT, 1) };
-      MAT.tyre = MAT.dark; h.scene.userData.skin = { ...MAT, ...KM }; // (read by pages/gallery.html)
+      MAT.kerb = h.mat('grainAutoroute', { ...DS, c: 0xe8e0c8 }); MAT.tyre = MAT.dark; h.scene.userData.skin = { ...MAT, ...KM }; // (read by pages/gallery.html)
       const BODIES = [0x9a5230, 0xc4c0b4, 0x7a90a4, 0x8a3e36, 0xc4b89c, 0x86946e], kit = new THREE.Group(); h.scene.add(kit);
       // the ground. Within 22 m of the lane where it is laid on the city, the ground is the lane's own altitude (6 cm under the engine's roadway); elsewhere the city's slope (groundY).
       // Dug out: the cave the street fell into, and the open trench of the tram line. Their slopes (a vertex every 10 m) lie under what covers them: buildings, the slabs left of the street, the lids of the trench
@@ -96,12 +96,12 @@
         const barriers = (u = 0, k = 0.2) => { for (let t = -L / 2 + 1.9; t < L / 2; t += 3.9) along('barriereAutoroute', t, { ry: ryL + (HH(v, t) - 0.5) * k }, u); };
         if (is(/IMMEUBLE EFFONDRE/)) { set('ruineAutoroute', x, z, { y, ry, a: [w, Math.max(14, ht * 1.7), d, v & 1 ? 'brick' : 'office', v & 1 ? 0xb06a50 : 0xb8ae98, v] }); set('eboulisAutoroute', x, z, { y, ry, a: [w, 2.4, d, v + 1, 1] }); // (the second heap: the blocks standing along the whole edge of the footprint, so that the car never stops against nothing)
           creeper(...(([a, b]) => [a, y, b])(off(...(long ? [-L * 0.3, d / 2 - 1] : [d / 2 - 1, 0]))), ry + Math.PI, Math.min(9, w * 0.3), 9, v); for (let i = 0; i < 4; i++) bush(...off((HH(v, i) - 0.5) * L * 0.8, (HH(v, i + 5) - 0.5) * l * 0.5), y + 1.6, 2.4, 1.6, 2.4, v + i); }
-        else if (is(/EBOULEMENT|EBOULIS|GRAVATS|QUAI EFFONDRE/)) { set('eboulisAutoroute', x, z, { y: y - 0.1, ry, a: [w, Math.max(1.2, ht || 1.4), d, v, l > 4.5 ? 1 : 0] }); if (l > 2.5) for (let i = 0; i < L / 3; i++) tuft(...off((HH(v, i) - 0.5) * L, (HH(v, i + 5) - 0.5) * l), y + 0.5, v + i, 1.4); if (l > 4.5) for (let i = 0; i < 3; i++) bush(...off((HH(v, i + 60) - 0.5) * L * 0.7, 0), y + 0.7, 2.2, 1.4, 2, v + i); }
+        else if (is(/EBOULEMENT|EBOULIS|GRAVATS|QUAI EFFONDRE/)) { set('eboulisAutoroute', x, z, { y: y - 0.1, ry, a: [w, Math.max(1.2, ht || 1.4), d, v, l > 4.5 ? 1 : 0], c: is(/EBOULIS/) ? 0xaca496 : undefined }); if (l > 2.5) for (let i = 0; i < L / 3; i++) tuft(...off((HH(v, i) - 0.5) * L, (HH(v, i + 5) - 0.5) * l), y + 0.5, v + i, 1.4); if (l > 4.5) for (let i = 0; i < 3; i++) bush(...off((HH(v, i + 60) - 0.5) * L * 0.7, 0), y + 0.7, 2.2, 1.4, 2, v + i); }
         else if (is(/RUE AFFAISSEE/)) { set('eboulisAutoroute', x, z, { y: y - 0.6, ry, a: [w, 1.6, d, v] }); for (const t of [-0.3, 0.1, 0.34]) along('dalleAutoroute', t * L, { a: [L * 0.22, l * 0.9, (HH(v, t) - 0.5) * 0.7] }); }
         else if (is(/TRAM EN TRAVERS/)) { along('tramAutoroute', -L * 0.22, { a: [0], ry: ryL + 0.3 }); along('tramAutoroute', L * 0.22, { a: [2], ry: ryL - 0.22 }, l * 0.1); barriers(-l * 0.38); }
         else if (is(/MAT TRAM/)) { slab('steel', x, y, z, 0.28, 7.4, 0.28); slab('concrete', x, y, z, 0.7, 0.4, 0.7); }
         else if (is(/TRAM [ABC]/)) set('tramAutoroute', x, z, { y: y + 0.02, ry, a: ['ABC'.indexOf(label.slice(-1))] });
-        else if (is(/BALISE/)) { along('barriereAutoroute', 0); const [ax, az] = off(-L / 2 + 0.15), [bx, bz] = off(L / 2 - 0.15); quad('chevron', [ax, y + 0.98, az], [bx, y + 0.98, bz], [bx, y + 1.9, bz], [ax, y + 1.9, az], 0.92); for (const t of [-L / 2 + 0.5, L / 2 - 0.5]) slab('steel', ...[off(t)[0], y + 0.85, off(t)[1]], 0.08, 0.2, 0.08); }
+        else if (is(/BALISE/)) { along('barriereAutoroute', 0, { s: [1.85, 1, 1] }); const [ax, az] = off(-L / 2 + 0.15), [bx, bz] = off(L / 2 - 0.15); quad('chevron', [ax, y + 0.98, az], [bx, y + 0.98, bz], [bx, y + 1.9, bz], [ax, y + 1.9, az], 0.92); for (const t of [-L / 2 + 0.5, L / 2 - 0.5]) slab('steel', ...[off(t)[0], y + 0.85, off(t)[1]], 0.08, 0.2, 0.08); }
         else if (is(/FLECHE CHANTIER/)) set('flecheChantierAutoroute', x, z, { y, ry }).scale.setScalar(1.4);                       // (a big one: it must be read from the top of the fallen span)
         else if (is(/BARRAGE MILITAIRE/)) { barriers(-l * 0.3); along('camionAutoroute', -L * 0.12, { a: [2], ry: ryL + 0.15 }, l * 0.15); along('sacsAutoroute', L * 0.28, { a: [Math.min(10, L * 0.3)] }, l * 0.1); }
         else if (is(/CONVOI MILITAIRE/)) { along('camionAutoroute', -L * 0.32, { a: [2] }); along('blindeAutoroute', -L * 0.05, { ry: ryL + 0.3 }); along('camionAutoroute', L * 0.24, { a: [2], ry: ryL - 0.1 }); barriers(-l * 0.4); }
@@ -124,7 +124,7 @@
         else if (is(/ARBRE/)) { tree(x, z, y, ht + 3, ht > 12 ? 5.5 : 2.8, v); decal('leaves', x, y + 0.1, z, 6, 6, HH(v, 5) * 6); }
         else if (is(/BUISSON/)) bush(x, z, y, w * 1.25, 1.5 + HH(v, 3), d * 1.25, v);
         else if (is(/LAMPADAIRE TOMBE/)) set('lampadaireAutoroute', ...off(-L / 2), { y: y + 0.25, ry: ryL - Math.PI / 2, rz: -1.52, s: [1, 0.7, 1] });
-        else if (is(/LAMPADAIRE/)) set('lampadaireAutoroute', x, z, { y, ry, a: [HH(v, 3) < 0.3 ? 0.2 : 0] });
+        else if (is(/LAMPADAIRE/)) { set('lampadaireAutoroute', x, z, { y, ry, a: [HH(v, 3) < 0.3 ? 0.2 : 0] }); slab('concrete', x, y, z, w, 0.5, d, ry); }
         else if (is(/BARGE/)) along('bargeAutoroute', 0, { y: -1.2, ry: ryL + 0.25 });
         else if (is(/ECHAFAUDAGE/)) { set('echafaudageAutoroute', x, z, { y, ry, a: [w, ht + 2, d, v] }); set('eboulisAutoroute', x, z, { y, ry, a: [w, 1.7, d, v, 1] }); }
         else if (is(/TRAVEE EFFONDREE|DALLE CASSEE/)) { set('dalleAutoroute', x, z, { y, ry, a: [w, d, 0.3] }); if (w > 12) set('eboulisAutoroute', x, z, { y, ry, a: [w, 2, d, v, 1] }); }
