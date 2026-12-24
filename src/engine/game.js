@@ -317,7 +317,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     if (t && dm && !g.userData.dressed) { g.userData.dressed = 1; const uv = g.attributes.uv, [w, h, d] = dm; for (let i = 0; i < uv.count; i++) { const f = i >> 3; uv.setXY(i, uv.getX(i) * (f ? w : d) / t, uv.getY(i) * (f === 1 ? d : h) / t); } }
     return g;
   };
-  const geo = (label, ...a) => { const g = SHAPES[label](...a); if (g.userData) g.userData.shape = label; return g; }; // the geometry of a simple shape (shape, zone: its name for the destruction, damage-scenery.js)
+  const geo = (label, ...a) => PLACERS.named(label, SHAPES[label](...a)); // the geometry of a shape, or of each zone of a model
   // places a shape at (x, y, z) in parent. skin = one material (simple shape, returns the Mesh) or { zone: material } (assembly, returns its Meshes)
   const shaded = m => m && m.isMeshLambertMaterial && !m.transparent; // th.bevel: which materials take the vertex shading of the shapes
   const pose = (label, skin, parent = scene, [x, y, z] = [0, 0, 0], ...a) => {

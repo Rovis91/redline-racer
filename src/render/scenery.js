@@ -58,6 +58,8 @@
     let o = 0; for (const [, { array, itemSize }] of A) { for (let i = 0; i < n; i++) for (let e = 0; e < itemSize; e++) V[i * W + o + e] = array[i * itemSize + e] + 0; o += itemSize; } // (+ 0: no negative zero)
     for (let i = 0; i < n; i++) { let k = 7; for (let e = 0; e < W; e++) { k = Math.imul(k ^ R[i * W + e], 0x9E3779B1); k ^= k >>> 15; } for (k &= B - 1; ; k = (k + 1) & (B - 1)) { const u = table[k]; if (u < 0) { table[k] = idx[i] = first.length; first.push(i); break; } let e = 0; while (e < W && R[first[u] * W + e] === R[i * W + e]) e++; if (e === W) { idx[i] = u; break; } } }
     const G = new h.THREE.BufferGeometry(); o = 0; for (const [name, { itemSize }] of A) { const D = new Float32Array(first.length * itemSize); first.forEach((v, j) => { for (let e = 0; e < itemSize; e++) D[j * itemSize + e] = V[v * W + o + e]; }); G.setAttribute(name, new h.THREE.BufferAttribute(D, itemSize)); o += itemSize; } G.setIndex(idx); G.userData = g.userData; return G; }; // the zones of an assembly arrive unindexed (36 vertices per box): same triangles, identical vertices shared (24 per box)
+  // f = what SHAPES[label] returned: a geometry, or { zone: geometry }. Its name goes with it: the destruction finds there what it is made of, and that it is alive (damage-scenery.js)
+  const named = (label, f) => { if (f.isBufferGeometry) f.userData.shape = label; else if (!Array.isArray(f)) for (const zone in f) Object.assign(f[zone].userData, { shape: label, zone }); return f; };
   // places an assembly in number: one draw pass per zone, whatever the number of copies. Element as for inst; o.a = settings of the shape; o.tintMat = the zone that takes the colour of each element (8th value: 0xrrggbb)
   const insts = (h, label, skin, list, o = {}) => Object.entries(h.zones(label, skin, ...(o.a || []))).map(([zn, g]) => {
     const m = inst(h, indexed(h, g), skin[zn], list); if (zn === o.tintMat && list.length) { list.forEach((p, i) => m.setColorAt(i, new h.THREE.Color(p[7]))); m.instanceColor.needsUpdate = true; } return m;
@@ -128,5 +130,5 @@
   window.SCENERY = {}; // each scenery-<map>.js adds its function to it, via Object.assign
   // away(p, b): metres on the plan from the eye p to a box b (THREE.Box3 or anything with min and max). What switches a block of scenery measures it from what the block really holds: a piece laid by its foot in a square reaches out of it, and changed under the driver's nose
   const away = (p, b) => Math.hypot(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z));
-  window.PLACERS = { away, inst, near, pt, boxMask, indexed, insts, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
+  window.PLACERS = { away, inst, near, pt, boxMask, indexed, insts, named, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
 })();
