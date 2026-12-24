@@ -311,6 +311,12 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
       still = Math.hypot(c.vx, c.vz) < 2 ? still + H : 0; slowest = Math.max(slowest, still); assert(still < 1, `autoroute: a car is stopped at sample ${c.idx}, ${c.d.toFixed(1)} m off the axis (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
     least = Math.min(least, c.dist - i0); assert(c.dist - i0 > 30, `autoroute: a car is trapped at sample ${c.idx} (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
   console.log(`OK  autoroute: ${runs} cars thrown at the edges, none stopped (${slowest.toFixed(2)} s under 2 m/s at most) nor trapped (${least * 2} m in 10 s at least)`); }
+// autoroute: the leap into the metro comes down in the open hole at every speed, well before the slabs of the street that hang over its far end (x = 78 in scenery-autoroute-trou.js)
+{ const T = buildTrack(THREE, MAPS.find(M => M.id === 'autoroute')), { S, n } = T, i0 = S.findIndex(s => s.tx < -0.9 && Math.abs(s.z - 220) < 3 && s.x < 176 && s.x > 170); let last = 1e9; assert(i0 > 0, 'autoroute: the street of the leap is gone');
+  for (let v = 15; v <= 60; v += 5) { const c = newCar(T), s = S[i0]; Object.assign(c, { x: s.x, z: s.z, y: s.y, d: 0, idx: i0, dist: i0, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v }); let down = null;
+    for (let t = 0; t < 6 && c.x > 78; t += 1 / 120) { const q = S[(c.idx + 8) % n], h = Math.atan2(q.z - c.z, q.x - c.x) - c.th; step(c, { steer: Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(h), Math.cos(h)))), gas: 1, brake: 0, hand: false }, T, 1 / 120); if (c.land && c.x < 150) down = c.x; }
+    assert(c.x <= 78 && down > 100, `autoroute: the leap at ${v} m/s comes down at x = ${down}`); last = Math.min(last, down); }
+  console.log(`OK  autoroute: the leap into the metro comes down ${(last - 78).toFixed(0)} m before the far slabs at least, from 15 to 60 m/s`); }
 // lune: from the floor of the crater, whatever the heading, nobody is thrown out of sight: the edge of the rim is a step, not a springboard
 { const M = MAPS.find(M => M.id === 'lune'), T = buildTrack(THREE, M), { S } = T; let top = 0;
   for (let i0 = 1536; i0 < 1660; i0 += 12) for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { const s = S[i0], c = newCar(T), th = Math.atan2(s.tz, s.tx) + a; Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: i0, dist: i0, th, vx: Math.cos(th) * 40, vz: Math.sin(th) * 40 });

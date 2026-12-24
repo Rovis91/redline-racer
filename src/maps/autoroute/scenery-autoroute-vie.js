@@ -46,7 +46,7 @@
     // the motorway: a flock on the upper beam of the first sign gantry, which leans forward over the lane; they leave east, over the city
     { const i0 = near(h, 228, -150), s = S[i0]; flock(Array.from({ length: 16 }, (_, k) => bird(s.x - 8.6 + k * 1.15 + HH(k, 80) * 0.4, s.y + 8.62, s.z + 1.38, k + 80, [5, 7], 2.5, 2.6)), i0, { ...DOVE, D: 34 }); }
     // the hole: doves on the last barriers either side of the lane and on the lip, bursting up out of the shaft as the car goes over
-    { const i0 = I.bord; flock([[163, 3.42, 209.62], [164.5, 3.42, 209.62], [161, 3.42, 230.38], [162.6, 3.42, 230.38], [156.5, 2.5, 211], [157.5, 2.5, 229], [154.6, 2.5, 213.5], [154.8, 2.5, 226.4]].map(([x, y, z], k) => bird(x, y, z, k + 120, [-9, z < 220 ? -2 : 2], 5, 2.6)), i0, { ...WHITE, D: 34, g: 0.5 }); } }
+    { const i0 = I.bord; flock([[163, 2.38, 209.62], [164.5, 2.48, 209.62], [161, 2.24, 230.38], [162.6, 2.36, 230.38], [156.5, 1.05, 211], [157.5, 1.1, 229], [154.6, 0.9, 213.5], [154.8, 0.9, 226.4]].map(([x, y, z], k) => bird(x, y, z, k + 120, [-9, z < 220 ? -2 : 2], 5, 2.6)), i0, { ...WHITE, D: 34, g: 0.5 }); } }
 
   // ---------- light in the air ----------
   // shaft(A, L, len, hu, hv, hex, op): a bar of light from the point A along the unit direction L, hu x hv metres in half-section; additive, and nothing at both ends (vertex colours), so it never shows an edge
@@ -63,10 +63,10 @@
   const box = (m, w, ht, d, x, y, z, parent = kit) => h.pose('boxMesh', m, parent, [x, y, z], w, ht, d), hinge = (x, y, z, ry = 0) => { const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry; p.userData.dyn = 1; scene.add(p); return p; };
   const discG = ry => { const g = new THREE.CircleGeometry(1, 14), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.5, Math.min(1, Math.hypot(u.getX(i) - 0.5, u.getY(i) - 0.5) * 2)); if (ry) g.rotateY(ry); else g.rotateX(-PI / 2); return g; }; // a soft disc: flat on the ground, or upright turned by ry
 
-  // ---------- the hole breathes (Z4-01 to Z4-06): the low sun comes in over what is left of the street (x = 96) and falls east across the cave in one wide bar and a thin one, dust turning in it, a warm pool where it lands;
+  // ---------- the hole breathes (Z4-01 to Z4-06): the low sun comes in over what is left of the street (x = 78) and falls east across the cave in one wide bar and a thin one, dust turning in it, a warm pool where it lands;
   // a broken main pours out of the south bank into a runnel at its foot; cables hang from the broken edge ahead and swing in the draught ----------
-  { const c0 = scene.children.length, L = [0.867, -0.379, -0.325], A = [104, 2.6, 227.5], LEN = 15; shaft(A, L, LEN, 2.6, 1.5, 0xffd9a0, 0.16); shaft([100, 2.6, 215.5], L, LEN, 1.1, 0.8, 0xffd9a0, 0.12);
-    h.emis(I.bord + 10, 117, -1.6, 222.6, 0xffd8a0, 14, 1.5);
+  { const c0 = scene.children.length, L = [0.867, -0.379, -0.325], A = [88, 2.6, 226], LEN = 15; shaft(A, L, LEN, 2.6, 1.5, 0xffd9a0, 0.16); shaft([84, 2.6, 215.5], L, LEN, 1.1, 0.8, 0xffd9a0, 0.12);
+    h.emis(I.bord + 26, 101, -1.9, 221.1, 0xffd8a0, 14, 1.5);
     const dust = puffs(70, [1, 0.9, 0.7], 0.22, 4.5, 0.05); let acc = 0;
     TICK.push((dt, car) => { if (car.idx < I.bord - 70 || car.idx > T.t0 + 10) return; for (acc += dt; acc > 0.1; acc -= 0.1) { const f = 0.2 + 0.75 * Math.random(); dust.emit(A[0] + L[0] * LEN * f + rnd(3), A[1] + L[1] * LEN * f + rnd(2), A[2] + L[2] * LEN * f + rnd(4), 0.3, 0.1, 0); } });
     // the main: a stub of pipe in the bank, the sheet falling 3 m in an arc (its drawing slides down), spray at its foot, and the runnel along the foot of the bank toward the tube

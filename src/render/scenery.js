@@ -126,5 +126,7 @@
   }
 
   window.SCENERY = {}; // each scenery-<map>.js adds its function to it, via Object.assign
-  window.PLACERS = { inst, near, pt, boxMask, indexed, insts, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
+  // away(p, b): metres on the plan from the eye p to a box b (THREE.Box3 or anything with min and max). What switches a block of scenery measures it from what the block really holds: a piece laid by its foot in a square reaches out of it, and changed under the driver's nose
+  const away = (p, b) => Math.hypot(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z));
+  window.PLACERS = { away, inst, near, pt, boxMask, indexed, insts, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
 })();
