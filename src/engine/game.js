@@ -369,7 +369,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   // and on shiny surfaces (wet road, puddles = texture alpha, bodywork) the stretched reflection of each source.
   const BRIGHTS = [], emis = (i, x, y, z, col, r, k = 1, tun = 0) => { const l = { i, x, y, z, c: new THREE.Color(col).multiplyScalar(k), r, tun }; BRIGHTS.push(l); return l; }; // renders the light: a scenery piece can make its colour (l.c) breathe in its tick (Chapada campfire)
   const NIGHT_COL = TH.headlights / 2.6; // strength of car lights: full at night, weak at dawn and dusk
-  let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; without the option, headlightsV = TH.headlights and nightV = NIGHT_COL
+  let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; th.headlightsTunnel: the same under the tunnel; without them, headlightsV = TH.headlights and nightV = NIGHT_COL
   const SUNC = new THREE.Color(TH.sun[0]).multiplyScalar(TH.sun[1]);
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
@@ -2172,7 +2172,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     { const far = Math.min(3000, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
       if (far !== cam.far) { cam.far = far; cam.updateProjectionMatrix(); }
       sky.position.copy(cam.position); sky.scale.setScalar(kf); sunDisc.position.copy(cam.position).addScaledVector(SD, 2000 * kf); sunDisc.scale.set(TH.orb.imgSize * kf, TH.orb.imgSize * kf, 1); }
-    headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr); nightV = headlightsV / 2.6;
+    headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr, (TH.headlightsTunnel || 0) * lm); nightV = headlightsV / 2.6;
     if (veilHaze) { veilHaze.visible = kBr > 0.01; veilHaze.position.copy(cam.position); veilHaze.material.opacity = Math.min(1, kBr * 1.6); veilHaze.material.color.copy(scene.fog.color); } // th.haze: a bank of fog over part of the track layout
     skyMat.color.copy(WHITE); // the sky keeps its colour under the tunnel: daylight is seen through the mouth and the openings
     const fl = flashT > 0 && lm < 0.5 ? ((flashT * 14 | 0) & 1 ? 1 : 0.3) : 0;

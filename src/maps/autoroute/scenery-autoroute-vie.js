@@ -82,15 +82,18 @@
     const HOLE = scene.children.slice(c0).filter(o => o.userData.dyn); // drawn from the street before the hole to the mouth of the line's box only
     TICK.push((dt, car) => { const on = car.idx > I.bord - 110 && car.idx < T.t0 + 60; for (const o of HOLE) o.visible = on; if (on) C.forEach((p, k) => { p.rotation.z = (0.04 + 0.1 * gust) * Math.sin(t * (1.1 + 0.13 * k) + k * 2.1); p.rotation.x = 0.03 * Math.sin(t * 0.8 + k); }); }); }
 
-  // ---------- the tram line under cover (Z5-01, Z5-02, Z5-06): every lamp drawn is a real light. Box: green-white emergency lamps, one in five sags to a third and recovers (never off); stop: the live strip lights, one in two stuttering;
-  // ventilation grates in the roof (the street is just above), two on the run and two over the stop, let the day down: a pale panel behind its bars, a bar of light to the floor, a warm pool ----------
-  { const c0 = scene.children.length, DIP = []; LAMPS.forEach(([i, x, y, z, kind], n) => { const l = h.emis(i, x, y, z, kind === 1 ? 0xfff0d0 : kind === 2 ? 0xd8f0e0 : 0xa8ffc0, kind ? 17 : 13, kind ? 2.6 : 2.4); if (kind ? n & 1 : n % 5 === 2) DIP.push([l, l.c.clone(), n * 1.7, kind]); });
-    TICK.push(() => { for (const [l, c, ph, kind] of DIP) { const u = Math.sin(t * (kind ? 1.7 : 0.9) + ph) * Math.sin(t * 0.37 + ph * 2.3), d = ss((u - 0.3) / 0.3); l.c.copy(c).multiplyScalar(1 - 0.66 * d * (0.82 + 0.18 * Math.sin(t * 11 + ph))); } });
-    const sky = h.mat('lampObj', { emis: 1, c: 0xffe9c0, ...DS }), pool = glow('#ffe2b0', { opacity: 0.5 }), dg = discG();
-    for (const i of [T.t0 + 70, T.t0 + 150, I.station + 14, I.station + 38]) { const s = S[i], g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = Math.atan2(s.tx, s.tz); kit.add(g);
-      box(sky, 3.2, 0.06, 6, 0, 4.97, 0, g); for (let k = -2; k <= 2; k++) box(MAT.dark, 3.3, 0.1, 0.14, 0, 4.9, k * 1.2, g); box(MAT.dark, 0.14, 0.1, 6.1, 0, 4.9, 0, g);
-      shaft([s.x, s.y + 4.9, s.z], [0.12, -1, 0.05], 5, 2.6, 0.9, 0xffe6b8, 0.09); const d = new THREE.Mesh(dg, pool); d.position.set(s.x, s.y + 0.12, s.z); d.rotation.y = g.rotation.y; d.scale.set(1.9, 1, 3.6); d.userData.dyn = 1; d.renderOrder = 3; scene.add(d);
-      h.emis(i, s.x, s.y + 2.6, s.z, 0xffe0b0, 12, 2.8); }
+  // ---------- the tram line under cover (Z5-01, Z5-02, Z5-06): the power is out. What light there is: the exit signs on their batteries (one in three sags and recovers), the cars' headlights (th.headlightsTunnel)
+  // and the day, through the hole each fall of the roof left above its heap: a ragged patch of sky within a rim of broken earth, slabs and bars hanging from it, a creeper, a bar of light to the floor, a warm pool ----------
+  { const c0 = scene.children.length, DIP = []; LAMPS.forEach(([i, x, y, z], n) => { const l = h.emis(i, x, y, z, 0x80ffb0, 7, 1.1); if (n % 3 === 2) DIP.push([l, l.c.clone(), n * 1.7]); });
+    TICK.push(() => { for (const [l, c, ph] of DIP) { const u = Math.sin(t * 0.9 + ph) * Math.sin(t * 0.37 + ph * 2.3); l.c.copy(c).multiplyScalar(1 - 0.6 * ss((u - 0.3) / 0.3)); } });
+    const sky = h.mat('lampObj', { emis: 1, c: 0xffd8a4, ...DS }), rim = h.mat('gravatsAutoroute', { emis: 1, c: 0x6a5a48, ...DS }), pool = glow('#ffe2b0', { opacity: 0.5 }), dg = discG();
+    h.M.obst.filter(o => o[6] === 'EBOULEMENT VOUTE').forEach(([ox, oz], v) => { let i = T.t0; for (let k = T.t0; k <= T.t1; k++) if (Math.hypot(S[k].x - ox, S[k].z - oz) < Math.hypot(S[i].x - ox, S[i].z - oz)) i = k;
+      const s = S[i], d0 = 0.72 * ((oz - s.z) * s.tx - (ox - s.x) * s.tz), x = s.x - s.tz * d0, z = s.z + s.tx * d0, ry = Math.atan2(s.tx, s.tz), K = 11, R = (k, r) => { const a = k / K * 2 * PI, q = r * (0.78 + 0.4 * HH(k % K, v + 200)), e = Math.cos(a) * 2.3 * q, f = Math.sin(a) * 3.7 * q; return [x - s.tz * e + s.tx * f, z + s.tx * e + s.tz * f]; };
+      for (const [m, r, y] of [[rim, 1.22, 4.97], [sky, 0.95, 4.95]]) { const P = [x, s.y + y, z], U = [0.5, 0.5], ix = []; for (let k = 0; k < K; k++) { const [a, b] = R(k, r); P.push(a, s.y + y, b); U.push(0.5 + 0.5 * Math.cos(k / K * 2 * PI), 0.5 + 0.5 * Math.sin(k / K * 2 * PI)); ix.push(0, 1 + k, 1 + (k + 1) % K); }
+        const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(ix); q.computeVertexNormals(); kit.add(new THREE.Mesh(q, m)); }
+      for (let k = 0; k < K; k += 2) { const [a, b] = R(k, 1.02), w = 0.9 + 0.8 * HH(k, v + 210); set('dalleAutoroute', a, b, { y: s.y + 4.62, ry: ry + HH(k, v + 211) * 3, rx: (HH(k, v + 212) - 0.5) * 0.9, rz: (HH(k, v + 213) - 0.5) * 0.9, a: [w, w * 1.2, 0.2] }); if (k % 4 === 0) { const [e, f] = R(k + 1, 0.98); vine(e, s.y + 4.95, f, ry + k, 1 + HH(k, v + 214), k + v, 0.8); } }
+      shaft([x, s.y + 4.9, z], [0.12, -1, 0.05], 5, 1.9, 2.6, 0xffe6b8, 0.1); const d = new THREE.Mesh(dg, pool); d.position.set(x, s.y + 0.12, z); d.rotation.y = ry; d.scale.set(2.3, 1, 4); d.userData.dyn = 1; d.renderOrder = 3; scene.add(d);
+      h.emis(i, x, s.y + 3, z, 0xffdca8, 13, 2.6); });
     const BARS = scene.children.slice(c0).filter(o => o.userData.dyn); TICK.push((dt, car) => { const on = car.idx > T.t0 - 60 && car.idx < I.tremie; for (const o of BARS) o.visible = on; }); }
 
   // ---------- who lives here now: animals out of reach (behind the park's wall, on the cut carriageway, on the roofs of drowned wrecks), lilies on the still water, and the camps survivors have left: one on the platform of the stop, another on the
@@ -106,7 +109,7 @@
       TICK.push(() => { const a = 0.85 + 0.1 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 12.1); l.c.copy(c).multiplyScalar(a); F.forEach((m, k) => { m.scale.set(1, 0.8 + 0.25 * Math.sin(t * (5 + k * 2.3)), 1); m.rotation.y = t * (k ? 1.4 : -1); m.position.y = y + 0.85 + m.scale.y * 0.4; }); }); };
     { const i0 = Math.round((I.station + T.t1) / 2) + 5, at = (i, d) => { const s = S[i]; return [s.x - s.tz * d, s.y + 0.95, s.z + s.tx * d, Math.atan2(s.tx, s.tz)]; }, put = (n, i, d, o = {}) => { const [x, y, z, r] = at(i, d); set(n + 'Autoroute', x, z, { y, ...o, ry: r + (o.ry || 0) }); };
       put('iglo', i0 - 3, 8.9, { ry: -PI / 2 }); put('iglo', i0 + 4, 9, { ry: -PI / 2 - 0.3, a: [0x5a7a92] }); put('caisses', i0 - 1, 9.6, { a: [2], ry: PI / 2 }); put('caisses', i0 + 7, 9.5, { a: [5], ry: PI / 2 }); put('pancarte', i0 + 9, 9.8, { a: [15, 3], ry: -PI / 2 });
-      { const [x, y, z] = at(i0 + 1, 7.6); fire(i0 + 1, x, y, z); }
+      { const [x, y, z] = at(i0 + 1, 7.6); set('braseroAutoroute', x, z, { y }); } // its fire is out
       for (let k = 0; k < 4; k++) put('linge', i0 - 6 + k, 9.9, { a: [k], ry: PI / 2, y: S[i0].y + 2.5 }); }
     { const put = (n, x, z, o = {}) => set(n + 'Autoroute', x, z, { y: west(x, z, 2.4) - 0.05, ...o }), i = T.S.indexOf(zi(4)); put('iglo', 214, -4, { ry: 1.2, a: [0xc8a050] }); put('iglo', 213, 8, { ry: 1.8 }); put('cabane', 211.5, -14, { ry: PI / 2 }); put('caisses', 216, -9, { a: [3] }); put('panneauSolaire', 214.5, 15); put('panneauSolaire', 211.8, 15); put('pancarte', 217.5, 20, { ry: PI + 0.5, a: [12, 4] });
       fire(i, 215.6, west(215.6, 3, 2.4), 3); } }

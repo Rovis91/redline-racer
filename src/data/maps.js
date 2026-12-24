@@ -1432,7 +1432,7 @@
       car: car({ label: 'BISON 1500', ratios: [3.71, 2.16, 1.37, 1.0, 0.77], final: 3.9, wheel: 0.31, mass: 1350, idle: 800, red: 6000, cd: 0.4, area: 2.1, tq: [0, 170, 230, 260, 280, 290, 280, 230, 0], trac: 9, rwd: 1, sound: 0.8, engine: 'v8', look: { type: 'bison', col: 0xd2ccba } }), radio: RADIO[id], // an old white pick-up, dirty (the running gear it had as a saloon)
       pts: P, key: K,
       th: { small: [['suitcase'], ['cart'], ['tyres'], ['drumRust'], ['planter'], ['binbags']], scenery: 'autoroute', bevel: 1, roadTex: 'routeAutoroute', gloss: 0.02, fog: 0xe8b888, fogD: [140, 1500], isFar: 4000, sky: [[0, '#4a6a94'], [0.3, '#c89a78'], [0.46, '#f0b878'], [0.5, '#f4cc98'], [1, '#f4cc98']], stars: 0,
-        orb: { dir: [-0.8, 0.35, 0.3], col: '#ffe0a0', shadows: '#ffe0a0', imgSize: 200 }, hemi: [0xffe8c8, 0x5a6a4a, 1], sun: [0xffd8a0, 0.9], headlights: 0, bloom: 0.03, scan: 0.05,
+        orb: { dir: [-0.8, 0.35, 0.3], col: '#ffe0a0', shadows: '#ffe0a0', imgSize: 200 }, hemi: [0xffe8c8, 0x5a6a4a, 1], sun: [0xffd8a0, 0.9], headlights: 0, headlightsTunnel: 2.4, bloom: 0.03, scan: 0.05,
         // life and atmosphere (docs/methods/MAP-ENGINE-OPTIONS.md): soft shadow edges under the low sun, the eye adapting into the tube and out of it, haze over the flood, from the motorway and in the tube,
         // dead leaves behind the cars and spray in the flood (dust), the flooded lane seen wet (the scenery leaves the engine's roadway bare there), the water's drawing filtered
         shadows: { soft: 1 }, eye: { tun: 0.55 }, haze: [[K.eauA + 2, K.eauB - 1, 0.8], [K.fusion, K.travee + 2, 0.78], [K.bouche + 2, K.station + 4, 0.72]], skySeg: 32,

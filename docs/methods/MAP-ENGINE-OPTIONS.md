@@ -21,7 +21,7 @@ captures.html?map=chapada&step=10&size=1920x1080&game=1&opt=<URL-encoded JSON>
 | Textures and shapes | `th.smooth`, `th.roadTex`, `th.bevel` |
 | Terrain | `th.layerSet` |
 | Light and sky | `th.shadows`, `th.skySeg`, `th.orb.spokes` |
-| Fog | `th.haze`, `th.isFar`, `th.headlightsHaze` |
+| Fog | `th.haze`, `th.isFar`, `th.headlightsHaze`, `th.headlightsTunnel` |
 | Road | `th.wetVisible`, `th.reflectionWater`, `th.gloss`, `M.wide`, `M.shoulder`, `th.wall`, `M.obst`, `th.chev`, `th.chevTex`, `th.chevExcept`, `th.chevK`, `th.withoutCones` / `th.cones`, `th.small` / `th.withoutSmall`, `th.startLine[3]` |
 | Tunnel and hall | `th.tun.h`, `vault`, `opn`, `spokes`, `raysK`, `ambient`, `day`, `without`, `skyDay`, `gloss`, `tex`, `th.eye`, `tick.indoor`, `tick.indoorW`, `tick.indoorH` |
 | Water | `h.water(y, o)`, `th.waterMirror` |
@@ -153,6 +153,10 @@ The camera does not draw beyond 1.5 x the fog end (3000 m at most). `isFar` sets
 ### `th.headlightsHaze`
 
 Inside a fog bank (`th.haze` with four values), car headlights come on at this strength, in proportion to the bank. Without it, the headlight level is the map's `th.headlights` and night level.
+
+### `th.headlightsTunnel`
+
+Under the engine's tunnel (or a hall the scenery declares, `tick.indoor`), every car's headlights come on at this strength at the mouth and go out at the exit. For an unlit tunnel on a day map (autoroute). Default: none.
 
 ## Road
 
