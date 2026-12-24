@@ -51,11 +51,11 @@
     // the sea of clouds seen from above: near-white with wide pale blue hollows and bright crests, 256 m per tile so no grid shows from the road
     nuagePiliers: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#e6eef0', 0, 0, 64, 64);
       veil(g, 0.22, () => { for (let i = 0; i < 46; i++) { const w = 5 + (rand() * 14 | 0); R(g, i % 3 ? '#8baab7' : '#ffffff', rand() * 64 | 0, rand() * 64 | 0, w, 2 + (rand() * (w / 3) | 0)); } }); }, 256],
-    // falling water (the falls of scenery-piliers-vie.js; it slides along v, tileable in v). k = 0: the body, opaque and pale, long soft patches; k = 1: the veil in front, sparse white runs on nothing.
-    // Patches a quarter of the width and a third of the tile long: they still read from 250 m at 270 lines; low contrast, no sparkle
-    chutePiliers: (k = 0) => [32, 64, (g, o) => { const { R, rand, veil } = o, B = (c, x, y, w, ht) => { R(g, c, x, y, w, ht); R(g, c, x, y - 64, w, ht); }; if (!k) R(g, '#eef6f6', 0, 0, 32, 64);
-      veil(g, k ? 0.6 : 0.5, () => { for (let i = 0; i < (k ? 9 : 16); i++) B(k || i % 3 ? '#ffffff' : '#bfd6dc', rand() * 28 | 0, rand() * 64 | 0, 3 + (rand() * 6 | 0), 14 + (rand() * 22 | 0)); });
-      veil(g, k ? 0.5 : 0.25, () => { for (let i = 0; i < 12; i++) B('#ffffff', rand() * 31 | 0, rand() * 64 | 0, 1, 10 + (rand() * 30 | 0)); }); }, 8],
+    // falling water (the falls of scenery-piliers-vie.js; it slides along v, tileable in v). k = 0: the body, a pale blue veil with white and slate runs, gaps where the rock shows; k = 1: the white water in front, clots and threads on nothing
+    chutePiliers: (k = 0) => [32, 64, (g, o) => { const { R, rand, veil } = o, B = (c, x, y, w, ht) => { R(g, c, x, y, w, ht); R(g, c, x, y - 64, w, ht); }, runs = (n, c, w, y0, y1) => { for (let i = 0; i < n; i++) B(typeof c === 'string' ? c : c[i % c.length], rand() * 32 | 0, rand() * 64 | 0, 1 + (rand() * w | 0), y0 + (rand() * y1 | 0)); };
+      const thin = (...q) => veil(g, 0.02, () => R(g, '#ffffff', ...q)); /* never quite empty: the filtering would draw a dark line round each run */ if (k) { thin(0, 0, 32, 64); veil(g, 0.7, () => runs(13, '#ffffff', 3, 10, 24)); veil(g, 0.95, () => runs(16, '#ffffff', 1, 6, 24)); return; }
+      veil(g, 0.94, () => R(g, '#dcedf0', 0, 0, 32, 64)); veil(g, 0.75, () => runs(34, ['#ffffff', '#a4c8d4', '#ffffff'], 2, 12, 28)); veil(g, 0.5, () => runs(6, '#6d95a3', 1, 8, 18));
+      for (let i = 0; i < 4; i++) { const x = rand() * 31 | 0, y = rand() * 64 | 0, w = 1, ht = 10 + (rand() * 22 | 0); for (const v of [y, y - 64]) { g.clearRect(x, v, w, ht); thin(x, v, w, ht); } } }, 8],
     // mist and cloud seen from above: soft pale patches on nothing, tileable (the mist sheets between the pillars, the upper cloud layer, the cloud shadows); v = another drawing
     brumePiliers: (v = 0) => [64, 64, (g, o) => { const { rand } = o; for (let i = 0; i < 8 + v * 3; i++) { const x = rand() * 64, y = rand() * 64, r = 8 + rand() * 12; for (const [dx, dy] of [[0, 0], [64, 0], [-64, 0], [0, 64], [0, -64]]) {
       const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } }, 300],
