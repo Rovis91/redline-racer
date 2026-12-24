@@ -590,7 +590,7 @@
     cars.forEach((c, i) => {
       const vx0 = c.vx, vz0 = c.vz;
       step(c, ins[i], T, dt);
-      if (R.broken) brokenImpact(R, c, vx0, vz0); else if (c.light) lightImpact(R, c, vx0, vz0);
+      if (R.follows) { } /* online guest: it steps the same blow several times, the host counts it (network.js) */ else if (R.broken) brokenImpact(R, c, vx0, vz0); else if (c.light) lightImpact(R, c, vx0, vz0);
       c.lap = clamp(Math.floor(c.dist / T.n) + 1, 1, R.laps);
       if (!c.ending && !c.out && c.dist >= R.laps * T.n) { c.ending = R.t; c.pts = R.timedOut && R.t > R.timedOut ? 0 : c.score; } // c.pts: drift score frozen at finish, zero outside the time limit
     });

@@ -1085,7 +1085,12 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const damage = { walls: DESTRUCTION.walls(DK), scenery: DESTRUCTION.scenery(DK), car: DESTRUCTION.car(DK) }, DMGS = Object.values(damage);
   let slowT = 0; const slows = () => { if (state === 'race' && VIEWS.length === 1 && !online() && !demo && !calm.matches) slowT = 0.9; }; // a takedown given or taken: 0.9 s in slow motion, for a lone player only (the others share the clock)
   function dmgReset() { slowT = 0; for (const D of DMGS) D.reset(); DK.fragments.reset(); dirtyReset(); for (const vu of VIEWS) vu.hu.gR[0].length = vu.hu.gR[1].length = vu.hu.gOn[0] = vu.hu.gOn[1] = 0; }
-  function dmgFrame(dt) { const cars = race ? race.cars : VIEWS.map(v => v.car); DK.fragments.frame(dt); for (const D of DMGS) D.frame(dt, cars); for (const c of cars) if (!c.out) dirtyFrame(c, dt);
+  // Online the damage comes from the blows counted by the host (race.hits, network.js), the same list in the same order for everyone, host included: so the same walls fall. The shake and the sparks stay those of the local step, at once.
+  // After a reconnection the whole list is played again, 4 ms per frame, without the sound of what is over
+  function dmgOnline() { const l = race.hits, t0 = performance.now(); if (race.hitsShown < 0) { race.hitsShown = 0; for (const D of DMGS) D.reset(); }
+    while (race.hitsShown < l.length && performance.now() - t0 < 4) { const h = l[race.hitsShown++], m = NET.blow(race, h), s = objSound; dmgT++; /* the host has already set apart the contacts that last */ for (const D of DMGS) if (D.impact) D.impact(m); if (race.t - h[0] > 2) objSound = s; }
+    for (const c of race.cars) (c.ca || c.light).z.forEach((v, i) => { model(c).userData.dmgP.z[i] = v; }); }
+  function dmgFrame(dt) { if (race && race.hits) dmgOnline(); const cars = race ? race.cars : VIEWS.map(v => v.car); DK.fragments.frame(dt); for (const D of DMGS) D.frame(dt, cars); for (const c of cars) if (!c.out) dirtyFrame(c, dt);
     if (race && race.broken) { // CASSE: takedown messages
       for (let i = race.tdVu || 0; i < race.td.length; i++) { const e = race.td[i]; for (const vu of VIEWS) { if (e.via === vu.self || e.vic === vu.self) slows(); if (e.via === vu.self) vu.brokenMsg = { t: 'TAKEDOWN ! ' + pierBuf(e.vic)[0], T: 2.5, c: Y }; else if (e.vic === vu.self) vu.brokenMsg = { t: 'TAKEDOWN PAR ' + pierBuf(e.via)[0], T: 2.5, c: RD }; } damage.car.flips(e.vic); }
       race.tdVu = race.td.length; } }
@@ -1367,7 +1372,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mode === 'tourAll' && EVENING[tnOu().handle] !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
       if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } changeMap(); } return; } // (tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
-    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps, light: !online() }); fsel = 0;
+    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
     if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
     if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1; back in a race under way, the laps already timed
     if (race) race.cars.forEach((c, i) => { c.k = i < nj ? (i ? 2 + i : -1) : i - nj; }); // rank of each car in OPP and opps: player 2 takes the last model, the rivals the first ones
@@ -2032,7 +2037,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       // in a race, sim.js moves everyone forward, with one input per human; null input: the BOTS drive this player's car (?auto, or once arrived)
       if (race && state === 'race') { if (online()) NET.step(race, AUTO || VIEWS[0].finished ? null : VIEWS[0].inp, H); else { for (let i = 0; i < race.h; i++) INS[i] = AUTO || demo || VIEWS[i].finished ? null : VIEWS[i].inp; stepRace(race, INS, H); } } else { if (state === 'race') backOnTrack(car, inp, T, M.traffic ? traffic(T, tTraffic) : [], H); step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); }
       dmgT += H; dmgL.forEach((c, i) => { if (state === 'race') damage.car.follow(c); // the impact messages of sim.js: the damage (in a race only), then the shake and the sound of the views that follow the car
-        for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race') for (const D of DMGS) if (D.impact) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
+        for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race' && !(race && race.hits)) for (const D of DMGS) if (D.impact) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
       for (const vu of VIEWS) vu.land = Math.max(vu.land, vu.car.land); // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
       if (state === 'race' && !ses.raceEnd) { // end of race, lap completed, Drift over: the session decides, we show and play it
         tTraffic += H; const ev = ses.stepSec(car, H);

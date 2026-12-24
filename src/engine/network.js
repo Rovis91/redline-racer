@@ -10,12 +10,14 @@
 //   NET.countdown()           seconds before the start, 0 once racing; 4 as long as someone is still loading.
 //   NET.step(R, inp, dt)      in place of stepRace, host and guest alike; inp null = autopilot. NET.still: true when it did not advance.
 //   NET.stop()                host: ends the race for everyone, the room stays.
+//   NET.blow(R, h)            entry h of R.hits as an impact message (impacts() in sim.js). R.hits: the blows counted by the host, that the page shows; R.hitsShown: how many it has shown, set to -1 when all is to be shown again
 //   To read: role ('hostRole' / 'guest' / null), code, n, self (place, 0 to 3; -1 before being admitted), racing, started, lost, still, diff (difficulty of the race), MAXJ (places in a room), LETTERS (those a code can have). ev may be replaced: a new map takes over the messages.
 // freshNet(env) builds one; env = { now() s, peer(id) PeerJS Peer, hidden() tab not visible, tok identity of this player, load(ok, fail), wake() starts calling tick() }; leaves() is for a page that closes. tests/test-online.js plugs a simulated network there.
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
   if (!G.stepRace) require('./sim.js');
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '3.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '4.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const BATCH = 0.1, MOST = 4, SAME = 0.15; // destruction: s between two messages, blows in each; s during which a car against the same thing counts once
   const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
 
@@ -32,8 +34,18 @@
     s.cars.forEach((o, i) => { const c = (R.glob || R.cars)[i]; if (!c) return;
       for (const k in o) if (!LOCAL.has(k) && carried(o[k]) && (c[k] === undefined || typeof c[k] === typeof o[k])) c[k] = typeof o[k] === 'number' ? num(o[k], -1e6, 1e6) : o[k];
       for (const k of ['vx', 'vz', 'vy', 'vf', 'vl']) c[k] = num(c[k], -200, 200); // m/s: loops run over the distance covered
+      c.limp = num(c.limp, 0, 0.1); c.pull = num(c.pull, -0.1, 0.1);
       c.idx = num(c.idx, 0, R.T.n - 1) | 0; c.gear = num(c.gear, 0, R.T.car.ratios.length - 1) | 0; });
   }
+  // Destruction. R.hits: the blows of the race, in order, counted by the host. A wall only remembers its wear, so the same list gives the same fallen walls: the list is their state. The number of a blow is its place in it.
+  const SOURCES = ['wall', 'obstacle', 'vehicle'], isBlow = h => Array.isArray(h) && h.length === 16 && h.every(v => typeof v === 'number' && isFinite(v));
+  const packs = (t, i, m) => [t, i, SOURCES.indexOf(m.source), m.force, m.x, m.y, m.z, m.dx, m.dz, m.car.x, m.car.z, m.car.th, m.car.vx, m.car.vz, m.car.d, m.car.idx].map(v => Math.round(v * 1e3) / 1e3 + 0); // + 0: no -0, which the network would turn into 0
+  // back to a message of impacts() (sim.js); its car is where it was when hit
+  const blow = (R, [, i, s, force, x, y, z, dx, dz, cx, cz, th, vx, vz, d, idx]) => { const c = R.glob[num(i, 0, R.glob.length - 1) | 0], at = num(idx, 0, R.T.n - 1) | 0;
+    return { car: Object.assign(Object.create(c), { x: cx, y, z: cz, th, vx: num(vx, -200, 200), vz: num(vz, -200, 200), d, idx: at }), x, y, z, dx: num(dx, -1, 1), dz: num(dz, -1, 1), force: num(force, 0, 200), source: SOURCES[s] || 'obstacle', idx: at, side: Math.sign(d) || 1 }; };
+  // the wear of a car, that of a race or of CASSE (sim.js), without what only serves to count the next blow
+  const wearOf = c => { const { t, lst, lstT, ...o } = c.ca || c.light || {}; return o; }, LIMITS = { lap: [0, 99], misalign: [-0.08, 0.08], dir: [-0.2, 0.2], p: [0.5, 1], vf: [0.5, 1], grip: [0.5, 1], dead: [0, 1e5], td: [0, 999] };
+  const setWear = (R, l) => { if (Array.isArray(l)) for (const e of l) { const [i, o] = Array.isArray(e) ? e : [], c = R.glob[i], K = c && (c.ca || c.light); if (K && o && typeof o === 'object') for (const k in wearOf(c)) K[k] = Array.isArray(K[k]) ? K[k].map((v, j) => num(o[k] && o[k][j], 0, 1)) : Number.isFinite(o[k]) ? num(o[k], ...LIMITS[k]) : K[k]; } };
   const turn = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // the shortest way
 
   function freshNet(env) {
@@ -79,7 +91,7 @@
       return s;
     }
     const countdown = () => NET.started ? Math.max(0, tStart + 3 - now()) : 4;
-    const enters = s => { send(s.c, { t: 'start', c: countdown() }); if (NET.R) send(s.c, full(NET.R)); }; // a race already under way
+    const enters = s => { send(s.c, { t: 'start', c: countdown() }); if (NET.R) send(s.c, state(NET.R)); }; // a race already under way
     // connection received: nothing is read from it before a valid hello. held: the queue of a player who is only a candidate for now (see takeover)
     function greet(c, held) {
       let s = null;
@@ -105,7 +117,7 @@
     const going = s => ({ t: 'go', mapDef: NET.map, diff: NET.diff, g, n: seats.length, i: seats.indexOf(s) });
     function go(mapDef, diff) {
       if (!host()) return false; const live = seats.filter(s => s === me || s.c); if (live.length < 2) return false;
-      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = null; fresh = false;
+      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = null; whole = { hits: [], dmg: [] }; /* a host that gives way before its race is built receives them too */ fresh = false;
       seats.forEach(s => { s.ready = false; s.in = null; send(s.c, going(s)); }); lounge(); says(going(me)); return true;
     }
     function stop() { if (!host() || !NET.racing) return; Object.assign(NET, { racing: false, started: false, R: null }); seats = seats.filter(s => s === me || s.c); toAll({ t: 'stop' }); lounge(); } // the lounge stays, and reopens for late arrivals
@@ -156,9 +168,10 @@
         const was = roster.here; roster = m; if (NET.racing && m.g !== g) ends();
         if (NET.racing && was && Array.isArray(m.here)) m.here.forEach((h, i) => { if (h !== was[i] && i !== NET.self && i < MAXJ) says({ t: h ? 'back' : m.toks[i] ? 'away' : 'left', i }); });
         if (!NET.racing) { NET.n = m.toks.length; NET.self = num(m.i, 0, NET.n - 1) | 0; } says({ t: 'lounge', n: NET.n }); }
-      else if (m.t === 'go') { g = num(m.g, 0, 1e6); last = whole = null; fresh = false; newest = -1; NET.n = num(m.n, 1, MAXJ) | 0; NET.self = num(m.i, 0, NET.n - 1) | 0; Object.assign(NET, { racing: true, started: false, R: null, map: m.mapDef, diff: num(m.diff, 0, 9) | 0 }); says({ t: 'go', mapDef: NET.map, diff: NET.diff, n: NET.n }); }
+      else if (m.t === 'go') { g = num(m.g, 0, 1e6); last = null; whole = { hits: [], dmg: [] }; fresh = false; newest = -1; NET.n = num(m.n, 1, MAXJ) | 0; NET.self = num(m.i, 0, NET.n - 1) | 0; Object.assign(NET, { racing: true, started: false, R: null, map: m.mapDef, diff: num(m.diff, 0, 9) | 0 }); says({ t: 'go', mapDef: NET.map, diff: NET.diff, n: NET.n }); }
       else if (m.t === 'start') { if (NET.racing && !NET.started) { NET.started = true; tStart = now() + num(m.c, 0, 3) - 3; } }
-      else if (m.t === 'full') { if (NET.R) setFull(NET.R, m); else whole = m; }
+      else if (m.t === 'full') { if (NET.R) setFull(NET.R, m); else whole = { ...whole, ...m }; }
+      else if (m.t === 'hits') { const o = NET.R || whole; if (o && Array.isArray(o.hits) && Array.isArray(m.l) && m.n === o.hits.length) o.hits.push(...m.l.filter(isBlow)); if (NET.R) setWear(NET.R, m.dmg); else if (o && Array.isArray(o.dmg) && Array.isArray(m.dmg)) o.dmg.push(...m.dmg); } // another length: the whole list is on its way
       else if (m.t === 'stop') { if (NET.racing) ends(); }
       else if (m.t === 'cede') { const other = m.to > term + 1; if (other) term = num(m.to, 1, 1e6) - 1; loses(true); NET.lost.rank += other ? 1 : 0; } // other: a host already sits there, it is only to be joined
       else if (m.t === 'errorMsg') fails(m.msg);
@@ -200,31 +213,44 @@
 
     // ---------- the race ----------
     // off: this player's race clock = number of its step × H + off. Set so that an input reaches the host when the host's race is at that time: the guest is ahead by the length of the trip.
-    let last = null, whole = null, newest = -1, fresh = false, step = 0, off = null, tIn = 0, tEnv = 0, tFull = 0; const log = new Array(256);
+    let last = null, whole = null, newest = -1, fresh = false, step = 0, off = null, tIn = 0, tEnv = 0, tFull = 0, tHit = 0; const log = new Array(256);
     const full = R => ({ t: 'full', headEl: R.headEl, moT: R.moT || 0, laps: R.glob.map(c => [c.rl, c.rlT, c.bl]), mo: R.mo ? Array.from(R.mo, v => String.fromCharCode(Math.round(v * 127))).join('') : '' }); // what the state of the cars leaves out: elimination lap, laps timed (see frame in game.js), drying line (7 bits per band)
+    const state = R => ({ ...full(R), hits: R.hits, dmg: R.glob.map((c, i) => [i, wearOf(c)]) }); // for a player who enters: the destruction too
     // late: a race just built takes the laps of the host as they are; afterwards only the times of the laps both have counted
-    const setFull = (R, m, late) => { R.headEl = num(m.headEl, 0, 99); if (Array.isArray(m.laps)) R.glob.forEach((c, i) => { const l = m.laps[i]; if (Array.isArray(l) && (late || l[0] === c.rl)) { c.rl = num(l[0], 0, 99); c.rlT = num(l[1], 0, 1e6); c.bl = num(l[2], 0, 1e6); } }); R.moT = num(m.moT, 0, 1); if (R.mo && typeof m.mo === 'string' && m.mo.length === R.mo.length) for (let i = 0; i < R.mo.length; i++) R.mo[i] = Math.min(1, m.mo.charCodeAt(i) / 127); };
-    const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; }; // (an old state must not serve twice)
+    const setFull = (R, m, late) => { R.headEl = num(m.headEl, 0, 99); if (Array.isArray(m.laps)) R.glob.forEach((c, i) => { const l = m.laps[i]; if (Array.isArray(l) && (late || l[0] === c.rl)) { c.rl = num(l[0], 0, 99); c.rlT = num(l[1], 0, 1e6); c.bl = num(l[2], 0, 1e6); } }); R.moT = num(m.moT, 0, 1); setWear(R, m.dmg);
+      if (Array.isArray(m.hits)) { const l = m.hits.filter(isBlow); if (R.hits.some((h, i) => String(h) !== String(l[i]))) R.hitsShown = -1; R.hits = l; } // this player knew blows that the new host never received: everything is played again from the host's list
+      if (R.mo && typeof m.mo === 'string' && m.mo.length === R.mo.length) for (let i = 0; i < R.mo.length; i++) R.mo[i] = Math.min(1, m.mo.charCodeAt(i) / 127); };
+    const rewinds = R => { if (last) { apply(R, last); R.gap = R.glob.map(() => [0, 0, 0]); } last = null; fresh = false; // (an old state must not serve twice)
+      R.when = []; R.glob.forEach((c, i) => { const K = c.ca || c.light; if (!K) return; K.t = -1; if (K.dead && !c.out) c.out = K.dead; for (const h of R.hits) if (h[1] === i) K.t = R.when[i * 3 + h[2]] = h[0]; }); }; // that state may be older than the last blows received: they are not counted twice
     function ready(R) {
       R.glob = R.cars.slice(); R.seat = [NET.self, ...R.glob.slice(0, R.h).map((_, i) => i).filter(i => i !== NET.self)]; R.cars = [...R.seat.map(i => R.glob[i]), ...R.glob.slice(R.h)];
-      R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; if (whole) setFull(R, whole, true); whole = null;
-      if (host()) { rewinds(R); me.ready = true; tReady = now(); lounge(); } else send(link, { t: 'ready', g });
+      R.gap = R.glob.map(() => [0, 0, 0]); NET.R = R; off = null; NET.still = false; Object.assign(R, { hits: [], hitsShown: 0, pend: [], told: [], when: [] }); if (whole) setFull(R, whole, true); whole = null;
+      if (host()) { rewinds(R); me.ready = true; tReady = now(); lounge(); if (NET.started) toAll(state(R)); } else send(link, { t: 'ready', g });
     }
     const drivers = (R, inp) => R.seat.map(i => i === NET.self ? inp : host() ? (s => s && now() - s.tIn < COAST ? s.in : null)(seats[i]) : last ? clean(last.ins[i]) : null);
     function steps(R, inp, dt) {
       if (R !== NET.R || !NET.racing) { NET.still = true; return; }
-      if (host()) hostStep(R, inp, dt); else guestStep(R, inp, dt);
+      R.follows = !host(); if (host()) hostStep(R, inp, dt); else guestStep(R, inp, dt);
     }
     function hostStep(R, inp, dt) {
-      const t = now(); NET.still = false; const ins = drivers(R, inp); G.stepRace(R, ins, dt);
+      const t = now(); NET.still = false; const ins = drivers(R, inp), v = R.glob.map(c => [c.vx, c.vz]); G.stepRace(R, ins, dt); counts(R, v, t);
       if (t - tEnv < DT_SEND) return; tEnv = t;
       const s = text({ ...wraps(R), g, ins: R.glob.slice(0, R.h).map((_, i) => ins[R.seat.indexOf(i)]), at: seats.map(s => [s.n, s.at]) }); seats.forEach(x => quick(x.c, s));
       if (t - tFull > 2) { tFull = t; toAll(full(R)); }
+    }
+    // pend: blows of the host not sent yet; when: the last one of each car against each kind of thing; told: the last wear sent of each car
+    // One message per BATCH at most, with the strongest blows, those against a wall first (two cars that touch only bend their bodies): the others are dropped for everyone, host included. The wear of the cars is a state, nothing of it is lost
+    function counts(R, v, t) {
+      R.glob.forEach((c, i) => { for (const m of G.impacts(c, R.T, ...v[i])) { if (m.force <= 3) continue; R.sore = true; const k = i * 3 + SOURCES.indexOf(m.source); if (R.t - R.when[k] < SAME) continue; R.when[k] = R.t; R.pend.push(packs(R.t, i, m)); } });
+      if (!R.sore || t - tHit < BATCH) return; R.sore = false;
+      const l = R.pend.splice(0).sort((a, b) => (a[2] === 2) - (b[2] === 2) || b[3] - a[3]).slice(0, MOST), dmg = R.glob.map((c, i) => [i, wearOf(c)]).filter(([i, o]) => { const s = JSON.stringify(o), was = R.told[i]; R.told[i] = s; return s !== was; }), n = R.hits.length;
+      if (l.length || dmg.length) { tHit = t; R.hits.push(...l); toAll({ t: 'hits', n, l, dmg }); }
     }
     // The guest steps the whole race itself. A state from the host: we go back to it, replay our inputs up to our clock, and the difference on screen fades in a tenth of a second.
     // All the cars are stepped, not only its own: shown at the time they were received, the others would be 10 to 20 m behind the place where they touch.
     function guestStep(R, inp, dt) {
       const t = now(), s = last; NET.still = !!NET.lost || !fresh && R.t > (s ? s.rt : 0) + 1; if (NET.still) return; // host silent: wait for it
+      R.pend.length = 0;
       const n = step++; log[n & 255] = inp; if (t - tIn > 0.015) { tIn = t; quick(link, text({ t: 'in', n, i: inp })); }
       const seen = R.glob.map(c => [c.x, c.z, c.th]); R.cars[0].manual = false; // the host shifts gears for everyone
       const redo = i => G.stepRace(R, drivers(R, i), dt); let jump = false;
@@ -274,7 +300,7 @@
       else if (link && t - heard > (NET.racing && NET.started && NET.R ? SILENT : LOADING)) loses();
       return true;
     }
-    return Object.assign(NET, { hosting, joinLounge, closeBrowser, go, stop, ready, countdown, step: steps, tick, leaves });
+    return Object.assign(NET, { hosting, joinLounge, closeBrowser, go, stop, ready, countdown, step: steps, tick, leaves, blow });
   }
 
   // the page's own: PeerJS (downloaded at the first room, not at game start: 26 kB and its evaluation skipped for anyone playing alone), a timer that also runs in a hidden tab
