@@ -45,7 +45,7 @@
     return { car: Object.assign(Object.create(c), { x: cx, y, z: cz, th, vx: num(vx, -200, 200), vz: num(vz, -200, 200), d, idx: at }), x, y, z, dx: num(dx, -1, 1), dz: num(dz, -1, 1), force: num(force, 0, 200), source: SOURCES[s] || 'obstacle', idx: at, side: Math.sign(d) || 1 }; };
   // the wear of a car, that of a race or of CASSE (sim.js), without what only serves to count the next blow
   const wearOf = c => { const { t, lst, lstT, ...o } = c.ca || c.light || {}; return o; }, LIMITS = { lap: [0, 99], misalign: [-0.08, 0.08], dir: [-0.2, 0.2], p: [0.5, 1], vf: [0.5, 1], grip: [0.5, 1], dead: [0, 1e5], td: [0, 999] };
-  const setWear = (R, l) => { if (Array.isArray(l)) for (const e of l) { const [i, o] = Array.isArray(e) ? e : [], c = R.glob[i], K = c && (c.ca || c.light); if (K && o && typeof o === 'object') for (const k in wearOf(c)) K[k] = Array.isArray(K[k]) ? K[k].map((v, j) => num(o[k] && o[k][j], 0, 1)) : num(o[k], ...LIMITS[k]); } };
+  const setWear = (R, l) => { if (Array.isArray(l)) for (const e of l) { const [i, o] = Array.isArray(e) ? e : [], c = R.glob[i], K = c && (c.ca || c.light); if (K && o && typeof o === 'object') for (const k in wearOf(c)) K[k] = Array.isArray(K[k]) ? K[k].map((v, j) => num(o[k] && o[k][j], 0, 1)) : Number.isFinite(o[k]) ? num(o[k], ...LIMITS[k]) : K[k]; } };
   const turn = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // the shortest way
 
   function freshNet(env) {
@@ -117,7 +117,7 @@
     const going = s => ({ t: 'go', mapDef: NET.map, diff: NET.diff, g, n: seats.length, i: seats.indexOf(s) });
     function go(mapDef, diff) {
       if (!host()) return false; const live = seats.filter(s => s === me || s.c); if (live.length < 2) return false;
-      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = whole = null; fresh = false;
+      seats = live; missing = 0; g++; Object.assign(NET, { racing: true, started: false, map: mapDef, diff, R: null }); last = null; whole = { hits: [], dmg: [] }; /* a host that gives way before its race is built receives them too */ fresh = false;
       seats.forEach(s => { s.ready = false; s.in = null; send(s.c, going(s)); }); lounge(); says(going(me)); return true;
     }
     function stop() { if (!host() || !NET.racing) return; Object.assign(NET, { racing: false, started: false, R: null }); seats = seats.filter(s => s === me || s.c); toAll({ t: 'stop' }); lounge(); } // the lounge stays, and reopens for late arrivals
