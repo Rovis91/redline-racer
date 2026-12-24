@@ -1083,7 +1083,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // Purely visual and sound: driving and times know nothing of it (ghosts, medals and network untouched), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
-    OFF: s => T.vert || T.verge ? s.w : W, // half-width where the wall is
+    OFF: s => T.vert || T.verge || TH.wallH === 0 ? s.w : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
     ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
     get views() { return VIEWS; }, busy: () => damage.scenery.moving + damage.walls.moving, get walls() { return damage.walls; }, get scenery() { return damage.scenery; }, // busy: scenery bodies and wall blocks in flight, taken from the fragments' budget
     shadowsStale: () => { for (const vu of VIEWS) if (vu.shadows) vu.shadows.cacheKey = null; }, // the fixed scenery has changed: its shadow is redrawn on the next frame

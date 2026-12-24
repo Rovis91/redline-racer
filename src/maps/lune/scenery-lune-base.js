@@ -1,7 +1,7 @@
 // "lune", zone 1: Base lunaire (the last 450 m of the lap and the first 500 m, 18 to 22 m; road 22 m wide round the line). The start is in the middle of a 300 m straight, inside the start airlock: a hall of four 40 m bays
 // over the road, from 50 m before the line to 110 m after it, a door frame at each end (the doors do not move). Out of it, the habitat dome on the outside of the first bend.
-// by(), add(), crew(), flood(), walk() and drive() are described in scenery-lune.js; shapes in shapes-lune-base.js and shapes-lune-site.js. The lane of the freight crawler (scenery-lune-vie.js) runs 26.5 m from the wall on the left, PK 237 to 438: kept clear.
-(window.LUNE = window.LUNE || {}).base = ({ by, add, at, LAP, crew, flood, walk, drive }) => {
+// by(), add(), flood(), walk() and drive() are described in scenery-lune.js; shapes in shapes-lune-base.js and shapes-lune-site.js. The lane of the freight crawler (scenery-lune-vie.js) runs 26.5 m from the wall on the left, PK 237 to 438: kept clear.
+(window.LUNE = window.LUNE || {}).base = ({ by, add, at, LAP, flood, walk, drive }) => {
   const module = (pk, sd, off, n, soft = 0, mound = 0, L = 26, r = 4.5) => add(by(pk, sd, off, [r * 2.6, L], 0, true), 'moduleLune', [L, r, n, soft, mound]), tube = (pk, sd, off, L) => add(by(pk, sd, off, [11.7, L], 0, true), 'boyauLune', [L, 1.2]);
   for (const [k, pk] of [LAP - 30, 10, 50, 90].entries()) { add(by(pk, 0), 'sasLune'); add(by(pk, 0), 'dehorsSasLune', [28, 14, 40, k]); } // the hall, and what it shows outside
   for (const pk of [LAP - 52, 112]) add(by(pk, 0), 'portiqueLune', [24, 14, 'amber']);          // the frames of its two doors
@@ -18,9 +18,9 @@
   for (let pk = 130; pk <= 490; pk += 40) for (const sd of [-1, 1]) add(by(pk, sd, 1.5, [1, 1]), 'baliseLune', [3.5]); // orange beacons behind the bank: they stop where the rock takes over
   // work going on: each group has its lamp. Loading in front of the hangar, the radiators and the stores of the inflatable module, somebody coming back from the solar field, the way in with its rovers
   flood(128, -1, 7, 10); flood(238, -1, 9, 12); flood(305, -1, 7, 10, 0xffd9a8); flood(372, -1, 8, 11); flood(262, 1, 7, 11); flood(LAP - 160, 1, 8, 11, 0xffd9a8); flood(LAP - 72, -1, 6, 11);
-  add(by(252, -1, 12, [6, 6], 1.2), 'camionLune'); add(by(276, -1, 14, [6, 4]), 'caissesLune', [0]); crew(0, 270, -1, 10, 0.6); crew(3, 283, -1, 12, -0.5, 0x6fb8d8); crew(1, 296, -1, 9, 1.3); add(by(312, -1, 13, [8, 8], -0.4), 'grueLune');
-  add(by(374, -1, 12, [2, 16]), 'radiateurLune', [5]); add(by(320, -1, 21, [6, 6], 2), 'roverLune'); crew(2, 396, -1, 14, 1); crew(1, 422, -1, 9, 1.5, 0x6fb8d8); add(by(430, -1, 17, [4, 4]), 'caissesLune', [1]); walk(376, 11, 455, 24, -1); drive(330, 20, 470, 18, -1);
-  crew(0, 240, 1, 9, 0.4); crew(1, 247, 1, 8, -1.2, 0x6fb8d8); add(by(283, 1, 13, [4, 6], 0.3), 'roverLune'); walk(236, 7, 300, 13, 1); add(by(438, 1, 9, [1, 1]), 'fanionLune'); add(by(366, 1, 10, [4, 4]), 'caissesLune', [0]);
-  add(by(LAP - 158, 1, 14, [4, 6], 1.4), 'roverLune'); add(by(LAP - 150, -1, 14, [6, 6], 0.5), 'camionLune'); crew(3, LAP - 146, 1, 9, 0.8); crew(0, LAP - 142, -1, 9, -0.8, 0x6fb8d8); add(by(LAP - 66, -1, 9, [4, 4]), 'caissesLune', [1]); drive(LAP - 215, 9, LAP - 140, 10, -1);
-  for (const pk of [LAP - 215, LAP - 245]) add(by(pk, 1, 15, [12, 18], 0, true), 'abriLune', [18]); add(by(LAP - 232, -1, 18, [12, 18], 0, true), 'abriLune', [20]); flood(LAP - 230, 1, 7, 10); crew(1, LAP - 222, 1, 9, 1.6); walk(LAP - 250, 10, LAP - 190, 10, 1); // the shelters under regolith, the first houses met on the way in
+  add(by(252, -1, 12, [6, 6], 1.2), 'camionLune'); add(by(276, -1, 14, [6, 4]), 'caissesLune', [0]); add(by(312, -1, 13, [8, 8], -0.4), 'grueLune');
+  add(by(374, -1, 12, [2, 16]), 'radiateurLune', [5]); add(by(320, -1, 21, [6, 6], 2), 'roverLune'); add(by(430, -1, 17, [4, 4]), 'caissesLune', [1]); walk(376, 11, 455, 24, -1); drive(330, 20, 470, 18, -1);
+  add(by(283, 1, 13, [4, 6], 0.3), 'roverLune'); walk(236, 7, 300, 13, 1); add(by(438, 1, 9, [1, 1]), 'fanionLune'); add(by(366, 1, 10, [4, 4]), 'caissesLune', [0]);
+  add(by(LAP - 158, 1, 14, [4, 6], 1.4), 'roverLune'); add(by(LAP - 150, -1, 14, [6, 6], 0.5), 'camionLune'); add(by(LAP - 66, -1, 9, [4, 4]), 'caissesLune', [1]); drive(LAP - 215, 9, LAP - 140, 10, -1);
+  for (const pk of [LAP - 215, LAP - 245]) add(by(pk, 1, 15, [12, 18], 0, true), 'abriLune', [18]); add(by(LAP - 232, -1, 18, [12, 18], 0, true), 'abriLune', [20]); flood(LAP - 230, 1, 7, 10); walk(LAP - 250, 10, LAP - 190, 10, 1); // the shelters under regolith, the first houses met on the way in
 };
