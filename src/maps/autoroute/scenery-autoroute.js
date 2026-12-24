@@ -1,7 +1,7 @@
 // Scenery placement for "autoroute" (Sunken Highway, layout 7): a city on a street grid of 110 m, of which the route is what is left open.
 // This file: the ground of the whole city (the streets are the terrain itself: the engine only lays 14 m of roadway down the axis of the lane), the water, the far city, the shared materials (MAT), the placers,
-// and real(): the scenery of every solid box of the map. Collision follows the objects: M.obst (src/data/maps.js) lists the boxes the cars hit, each with the name of what stands there,
-// and real() builds that thing inside the footprint. Nothing the car can reach is placed any other way: what the zone files add stands out of reach (behind a box, above the lane, under the deck).
+// real(): the scenery of every footprint of the map's `decor` (src/data/maps.js), and edge(): what the car touches. The road's own walls are the only thing that stops it: edge() draws the barrier on that very line, both sides,
+// without a gap, past the closed crossroads too; the bridge, the hole and the tram line draw their parapet, banks and walls on it the same way. Everything else stands behind it.
 // The city itself is scenery-autoroute-ville.js; each zone file builds its own structure (deck, cave, tram line); shapes and textures are shapes-autoroute-*.js and textures-autoroute*.js.
 // See docs/methods/NEW-MAP.md, phase 3, and docs/proposals/sunken-highway/AMBIANCE-V2.html.
 (function () {
@@ -21,7 +21,7 @@
       // KM: the materials of the sculpted things and of the buildings, whose tints are in the vertex colours (keys: shapes-autoroute-sculpt.js and -batiments.js). MAT: those of what is laid out here from boxes and ribbons, merged at the end
       // (its plain tints share one drawing, grainAutoroute, hence one draw pass: a material family)
       const DS = { side: THREE.DoubleSide }, LAID = { ...DS, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, CUT = { ...LAID, alphaTest: 0.5 }, V = { vertexColors: true }, GRAIN = new Map(),
-        gr = c => { if (!GRAIN.has(c)) { const m = h.mat('grainAutoroute', { c }); m.userData.family = 'grainAutoroute'; GRAIN.set(c, m); } return GRAIN.get(c); };
+        gr = c => { if (!GRAIN.has(c)) { const m = h.mat('grainAutoroute', { ...DS, c }); m.userData.family = 'grainAutoroute'; GRAIN.set(c, m); } return GRAIN.get(c); };
       const KM = { grain: h.mat('grainAutoroute', { ...V, ...DS }), tole: h.mat('carrosserieAutoroute', V), leaf: h.mat('feuilleAutoroute', { ...V, ...DS }), sign: h.mat('enseignesAutoroute', V), brique: h.mat('briqueAutoroute', V), bureau: h.mat('bureauAutoroute', V), verre: h.mat('verreAutoroute', V), vitrine: h.mat('vitrineAutoroute', V), tin: h.mat('toleAutoroute', { ...V, ...DS }), interieur: h.mat('interieurAutoroute', V) };
       const MAT = {
         asphalt: h.mat('asphalteAutoroute', DS), pave: h.mat('trottoirAutoroute', DS), grass: h.mat('herbeAutoroute'),
@@ -37,9 +37,9 @@
       // the ground. Within 22 m of the lane where it is laid on the city, the ground is the lane's own altitude (6 cm under the engine's roadway); elsewhere the city's slope (groundY).
       // Dug out: the cave the street fell into, and the open trench of the tram line. Their slopes (a vertex every 10 m) lie under what covers them: buildings, the slabs left of the street, the lids of the trench
       const RUE = S.filter((s, i) => zone(i) === 'rue' && i % 2 === 0), lane = (x, z) => { let b = null, bd = 1600; for (const s of RUE) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = s; } } return b && [b.y, Math.sqrt(bd)]; };
-      // (the open trench of the tram line: dug within 13 m of its axis, deep enough that the slope back up to the street, one vertex further out, passes under its floor at the walls; its file puts lids back over the slopes)
+      // (the open trench of the tram line: dug within 16 m of its axis, deep enough that the slope back up to the street, one vertex further out, passes under its floor at the walls; its file puts lids back over the slopes)
       const OPEN = S.filter((s, i) => i >= T.t1 - 2 && i < I.tremie - 2), level = (x, z) => { if (x > 62 && x < 146 && z > 205 && z < 235) return -12;
-        { let b = null, bd = 169; for (const s of OPEN) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = s; } } if (b) return b.y - 0.3 - 1.2 * (2.5 - b.y); }
+        { let b = null, bd = 256; for (const s of OPEN) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = s; } } if (b) return b.y - 0.3 - 1.2 * (2.5 - b.y); }
         const l = lane(x, z), y0 = groundY(x); return l ? l[0] - 0.06 + (y0 - l[0] + 0.06) * ss((l[1] - 22) / 18) : y0; };
       const park = (x, z) => ss((x + 215) / 8) * ss((-115 - x) / 8) * ss((z + 99) / 8) * ss((-11 - z) / 8), wild = (x, z) => Math.max(0, Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.052 + 0.4) + Math.sin(x * 0.11 + z * 0.07) * 0.5 - 0.55) * 2.2;
       // (two coats on the asphalt: grass where the park was, and grass that has broken through here and there, away from the axis of the streets)
@@ -81,7 +81,7 @@
             for (const [q, m, t] of B[k]) { const { position: a, normal: b, uv, color } = q.attributes; n3.getNormalMatrix(m); U.set(uv.array, o * 2); for (let i = 0; i < a.count; i++, o++) { p3.fromBufferAttribute(a, i).applyMatrix4(m); P[o * 3] = p3.x - x; P[o * 3 + 1] = p3.y; P[o * 3 + 2] = p3.z - z; p3.fromBufferAttribute(b, i).applyMatrix3(n3).normalize(); N[o * 3] = p3.x * 127; N[o * 3 + 1] = p3.y * 127; N[o * 3 + 2] = p3.z * 127;
               for (let e = 0; e < 3; e++) C[o * 3 + e] = Math.min(255, color.array[i * 3 + e] * (t ? e ? e > 1 ? t.b : t.g : t.r : 1) * 220); } }
             const G = new THREE.BufferGeometry(); for (const [at, A, e, u] of [['position', P, 3], ['uv', U, 2], ['normal', N, 3, 1], ['color', C, 3, 1]]) G.setAttribute(at, new THREE.BufferAttribute(A, e, !!u));
-            const mt = v && LIGHT[k] || KM[k].clone(); if (v) LIGHT[k] = mt; mt.userData = {}; mt.color.setScalar(255 / 220); const me = new THREE.Mesh(G, mt); me.name = k + (v ? ' light' + v : ''); me.castShadow = !v && k !== 'sign'; me.receiveShadow = true; grp.add(me); } }); } CELLS.clear(); GEO.clear(); }; // (as built, a material of its own per mesh: the engine's merge, whose squares are 500 m wide, leaves it alone; the light versions share theirs, `dyn` keeps them out of the merge; colours are stored over 220 so that they may go a little above white)
+            const mt = v && LIGHT[k] || KM[k].clone(); if (v) LIGHT[k] = mt; mt.userData = {}; mt.color.setScalar(255 / 220); const me = new THREE.Mesh(G, mt); me.name = k + (v ? ' light' + v : ''); me.castShadow = !v && k !== 'sign'; me.receiveShadow = true; me.userData.keep = 1; grp.add(me); } }); } CELLS.clear(); GEO.clear(); }; // (as built, a material of its own per mesh: the engine's merge, whose squares are 500 m wide, leaves it alone; the light versions share theirs, `dyn` keeps them out of the merge; colours are stored over 220 so that they may go a little above white)
       const slab = (m, x, y, z, wx, ht, dz, ry = 0) => { const b = h.pose('boxMesh', MAT[m], kit, [x, y + ht / 2, z], wx, ht, dz); b.rotation.y = ry; return b; }; // a plain box of a shared material, base at y
       // decal(m, x, y, z, w, d, ry): a flat drawing laid on the ground (cracks, moss, markings, dead leaves), w x d metres, shown once
       const decal = (m, x, y, z, w, d, ry = 0) => { const c = Math.cos(ry), s = Math.sin(ry), p = (u, v) => [x + u * c + v * s, y, z - u * s + v * c]; mesh(MAT[m], [...p(-w / 2, -d / 2), ...p(w / 2, -d / 2), ...p(w / 2, d / 2), ...p(-w / 2, d / 2)], [0, 0, 1, 0, 1, 1, 0, 1], [0, 2, 1, 0, 3, 2]); };
@@ -102,14 +102,13 @@
         const cars = stack => { const m = Math.max(2, Math.floor(L / 4.8)); for (let i = 0; i < m; i++) { const t = -L / 2 + (i + 0.5) * L / m, k = Math.floor(HH(v, i) * 4); along('voitureAutoroute', t, { ...veh(k, i), ry: ryL + (HH(v, i + 9) - 0.5) * 1.6 }, (HH(v, i + 5) - 0.5) * Math.max(0, l - 4));
           if (stack && i % 3 === 1) along('voitureAutoroute', t + 1.5, { ...veh(0, i + 3), y: y + 1.5, ry: ryL + 1.1, rz: 0.35 }); } };
         const barriers = (u = 0, k = 0.2) => { for (let t = -L / 2 + 1.9; t < L / 2; t += 3.9) along('barriereAutoroute', t, { ry: ryL + (HH(v, t) - 0.5) * k }, u); };
-        if (is(/IMMEUBLE EFFONDRE/)) { set('ruineAutoroute', x, z, { y, ry, a: [w, Math.max(14, ht * 1.7), d, v & 1 ? 'brick' : 'office', v & 1 ? 0xb06a50 : 0xb8ae98, v] }); set('eboulisAutoroute', x, z, { y, ry, a: [w, 2.4, d, v + 1, 1] }); // (the second heap: the blocks standing along the whole edge of the footprint, so that the car never stops against nothing)
+        if (is(/IMMEUBLE EFFONDRE/)) { set('ruineAutoroute', x, z, { y, ry, a: [w, Math.max(14, ht * 1.7), d, v & 1 ? 'brick' : 'office', v & 1 ? 0xb06a50 : 0xb8ae98, v] }); set('eboulisAutoroute', x, z, { y, ry, a: [w, 2.4, d, v + 1, 1] }); // (the second heap: the blocks standing along the whole edge of the footprint)
           creeper(...(([a, b]) => [a, y, b])(off(...(long ? [-L * 0.3, d / 2 - 1] : [d / 2 - 1, 0]))), ry + Math.PI, Math.min(9, w * 0.3), 9, v); for (let i = 0; i < 4; i++) bush(...off((HH(v, i) - 0.5) * L * 0.8, (HH(v, i + 5) - 0.5) * l * 0.5), y + 1.6, 2.4, 1.6, 2.4, v + i); }
         else if (is(/EBOULEMENT|EBOULIS|GRAVATS|QUAI EFFONDRE/)) { set('eboulisAutoroute', x, z, { y: y - 0.1, ry, a: [w, Math.max(1.2, ht || 1.4), d, v, l > 4.5 ? 1 : 0], c: is(/EBOULIS/) ? 0xaca496 : undefined }); if (l > 2.5) for (let i = 0; i < L / 3; i++) tuft(...off((HH(v, i) - 0.5) * L, (HH(v, i + 5) - 0.5) * l), y + 0.5, v + i, 1.4); if (l > 4.5) for (let i = 0; i < 3; i++) bush(...off((HH(v, i + 60) - 0.5) * L * 0.7, 0), y + 0.7, 2.2, 1.4, 2, v + i); }
         else if (is(/RUE AFFAISSEE/)) { set('eboulisAutoroute', x, z, { y: y - 0.6, ry, a: [w, 1.6, d, v] }); for (const t of [-0.3, 0.1, 0.34]) along('dalleAutoroute', t * L, { a: [L * 0.22, l * 0.9, (HH(v, t) - 0.5) * 0.7] }); }
         else if (is(/TRAM EN TRAVERS/)) { along('tramAutoroute', -L * 0.22, { a: [0], ry: ryL + 0.3 }); along('tramAutoroute', L * 0.22, { a: [2], ry: ryL - 0.22 }, l * 0.1); barriers(-l * 0.38); }
         else if (is(/MAT TRAM/)) { slab('steel', x, y, z, 0.28, 7.4, 0.28); slab('concrete', x, y, z, 0.7, 0.4, 0.7); }
         else if (is(/TRAM [ABC]/)) set('tramAutoroute', x, z, { y: y + 0.02, ry, a: ['ABC'.indexOf(label.slice(-1))] });
-        else if (is(/BALISE/)) { along('barriereAutoroute', 0, { s: [1.85, 1, 1] }); const [ax, az] = off(-L / 2 + 0.15), [bx, bz] = off(L / 2 - 0.15); quad('chevron', [ax, y + 0.98, az], [bx, y + 0.98, bz], [bx, y + 1.9, bz], [ax, y + 1.9, az], 0.92); for (const t of [-L / 2 + 0.5, L / 2 - 0.5]) slab('steel', ...[off(t)[0], y + 0.85, off(t)[1]], 0.08, 0.2, 0.08); }
         else if (is(/FLECHE CHANTIER/)) set('flecheChantierAutoroute', x, z, { y, ry }).scale.setScalar(1.4);                       // (a big one: it must be read from the top of the fallen span)
         else if (is(/BARRAGE MILITAIRE/)) { barriers(-l * 0.3); along('camionAutoroute', -L * 0.12, { a: [2], ry: ryL + 0.15 }, l * 0.15); along('sacsAutoroute', L * 0.28, { a: [Math.min(10, L * 0.3)] }, l * 0.1); }
         else if (is(/CONVOI MILITAIRE/)) { along('camionAutoroute', -L * 0.32, { a: [2] }); along('blindeAutoroute', -L * 0.05, { ry: ryL + 0.3 }); along('camionAutoroute', L * 0.24, { a: [2], ry: ryL - 0.1 }); barriers(-l * 0.4); }
@@ -118,8 +117,6 @@
         else if (is(/MIRADOR/)) set('miradorAutoroute', x, z, { y, ry });
         else if (is(/TENTE/)) along('tenteAutoroute', 0);
         else if (is(/SACS/)) along('sacsAutoroute', 0, { a: [L] });
-        else if (is(/BARRIERES ECRASEES/)) { for (let i = 0; i < 5; i++) along('barriereAutoroute', (HH(v, i) - 0.5) * (L - 3), { y: y + (i > 2 ? 0.55 : 0), ry: ryL + (HH(v, i + 5) - 0.5) * 2.2, rz: i > 2 ? 0.5 : (HH(v, i + 9) - 0.5) * 0.5 }, (HH(v, i + 3) - 0.5) * Math.max(0, l - 2)); set('eboulisAutoroute', x, z, { y: y - 0.1, ry, a: [w * 0.7, 0.8, d * 0.7, v] }); }
-        else if (is(/BARRIERES/)) barriers(0, 0.14);
         else if (is(/BUS RENVERSE/)) { along('busAutoroute', 0, { a: [BODIES[v & 1 ? 0 : 3]], y: y + 1.28, rz: Math.PI / 2 }, 1.5); if (L > 16) cars(0); }
         else if (is(/BUS/)) { along('busAutoroute', 0, { a: [0xa84430] }); tree(...off(-1.2), y + 0.4, 7.5, 2.6, 4); vine(...(([a, b]) => [a, y + 3.1, b])(off(3.2, 1.3)), ryL + Math.PI / 2, 2, 3); } // (a tree has grown through its floor and out of its roof)
         else if (is(/BARRICADE/)) { cars(0); barriers(-l * 0.35); }
@@ -131,21 +128,27 @@
         else if (is(/ARBRE TOMBE/)) set('arbreTombeAutoroute', x, z, { y, ry: ry + (long ? 0 : Math.PI / 2), a: [L * 0.9] });
         else if (is(/ARBRE/)) { tree(x, z, y, ht + 3, ht > 12 ? 5.5 : 2.8, v); decal('leaves', x, y + 0.1, z, 6, 6, HH(v, 5) * 6); }
         else if (is(/BUISSON/)) bush(x, z, y, w * 1.25, 1.5 + HH(v, 3), d * 1.25, v);
-        else if (is(/LAMPADAIRE TOMBE/)) set('lampadaireAutoroute', ...off(-L / 2), { y: y + 0.25, ry: ryL - Math.PI / 2, rz: -1.52, s: [1, 0.7, 1] });
         else if (is(/LAMPADAIRE/)) { set('lampadaireAutoroute', x, z, { y, ry, a: [HH(v, 3) < 0.3 ? 0.2 : 0] }); slab('concrete', x, y, z, w, 0.5, d, ry); }
         else if (is(/BARGE/)) along('bargeAutoroute', 0, { y: -1.2, ry: ryL + 0.25 });
         else if (is(/ECHAFAUDAGE/)) { set('echafaudageAutoroute', x, z, { y, ry, a: [w, ht + 2, d, v] }); set('eboulisAutoroute', x, z, { y, ry, a: [w, 1.7, d, v, 1] }); }
-        else if (is(/TRAVEE EFFONDREE|DALLE CASSEE/)) { set('dalleAutoroute', x, z, { y, ry, a: [w, d, 0.3] }); if (w > 12) set('eboulisAutoroute', x, z, { y, ry, a: [w, 2, d, v, 1] }); }
+        else if (is(/TRAVEE EFFONDREE/)) { set('dalleAutoroute', x, z, { y, ry, a: [w, d, 0.3] }); if (w > 12) set('eboulisAutoroute', x, z, { y, ry, a: [w, 2, d, v, 1] }); }
         else if (is(/ROSELIERE/)) { const n = Math.max(7, Math.min(46, Math.round(w * d / 2.6))), me = new THREE.Mesh(KIT.mix(Array.from({ length: n }, (_, i) => [shape('roseauAutoroute', [[0x8aa850, 0x9cb058, 0x74964a][i % 3]]), KIT.at({ x: (HH(v, i + 20) - 0.5) * l * 0.9, z: (HH(v, i + 40) - 0.5) * L * 0.92, ry: i * 2.4, s: 0.8 + 0.5 * HH(v, i + 60) })])).leaf, KM.leaf); me.position.set(x, -0.45, z); me.rotation.y = ryL; h.scene.add(me); REEDS.push(me);
           for (let i = 0; i < 2; i++) set('nenupharAutoroute', ...off((HH(v, i + 80) - 0.5) * L, (i ? 1 : -1) * (l / 2 + 0.5)), { y: 0.02, ry: i + v, s: 0.8 + 0.4 * HH(v, i + 82) }); }
-        else if (is(/MUR TREMIE/)) slab('concrete', x, -4.6, z, w, 8, d, ry);                                                       // the walls of the tram trench, from under its floor to a parapet 0.9 m above the street
         else return false; return true; };
-      // every solid box of the map with a name gets its scenery, on the lane's ground at that place (the lane's own altitude where one passes within 30 m at that level, the ground elsewhere)
-      const NONE = /^(ILOT|PARC|TALUS|QUAI TRAM|TRAVEE TOMBEE)$/; // built by the city (ville), the hole (trou), the tram line (metro) and the bridge (pont), from the same boxes
-      for (const [x, z, hx, hz, ry, oy, label, ht] of M.obst) { if (!label || NONE.test(label)) continue; let y = null, bd = 900; for (const s of S) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd && Math.abs(s.y - oy) < 4) { bd = d; y = s.y; } }
+      // edge(a, n): the edge of the lane on n samples from a: a concrete barrier 0.9 m high whose foot is the road's wall (s.w), and round the outside of every bend a band of red and white chevrons over it, pointing the way the road goes
+      const PROFILE = [[0, -0.6], [0, 0.14], [0.19, 0.38], [0.26, 0.9], [0.5, 0.9], [0.8, -0.6]], bend = i => [-4, -2, 0, 2, 4].reduce((b, k) => { const c = S[(i + k + N) % N].k; return Math.abs(c) > Math.abs(b) ? c : b; }, 0);
+      const chevrons = (a, n, y) => { for (let k = 0, i0 = -1, sd = 0; k <= n; k++) { const c = bend(a + k), q = k < n && Math.abs(c) > 0.018 ? -Math.sign(c) : 0; if (q === sd) continue;
+        if (sd) { const P = [], U = [], ix = []; for (let j = i0; j <= k; j++) { const s = S[(a + j) % N], d = sd * (s.w + 0.38), x = s.x - s.tz * d, z = s.z + s.tx * d, m = 2 * (j - i0), u = j * 2; P.push(x, s.y + y(s), z, x, s.y + y(s) + 1, z); U.push(u, 0, u, 1); if (j > i0) ix.push(m - 2, m, m + 1, m - 2, m + 1, m - 1); } mesh(MAT.chevron, P, U, ix); }
+        sd = q; i0 = k; } };
+      const lip = s => Math.max(0, 2.5 - s.y), edge = (a, n, up = () => 0) => { for (const sd of [-1, 1]) { PROFILE.slice(1).forEach(([o1, y1], k) => { const [o0, y0] = PROFILE[k]; h.ribbon(a, n, s => sd * (s.w + o0), s => y0 + up(s), s => sd * (s.w + o1), s => y1 + up(s), MAT.concrete, 4); }); } chevrons(a, n, () => 0.96); };
+      edge(I.tremie, N - I.tremie + I.rampe); edge(I.sol, I.bord + 2 - I.sol, lip); // (lip: level with the street to the very edge of the hole, where the lane already falls)
+      for (const sd of [-1, 1]) h.ribbon(I.eauA + 2, I.eauB - I.eauA - 4, s => sd * (s.w - 0.02), -0.3, s => sd * (s.w - 0.02), 0.42, MAT.slime, 4); // where the water once stood
+      // everything of the map's decor gets its scenery, on the lane's ground at that place (the lane's own altitude where one passes within 30 m at that level, the ground elsewhere)
+      const NONE = /^(ILOT|PARC|TALUS|TRAVEE TOMBEE)$/; // built by the city (ville), the hole (trou), the tram line (metro) and the bridge (pont), from the same boxes
+      for (const [x, z, hx, hz, ry, oy, label, ht] of M.decor) { if (NONE.test(label)) continue; let y = null, bd = 900; for (const s of S) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd && Math.abs(s.y - oy) < 4) { bd = d; y = s.y; } }
         if (!real(label, 2 * hx, ht, 2 * hz, x, y ?? g.hAt(x, z), z, ry)) console.warn('autoroute: nothing built for', label); }
-      const O = M.obst.map(([x, z, hx, hz, ry, y, label, ht]) => ({ x, z, hx, hz, ry, y, label, ht }));
-      for (const z of ZONES) AUTOROUTE[z]({ h, g, I, zone, O, MAT, KM, BODIES, LAMPS, kit, set, slab, quad, mesh, decal, real, tree, bush, tuft, creeper, vine, HH, cityY, groundY, G, colL, colR, row });
+      const O = M.decor.map(([x, z, hx, hz, ry, y, label, ht]) => ({ x, z, hx, hz, ry, y, label, ht }));
+      for (const z of ZONES) AUTOROUTE[z]({ h, g, I, zone, O, MAT, KM, BODIES, LAMPS, chevrons, kit, set, slab, quad, mesh, decal, real, tree, bush, tuft, creeper, vine, HH, cityY, groundY, G, colL, colR, row });
       const tick = AUTOROUTE.vie({ h, g, I, zone, O, MAT, BODIES, kit, set, slab, quad, mesh, HH, cityY, groundY, water, KM, SWAY, LAMPS, REEDS, tuft, bush, tree, vine }); // life and atmosphere, before the merge: what it animates stays out of the kit
       flush(); window.CELLS.ground(h, g, 400); AUTOROUTE.openStop(h); // (src/render/cells.js)
       weld(h, kit); // one mesh per material
