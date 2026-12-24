@@ -117,7 +117,7 @@
     touge(tools) {
       // one material per look: two places that ask for the same one share it, hence one draw pass; own() = a material of its own, for the lights that blink
       const own = tools.mat, looks = new Map(), h = { ...tools, mat: (...a) => { const k = JSON.stringify(a); if (!looks.has(k)) { const m = own(...a); if (/^(lacquer|paint|steelMat|concretePart)$/.test(a[0]) && !(a[1] || {}).retroRefl) m.userData.family = a[0]; looks.set(k, m); } return looks.get(k); } }; // family: the tints of one texture go in one pass
-      const { THREE, S, N, W, rnd } = h;
+      const pack = CELLS(h), { THREE, S, N, W, rnd } = h;
       // the torrent at the foot of the climb (pt 2): a 7 m gorge winding across the road, under a stone bridge
       const sp = S[pt(h, 2)], ravine = (x, z) => { const dx = x - sp.x, dz = z - sp.z, v = dz * sp.tx - dx * sp.tz, u = dx * sp.tx + dz * sp.tz - 6 * Math.sin(v / 25);
         return Math.abs(v) > 90 || Math.abs(u) > 9 ? 0 : 7 * (1 - (u / 9) ** 2) * Math.min(1, (90 - Math.abs(v)) / 20); };
@@ -319,6 +319,7 @@
         insts(h, 'pylonHT', { steelMat: h.mat('matGray'), insulation: h.mat('lacquer', { c: 0xd8dce0 }), fire: lightPylon }, line.pts.slice(1, 4).map(([x, y, z]) => [x, y, z, line.ry, line.k]));
         const att = line.pts.map(at6); for (let q = 0; q < 4; q++) for (let c = 0; c < 6; c++) for (let j = 0; j < 16; j++) wires.push(...cable(att[q][c], att[q + 1][c], j / 16), ...cable(att[q][c], att[q + 1][c], (j + 1) / 16));
         const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const lg = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x23272c })); lg.userData.cables = 1; h.scene.add(lg); }
+      { const live = new Set([blinkerMat, lightPylon]); pack({ plain: /forestTouge/, drawn: /rockTouge|kenchiTouge|shotcreteTouge/, skip: m => live.has(m.material) }); } // src/render/cells.js: the forest in blocks, light versions far away
       const redTone = ville(h, g); // the megalopolis below, west of the hairpins
       return (dt, now) => { blinkerMat.color.setHex((now / 450 & 1) ? 0xff8c1a : 0x3a2008); const r = now % 1500 < 700 ? 0xff2018 : 0x300404; redTone.color.setHex(r); lightPylon.color.setHex(r); water.map.offset.x += dt * 0.3;
         if (views.length) { for (const m of nears) { const b = m.geometry.boundingSphere, d = 180 + b.radius; m.visible = views.some(p => p.distanceToSquared(b.center) < d * d); } views.length = 0; } };
