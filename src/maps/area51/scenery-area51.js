@@ -33,7 +33,7 @@
 
   Object.assign(SCENERY, {
     area51(h) {
-      const { THREE, S, N, T } = h, k = h.M.sc, idx = (x, z) => near(h, x * k, z * k), [t0, t1] = B1.map(p => idx(...p));
+      const pack = CELLS(h), { THREE, S, N, T } = h, k = h.M.sc, idx = (x, z) => near(h, x * k, z * k), [t0, t1] = B1.map(p => idx(...p));
       const rooms = ROOMS.map(([a, b, L, R, clear]) => [idx(...a), idx(...b), L, R || 130, clear, !!R]), room = i => rooms.find(r => i >= r[0] && i <= r[1]) || [0, 0, 12, 12, 10, true];
       const over = new Map(); for (let i = t0; i <= t1; i++) over.set(S[i], S[t0].y + (S[t1].y - S[t0].y) * (i - t0) / (t1 - t0)); // natural ground over B1: a straight line between the two portals
       // the range closes the basin to the south (z > 1380) and west (x < 100)
@@ -55,10 +55,7 @@
         return f * (y - a) - (1 - f) * (Math.max(hills(X, Z) * ss((far - 22) / 45), bank) + swell(X, Z, far - s.w) - 2 * wash(X, Z) - dent(X, Z)); }; // in the open, hills rise from 22 m off the axis (full height 45 m further)
       const g = terrain(h, { stepSec: 10, margin: 400, ground: s => over.get(s) ?? s.y, hollow, mat: h.mat('fanArea51', { rep: [0.625, 0.625] }),
         layerSet: [{ tex: ['vernisArea51'], weight: (x, z) => 0.85 * ss((patch(x / k, z / k, 64, 17) * 0.65 + patch(x / k, z / k, 23, 18) * 0.35 - 0.5) / 0.14) }, { tex: ['playaArea51'], rep: 2, weight: (x, z) => ss((335 - z / k) / 50) * ss((x / k - 1010) / 50) }, { tex: ['rocheArea51', '#a5604a'], slope: [0.12, 0.3], side: 1, rep: 1.25 }, { tex: ['ouedArea51'], rep: 2, weight: (x, z) => wash(x / k, z / k) }] }); // ground: gravel fan, the pale clay of the dry lake from the north edge of runway A (runway B lies on the lake), bare rock where it is steep, dark varnished pebbles in patches
-      // the ground in tiles of 80 x 80 cells that share their vertices: what is behind the camera is not drawn (dyn: the engine's merge would glue them back)
-      { const src = g.mesh.geometry, I = src.index.array, P = src.attributes.position.array, nx = Math.round((g.box[2] - g.box[0]) / 10) + 1, cells = new Map(); for (let i = 0; i < I.length; i += 3) { const v = I[i], key = Math.floor(v % nx / 80) + ':' + Math.floor(Math.floor(v / nx) / 80); (cells.get(key) || cells.set(key, []).get(key)).push(I[i], I[i + 1], I[i + 2]); }
-        for (const l of cells.values()) { const G = new THREE.BufferGeometry(), b = new THREE.Box3(), v = new THREE.Vector3(); for (const a in src.attributes) G.setAttribute(a, src.attributes[a]); G.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1)); for (const i of l) b.expandByPoint(v.fromArray(P, i * 3)); G.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); G.boundingBox = b;
-          const m = new THREE.Mesh(G, g.mesh.material); m.receiveShadow = true; m.userData.dyn = 1; h.scene.add(m); } h.scene.remove(g.mesh); }
+      CELLS.ground(h, g, 500); // in tiles, with fewer triangles where it is flat (src/render/cells.js)
       // the game draws the roadway at a constant ±W; the walls are at ±s.w (M.wide): the roadway is laid again at the real width, as on givre
       // On the full-width stretch of runway A (60 m) that texture would be stretched three times: there the roadway is laid in 32 m tiles of the runway's own surface (pisteArea51), with its touchdown and aiming-point marks
       const lay = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, full = S.map((s, i) => s.w > 29.5 ? i : -1).filter(i => i >= 0), f0 = full[0], tiles = Math.floor((full[full.length - 1] - f0) / 16);
@@ -131,6 +128,7 @@
       const FLAT = new Set(['murB1', 'vouteB1', 'solB1', 'danger', 'steel', 'gray', 'sign', 'trefle', 'yellow', 'paintW', 'stripe', 'floorIn', 'tarmac', 'piste', 'playa', 'far'].map(n => MAT[n])); // underground, or flat on something that already casts
       for (const o of kit.children) if (!o.userData.dim) o.traverse(m => { if (m.isMesh && m.material.isMeshLambertMaterial && !m.material.transparent && !m.material.alphaTest && !m.material.polygonOffset && !FLAT.has(m.material)) m.castShadow = true; });
       const clear = []; kit.traverse(m => { if (m.isMesh && m.material.transparent) clear.push(m); }); for (const m of clear) veils.attach(m); weld(h, veils);
+      pack({ plain: /grain|metalPale|tole/, drawn: /falaise|roche/, block: 300 }); // blocks with light versions (src/render/cells.js)
       return tick;
     },
   });
