@@ -5,9 +5,9 @@ window.FILL_PLAGE = c => {
   const PINK = 0xe8468c, TEAL = 0x1fb5a8, YELLOW = 0xf2c230, ORANGE = 0xf07028, WHITE = 0xf6f2e8, BLUE = 0x2c6fb0, SWIM = [PINK, YELLOW, TEAL, ORANGE, BLUE, 0xc68a5a, WHITE], PAINT = [0x4fb8b0, 0xe8604a, 0xf0c040, 0x6aa8d8, 0xf0e6d0, 0x8cc070, 0xe88aa8], SHORTS = [0x2c4f8a, 0x7a3a2a, 0x2a6a5a, 0xd8c8a0], BLOOM = [0xe0409a, 0xf07840, 0xd03a6a, 0xf8e8f0];
   // set(label, args, i, o, { ry, s, c, y, r }): at sample i, o metres from the axis (negative = left), its front (-Z) towards the road; refused within r metres of the road
   const set = (label, a, i, o, { ry = 0, s = 1, c: tint, y, r = 0.3 } = {}) => { const j = (i % N + N) % N, q = S[j], [x, z] = off(j, o); if (gap(x, z) < r) return false; put(label, a, x, y ?? q.y - 0.05, z, face(q, Math.sign(o)) + ry, s, tint); return true; };
-  // body: a person facing the road; lone(x, z): anywhere, turned at random
-  let kp = 0; const body = (kind, i, o, p = {}) => { const k = kp++; return set('bodyPlage', [kind, k % 4, SHORTS[(k >> 1) % 4]], i, o, { c: SWIM[k * 3 % 7], ...p, ry: 1.5708 + (p.ry || 0) }); };
-  const lone = (kind, x, y, z, r, tint) => { const k = kp++; if (gap(x, z) > 0.4) put('bodyPlage', [kind, k % 4, SHORTS[k % 4]], x, y, z, r, 1, tint ?? SWIM[k * 3 % 7]); };
+  // body: a person facing the road; lone(x, z): anywhere, turned at random; nobody within 3 m of what rolls
+  let kp = 0; const body = (kind, i, o, p = {}) => { const k = kp++; return set('bodyPlage', [kind, k % 4, SHORTS[(k >> 1) % 4]], i, o, { c: SWIM[k * 3 % 7], r: 3, ...p, ry: 1.5708 + (p.ry || 0) }); };
+  const lone = (kind, x, y, z, r, tint) => { const k = kp++; if (gap(x, z) > 3) put('bodyPlage', [kind, k % 4, SHORTS[k % 4]], x, y, z, r, 1, tint ?? SWIM[k * 3 % 7]); };
   const clear = (x, z, r) => { for (let k = SOUP.length - 1; k >= 0; k--) if (Math.hypot(SOUP[k][2] - x, SOUP[k][4] - z) < r) SOUP.splice(k, 1); for (const l of [L.cocos, L.boats, L.poles]) for (let k = l.length - 1; k >= 0; k--) if (Math.hypot(l[k][0] - x, l[k][2] - z) < r && gap(l[k][0], l[k][2]) > 1.5) l.splice(k, 1); };
   const span = (a, b, step, f) => { const n = (b - a + N) % N; for (let k = 0; k <= n; k += step) f((a + k) % N, k / step | 0); };
 
