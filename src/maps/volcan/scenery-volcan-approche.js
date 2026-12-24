@@ -22,6 +22,6 @@
   by('chenilleVolcan', 3050, -1, 24, { turn: 0.7, a: ['orange'] }); by('chenilleVolcan', 1980, -1, 30, { turn: -0.5, a: ['white'] });
   // steam vents with their sensors, more of them than before; blocks of black lava; patches of old snow in the hollows of the north face
   [[1900, 40, 11], [2580, 30, 13], [3560, 34, 10], [3180, 26, 12]].forEach(([pk, off, ht], i) => { by('vapeurVolcan', pk, -1, off, { a: [ht, 1.1, i + 7] }); by('capteurVolcan', pk + 5, -1, off - 4); });
-  for (let i = 0; i < 70; i++) { const pk = 1580 + i * 31 + frac(i) * 20, sd = i % 5 ? -1 : 1, w = 0.8 + frac(i, 1) * 2.4; if (clear(pk)) by('rocherVolcan', pk, sd, 3 + frac(i, 2) * (sd < 0 ? 55 : 8), { m: i % 3 ? 'crust' : 'rock', a: [w, w * 0.7, w * 1.1, i] }); }
+  for (let i = 0; i < 70; i++) { const pk = 1580 + i * 31 + frac(i) * 20 + (i === 50 ? 24 : 0) /* clear of the weather hut */, sd = i % 5 ? -1 : 1, w = 0.8 + frac(i, 1) * 2.4; if (clear(pk)) by('rocherVolcan', pk, sd, 3 + frac(i, 2) * (sd < 0 ? 55 : 8), { m: i % 3 ? 'crust' : 'rock', a: [w, w * 0.7, w * 1.1, i] }); }
   [[2760, 62, 26], [3010, 70, 30], [3290, 58, 24], [3520, 66, 28]].forEach(([pk, off, w]) => { const [x, z] = beside(pk, -1, off), [x2, z2] = beside(pk + 36, -1, off + 14); drape('snow', [[x, z, w * 0.5], [(x + x2) / 2, (z + z2) / 2, w], [x2, z2, w * 0.4]], 0.5); });
 };
