@@ -21,7 +21,6 @@
     fontaineParis: () => SHAPES.peintParis('fontaine', { vert: 0x2f5f48 }), boiteParis: () => SHAPES.peintParis('boite', { vert: 0x2c5f45 }, { tile: { livre: 1 } }),
     // river barge turned into a home, 30 m, bow +X, origin at the waterline; c = its hull
     penicheParis: (c = 0x2a2a30) => SHAPES.peintParis('peniche', { coque: c, blanc: 0xe8e0d0, pont: 0x8a6a48, cabine: 0x7a4c30, vitre: 0x2c3846, fer: 0x2a2c30, pot: 0xb0583a }, { tile: { feuille: 2 } }),
-    coursierParis: () => SHAPES.peintParis('coursier', { noir: 0x24242a, cadre: 0x1f5fa8, pantalon: 0x4a4650, chemise: 0xb8452e, peau: 0xd2a488, beret: 0x33323a, papier: 0xeae2cc, sac: 0x7a5a34 }),
     // delivery truck, 9 x 2.5 m on the ground (solid box of sim.js), front +X; zone orange: its hazard lights
     camionParis: () => SHAPES.peintParis('camion', { caisse: 0xe6e8ea, cabine: 0x2c5a8c, vitre: 0x2a3442, noir: 0x1c1d22, chrome: 0xb4b8c0, rouge: 0xc02420 }),
     // sculpted group on a pier of the great arch, 7 m wide, 11 m high

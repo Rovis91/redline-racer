@@ -34,7 +34,7 @@
       let nBati = 0; const immeuble = (x, y, z, ry, w, H, o = {}) => { const seed = ++nBati, low = o.low || 0, n = Math.max(2, Math.min(7, Math.round((H - 4.4) / 3.15))); put('immeubleParis', [x, y, z, ry], { g: SHAPES.immeubleParis({ w, n, seed, low, c: (o.knoll ? KNOLL : FACE)[seed * 5 % 6] }) }); };
       const massif = (x, y, z, ry, w, d, H) => { const seed = ++nBati; put('massifParis', [x, y, z, ry], { g: SHAPES.massifParis({ w, d, seed, n: Math.max(3, Math.round((H - 4.4) / 3.15)), c: FACE[seed * 5 % 6] }) }); };
       const CLOTHES = [[0x3a4a6a, 0x33323a], [0x8a3a30, 0x3a4050], [0xd8cdb4, 0x4a4438], [0x4a6a50, 0x2f3340], [0x6a4a6a, 0x3a3a3a], [0xb08a4a, 0x3a4860]]; let nPerson = 0;
-      const person = (x, y, z, ry, sit = 0) => { const [d, q] = nearest(x, z); if (d < q.w + 0.4) return; const k = nPerson++, [t, b] = CLOTHES[k * 5 % 6]; put('parisien', [x, y, z, ry, 0.96 + (k * 7 % 5) * 0.02], { a: [sit ? 1 : k % 3 === 1 ? 2 : 0, t, b], shade: 0 }); };
+      const person = (x, y, z, ry, sit = 0) => { const [d, q] = nearest(x, z); if (d < q.w + 12 || Math.hypot(x - C[0], z - C[1]) < PL.r + 12) return; /* nobody within reach of the cars */ const k = nPerson++, [t, b] = CLOTHES[k * 5 % 6]; put('parisien', [x, y, z, ry, 0.96 + (k * 7 % 5) * 0.02], { a: [sit ? 1 : k % 3 === 1 ? 2 : 0, t, b], shade: 0 }); };
       const beside = ([x, y, z, ry], a, b) => [x + Math.cos(ry) * a + Math.sin(ry) * b, y, z - Math.sin(ry) * a + Math.cos(ry) * b]; // from a piece at [x, y, z, ry]: a m along its X axis, b m along its Z axis (its front)
       // a strip along the track whose edges follow the local width: fa(s), fb(s) = offsets from the axis; flat, the texture is laid flat (one tile every `tile` m)
       // ya, yb = heights, numbers or functions (s, k) of the sample and of the row in the strip
@@ -229,9 +229,6 @@
         shop(P, 1, 3);
         const tin = h.mat('tin'), r = new THREE.Mesh(h.clothe(h.geo('curtain'), tin), tin); r.userData.dyn = 1; r.position.set(fx + sn * 0.55, s.y + 0.22 + 3.5, fz + cs * 0.55); r.rotation.y = ry; h.scene.add(r);
         h.emis(iB, fx + sn * 1.5, s.y + 2.5, fz + cs * 1.5, 0xffc070, 10, 1.4); return r; })();
-      // the newspaper delivery boy on a bicycle coming down the butte on the right pavement
-      const bike = new THREE.Group(); h.scene.add(bike); let uV = iD0;
-      put('coursierParis', [0, 0, 0], { to: bike }); bike.userData.dyn = 1; // dyn: it moves, outside the merge of the fixed scenery (game.js)
       // ---- the quay: pigeons perched on the roadway that fly off as one arrives, before the underpass (points 26-27) and at its exit (30-31)
       const flights = [pt(h, 26) + 55, h.T.t1 + 30, h.T.t1 + 75].map(i0 => ({ i0, en: 0, t: 0, p: Array.from({ length: 12 }, () => { const s = S[i0 + (al() * 8 | 0)], d = al() * 10 - 5;
         return { x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, r: al() * 6.28, vx: al() * 6 - 3, vy: 3 + al() * 3, vz: al() * 6 - 3 }; }) }));
@@ -247,7 +244,6 @@
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car
         distress.color.setHex(now % 800 < 400 ? 0xffa020 : 0x3a2008);
         const a = (iB - car.idx + N) % N; curtain.scale.y = a < 80 ? Math.max(0.06, a / 80) : a > N - 200 ? 0.06 : 1; // it rises on approach, stays raised after the pass
-        uV += dt * 3; if (uV > iD1) uV = iD0; const s = S[uV | 0], [vx, vz] = edgePt(s, 1, s.w + 1.6); bike.position.set(vx, s.y + 0.22, vz); bike.rotation.y = Math.atan2(-s.tz, s.tx);
         let k = 0, moves = 0; for (const v of flights) { const e = (v.i0 - car.idx + N) % N;
           if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => putPigeon(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; } // reset for the next lap
           if (v.en && v.t < 5) { v.t += dt; const t = v.t; v.p.forEach((q, j) => putPigeon(k + j, q.x + q.vx * t, q.y + q.vy * t + 0.3 * t * t, q.z + q.vz * t, Math.atan2(-q.vz, q.vx), t < 4.5 ? 1 : 0)); moves = 1; }

@@ -6,15 +6,15 @@
     ctx.keep = []; const keep = (a, b, sd = 0) => ctx.keep.push([a, b, sd]); // samples where the street puts no furniture
     const claim = (x, z, w, d, ry) => TAKEN.push([x, z, w / 2, d / 2, ry]);
     keep(0, 3); keep(N - 3, N); // legs of the start gantry
-    { // ---------- night market (points 13 to 16): dragon gate, two rows of stalls smoking, the crowd, lanterns across the street ----------
+    { // ---------- night market (points 13 to 16): dragon gate, two rows of stalls smoking, lanterns across the street ----------
       const i0 = pt(h, 13), i1 = pt(h, 16) - 10, s0 = S[i0 + 2]; let k = 0;
       put('marketGateVille', s0.x, s0.y, s0.z, h.across(s0), 1, W); put('dragonVille', s0.x, s0.y + 13.8, s0.z, h.across(s0) - Math.PI / 2, 1.5);
       box(2 * W - 1, 2.5, 0.4, h.mat('written', { emis: 1 }, 224, 40, '#2a0408', '#ffd05a', '夜市 MARCHE DE NUIT', 26), s0.x + s0.tx * -0.3, s0.y + 9.95, s0.z + s0.tz * -0.3).rotation.y = h.across(s0); // the sign between the two beams
       emis(i0 + 2, s0.x, s0.y + 6.5, s0.z, 0xffd05a, 18, 1.4); emis(i0, s0.x - s0.tx * 7, s0.y + 13, s0.z - s0.tz * 7, 0xffe0b0, 16, 1.8); // the sign lights the road under it, a spotlight the dragon
       for (let i = i0 + 6; i < i1 - 2; i += 3, k++) for (const sd of [-1, 1]) { if ((k + (sd > 0 ? 1 : 0)) % 5 === 4) continue; // gaps between the stalls
         const s = S[i], [x, z] = edgePt(s, sd, W + 6.6); put('marketStallVille', x, s.y + UP, z, dir(s, sd), 1, (k * 3 + (sd > 0 ? 1 : 0)) % 30); if (k % 4 === 1) h.steam(x, s.y + 2, z); }
-      for (let i = i0 + 8, j = 0; i < i1 - 4; i += 12, j++) { const s = S[i], [x, z] = edgePt(s, j & 1 ? 1 : -1, W + 4.4); emis(i, x, s.y + 2.8, z, 0xff9a40, 14, 2.2); } // stoves and bulbs spill onto the pavement, the crowd and the road edge: one side then the other
-      for (let j = 0; j < 90; j++) { const s = S[i0 + 4 + (rnd() * (i1 - i0 - 6) | 0)], sd = rnd() < 0.5 ? -1 : 1, near = rnd() < 0.65, [x, z] = edgePt(s, sd, W + (near ? 2.4 + rnd() * 2.4 : 10.5 + rnd() * 3)), pose = rnd() * 3 | 0; put('passerVille', x, s.y + UP + 0.01, z, rnd() < 0.5 ? -dir(s, sd) : rnd() * 6.28, 1, pose, [0xd04050, 0xf0d040, 0x3a6ad0, 0xf0ece4, 0x2a2838, 0x30a080][rnd() * 6 | 0], pose === 2 ? [0xc8e8ff, 0xff5a7a, 0xfcee0a][rnd() * 3 | 0] : 0); }
+      for (let i = i0 + 8, j = 0; i < i1 - 4; i += 12, j++) { const s = S[i], [x, z] = edgePt(s, j & 1 ? 1 : -1, W + 4.4); emis(i, x, s.y + 2.8, z, 0xff9a40, 14, 2.2); } // stoves and bulbs spill onto the pavement and the road edge: one side then the other
+      for (let j = 0; j < 90; j++) { for (let q = 0; q < 4; q++) rnd(); const pose = rnd() * 3 | 0; if (rnd() >= 0.5) rnd(); rnd(); if (pose === 2) rnd(); } // the draws of the former crowd: without them the whole street after it moves
       // a cable every 7 samples between two masts, seven lanterns hanging with its sag; one line in three lights the street
       const L = [0xff2a30, 0xff2a30, 0xffb030, 0xff2a30, 0xff4a7a]; for (let i = i0 + 9, q = 0; i < i1; i += 7, q++) { const s = S[i], ry = h.across(s), sag = o => 7.7 - 0.9 * (1 - (o / (W + 2)) ** 2); for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 2); box(0.22, 8.2, 0.22, MAT.mast, x, s.y + 3.9, z); }
         for (let j = 0; j < 8; j++) { const a = -(W + 2) + j / 8 * 2 * (W + 2), b = a + (W + 2) / 4, [x, z] = edgePt(s, 1, (a + b) / 2), m = box(Math.hypot(b - a, sag(b) - sag(a)) + 0.05, 0.1, 0.1, MAT.mast, x, s.y + (sag(a) + sag(b)) / 2, z); m.rotation.set(0, ry, Math.atan2(sag(b) - sag(a), b - a), 'YXZ'); }

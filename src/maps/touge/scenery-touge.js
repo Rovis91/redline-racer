@@ -270,22 +270,21 @@
         h.pose('distribIsolated', { plinth: concretePart, carBody: whiteN, face: h.mat('dispenser', GLOW), binOf: whiteN }, p); lightsUp(p, i, -1.2, 1.6, 0xe8f4ff, 11, 2.2); }
       // pts 7-9: the gap on the valley side (trees removed higher up), announced by a viewpoint sign
       h.pose('signView', { pole: steelMat, plate: h.mat('written', retroRefl, 64, 24, '#5a3420', '#f4f0e0', '展望  VIEW', 14) }, marker(h, S[i7 + 6]), [W + 1.6, 0, 0]);
-      // pts 9-10: three cars parked facing the view, lights on, and their drivers standing in front
+      // pts 9-10: three cars parked facing the view, lights on
       { const i = at(i9, i10, 0.35), q = marker(h, S[i]), V = (x, z) => q.localToWorld(new THREE.Vector3(x, 0, z));
         h.pose('boxMesh', asphalt, q, [W + 6, -0.35, 0], 10, 0.6, 34);
         [[-11, 0.25, 'a80', 0x2a5ac8], [-2, -0.1, 'gtr', 0x9aa0a8], [8, 0.2, 'gtr', 0xc8102e]].forEach(([vz, a, type, col]) => car(q, W + 5, vz, a, type, col));
-        [[W + 8.6, -7, 0x8a2a2a], [W + 8.9, -6.2, 0xc8c0a8], [W + 9, 3, 0x2f4a80], [W + 3, 4.5, 0x4a5a3a]].forEach(([px, pz, c], k) => piece('driverTouge', nature, q, [px, 0, pz], 1 - 0.03 * k, (k - 1.5) * 0.3, c)); SITES.push([...edgePt(S[i], 1, W + 6), 15]);
+        SITES.push([...edgePt(S[i], 1, W + 6), 15]);
         lightsUp(q, i, W + 11, 1, 0xfff0d0, 16, 2); }
       const lightPylon = own('lightRed', GLOW);
       // the return (pts 41-48): red-bibbed jizō and their candle, then a lit phone booth
       { const i = pt(h, 43), p = site(i, ext(i), W + 2.6, 0.4); h.pose('jizos', { plinth: concretePart, wood, roofM: h.mat('tileTemple', { emissive: 0x1a222c }), fire: lightSoft }, p); for (const z of [-0.95, 0, 0.95]) piece('jizoTouge', nature, p, [0.1, 0.1, z], z ? 1.15 : 1.35); piece('ravenTouge', nature, p, [-0.4, 2.2, -1.2], 1.1, 1); SITES.push([p.position.x, p.position.z, 3]); lightsUp(p, i, -0.6, 0.4, 0xffa040, 6, 1.2); }
       { const i = pt(h, 46), p = site(i, ext(i), W + 2.8, 0.4); h.pose('cabin', { plinth: concretePart, glassMat: h.mat('paint', { emis: 1, c: 0x9cc4ac }), phone: h.mat('lacquer', { c: 0x2a7a48 }), rackFrame: whiteN }, p); lightsUp(p, i, 0, 2, 0xe0ffe8, 12, 2); SITES.push([p.position.x, p.position.z, 2]); }
-      // the tea house at the foot of the hairpins: gravel court, three drinks machines, lanterns, a car, someone at the door
+      // the tea house at the foot of the hairpins: gravel court, three drinks machines, lanterns, a car
       { const i = 1556, p = site(i, -1, W + 11, 1.2), off = (x, z) => p.localToWorld(new THREE.Vector3(x, 0, z)); p.position.y = S[i].y - 0.45; p.updateMatrixWorld(); for (const x of [-3, 8]) for (const z of [-9, 0, 9]) { const q = off(x, z); SITES.push([q.x, q.z, 6]); }
         h.pose('boxMesh', h.mat('gravel', { c: 0xc8c4b4 }), p, [0.6, -0.45, 0], 11, 1, 26); h.pose('boxMesh', stone, p, [0.6, -0.86, 0], 11.5, 1.7, 26.5);
         h.pose('teaHouseTouge', { stone, wood: h.mat('woodTemple', { emissive: 0x120a06 }), stucco: h.mat('stucco'), shoji: h.mat('shoji', GLOW), pane: h.mat('shoji', { emis: 1, c: 0x9a7448 }), noren: h.mat('norenTouge', { emissive: 0x1a1a24 }), roofM: h.mat('tileTemple', { emissive: 0x222c38 }), blackM: gate.blackM, signboard: h.mat('written', GLOW, 64, 13, '#4a2c1a', '#f4e8c8', '烏峠の茶屋', 12), chochin: h.mat('paint', { emis: 1, c: 0xff4a28 }), red: h.mat('lacquer', { c: 0xd02818 }) }, p);
         for (const z of [8.6, 10, 11.4]) h.pose('distribIsolated', { plinth: concretePart, carBody: whiteN, face: h.mat('dispenser', GLOW), binOf: whiteN }, p, [1.4, 0, z]); for (const z of [-8.4, 7.2]) lamp(p, [-3.2, 0, z], 1.1); car(p, -1.2, -11, 1.5, 'a80', 0x2a5ac8);
-        piece('driverTouge', nature, p, [-0.6, 0.05, 1.3], 0.98, 3, 0x2f4a80); piece('driverTouge', nature, p, [-1.2, 0.05, 9.4], 1, 0.4, 0xc8c0a8);
         lightsUp(p, i, -1.5, 2.6, 0xffb060, 22, 2.6); for (const [z, c] of [[-6, 0xffb060], [10, 0xe8f4ff]]) { const q = off(-0.8, z); h.emis(i, q.x, p.position.y + 2.2, q.z, c, 14, 2.2); } }
       // the tea gardens: two farmhouses above the rows, frost fans
       for (const [j, o, r] of [[1662, 37, 0.15], [1712, 35, -0.2]]) { const p = site(j, 1, W + o, 99); p.rotation.y += r; p.position.y += 0.7; SITES.push([p.position.x, p.position.z, 11]); const m = h.mat('woodTemple', { emissive: 0x120a06 });

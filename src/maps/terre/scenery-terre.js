@@ -1,5 +1,5 @@
 // Placement of the scenery for "terre": adds its function to SCENERY. This file: materials, placing tools, ground, banks along the road, ford, cliffs. The rest in scenery-terre-nature.js (plants, fields, stones),
-// scenery-terre-village.js (hamlet, perched village, mill, pasture, farms) and scenery-terre-rallye.js (service park, spectators, cars, helicopter). See docs/methods/SCENERY.md.
+// scenery-terre-village.js (hamlet, perched village, mill, pasture, farms) and scenery-terre-rallye.js (service park, stands, cars, helicopter). See docs/methods/SCENERY.md.
 (function () {
   const { near, pt, edgePt, marker, terrain } = PLACERS;
   window.TERRE = window.TERRE || {}; // one function per file, called with the shared context below

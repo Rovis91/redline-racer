@@ -1,4 +1,4 @@
-// The upper street of "ville": pavement on both sides of the expressway, a front of shops with flats above, furniture and passers-by, and a few gaps where the lower city opens. Nothing stands nearer than 1.5 m behind the wall.
+// The upper street of "ville": pavement on both sides of the expressway, a front of shops with flats above, furniture, and a few gaps where the lower city opens. Nothing stands nearer than 1.5 m behind the wall.
 (function () {
   const { pt, edgePt } = PLACERS, UP = 0.45; // the pavement stands 0.45 m above the road, so that it shows over the wall
   VILLE.UP = UP;
@@ -21,11 +21,11 @@
           const k = shops[0], i = Math.round((u + v) / 2) % N; if (TINT[k] && u - lit > 11) { lit = u; const [x, z] = edgePt(S[i], sd, W + 4.5); emis(i, x, S[i].y + 3, z, TINT[k], 13, 1.5); } // the shop window lights the pavement and the edge of the road
           u = v + (rnd() < 0.2 ? 0.9 : 0.05); done = 1; break; }
         if (!done) u += 1; } }
-    // furniture and people, group by group along the pavement; W + 1.9 to W + 3 beside the kerb, W + 6.4 against the fronts
+    // furniture, group by group along the pavement; W + 1.9 to W + 3 beside the kerb, W + 6.4 against the fronts
     const set = (label, i, sd, off, { ry = 0, s = 1, y = 0, a = [] } = {}) => { const p = at(i), [x, z] = edgePt(p, sd, off); return put(label, x, p.y + UP + y, z, dir(p, sd) + ry, s, ...a); }; VILLE.set = set;
-    const someone = (i, sd, off, pose = rnd() * 3 | 0) => set('passerVille', i, sd, off, { ry: (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.9, a: [pose, TOPS[rnd() * 6 | 0], pose === 2 ? RAIN[rnd() * 5 | 0] : 0], y: 0.01 }); VILLE.someone = someone;
+    const someone = (i, sd, off, pose = rnd() * 3 | 0) => { for (let q = pose === 2 ? 4 : 3; q--;) rnd(); }; // nobody on the pavement any more: only the draws, without them the rest of the street moves
     const GROUPS = [
-      (i, sd) => { const n = 2 + (rnd() * 2 | 0); for (let k = 0; k < n; k++) set('vendingVille', i, sd, W + 7, { a: [rnd() * 8 | 0] }).forEach(m => { const s = at(i); m.position.x += s.tx * k * 1.25; m.position.z += s.tz * k * 1.25; }); someone(i + 1, sd, W + 5, 1); }, // vending machines, someone reading a phone
+      (i, sd) => { const n = 2 + (rnd() * 2 | 0); for (let k = 0; k < n; k++) set('vendingVille', i, sd, W + 7, { a: [rnd() * 8 | 0] }).forEach(m => { const s = at(i); m.position.x += s.tx * k * 1.25; m.position.z += s.tz * k * 1.25; }); someone(i + 1, sd, W + 5, 1); }, // vending machines
       (i, sd) => { for (let k = 0; k < 3; k++) set('scooterVille', i, sd, W + 3.1, { ry: -sd * 1.9 + (rnd() - 0.5) * 0.2, a: [[0xe02638, 0xf0ece4, 0x20a0a8, 0xf0c020][rnd() * 4 | 0]] }).forEach(m => { const s = at(i); m.position.x += s.tx * k * 0.95; m.position.z += s.tz * k * 0.95; }); set('boardVille', i + 2, sd, W + 5.8, { ry: 0.5, a: [rnd() * 16 | 0] }); }, // scooters in a row
       (i, sd) => { set('planterVille', i, sd, W + 3.2); set('cherryVille', i, sd, W + 3.2, { y: 0.55, ry: rnd() * 6, s: 0.9 + rnd() * 0.25, a: [rnd() * 2 | 0] }); if (rnd() < 0.5) someone(i + 1, sd, W + 5); }, // cherry tree in its planter
       (i, sd) => { set('lampVille', i, sd, W + 2.2, { ry: Math.PI / 2, a: [rnd() < 0.7 ? 0xffc878 : 0xc8e8ff] }); someone(i + 1, sd, W + 4 + rnd() * 2, 2); someone(i + 1, sd, W + 5 + rnd(), 0); },

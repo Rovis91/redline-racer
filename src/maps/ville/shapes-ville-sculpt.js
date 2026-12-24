@@ -21,8 +21,6 @@
     robotVille: () => painted(M.robot, { tints: { blanc: 0xd8dcec, rouge: 0xff2a48 } }),
     // carp, 10 m, for the holograms: one geometry, tinted parts
     koiVille: () => painted(M.koi, { tints: { carpe: 0xff7a30, nageoire: 0xffe0c0, oeil: 0xffffff } }).paintV,
-    // passer-by, 1.75 m; pose 0 walking with a bag, 1 reading a phone, 2 under an umbrella; top and umbrella = their tints
-    passerVille: (pose = 0, top = 0xd04050, umbrella = 0xc8e8ff) => painted(M['passer' + pose], { tints: { haut: top, parapluie: umbrella } }),
     scooterVille: (c = 0xe02638) => painted(M.scooter, { tints: { coque: c } }),
     // cherry tree, 5.5 m, v = 0 or 1: wood in paintV, blossom in its own zone
     cherryVille: (v = 0) => { const Z = painted(M['cherry' + v], { keep: ['fleur'] }), t = SHAPES.sculpt(M['cherry' + v], { tile: { fleur: 4 } }).fleur; t.setIndex(Array.from({ length: t.attributes.position.count }, (_, i) => i)); return { paintV: Z.paintV, fleur: t }; },

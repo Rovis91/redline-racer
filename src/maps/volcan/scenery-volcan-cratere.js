@@ -2,7 +2,7 @@
 // The rock, the trench of the galleries, their lid and headwalls are the terrain (scenery-volcan.js). The north gallery is the engine tunnel (M.tun); the south-west one is built here.
 // On the floor the drilling rig stands on the right of the road (west), the lava lake lies on its left (east); the cable climbs the south wall to the observatory on the rim, straight ahead.
 // set(), by(), slab(), strip(), line(), scatter() are described in scenery-volcan.js; the shapes in shapes-volcan-<family>.js.
-(window.VOLCAN = window.VOLCAN || {}).cratere = ({ h, set, by, slab, strip, gal, range, line, scatter, folk, MAT, LAKE }) => {
+(window.VOLCAN = window.VOLCAN || {}).cratere = ({ h, set, by, slab, strip, gal, range, line, scatter, MAT, LAKE }) => {
   const pkOf = i => i / h.N * 6578, [g0, g1] = gal[1];
   // portal(i): a mouth at sample i, a plain concrete frame against the basalt headwall of the terrain (lid() of scenery-volcan.js): two piers and a deep lintel
   const portal = i => { for (const sd of [-1, 1]) slab('concrete', pkOf(i), 2.5, 9.5, 3, 0, sd * (h.S[i].w + 1.25)); slab('concrete', pkOf(i), h.S[i].w * 2 + 5, 3.2, 3, 6.3); };
@@ -32,5 +32,5 @@
   // blocks fallen from the walls lie at the foot of the scree, largest near the wall
   [[-200, -1000, 5], [-40, -1006, 4], [-212, -856, 5], [-30, -822, 5], [-216, -946, 4]].forEach(([x, z, w], i) => set('rocherVolcan', x, z, { m: 'rock', a: [w, w * 0.7, w, i + 3] }));
   scatter(a0, a1, 'crust', 22);
-  [[mid - 8, 1, 9, 0], [mid - 12, 1, 9.6, 4], [mid + 9, 1, 10, 2], [mid - 44, -1, 5, 3], [mid - 47, -1, 5.6, 0], [mid + 26, 1, 7, 1]].forEach(([pk, sd, off, pose], i) => folk(pk, sd, off, pose, i % 2 ? 0 : 2, { turn: i * 2 })); // the crew of the rig, two scientists on the lake side
+
 };

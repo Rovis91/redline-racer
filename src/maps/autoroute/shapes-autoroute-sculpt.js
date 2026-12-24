@@ -56,9 +56,8 @@
     buissonAutoroute: (c = 0x5a8a3a, lite = 0) => model(lite ? 'bushFar' : 'bush', { c: { leaf: c } }), lierreReliefAutoroute: (k = 0, c = 0x4a7a34, lite = 0) => lite ? model('ivyFar', { c: { leaf: c } }) : model('ivy' + k, { c: { leaf: c } }), lianeAutoroute: (c = 0x5a8a3a) => model('vine', { c: { leaf: c } }),
     // tall grass (k = 0 a full tuft, 1 a sparse one), clump of reeds 2.3 m, raft of water lilies 3 m across
     touffeAutoroute: (k = 0, c = 0x9aa850) => model('grass' + k, { c: { leaf: c } }), roseauAutoroute: (c = 0x8aa850) => model('reeds', { c: { leaf: c, bark: 0x6a4428 } }), nenupharAutoroute: () => model('lily', { c: { leaf: 0x6aa04a } }),
-    // stag 2.4 m to the antlers, doe grazing, fox seated, heron 1.15 m; a survivor, pose 0 standing, 1 seated on 0.46 m, 2 waving, c = their clothes
+    // stag 2.4 m to the antlers, doe grazing, fox seated, heron 1.15 m
     cerfAutoroute: () => model('stag'), bicheAutoroute: () => model('doe', { c: { fur: 0xb88858 } }), renardAutoroute: () => model('fox'), heronAutoroute: () => model('heron', { c: { fur: 0xb4bcc4 } }),
-    survivantAutoroute: (pose = 0, c = 0xb85a3a, b = 0x4a5260) => model('person' + pose, { c: { chemise: c, pantalon: b } }),
     // a piece of rubble, about 1 to 2 m: 0 slab with its bars, 1 brickwork, 2 beam, 3 pipe, 4 loose bricks
     decombreAutoroute: (k = 0) => model('chunk' + k),
     // heap of rubble filling w x d, ht high at its crest toward +Z: a body of dust and broken masses, then slabs with their bars, brickwork, beams, pipes and loose bricks laid on it, each piece distinct.

@@ -68,7 +68,7 @@
   const paint = z => SKIN[FLAT[z] || z]; // the plain-paint tint of a colour name
   window.VOLCAN = window.VOLCAN || {}; VOLCAN.forge = { MATS, SKIN, V, lim, hash, tone, bx, cy, rev, extr, qd, win, door, moved, lying, lattice, gable, gableFar, make, model, paint, off, TAU };
 
-  const COATS = [0xf0b428, 0x2f6fa8, 0xc8452e, 0x4a6a4a, 0x3b4048, 0xe8e2d0], HATS = [0xb8342c, 0xe8e2d0, 0x2f4a6a, 0xd8a030], far = (name, f) => { SHAPES[name].far = (...a) => make(f(...a), 'mPaint'); };
+  const far = (name, f) => { SHAPES[name].far = (...a) => make(f(...a), 'mPaint'); };
   Object.assign(SHAPES, {
     // fallen block or outcrop, w x ht x d, z = its tint (rock, crust, scoria, lichenRock): one of four split blocks, its foot deep in the ground, so that it holds on a slope
     rocherVolcan: (w = 10, ht = 6, d = 10, seed = 0, z = 'rock') => make(model('rock' + Math.floor(Math.abs(seed)) % 4, { s: [w * 1.1, ht * 1.1, d * 1.1], foot: Math.max(2, Math.max(w, d) * 0.6), tint: { rock: z } })),
@@ -80,8 +80,6 @@
     // sheep, head to +X: pose 0 looking up, 1 grazing, 2 lying; coat 0 white, 1 brown, 2 grey. Pony: pose 0 head up, 1 grazing; coat 0 to 2
     moutonVolcan: (pose = 1, coat = 0) => make(model('sheep' + pose, { tint: { fleece: ['mSoft', [0xf0ebdd, 0x6a4c36, 0x9a958a][coat]] } })),
     poneyVolcan: (pose = 0, coat = 0) => make(model('pony' + pose, { tint: { coat: ['mPaint', [0x8a5230, 0x4a3426, 0xb8a588][coat]], mane: ['mSoft', [0x3a2418, 0x1e1814, 0xf0e8d4][coat]] } })),
-    // somebody of the island or of the expedition, 1.75 m, face to +X: pose 0 standing, 1 walking, 2 waving, 3 crouching at work, 4 carrying a crate, 5 hauling a rope; c picks the coat and the hat
-    gensVolcan: (pose = 0, c = 0) => make(model('folk' + pose, { tint: { coat: ['mPaint', COATS[c % 6]], hat: ['mSoft', HATS[(c * 3 + 1) % 4]] } })),
     macareuxVolcan: (n = 5, seed = 0) => make(Array.from({ length: n }, (_, i) => moved(model('puffin'), (hash(i, seed) - 0.5) * n * 0.7, 0, (hash(i, seed + 3) - 0.5) * 1.8, hash(i, seed + 5) * TAU, 1.7))), // n puffins on the turf, drawn 1.7 times their size: at their own they would be two pixels
     // boats, bow to +X, origin at the waterline: trawler, L long; open rowing boat, L long (hull = its paint)
     bateauVolcan: (L = 18, hull = 'blue') => make(model('trawler', { s: L / 18, tint: { hull } })),

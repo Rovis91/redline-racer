@@ -388,8 +388,7 @@
         const pm2 = new THREE.Points(mg2, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true })); pm2.frustumCulled = false; carousel.add(pm2);
         const gu = [[562, 20], [574, 20], [666, 22], [678, 22]].map(([x, z]) => [x, 0.05, z, Math.PI]);
         insts(h, 'ticketDesk', { hut: M('metalPale', { c: 0xf4ece0 }), pane: M('towerWindows', GLOW, ['#ffe2a0']), awning: M('striping', GLOW), signboard: M('written', GLOW, 64, 14, '#c8304a', '#ffffff', 'TICKETS', 9) }, gu);
-        const file = []; for (let k = 0; k < 14; k++) file.push([560 + (k % 7) * 2.2 + (k > 6 ? 108 : 0), 0.05, 15.5 + (rnd() - 0.5), rnd() * 6.3, 0.95 + rnd() * 0.1]);
-        crowd(file);
+        for (let k = 0; k < 42; k++) rnd(); // the draws of the former queue: without them the scenery after it moves
         const gl = [], gc = []; for (let x = 548; x <= 692; x += 2) { gl.push(x, 4 - Math.abs(Math.sin((x - 548) / 12 * Math.PI)) * 1.2, 15); gc.push(...[[1, 0.85, 0.3], [1, 0.4, 0.7]][(x / 2) & 1]); } // scalloped garland along the esplanade
         dots(gl, gc);
         for (const x of [560, 620, 680]) h.emis(near(h, x, 0), x, 5, 24, x === 620 ? 0xff6ab0 : 0xffd890, 30, 1.8); }

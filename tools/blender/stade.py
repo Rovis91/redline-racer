@@ -144,5 +144,5 @@ def drums(): # kit on a riser, 3 m wide: two bass drums, toms, cymbals on stands
 
 M0 = [(1.9, (1.9, 1.5, 1.0), (0, 0, .35)), (1.3, (1.5, 1.3, .8), (2.6, .9, .1)), (1.2, (1.6, 1.4, .7), (-2.6, -.7, .1))]; M1 = [(1.5, (2.2, 1.6, .95), (.6, 0, .2)), (1.3, (1.3, 1.6, .85), (-1.9, 1.0, .15)), (.9, (1.5, 1.2, .8), (3.1, -1.4, 0))]
 SETS = {'mtWheel': mt_wheel(), 'mtChassis': mt_chassis(), 'mtDog': mt_dog(), 'mtBull': mt_bull(), 'mtPick': mt_pick(), 'dino': dino(), 'crushed0': crushed(3, 1), 'crushed1': crushed(8, .35), 'mascot': mascot(), 'loader': loader(), 'crane': crane(),
-    'mound0': mound(2, M0, 120), 'mound1': mound(5, M1, 120), 'hand': hand(), **{'fan%d' % i: fan(i) for i in range(4)}, **{'crew%d' % i: crew(i) for i in range(5)}, 'drums': drums()}
+    'mound0': mound(2, M0, 120), 'mound1': mound(5, M1, 120), 'hand': hand(), **{'fan%d' % i: fan(i) for i in range(4)}, **{'crew%d' % i: crew(i) for i in (3, 4)}, 'drums': drums()}
 export(SETS, 'stade')

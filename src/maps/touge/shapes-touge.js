@@ -22,8 +22,6 @@
     // isolated drinks vending machine, facing -X (the road): white cabinet, lit front, awning, can tray, concrete base
     distribIsolated: () => [['plinth', 1.6, 2, 2.6, 0, -0.9, 0], ['carBody', 0.85, 1.85, 1.05, 0, 1.0, 0], ['face', 0.04, 1.45, 0.88, -0.45, 1.1, 0], ['carBody', 1.0, 0.08, 1.2, -0.05, 1.96, 0],
       ['binOf', 0.42, 0.75, 0.42, -0.1, 0.48, 0.85]],
-    // standing silhouette in three boxes; h = its size (barrage's far crowd; touge has the sculpted driverTouge)
-    passerby: (h = 1) => [['shadows', 0.26, 0.82 * h, 0.34, 0, 0.41 * h, 0], ['shadows', 0.3, 0.62 * h, 0.46, 0, 1.13 * h, 0], ['shadows', 0.22, 0.24 * h, 0.2, 0, 1.58 * h, 0]],
     // high-voltage pylon (crossarms along X) and its obstacle light at the top
     pylonHT: () => { const r = [], leg = y => 3.4 - y * 0.062, lv = [-1, 6, 12, 17.5, 22.5, 26.7, 31.7, 36.7], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (k, y) => { const [a, b] = c[k & 3], w = leg(y); return [a * w, y, b * w]; };
       for (let l = 0; l < 7; l++) for (let k = 0; k < 4; k++) { const [y, Y] = [lv[l], lv[l + 1]]; r.push(bar('steelMat', at(k, y), at(k, Y), 0.42), bar('steelMat', at(k, Y), at(k + 1, Y), 0.2), bar('steelMat', at(k, y), at(k + 1, Y), 0.17), bar('steelMat', at(k + 1, y), at(k, Y), 0.17)); }

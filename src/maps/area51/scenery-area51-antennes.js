@@ -17,7 +17,7 @@
   // the people of the dish: a survey party with its tripod at the fence, cars at the control cabin, a patrol on the outside of the loop
   put([['patrouilleArea51', 600, 1080, 0.4, { s: 1.15, a: [0xd8dcd8] }], ['patrouilleArea51', 607, 1084, 0.4, { s: 1.15, a: [0x6a7a86] }], ['groupeSolArea51', 574, 1046, 1, { s: 1.3 }], ['caissesArea51', 540, 1056, 0.6, { s: 1.4, a: [1] }], ['projecteurArea51', 530, 1040, 2.4, {}]]);
   people([['coat', 582, 1050, -1], ['coat', 585, 1052, 2.4], ['tech', 571, 1050, 0.6], ['tech', 612, 1050, -2], ['kneel', 537, 1052, 2]]);
-  for (const f of [0.18, 0.52, 0.83]) { const p = l0 + f * (l1 - l0); side('lunetteArea51', p, 1, 6, 0.8, { s: 1.3 }); side('personneArea51', p + 2, 1, 6.5, 0.4, { a: ['coat', 1], s: 1.1 }); side('personneArea51', p - 1, 1, 7.4, 0.4, { a: ['look', 2], s: 1.1 }); }
+  for (const f of [0.18, 0.52, 0.83]) { const p = l0 + f * (l1 - l0); side('lunetteArea51', p, 1, 6, 0.8, { s: 1.3 }); }
   dish(690, 760, 0.34); dish(805, 690, 0.34); dish(712, 625, 0.34);                            // D2, D3, D4 (40 m) on their pads either side of the arm: the kinks of the road dodge the pads
   set('shedArea51', 835, 805, { a: [34, 30, 34], ry: Math.PI / 2 });                           // the barn where a dish is overhauled, its door toward the arm
   set('transfoArea51', 805, 575, { a: [12, 12] }); set('shedArea51', 690, 525, { a: [30, 8, 20], ry: -Math.PI / 2 }); // the control building of the array, inside the left turn that leaves the arm

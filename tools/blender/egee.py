@@ -69,5 +69,5 @@ MAIN = [(1, (1.3, 1, 1), (0, 0, .45), 14), (.55, (1.2, 1, .9), (1.2, -.5, .2), 9
 TALL = [(1, (.9, 1, 1.5), (0, 0, .7), 14), (.75, (1, .9, 1), (.75, .5, .3), 10), (.5, (1, 1, .8), (-.7, -.6, .15), 8)]; FLAT = [(1, (1.4, 1.2, .6), (0, 0, .2), 12), (.7, (1.2, 1, .7), (.3, .2, .6), 10)]
 L0 = [(1.7, (0, 0, 4.1)), (1.25, (1.55, .2, 3.35)), (1.3, (-1.45, .4, 3.4)), (1.1, (.1, -1.45, 3.2))]; L1 = [(1.5, (.5, .1, 4.0)), (1.45, (-1.3, -.3, 3.3)), (1.15, (1.75, -.5, 3.1)), (1.1, (.2, 1.5, 3.3))]
 SETS = {'rock0': [('roche', outcrop(3, MAIN))], 'rock1': [('roche', outcrop(11, LONG))], 'rock2': [('roche', outcrop(5, TALL))], 'rock3': [('roche', outcrop(8, FLAT))], 'stone': [('roche', outcrop(2, MAIN[:1]))],
-    'olive0': olive(1, L0, .12), 'olive1': olive(5, L1, .12), 'olive2': olive(1, L0, .035, 16), 'cypress': cypress(), 'bush': bush(), 'boat': boat(), 'statue': statue(), 'person0': person(0), 'person1': person(1), 'person2': person(2), 'goat': goat(), 'scooter': scooter(), 'pickup': pickup(), 'dinghy': dinghy()}
+    'olive0': olive(1, L0, .12), 'olive1': olive(5, L1, .12), 'olive2': olive(1, L0, .035, 16), 'cypress': cypress(), 'bush': bush(), 'boat': boat(), 'statue': statue(), 'person1': person(1), 'goat': goat(), 'scooter': scooter(), 'pickup': pickup(), 'dinghy': dinghy()}
 export(SETS, 'egee')

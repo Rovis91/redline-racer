@@ -94,7 +94,7 @@
       h.emis(i, s.x, s.y + 2.6, s.z, 0xffe0b0, 12, 2.8); }
     const BARS = scene.children.slice(c0).filter(o => o.userData.dyn); TICK.push((dt, car) => { const on = car.idx > T.t0 - 60 && car.idx < I.tremie; for (const o of BARS) o.visible = on; }); }
 
-  // ---------- who lives here now: animals out of reach (behind the park's wall, on the cut carriageway, on the roofs of drowned wrecks), lilies on the still water, and survivors: a camp on the platform of the stop, another on the
+  // ---------- who lives here now: animals out of reach (behind the park's wall, on the cut carriageway, on the roofs of drowned wrecks), lilies on the still water, and two camps, their owners away: one on the platform of the stop, another on the
   // length of motorway that no longer leads anywhere. A fire in a drum in each: two flames that breathe, a real light ----------
   { const { iF } = { iF: I.fusion }, zi = z => { let b = iF; for (let i = iF; i <= I.sol; i++) if (Math.abs(S[i].z - z) < Math.abs(S[b].z - z)) b = i; return S[b]; }, west = (x, z, tilt) => zi(z).y - tilt * (220.5 - x) / 14;
     for (const [k, x, z, ry] of [['cerf', -178, -22, 0.6], ['biche', -172, -25, -0.4], ['biche', -166, -21, 1.9], ['biche', -140, -27, 2.6], ['renard', -126, -20, 1.2]]) set(k + 'Autoroute', x, z, { ry });
@@ -107,10 +107,10 @@
       TICK.push(() => { const a = 0.85 + 0.1 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 12.1); l.c.copy(c).multiplyScalar(a); F.forEach((m, k) => { m.scale.set(1, 0.8 + 0.25 * Math.sin(t * (5 + k * 2.3)), 1); m.rotation.y = t * (k ? 1.4 : -1); m.position.y = y + 0.85 + m.scale.y * 0.4; }); }); };
     { const i0 = Math.round((I.station + T.t1) / 2) + 5, at = (i, d) => { const s = S[i]; return [s.x - s.tz * d, s.y + 0.3, s.z + s.tx * d, Math.atan2(s.tx, s.tz)]; }, put = (n, i, d, o = {}) => { const [x, y, z, r] = at(i, d); set(n + 'Autoroute', x, z, { y, ...o, ry: r + (o.ry || 0) }); };
       put('iglo', i0 - 3, 7, { ry: -PI / 2 }); put('iglo', i0 + 4, 7.1, { ry: -PI / 2 - 0.3, a: [0x5a7a92] }); put('caisses', i0 - 1, 7.7, { a: [2], ry: PI / 2 }); put('caisses', i0 + 7, 7.6, { a: [5], ry: PI / 2 }); put('pancarte', i0 + 9, 7.9, { a: [15, 3], ry: -PI / 2 });
-      put('survivant', i0, 6.6, { a: [1], ry: 0.4 }); put('survivant', i0 + 2, 6.4, { a: [0, 0x5a7a6a], ry: PI + 0.5 }); { const [x, y, z] = at(i0 + 1, 5.6); fire(i0 + 1, x, y, z); }
+      { const [x, y, z] = at(i0 + 1, 5.6); fire(i0 + 1, x, y, z); }
       for (let k = 0; k < 4; k++) put('linge', i0 - 6 + k, 8, { a: [k], ry: PI / 2, y: S[i0].y + 2.5 }); }
     { const put = (n, x, z, o = {}) => set(n + 'Autoroute', x, z, { y: west(x, z, 2.4) - 0.05, ...o }), i = T.S.indexOf(zi(4)); put('iglo', 214, -4, { ry: 1.2, a: [0xc8a050] }); put('iglo', 213, 8, { ry: 1.8 }); put('cabane', 211.5, -14, { ry: PI / 2 }); put('caisses', 216, -9, { a: [3] }); put('panneauSolaire', 214.5, 15); put('panneauSolaire', 211.8, 15); put('pancarte', 217.5, 20, { ry: PI + 0.5, a: [12, 4] });
-      put('survivant', 216.8, 1, { a: [1], ry: -1.6 }); put('survivant', 217, 5.4, { a: [0, 0x6a7a9a], ry: -2.4 }); fire(i, 215.6, west(215.6, 3, 2.4), 3); } }
+      fire(i, 215.6, west(215.6, 3, 2.4), 3); } }
   // ---------- one wind (Z1-02, Z1-04, Z2-04, Z3-06): the rows of trees of the boulevard rock, the reeds lean, a torn flag streams from the watchtower, the tent's door and the lorry's cover flap. All east, all on the same gusts ----------
   { const o = new THREE.Object3D(), c = new THREE.Color(); o.rotation.order = 'YXZ'; for (const k of [0, 1, 2]) { const L = SWAY.filter(p => p[0] === k); if (!L.length) continue; const im = dyn(new THREE.InstancedMesh(KIT.model('tree' + k, { only: /leaf/, c: { leaf: 0xffffff } }).leaf, KM.leaf, L.length)); im.castShadow = im.receiveShadow = true; L.forEach((p, i) => im.setColorAt(i, c.set(p[7])));
       TICK.push((dt, car) => { if (!(im.visible = car.z < 260 && Math.abs(car.z) < 190)) return; L.forEach(([, x, y, z, ry, w, ht], i) => { const a = (0.012 + 0.03 * gust) * Math.sin(t * 0.9 + x * 0.05 + z) + 0.02 * gust; o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.set(w, ht, w); o.updateMatrix(); const e = o.matrix.elements; e[4] -= a * ht; im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; }); } } // (each crown leans over its foot: a shear, the trunk stays)

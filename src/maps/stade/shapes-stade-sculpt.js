@@ -38,8 +38,8 @@
     mascotStade: (s = 1) => painted('mascot', {}, { s }),
     loaderStade: () => painted('loader'), craneStade: () => painted('crane'), handStade: (s = 1, c = 0xffd02a) => painted('hand', { mousse: c }, { s }),
     moundStade: (v = 0) => painted('mound' + v),
-    // spectator (0 seated, 1 arms up, 2 foam hand, 3 flag) with its shirt; crew (0 mechanic, 1 marshal with a flag, 2 photographer, 3 guitarist, 4 singer) with its top
-    fanStade: (pose = 0, haut = 0xf4f0e6, more = {}) => painted('fan' + pose, { haut, ...more }), crewStade: (pose = 0, gilet = 0xff8a1a, more = {}) => painted('crew' + pose, { gilet, ...more }),
+    // spectator (0 seated, 1 arms up, 2 foam hand, 3 flag) with its shirt; the band (crew 3 guitarist, 4 singer) with its top
+    fanStade: (pose = 0, haut = 0xf4f0e6, more = {}) => painted('fan' + pose, { haut, ...more }), crewStade: (pose = 3, gilet = 0xff8a1a, more = {}) => painted('crew' + pose, { gilet, ...more }),
     drumsStade: () => painted('drums', { gilet: 0x20242c }),
   });
 })();

@@ -4,7 +4,7 @@
   const V = window.VOLCAN = window.VOLCAN || {}, LAP = 6578;
   V.beach = pk => pk > 6050 && pk < 6385 ? 26 + 9 * Math.sin((pk - 6050) / 335 * Math.PI) : 0; // how far behind the wall the water meets the black sand; 0: no beach
   V.relief = ({ h, g, at, set, by, strip, room, frac, beside, range, gal, REG, MAT, LAKE, flows, clear }) => {
-    const { THREE, N } = h, near = PLACERS.near, busy = []; for (const k in REG) for (const e of REG[k]) if (/maison|grange|torf|naust|eglise|conteneur|dome|centrale|station|meteo|mast|bache|derrick|chenille|vapeur|poteau|cairn|solaire|muret|croix|jeep|tracteur|poney|gens|filets|foin|balle/.test(k)) busy.push([e.o.position.x, e.o.position.z, /maison|grange|centrale|derrick|eglise/.test(k) ? 14 : 5]);
+    const { THREE, N } = h, near = PLACERS.near, busy = []; for (const k in REG) for (const e of REG[k]) if (/maison|grange|torf|naust|eglise|conteneur|dome|centrale|station|meteo|mast|bache|derrick|chenille|vapeur|poteau|cairn|solaire|muret|croix|jeep|tracteur|poney|filets|foin|balle/.test(k)) busy.push([e.o.position.x, e.o.position.z, /maison|grange|centrale|derrick|eglise/.test(k) ? 14 : 5]);
     const free = (x, z, r) => busy.every(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 > (q[2] + r) ** 2) && room(x, z, r), take = (x, z, r) => free(x, z, r) && busy.push([x, z, r]);
     const mouth = pk => gal.some(([a, b]) => pk > a / N * LAP - 70 && pk < b / N * LAP + 70), grad = (x, z, e = 6) => [(g.hAt(x + e, z) - g.hAt(x - e, z)) / (2 * e), (g.hAt(x, z + e) - g.hAt(x, z - e)) / (2 * e)];
     // ledges: every 26 m of road, three distances on each side; one stands where the ground climbs by 0.24 to 1.4 m per metre, its columns facing down the slope, higher where it is steeper

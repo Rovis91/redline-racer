@@ -23,12 +23,10 @@
   const m = (labs[0] + labs[1]) >> 1; seg('laboArea51', S[m - 6], -23, 0, { a: [1, 14, 12, 56] }); for (const d of [-26, 6]) seg('porteBlindeeArea51', S[m + d], 31.4, 0, { a: [-1, 14] });
   seg('chambreTestArea51', S[m - 10], 24, 0, { a: [-1] });
   seg('cylArea51', S[(ROOMS[3][0] + ROOMS[3][1]) >> 1], 28, -2, { a: [9, 21.5, 16], skin: MAT.dark });   // the silo shaft the last dog-leg goes round
-  // on the gallery walls, one thing every 32 m, never the same twice in a row, left and right in turn: cabinets, valves, fire points, the board of the level, gas trolleys; none in the halls. People at work where the road is wide
+  // on the gallery walls, one thing every 32 m, never the same twice in a row, left and right in turn: cabinets, valves, fire points, the board of the level, gas trolleys; none in the halls
   for (let i = i0 + 24, n = 0; i < i1 - 12; i += 16, n++) { const [, , L, wide] = room(i); if (L !== 12 || wide !== 12 || room(i + 6)[2] !== 12 || room(i - 6)[2] !== 12) continue; const sd = n % 2 ? 1 : -1; seg('muralArea51', S[i], sd * 11.1, 0, { a: [[0, 3, 1, 2, 4][n % 5]] }).rotation.y += sd < 0 ? Math.PI : 0; }
-  const who = (kind, i, lat, ry, y = 0) => { seg('personneArea51', S[i], lat, y, { a: [kind, i % 4], s: 1.1 }).rotation.y += ry; };
-  who('guard', (lock[0] + lock[1]) >> 1, -13.6, 0); who('guard', ((lock[0] + lock[1]) >> 1) + 3, 13.4, Math.PI); who('coat', m - 12, 14.6, Math.PI); who('coat', m - 10, 14.8, 2.4); who('suit', m + 10, 15, Math.PI); who('tech', m + 2, -14, 0.4); who('kneel', m + 14, -13.6, 2); who('suit', (ROOMS[3][0] + ROOMS[3][1]) >> 1, 13.8, 2.6);
   for (const [d, lat, v] of [[-16, 16, 0], [18, 16, 1], [22, -15, 0]]) seg('caissesArea51', S[m + d], lat, 0, { a: [v], s: 1.3 });
-  for (const sd of [-1, 1]) for (const j of [i0 - 14, i1 + 14]) { side('projecteurArea51', pk(S[j].x / k, S[j].z / k), sd, 2, 1.3); side('personneArea51', pk(S[j].x / k, S[j].z / k) + 6, sd, 2.4, 0.4, { a: ['guard', sd + 1], s: 1.1 }).rotation.y += Math.PI; } // work lights and a sentry each side of both mouths
+  for (const sd of [-1, 1]) for (const j of [i0 - 14, i1 + 14]) { side('projecteurArea51', pk(S[j].x / k, S[j].z / k), sd, 2, 1.3); } // work lights each side of both mouths
   // on the mesa: the stack (what says reactor from afar), the filter house, the headframe above the silo, the low cooler and its pond, ventilation shafts
   set('cylArea51', 1300, 1350, { a: [3, 60, 8, 0.55], skin: MAT.concrete }); set('boxMesh', 1300, 1350, { a: [1.4, 1.4, 1.4], skin: MAT.fire, dy: 61 }); set('filtresArea51', 1328, 1350); set('chevalementArea51', 930, 1268);
   set('aeroArea51', 1285, 1440); surf('glass', 1200, 1420, 40, 25, null, 2); set('puitsArea51', 1300, 1380); set('puitsArea51', 1050, 1300);

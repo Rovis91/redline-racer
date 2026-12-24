@@ -12,7 +12,6 @@
   const half = (g, side) => { const N = g.attributes.normal.array, keep = []; for (let i = 0; i < N.length / 3; i += 3) if (N[i * 3 + 2] * side < 0.02) keep.push(i, i + 1, i + 2); const G = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) G.setAttribute(k, new THREE.BufferAttribute(Float32Array.from(keep.flatMap(i => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize)))), a.itemSize)); return G; };
   const BARK = 0x8a6a4a, STONE = 0xb8ac98, GOLD = 0xf0b840, SKIN = [0xc89060, 0xb07a50, 0xd8a878];
   // dyes of the time (madder, indigo, saffron, walnut, undyed wool, turquoise): [robe, sash and cap, second colour]
-  const DYES = [[0xc8323c, 0xf0b840, 0x1f3a6e], [0x274a86, 0xe8d8b0, 0xc8323c], [0xe0a030, 0x8a2a2a, 0x2aa39a], [0xe8dcc0, 0x2aa39a, 0xb5683c], [0x2aa39a, 0xf4ead0, 0xc8323c], [0xb5683c, 0x1f3a6e, 0xf0b840], [0x7a3a5a, 0xf0c060, 0xf4ead0]];
   const COATS = [[0xb8804a, 0xc8323c, 0xd8b070], [0x9a6838, 0x1f5a86, 0xc89858], [0xd0a878, 0x2a8a80, 0xb07a40]];
   Object.assign(SHAPES, {
     // trees; far = 1: the same silhouette with few faces. kind: cypress (12 m), poplar (14 m), plane (chenar, 10.5 m, crown from 4.5 m), orange and pomegranate (3.6 m, in fruit)
@@ -26,11 +25,9 @@
     camelPerse: (v = 0, sit = 0) => { const [fur, rug, bale] = COATS[v % 3]; return tinted(sit ? 'camelSit' : 'camel', { fur, rug, bale, roll: v % 2 ? 0xc8323c : 0x274a86, gold: GOLD }); },
     horsePerse: (v = 0) => tinted('horse', { fur: [0xe8e0d0, 0x8a4e2c, 0x5a4438][v % 3], hair: v % 3 ? 0x2a1c14 : 0xb0a490, rug: [0xc8323c, 0x274a86, 0x2aa39a][v % 3], gold: GOLD }),
     donkeyPerse: (v = 0) => tinted('donkey', { fur: v % 2 ? 0x9a8a78 : 0x7a6858, bale: 0xc89858, rug: v % 2 ? 0x274a86 : 0xc8323c, fruit: v % 2 ? 0xd03038 : 0xf09030 }), sheepPerse: () => tinted('sheep', { fur: 0xe8dcc4, hair: 0x4a382c }),
-    // person, 1.75 m. kind: stand, merchant (offers his goods), porter (jar on the shoulder), walk (staff), lady (veil and basket), guard (spear, fluted tiara); seated on the ground, legs crossed: sit, lute, daf (frame drum). v = which dyes
-    personPerse: (kind = 'stand', v = 0) => { const [coat, trim, hat] = DYES[v % 7]; return tinted(kind, { coat, trim, skin: SKIN[v % 3], hair: 0x2a1a12, hat: kind === 'guard' ? 0xe0a030 : hat, prop: { porter: 0xc07040, lady: 0xc89858, daf: 0xf0dcb0, lute: 0x9a5a28 }[kind] || 0x7a5230 }); },
-    // low relief carved in a wall: a person, an animal or a sculpture flattened to 18 %, walking along +X; side = -1: its face towards +Z, 1: towards -Z (only that half is kept, the other one is inside the wall); faint paint on the stone
-    reliefPerse: (kind = 'guard', v = 0, side = -1) => { const p = [0xc04a3a, 0x3a5e96, 0xc89a50, 0xd8c49c][v % 4], st = 0xd2b688, o = { s: [1, 1, 0.18] };
-      return half(kind === 'lionbull' ? tinted(kind, { bull: 0x8a8078, lion: 0xc89040, mane: 0xa86a28, gold: GOLD }, { s: [1, 1, 0.22] }) : tinted(kind, { coat: p, skin: st, hair: 0x5a4430, trim: GOLD, hat: 0xc89a50, prop: 0x8a6a3a, fur: st, rug: p, bale: 0xb89058, roll: p, gold: GOLD, stone: 0xa89c88, wing: 0xe4d4b0, face: 0xd8c4a0, beard: 0x5a4a40, crown: 0x274a86 }, o), side); },
+    // low relief carved in a wall: a person, an animal or a sculpture flattened to 18 %, walking along +X; side = -1: its face towards +Z, 1: towards -Z (only that half is kept, the other one is inside the wall); faint paint on the stone, never strong: it must not read as people standing by the road
+    reliefPerse: (kind = 'guard', v = 0, side = -1) => { const p = [0xc49478, 0xa8a090, 0xc8a870, 0xd8c49c][v % 4], st = 0xd2b688, o = { s: [1, 1, 0.18] };
+      return half(kind === 'lionbull' ? tinted(kind, { bull: 0x8a8078, lion: 0xc89040, mane: 0xa86a28, gold: GOLD }, { s: [1, 1, 0.22] }) : tinted(kind, { coat: p, skin: st, hair: 0xa08a68, trim: 0xd8b878, hat: 0xc8a870, prop: 0xa89068, fur: st, rug: p, bale: 0xb89058, roll: p, gold: GOLD, stone: 0xa89c88, wing: 0xe4d4b0, face: 0xd8c4a0, beard: 0x5a4a40, crown: 0x274a86 }, o), side); },
     // winged guardian of the Gate, 5.6 m high, 6 m long: human head with a crown, or bull
     lamassuPerse: (human = 1) => tinted('lamassu', { stone: STONE, wing: 0xdccca8, gold: GOLD, ...(human ? { face: 0xd8c4a0, beard: 0x5a4a40, crown: 0x274a86 } : { bull: STONE, horns: GOLD }) }),
     couchantPerse: () => tinted('couchant', { stone: 0xb4604a, gold: GOLD }),

@@ -27,6 +27,5 @@
     // convex mirror of the blind bends, 3.2 m, facing -X (zones orange, glass)
     mirrorTouge: () => SHAPES.sculpt(M.mirror),
     // a driver standing, 1.75 m, front to +X: jacket c
-    driverTouge: (c = 0x8a2a2a) => tinted('person', { trousers: 0x3a4560, jacket: c, skin: 0xc09070, shoes: 0x1c1c20 }),
   });
 })();

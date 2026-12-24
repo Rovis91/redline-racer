@@ -177,10 +177,9 @@
         // the three units on the wall side: sea-green vat, striped collar, hood, red exciter, plate
         const G3 = [[105, YH, 65], [60, YH, 84], [15, YH, 65]]; // the road passes south of the first, north of the second, south of the third, 4 m from the vats
         put(geo('unitGES'), G3.map(([x, y, z]) => [x, y, z, 0.4, 0.985, 1, 0.985]));
-        { const shift = (pose, c, L) => { for (const [x, z, r] of L) { let q = z; while (dAt(x, q) < W + 2.2 && q > HZ0 + 3) q -= 0.5; put(geo('folkGES', pose, c, pose ? 0xe8761e : 0xf0ece0), [[x, YH, q, r]]); } }; shift(0, 0x3a5a8a, [[96, 62, -1], [31, 64, 0.6], [70, 60, 2]]); shift(1, 0xc86a2a, [[50, 72, 0.2], [122, 60, -1.2]]); } // the shift: five workers, behind the railings
         for (const x of [38, 83]) { blk(mat('mosaic'), x - 13, x + 13, HZ0 + 1.2, HZ0 + 1.5, YH + 5.5, YH + 17); blk(concC, x - 13.6, x + 13.6, HZ0 + 1.1, HZ0 + 1.4, YH + 4.9, YH + 17.6); } // two mosaics on the back wall: the sun over the dam, the wheels, the waves
         blk(mat('paint', { c: 0x4a8478 }), HX0 + 1.3, HX1 - 1.3, HZ0 + 1.15, HZ0 + 1.32, YH, YH + 2.4); { const P = []; for (const [y, c] of [[3.1, 0xd8a020], [3.8, 0x3a6a9a]]) P.push(B.cy(c, [HX0 + 1.4, YH + y, HZ0 + 1.8], [HX1 - 1.4, YH + y, HZ0 + 1.8], 0.28, 0.28, 7, 0, 20)); for (const x of [8, 60, 112]) P.push(B.bx(0x5a4a3a, 3.4, 4.2, 0.3, x, YH + 2.1, HZ0 + 1.5, null, 14), B.bx(0xb8bcb4, 1.8, 2.2, 0.8, x + 5, YH + 1.1, HZ0 + 1.7, null, 14), B.bx(0xc8281e, 0.7, 0.9, 0.5, x - 4, YH + 1.6, HZ0 + 1.6, null, 14)); put(solid(P), [[0, 0, 0]]); } // dado, pipes, doors, cabinets
-        put(geo('runnerGES'), [[-8, YH, 98, 0.3, 1.3]]); // the shift: four workers; a spare turbine wheel by the window
+        put(geo('runnerGES'), [[-8, YH, 98, 0.3, 1.3]]); // a spare turbine wheel by the window
         { const rotating = G3.map(([x, y, z]) => { const g = new THREE.Group(); g.position.set(x, y, z); g.userData.dyn = 1; g.userData.reach = 6e4; h.scene.add(g); h.pose('necklace', mat('stripeOrange'), g, [0, 0, 0]); h.pose('exciter', redTone, g, [0, 6.8, 0]); // V-15: the striped collar and the exciter rotate (outside the merge); the two units at standstill do not move
             for (const a of [0, 2.1, 4.2]) h.pose('boxMesh', mat('paint', { c: 0xe8e4d8 }), g, [Math.cos(a) * 1.62, 8, Math.sin(a) * 1.62], 0.5, 1.6, 0.5).rotation.y = -a; weldS(h, g); return g; }); // three light plates on the exciter: without them its rotation would not show
           TICK.push(dt => { for (const g of rotating) g.rotation.y += dt * 2.6; }); }
@@ -409,7 +408,7 @@
           P1(olive, [0, 2, 0], 0.5, 4, 0.5); P1(olive, [0, 4.4, 0], 11, 0.3, 0.3); P1(olive, [0, 6.6, 0], 11, 0.3, 0.3); for (let k = -5; k <= 5; k += 1.25) P1(mat('paint', { c: 0xc8ccc0 }), [k, 5.5, 0], 0.16, 3.4, 0.16); P1(olive, [0, 5.5, -0.9], 11.6, 3.8, 0.1);
           blk(olive, -11.4, -8.6, 272.6, 275.4, YB + 7.5, YB + 8.7); weldS(h, g); TICK.push(dt => { g.rotation.y += dt * 1.05; }); }
         put(geo('truckGES', 'canvas', khaki, 0x5a6844), Array.from({ length: 7 }, (_, k) => [2.4, YB, 183 + k * 5.4, Math.PI, 1.08])); put(geo('truckGES', 'tank', khaki, 0x5a6844), [[-6, YB, 229, Math.PI, 1.05]]); put(geo('vanGES', khaki, 0x5a6844), [[-7, YB, 240, Math.PI]]); // seven tarpaulin-covered trucks, noses toward the road, a fuel truck, a van
-        put(geo('folkGES', 0, 0x5a6844, 0x4a5a3a, 0x4a5238), [[-30, YB, 205, 2.8], [-20, YB, 190, 1]]); put(geo('folkGES', 1, 0x5a6844, 0x4a5a3a, 0x4a5238), [[-28, YB, 194, 3.4]]);
+        put(geo('folkGES', 0, 0x5a6844, 0x4a5a3a, 0x4a5238), [[-20, YB, 190, 1]]); put(geo('folkGES', 1, 0x5a6844, 0x4a5a3a, 0x4a5238), [[-28, YB, 194, 3.4]]);
         for (const [x, z] of [[BX0 + 4, BZ0 + 4], [BX0 + 4, BZ1 - 4], [BX1 - 4, BZ1 - 4]]) { put(geo('guardPostGES'), [[x, YB, z]]); blk(mat('lampObj', GLOWI), x - 2.9, x - 2.4, z - 0.3, z + 0.3, YB + 10.5, YB + 11.1); } // three guard posts, searchlight on
         // the anti-aircraft defense, in the front row facing the road: a radar on its knoll, two launchers and their missiles pointed to the north-west
         { const whiteM = mat('paint', { c: 0xd8dcd4 });
@@ -604,7 +603,6 @@
       { // V-14, V-27, V-35, V-48: still silhouettes (the folkGES shape), one coat per person
         const people = [], G = (i, sd, off, n, cols, dy = 0.2) => { for (let k = 0; k < n; k++) { const s = S[(i + N) % N], o = s.w + off + ((k * 7) % 3) * 0.5, [x, z] = edgePt(s, sd, o), u = (k - n / 2) * 1.2 + Math.sin(k * 3.1) * 0.4; people.push([x + s.tx * u, s.y + dy, z + s.tz * u, k * 2.4, 1, 1, 1, cols[k % cols.length]]); } };
         const CIV = [0x3a4a6a, 0x6a3a34, 0x4a4a52, 0x7a6a4a, 0x2e3a34, 0x8a8478];
-        G(2628, 1, 2, 6, CIV); G(2688, -1, 2.2, 7, CIV); G(2862, -1, 2.4, 6, CIV); G(30, 1, 2, 5, CIV); G(72, -1, 2, 5, CIV); // in front of the cinema, at the market, at the bus stop, two groups of spectators at the start
         G(iG0 + 14, 1, 17, 8, CIV, 1); // the travellers on the station platform
         people.forEach(([x, y, z, r, , , , col], k) => put(geo('folkGES', [3, 2, 2, 3, 0][k % 5], col, [0x4a3a30, 0xc86a5a, 0xe8e0d0, 0x2e3a4a, 0x6a6a5a][k % 5]), [[x, y, z, r]])); }
       { // V-36, V-45, V-72: birds at rest that take off on approach , set down again for the next lap

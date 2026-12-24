@@ -3,8 +3,8 @@
 (function () {
   const m = (label, o) => () => SHAPES.sculpt(window.CANAL_MODELS[label], { tile: 4, ...o }), LEAF = { tile: { leaf: 2, trunk: 2, dry: 2, tint: 4, pale: 4, steel: 4 } };
   Object.assign(SHAPES, {
-    // spectator, about 100 triangles: 0 seated on a 0.45 m bench, 1 standing, 2 standing with both arms up. Musician of the parade (0) and baton twirler (1)
-    publicSculpt: p => m('fan' + p)(), paradeSculpt: p => m('band' + p)(),
+    // spectator, about 100 triangles: 0 seated on a 0.45 m bench, 1 standing, 2 standing with both arms up
+    publicSculpt: p => m('fan' + p)(),
     // marshal, mechanic or driver, 1.75 m in overalls: 0 hand on the hip, 2 waving
     commissaire: (p = 0) => m('crew' + p)(),
     // palm, 10.5 m (0), 8.4 m and leaning (1), 2 = the first with few faces, for those far from the road; shrub 1 m in radius; agave 1.6 m across

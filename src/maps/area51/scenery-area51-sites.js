@@ -26,7 +26,7 @@
   for (const [p, sd, off, c] of [[690, -1, 9, 6], [2950, 1, 10, 7], [3420, -1, 10, 5], [4335, 1, 12, 6]]) side('afficheArea51', p, sd, off, 6, { keep: 1, a: [c, 12] });
   // 6. the boneyard inside the taxiway bend: old airframes without engines, in two rows, drums and a crate; nobody
   [[1200, 752, 0.5, 1, 0xc8c4b8], [1232, 766, 0.45, 0, 0xb8a888], [1262, 748, 0.55, 1, 0x98a4a0], [1216, 800, 0.4, 1, 0xb8a888], [1250, 806, 0.6, 0, 0xc8c4b8], [1284, 790, 0.5, 1, 0xa8a49c]].forEach(([x, z, ry, t, c]) => set('carcasseArea51', x, z, { ry, a: [t, c], s: 1.15 })); put([['caissesArea51', 1240, 786, 0.5, { s: 1.4 }], ['berlineArea51', 1272, 772, 2, { a: [0x9a6a48, 1], dy: -0.3 }], ['berlineArea51', 1186, 776, 0.4, { a: [0x8a7a60, 1], dy: -0.3 }]]);
-  // 7. on the climb to B1: a convoy halted, its load under a tarpaulin, two cars of the escort and their men; below it a wreck in the sage
-  side('convoiArea51', pk(1540, 905) + 60, 1, 4, 1.8, { tilt: 1 }).rotation.y += PI / 2; for (const d of [-16, 18]) side('patrouilleArea51', pk(1540, 905) + 60 + d, 1, 4, 1.3, { s: 1.15 }).rotation.y += PI / 2; for (const [d, off, n] of [[-11, 2.4, 'guard'], [10, 2.6, 'guard'], [23, 3, 'look']]) side('personneArea51', pk(1540, 905) + 60 + d, 1, off, 0.4, { a: [n, 1], s: 1.1 });
+  // 7. on the climb to B1: a convoy halted, its load under a tarpaulin, two cars of the escort; below it a wreck in the sage
+  side('convoiArea51', pk(1540, 905) + 60, 1, 4, 1.8, { tilt: 1 }).rotation.y += PI / 2; for (const d of [-16, 18]) side('patrouilleArea51', pk(1540, 905) + 60 + d, 1, 4, 1.3, { s: 1.15 }).rotation.y += PI / 2;
   side('berlineArea51', 2920, -1, 7, 2.6, { a: [0x8a5a40, 1], dy: -0.35 }).rotation.y += 0.7; side('berlineArea51', 3660, -1, 7, 2.6, { a: [0x6a7a78, 1], dy: -0.3 }).rotation.y += 1.9;
 };

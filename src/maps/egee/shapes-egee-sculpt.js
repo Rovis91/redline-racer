@@ -17,7 +17,7 @@
     scooterEgee: () => SHAPES.sculpt(M.scooter), pickupEgee: () => SHAPES.sculpt(M.pickup, { tile: { bois: 2 } }), barqueEgee: () => SHAPES.sculpt(M.dinghy),
     // a draped statue on its stepped plinth, 3.7 m in all (zones marbre, pierre)
     statueEgee: () => SHAPES.sculpt(M.statue, { tile: { marbre: 8, pierre: 4 } }),
-    // an islander, 1.75 m in a straw hat; pose 0 standing, 1 seated on a chair (0.46 m), 2 waving (zones chemise, pantalon: their clothes, picked by the placement)
-    habitantEgee: (pose = 0) => SHAPES.sculpt(M['person' + pose], { tile: { chaume: 2 } }),
+    // an islander, 1.75 m in a straw hat, seated on a chair (0.46 m) (zones chemise, pantalon: their clothes, picked by the placement)
+    habitantEgee: () => SHAPES.sculpt(M.person1, { tile: { chaume: 2 } }),
   });
 })();

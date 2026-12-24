@@ -1,7 +1,7 @@
 // "volcan", zone 4: Les Falaises (PK 1560 to 4020, 127 to 232 to 178 m): the upper S-bends, the horseshoe round the basalt needle, the pass, then west along the north cliffs to the base camp at the mouth of the north gallery.
 // The ground of the expedition starts where farming stops: survey lines cross the road and lead to instruments, the supply track runs beside the road, and the camp stands on the last level ground before the caldera wall.
 // set(), by(), line(), drape(), scatter(), track() are described in scenery-volcan.js; the shapes in shapes-volcan-<family>.js. Island on the left (-1), sea on the right (1).
-(window.VOLCAN = window.VOLCAN || {}).falaises = ({ set, by, beside, range, line, drape, scatter, track, clear, folk }) => {
+(window.VOLCAN = window.VOLCAN || {}).falaises = ({ set, by, beside, range, line, drape, scatter, track, clear }) => {
   scatter(1560, 3700, 'moss', 26);                                                                // the lava field at the roadside: moss hummocks and black blocks
   for (const pk of range(1570, 4010, 30)) if (clear(pk)) for (const sd of [-1, 1]) by('jalonVolcan', pk, sd, 0.7); // snow poles: the road is kept open for the expedition all year
   line(range(1560, 3740, 46), -1, 2.5, 'poteauVolcan', [10], [['dark', 0.07, -1.3, 9.45], ['dark', 0.07, 1.3, 9.45]]); // the power line, up to the transformer of the camp
@@ -32,6 +32,6 @@
   // the instrument cable leaves the camp for the caldera on low trestles along the road, into the gallery
   line(range(K + 100, 4022, 9), 1, 2, 'treteauVolcan', [], [['dark', 0.12, 0, 0.98]]);
   // the scientists: at the stations, at the weather mast, in the camp; the car of the expedition at the pass
-  [[1705, 9, 3], [2054, 9, 3], [2246, 9, 0], [2424, 9.5, 3], [2156, 8, 1], [K + 36, 4, 0], [K + 52, 4, 4], [K + 70, 4, 1], [K + 100, 4, 2], [K + 126, 4, 0], [K + 150, 4, 3], [K + 176, 4, 1]].forEach(([pk, off, pose], i) => folk(pk, -1, off, pose, i % 2 ? 0 : 5, { turn: i * 1.3 }));
-  by('jeepVolcan', 3126, 1, 6, { turn: 0.2 }); folk(3131, 1, 5, 0, 0, { turn: 4.6 }); by('jeepVolcan', K + 24, -1, 5, { turn: 1.5, a: ['white'] });
+
+  by('jeepVolcan', 3126, 1, 6, { turn: 0.2 }); by('jeepVolcan', K + 24, -1, 5, { turn: 1.5, a: ['white'] });
 };

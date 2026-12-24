@@ -1,4 +1,4 @@
-// The built places of "terre", called by scenery-terre.js: the hamlet along the tarmac with its square, its cafe, its church and its fountain; the village perched on the red cliffs; farms, chapel, ruined mill, pasture and shepherd. ctx = the shared context.
+// The built places of "terre", called by scenery-terre.js: the hamlet along the tarmac with its square, its cafe, its church and its fountain; the village perched on the red cliffs; farms, chapel, ruined mill, pasture. ctx = the shared context.
 (function () {
   window.TERRE = window.TERRE || {};
   TERRE.village = ctx => {
@@ -23,7 +23,7 @@
       const flank = (o, a, w, d, n, opt) => { const [x, z] = P(o, a); house(x, Y, z, ry0 + (a < 0 ? -q : q) * 1, w, d, n, opt); return [x, z]; };
       flank(9, -19.5, 11, 8, 2, { shop: 1, seed: 3, store: 0xc8321c }); flank(20, -19.5, 9, 8, 3, { seed: 2 }); flank(10, 19.5, 12, 8, 3, { seed: 5 }); flank(21.5, 19.5, 9, 8, 2, { shop: 1, seed: 4, store: 0x3a6a4a });
       { const [x, z] = P(9, -19.35); board(6, x, Y + 3.1, z, ry0 - q, 4.6, 0.75); const [x2, z2] = P(10, 19.35); board(10, x2, Y + 3.2, z2, ry0 + q, 3.6, 0.7); }
-      for (let k = 0; k < 6; k++) { const [x, z] = P(5.5 + (k % 3) * 3.1, -15.4 + (k > 2 ? 3 : 0)); put('tableCafe', x, Y, z, ry0 - q, { a: [k % 2 ? 0 : 1], c: { store: k & 2 ? 0xf0dcb0 : 0xc8321c }, near: 1 }); for (const e of [-1, 1]) if (al() < 0.75) { const [X, Z] = P(5.5 + (k % 3) * 3.1 - e * 0.8, -15.4 + (k > 2 ? 3 : 0)); put('@assis', X, Y, Z, ry0 + (e > 0 ? 0 : Math.PI), { c: { chemise: pick([0xf4f0e0, 0x5a8ab0, 0xd8a03a]) }, near: 1 }); } }
+      for (let k = 0; k < 6; k++) { const [x, z] = P(5.5 + (k % 3) * 3.1, -15.4 + (k > 2 ? 3 : 0)); put('tableCafe', x, Y, z, ry0 - q, { a: [k % 2 ? 0 : 1], c: { store: k & 2 ? 0xf0dcb0 : 0xc8321c }, near: 1 }); for (const e of [-1, 1]) if (al() < 0.75) al(); }
       const [cx, cz] = P(36, 2); put('egliseTerre', cx, Y, cz, ry0); const [tx, tz] = P(44.5, 2); put('toitTerre', tx, Y + 8.75, tz, ry0 + q, { a: [9, 17, 2.4], c: { crepi: 0xd8c4a0 } }); occ.push([tx, tz, 12]);
       for (const [o, a, c] of [[27, -8, 0x9ab0b8], [27, -4, 0xd8c08a]]) { const [x, z] = P(o, a); put('@auto2', x, Y, z, ry0, { c: { coque: c, boue: c }, near: 1 }); } }
     // the name of the village at both ends, a gate post beside it
@@ -42,7 +42,7 @@
     { let n = 0; for (const [i, sd, off] of [[1168, -1, 12], [148, -1, 26], [226, 1, 28], [420, -1, 24], [500, 1, 30], [716, -1, 26], [776, 1, 30], [866, -1, 28], [926, 1, 26], [1228, 1, 28], [650, 1, 30], [330, 1, 34]]) for (const di of [0, 8, -8, 16]) { const [x, z, ry, s] = side(i + di, sd, off); if (!clear(x, z, 12) || !takes(x, z, 13)) continue;
         if (n++) farm(x, z, ry + (al() - 0.5) * 0.5); else { const y = ground(x, z, -0.2); put('chapelleTerre', x, y, z, ry); put('toitTerre', x - Math.cos(ry) * 4, y + 3.6, z + Math.sin(ry) * 4, ry + Math.PI / 2, { a: [5, 8, 1.4], c: { crepi: 0xd8c4a0 } }); for (const q of [-5, 5]) put('@cypres0', x + Math.sin(ry) * q, y, z + Math.cos(ry) * q, q); } break; } }
 
-    // before the hamlet, a ruined windmill on the more open side; after it, sheep in their pasture and the shepherd in front of the fence, waving at the cars
+    // before the hamlet, a ruined windmill on the more open side; after it, sheep in their pasture
     const pt = k => PLACERS.pt(h, k), sideOf = s => g.dAt(...PLACERS.edgePt(s, 1, 40)) > g.dAt(...PLACERS.edgePt(s, -1, 40)) ? 1 : -1;
     { const i = pt(62) + 4, sd = sideOf(m(i)), [x, z, ry] = side(i, sd, 17), y = ground(x, z, -0.3); occ.push([x, z, 9]); put('@moulin', x, y, z, ry, { s: 1.4, c: { seche: 0xd8bc94 } }); put('millRuin', x, y, z, ry, { s: 1.4 }); }
     const iP = pt(68) + 8, dP = sideOf(m(iP)), PL = 21, PA = 28, seg = 7, [, , rP] = side(iP, dP, 0); // the pasture: PL across from 6 m beyond the wall, PA along the road
@@ -50,8 +50,5 @@
     for (let a = -PA / 2 + seg / 2; a < PA / 2; a += seg) for (const o of [6, 6 + PL]) post(o, a, rP + Math.PI / 2); for (let o = seg / 2; o < PL; o += seg) for (const a of [-PA / 2, PA / 2]) post(6 + o, a, rP);
     for (let k = 0; k < 18; k++) { const [x, z] = side(iP, dP, 8 + al() * (PL - 4), (al() - 0.5) * (PA - 4)); put('@mouton', x, ground(x, z), z, al() * 6, { s: 0.9 + al() * 0.25 }); }
     { const [x, z] = side(iP, dP, 6 + PL / 2); occ.push([x, z, 18]); }
-    const [qx, qz] = side(iP, dP, 4.4, -6), shepherd = new THREE.Group(), arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.66, 0.12).translate(0, 0.33, 0), h.mat('paint', { c: 0x3a6ab0 })); shepherd.userData.dyn = 1; h.scene.add(shepherd);
-    shepherd.position.set(qx, ground(qx, qz), qz); shepherd.rotation.y = rP; shepherd.scale.setScalar(1.1); arm.position.set(0, 1.4, -0.24); shepherd.add(new THREE.Mesh(solid('@gens5', { chemise: 0x3a6ab0, chapeau: 0xe8d090 }), MAT.matiere), arm);
-    return (dt, now) => { arm.rotation.x = -2.6 + Math.sin(now * 0.008) * 0.45; };
   };
 })();
