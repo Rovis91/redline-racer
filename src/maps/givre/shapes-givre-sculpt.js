@@ -19,8 +19,8 @@
     peakGivre: (v = 0, s = 1000, k = 1) => SHAPES.sculpt(M['rockPeak' + v], { s: [s, s * k, s], tile: 260 }),
     // wind-shaped dune of snow, w along X, ht high, d along Z
     duneGivre: (v = 0) => Object.values(SHAPES.sculpt(M['stoneDrift' + v % 2], { foot: 1.2, tile: 10 }))[0],
-    // animals: reindeer (1.2 m at the withers, graze = 1: muzzle in the snow; stag = 1: the red deer of the wood), ibex with its long horns, sled dog lying, snowy owl (its eyes are the zone of owlEyesGivre)
-    reindeerGivre: (graze = 0, stag = 0) => tinted('reindeer' + graze, { fur: stag ? 0x8a5a3a : 0x8a7662, mane: stag ? 0xc8a078 : 0xe0d8cc, horn: 0xd0bc98 }), ibexGivre: () => tinted('ibex', { fur: 0x94806c, horn: 0x5a4a3e }), huskyGivre: (c = 0x8a90a0) => tinted('husky', { fur: c }),
+    // animals: reindeer (1.2 m at the withers, graze = 1: muzzle in the snow; stag = 1: the red deer of the wood), ibex with its long horns, snowy owl (its eyes are the zone of owlEyesGivre)
+    reindeerGivre: (graze = 0, stag = 0) => tinted('reindeer' + graze, { fur: stag ? 0x8a5a3a : 0x8a7662, mane: stag ? 0xc8a078 : 0xe0d8cc, horn: 0xd0bc98 }), ibexGivre: () => tinted('ibex', { fur: 0x94806c, horn: 0x5a4a3e }),
     owlGivre: () => tinted('owl', { snow: 0xf4f6fc, bark: 0x4a4a52 }), owlEyesGivre: () => SHAPES.sculpt(M.owl).eyes,
     // a villager, 1.75 m: pose 0 standing, 1 seated on a 0.46 m box; c = coat and hat. Snowman, 1.9 m
     villagerGivre: (pose = 0, c = 0) => tinted('folk' + pose, { trousers: 0x3a4258, jacket: COATS[c % 5], skin: 0xd8a888, boots: 0x2a2a30, hat: HATS[c * 3 % 5] }), snowmanGivre: (c = 0) => tinted('snowman', { snow: 0xf0f4ff, carrot: 0xf08a2a, coal: 0x23232a, hat: COATS[c % 5], bark: 0x5a4636 }),

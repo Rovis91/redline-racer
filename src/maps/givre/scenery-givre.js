@@ -40,7 +40,7 @@
       // the drifts: snow thrown by the plough on each side, lumpy, higher than the wall in the open, low in the village, on the lake and in front of the refuge (one sees what lies behind), cleared for the parked plough, none on the bridge
       const iN = (pt(h, 23) + 20) % N, iR = pt(h, 19), wave = (i, k) => Math.sin(i * 0.31 + k) * 0.5 + Math.sin(i * 0.83 + k * 2.3) * 0.3 + Math.sin(i * 1.9 + k * 0.7) * 0.2, IX = new Map(S.map((s, i) => [s, i]));
       const drift = (i, sd) => { const low = Math.max(village(i), win(i, 1470, 1600, 8), sd < 0 ? win(i, iR - 26, iR + 32, 8) : win(i, iN - 12, iN + 13, 4) * 1.5); return (1 - 0.72 * Math.min(low, 1.3)) * (2.5 + 0.8 * wave(i, sd * 4)); };
-      for (const sd of [-1, 1]) { const a0 = (iG + nG) % N, n = N - nG, P = [[() => 0.1, () => 1.2], [(s, i) => 1.5 + 0.3 * wave(i, 9 + sd), (s, i) => Math.max(0.5, drift(i, sd))], [(s, i) => 3.9 + 0.5 * wave(i, 5 - sd), (s, i) => Math.max(-0.2, drift(i, sd) * 0.86 - 0.2)], [() => 8.4, (s, i) => { const [x, z] = edgePt(s, sd, s.w + 8.4); return Math.min(0.4, g.hAt(x, z) - s.y - 0.4); }]];
+      const VERGE = {}; for (const sd of [-1, 1]) { const a0 = (iG + nG) % N, n = N - nG, P = [[() => 0.1, () => 1.2], [(s, i) => 1.5 + 0.3 * wave(i, 9 + sd), (s, i) => Math.max(0.5, drift(i, sd))], [(s, i) => 3.9 + 0.5 * wave(i, 5 - sd), (s, i) => Math.max(-0.2, drift(i, sd) * 0.86 - 0.2)], [() => 8.4, (s, i) => { const [x, z] = edgePt(s, sd, s.w + 8.4); return Math.min(0.4, g.hAt(x, z) - s.y - 0.4); }]]; VERGE[sd] = P;
         for (let k = 0; k < 3; k++) { const [A, B] = [P[k], P[k + 1]], q = ([o, y]) => [s => sd * (s.w + o(s, IX.get(s))), s => y(s, IX.get(s))], [u, v] = sd < 0 ? [q(B), q(A)] : [q(A), q(B)]; h.ribbon(a0, n, ...u, ...v, MAT.snow, 10); } }
       // ---------- the ice ----------
       // wherever the road has it (T.surf, the physics table), a dark glossy plate laid on the packed snow, both ends rounded off.
@@ -65,8 +65,10 @@
       // ---------- placing tools, passed to the places of the lap ----------
       const kit = new THREE.Group(); h.scene.add(kit);
       const KEEP = [], keep = (x, z, r) => KEEP.push([x, z, r]), free = (x, z, r = 0) => KEEP.every(k => (k[0] - x) ** 2 + (k[1] - z) ** 2 > (k[2] + r) ** 2), smp = i => S[((Math.round(i) % N) + N) % N]; // KEEP: circles where no tree or rock may grow
+      // onDrift: altitude of the drift `off` metres beyond the wall (its profile VERGE); what stands on the verge stands on it, not buried in it. Under 2.2 m, posts planted through it keep the ground
+      const onDrift = (s, sd, off) => { const i = IX.get(s), Q = VERGE[sd].map(([o, y]) => [o(s, i), y(s, i)]); if (off < 2.2 || off > 8.4 || (i - iG + N) % N < nG) return -1e9; const k = off < Q[2][0] ? 1 : 2, f = (off - Q[k][0]) / (Q[k + 1][0] - Q[k][0]); return s.y + Q[k][1] + (Q[k + 1][1] - Q[k][1]) * f; };
       // pos(i, sd, off): the point `off` metres beyond the road wall at sample i, side sd: its ground altitude and the rotation that turns a shape's front (+X) to the road
-      const pos = (i, sd, off) => { const s = smp(i), [x, z] = edgePt(s, sd, s.w + off); return { s, x, z, y: g.hAt(x, z), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
+      const pos = (i, sd, off) => { const s = smp(i), [x, z] = edgePt(s, sd, s.w + off); return { s, x, z, y: Math.max(g.hAt(x, z), onDrift(s, sd, off)), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
       const skinOf = f => f.isBufferGeometry ? MAT.nature : MAT, CACHE = new Map();
       // spot(name, i, sd, off, { ry, y, dy, s, r }): an empty group placed like a shape (see set), to pose loose parts in
       const spot = (name, i, sd, off, { ry = 0, y, dy = 0, s = 1, r = 0 } = {}) => { const p = pos(i, sd, off), G = new THREE.Group(); G.position.set(p.x, (y ?? p.y) + dy, p.z); G.rotation.y = p.ry + ry; G.scale.set(...(s.length ? s : [s, s, s])); G.name = name + ' @' + Math.round(i); kit.add(G); if (r) keep(p.x, p.z, r); return G; };
@@ -76,7 +78,7 @@
       const lamp = (i, sd, off, dy, c = 0xffb868, range = 26, k = 1.1) => { const p = pos(i, sd, off); return h.emis(((Math.round(i) % N) + N) % N, p.x, p.y + dy, p.z, c, range, k); };
       const SMOKE = [], smoke = (G, x, y, z, s = 1) => { const v = new THREE.Vector3(x, y, z).applyEuler(G.rotation).multiplyScalar(G.scale.x).add(G.position); SMOKE.push([v.x, v.y, v.z, s]); }; // a chimney that smokes, in the frame of the group G
       const PLANTS = {}, plant = (kind, x, z, sc = 1, far) => { const d = g.dAt(x, z), k = kind + '|' + (far ?? (d > 34 ? 1 : 0)); (PLANTS[k] = PLANTS[k] || []).push([x, g.hAt(x, z) - 0.15, z, hsh(x, z) * 6.28, sc, sc * (0.88 + 0.26 * hsh(z, x)), sc]); };
-      const ctx = { h, THREE, S, N, T, g, MAT, kit, pos, spot, set, lamp, smoke, plant, keep, free, hsh, ss, win, smp, marker, edgePt, cliffH, CLIFF, LAKE, iG, nG, iN, iR, pt: k => pt(h, k), owl: [ox, sC.y + 2.8, oz, Math.atan2(-sC.tx, -sC.tz) - 0.6] };
+      const ctx = { h, THREE, S, N, T, g, MAT, kit, pos, spot, set, lamp, smoke, plant, keep, free, hsh, ss, win, smp, marker, edgePt, cliffH, CLIFF, LAKE, iG, nG, iN, iR, pt: k => pt(h, k), owl: [ox, sC.y + 2.72, oz, Math.atan2(-sC.tx, -sC.tz) - 0.6] };
       const ticks = GIVRE.places.map(f => f(ctx)).filter(Boolean);
       // nothing over the road: a piece whose footprint comes within 0.6 m of the walls at road height is taken out, whatever placed it (a long piece can reach another stretch of the lap)
       { const B3 = new THREE.Box3(), b = new THREE.Box3(), v = new THREE.Vector3(), out = []; for (const G of [...kit.children]) { G.updateMatrixWorld(true); B3.makeEmpty(); for (const m of G.children) { if (!m.isMesh) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); B3.union(b.copy(m.geometry.boundingBox).translate(m.position)); } if (B3.isEmpty()) continue;
