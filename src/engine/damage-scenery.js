@@ -54,7 +54,7 @@ window.DESTRUCTION.scenery = K => {
   const flat = (parts, out = []) => { for (const p of parts) p.parts ? flat(p.parts, out) : out.push(p); return out; };
   const CABLES = [], HALOS = []; // CABLES: they vanish with the first pole that falls, and the light painted on the road with its lamp; HALOS: discs of added light (mesh.userData.at: their points), that go out with their lamp
   const FIXED = []; // what stays, but for the crowns: a piece that carries some of it stays too
-  const GREEN = new Set(), gk = (x, y, z) => Math.floor(x / 3) + ',' + Math.floor(y / 3) + ',' + Math.floor(z / 3); // where the crowns are that some maps merge by the forest, on a 3 m grid: their trunks stay up with them
+  const GREEN = new Set(), gk = (x, y, z) => (Math.floor(x / 3) * 8192 + Math.floor(z / 3)) * 8192 + Math.floor(y / 3); // where the crowns are that some maps merge by the forest, on a 3 m grid: their trunks stay up with them
   const crowned = (a, mw, v0, n) => { for (let j = v0; j < v0 + n; j++) { v.fromBufferAttribute(a, j).applyMatrix4(mw); GREEN.add(gk(v.x, v.y, v.z)); } };
   // volume enclosed by vertices v0 to v0 + n of a geometry: the box around a stall is as big as a pillar, its boards are not
   const VOL = new Map(), volume = (g, v0 = 0, n = Infinity) => { const key = g.uuid + v0; if (VOL.has(key)) return VOL.get(key); const a = g.attributes.position, I = g.index, m = I ? I.count : Math.min(a.count, v0 + n); let V = 0;
