@@ -876,7 +876,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     g.putImageData(d, 0, 0); });
   const groundMat = new THREE.MeshBasicMaterial({ color: 0xff2030, map: tex(32, 32, g => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const flames = [-0.5, 0.5].map(z => { const g = new THREE.ConeGeometry(0.17, 1.6, 5); g.translate(0, 0.8, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x60d0ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); m.rotation.z = Math.PI / 2; m.position.set(ENC.min.x, 0.42, z); m.visible = false; carG.add(m); return m; }); // points backward
-  { const ground = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 3.6), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(ENC.min.x - 1.4, 0.05, 0); ground.visible = false; carG.add(ground); } // child 7 of carG, after the flames
+  { const ground = new THREE.Mesh(new THREE.PlaneGeometry(4.5, ENCt.z), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(ENC.min.x - 1.4, 0.05, 0); ground.visible = false; carG.add(ground); } // child 7 of carG, after the flames
   const TN = 18, trailI = [], trailMat = addMat(null, { vertexColors: true, polygonOffset: false });
   for (let l = 0; l < 2; l++) for (let k = 0; k < TN - 1; k++) { const a = (l * TN + k) * 2; trailI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const trail = () => { // one trail set per human car (see HUM); hidden as long as no view holds it: its last positions and its ribbon
@@ -975,7 +975,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     for (let i = 0; i < 4; i++) { const st = hu.wheels[i]; st.children[0].rotation.z -= car.vf * dt / rr; if (i > 1) st.rotation.y = -car.steer * 0.45; }
     brakeParts(hu.g, Math.max(inp.brake || 0, car.frA ? 0.5 : 0), sp, dt);
     // trails
-    hu.body.updateWorldMatrix(true, false); const lit = hist.length < TN ? [new V3(), new V3()] : hist.pop(), back = 5.4 + TAIL.x; for (const l of [0, 1]) lit[l].set(TAIL.x, TAIL.y, l ? TAIL.z : -TAIL.z).applyMatrix4(hu.body.matrixWorld); // back: from the lights to the chase camera at its closest
+    hu.body.updateWorldMatrix(true, false); const lit = hist.length < TN ? [new V3(), new V3()] : hist.pop(), back = 5.4 + TAIL.x; for (let l = 0; l < 2; l++) lit[l].set(TAIL.x, TAIL.y, l ? TAIL.z : -TAIL.z).applyMatrix4(hu.body.matrixWorld); // back: from the lights to the chase camera at its closest
     hist.unshift(lit);
     const bst = car.boost > 0, glow = Math.min(1, sp / 15) * (inp.brake || car.frA || bst ? 1 : 0.4) * Math.min(1, headlightsV / 0.4);
     for (let l = 0; l < 2; l++) for (let k = 0; k < TN; k++) {
