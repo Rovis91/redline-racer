@@ -1,6 +1,6 @@
-// node test-hairpins.js — touge: every tight bend goes round without touching a wall and without a drift, at speeds a player really arrives with (the dial reads far lower than the true speed: 30 on the dial is 95 km/h true).
+// node test-hairpins.js — touge: every tight bend goes round without touching a wall and without a drift, at speeds a player really arrives with (the dial reads far lower than the true speed: 40 on the dial is 115 km/h true).
 //   from the outer half of the road, light throttle, wheel at full lock from a turn-in point until the car faces the exit. What counts is how early or late one may turn in: the length of road over which it works.
-//   at 45 km/h true the car turns tighter than any of these bends: the wheel follows the middle of the road, on light throttle.
+//   slower, the car turns tighter than any of these bends: the wheel follows the middle of the road, on light throttle.
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 require('../src/data/maps.js'); require('../src/engine/sim.js');
 const H = 1 / 120, M = MAPS.find(m => m.id === 'touge'), T = buildTrack(THREE, M), { S, n } = T, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,7 +18,7 @@ const drive = (b, v, at) => { const i0 = (b.i - 30 + n) % n, s = S[i0], w = b =>
     step(c, { steer: phase === 1 ? b.sg : !phase && (b.i - c.idx + n) % n > n / 2 ? clamp(3 * wrap(entry - c.th), -1, 1) : follow(c, at === null ? 0 : phase ? clamp(c.d, -4, 4) : d0), gas: phase ? 0.3 : 0.5, brake: 0, hand: false }, T, H); if (c.rub) return false; }
   return !c.drift; };
 const report = [];
-for (const b of bends) { const name = `touge, bend at sample ${b.i} (${b.r.toFixed(0)} m, ${b.a.toFixed(0)}°): `; assert(drive(b, 45 / 3.6, null), name + 'touches at 45 km/h true');
-  const room = [30, 40].map(d => { let k = 0; for (let at = -20; at < 30; at++) if (drive(b, trueOf(d), at)) k++; return k * 2; }); report.push([b.i, b.r.toFixed(1), room.join(' / ')]);
-  if (!process.env.SHOW) assert(Math.min(...room) >= (b.a > 150 ? 12 : 6), name + `turn-in room ${room} m at 30 and 40 on the dial`); }
-console.log(`OK  hairpins (touge): 30 and 40 on the dial = ${(trueOf(30) * 3.6).toFixed(0)} and ${(trueOf(40) * 3.6).toFixed(0)} km/h true; turn-in room at full lock: ` + report.map(r => `@${r[0]} R ${r[1]} m: ${r[2]} m`).join(', '));
+for (const b of bends) { const name = `touge, bend at sample ${b.i} (${b.r.toFixed(0)} m, ${b.a.toFixed(0)}°): `; for (const v of [45 / 3.6, trueOf(30)]) assert(drive(b, v, null), name + `touches at ${Math.round(v * 3.6)} km/h true`);
+  const room = [40, 50].map(d => { let k = 0; for (let at = -20; at < 30; at++) if (drive(b, trueOf(d), at)) k++; return k * 2; }); report.push([b.i, b.r.toFixed(1), room.join(' / ')]);
+  if (!process.env.SHOW) assert(Math.min(...room) >= (b.a > 150 ? 12 : 6), name + `turn-in room ${room} m at 40 and 50 on the dial`); }
+console.log(`OK  hairpins (touge): 40 and 50 on the dial = ${(trueOf(40) * 3.6).toFixed(0)} and ${(trueOf(50) * 3.6).toFixed(0)} km/h true; turn-in room at full lock: ` + report.map(r => `@${r[0]} R ${r[1]} m: ${r[2]} m`).join(', '));

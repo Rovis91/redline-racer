@@ -1331,7 +1331,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // Link unreadable, damaged, from another version of the physics or for an unknown map: CHALLENGE_DEF stays null and the menu says why (challengeErr).
   const linkRead = (h => h && challengeRead(h[1]))(/^#defi=(.*)$/.exec(location.hash)), challengeErr = linkRead && (linkRead.err || (linkRead.mapDef !== M.id ? 'LIEN DE DEFI : CARTE INCONNUE' : '')), CHALLENGE_DEF = linkRead && !challengeErr ? linkRead : null;
   addEventListener('hashchange', () => location.reload()); // a link pasted into the game's tab does not reload the page by itself
-  let mode = CHALLENGE_DEF ? 'solo' : MODES.find(m => pref('vpr7.mode', '') === JSON.stringify(m)) || 'solo', race = null; // race: that of the session (ses.race), kept here for drawing; the mode is remembered once for all maps
+  // once per browser: the time trial used to be the default and passing the mode screen stored it, so a stored 'solo' says nothing of the player's taste; the other modes were chosen, and so is any 'solo' stored from now on
+  if (!pref('vpr.modeChosen', '')) { if (pref('vpr7.mode', '') === '"solo"') setPref('vpr7.mode', ''); setPref('vpr.modeChosen', '1'); }
+  let mode = CHALLENGE_DEF ? 'solo' : MODES.find(m => pref('vpr7.mode', '') === JSON.stringify(m)) || 'raceCase', race = null; // race: that of the session (ses.race), kept here for drawing; the mode is remembered once for all maps
   // With two players (MODES2: Race, Elimination, Glisse duel) the mode and difficulty have their own keys, vpr7.mode2 and vpr7.diff2: going back to one player restores solo as it was left (see players).
   // Nothing else is read or written with two players: no record, medal, ghost, trophy or Tournée; a two-player race always has a race object, so the records and the solo Glisse of session.js never go through it.
   const cacheKey = k => 'vpr7.' + k + (two() ? '2' : ''), duel = () => two() && mode === 'glisse';
@@ -1651,13 +1653,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mstep === 'pick') {
       if (a === 'up' || a === 'down') pickTo(mpick + (a === 'up' ? -1 : 1));
       else if (a === 'ok') { const tour = L[mpick] === TOUR; SOUND.beep(660);
-        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) { modeTo(ml[0]); quick = false; } // (leaving La Tournée for a map: its mode is still to choose)
+        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) { modeTo('raceCase'); quick = false; } // (leaving La Tournée for a map: its mode is still to choose)
         if (quick) { quick = false; uiGo(); return; } // after a finish: the same mode and settings, at once
         if (tour || ml.length < 2) toOpts(); else { mstep = 'setup'; mrow = ml.indexOf(mode); } }
       else if (a === 'back') { quick = false; choice = true; csel = two() ? 1 : 0; if (online()) { csel = 2; enl = { sel: 0, typing: '' }; } }
     } else if (mstep === 'setup') {
       if (a === 'up' || a === 'down') mrow = (mrow + (a === 'up' ? ml.length - 1 : 1)) % ml.length;
-      else if (a === 'ok') { modeTo(ml[mrow]); toOpts(); SOUND.beep(660); }
+      else if (a === 'ok') { if (ml[mrow] !== mode || CHALLENGE_DEF && (outTarget || M) !== M) modeTo(ml[mrow]); /* passing by the mode already shown is no choice; but another map than the challenge's would not know it */ toOpts(); SOUND.beep(660); }
       else if (a === 'back') mstep = 'pick';
     } else {
       const R = optRows(), n = R.length + 1; // the settings, then START
@@ -2004,7 +2006,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     while (VIEWS.length > n) removeView(); while (VIEWS.length < n) freshView();
     if (n > 1) { while (PLACES.length < n) PLACES.push(''); PLACES.length = n; } // one seat per player; those of extra players are returned
     VIEWS.forEach((vu, i) => { vu.periph = n > 1 ? PLACES[i] : ''; });
-    const Lm = n > 1 ? MODES2 : MODES; mode = CHALLENGE_DEF && n < 2 ? 'solo' : Lm.find(m => pref(cacheKey('mode'), '') === JSON.stringify(m)) || Lm[0]; diff = clamp(+pref(cacheKey('diff'), 1) | 0, 0, DIFF.length - 1);
+    const Lm = n > 1 ? MODES2 : MODES; mode = CHALLENGE_DEF && n < 2 ? 'solo' : Lm.find(m => pref(cacheKey('mode'), '') === JSON.stringify(m)) || 'raceCase'; diff = clamp(+pref(cacheKey('diff'), 1) | 0, 0, DIFF.length - 1);
     if (n > 1 && !COM) { const c = document.createElement('canvas'); renderer.domElement.after(c); COM = { c, g: c.getContext('2d') }; if (!active) c.style.display = 'none'; } // (the page's stylesheet stretches any canvas over the screen, in crisp pixels)
     else if (n < 2 && COM) { COM.c.remove(); COM = null; }
     resize();
@@ -2110,8 +2112,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     fxFrame(dt, now);
     // sound: engine, gearbox and tyres per player (SE.cars, one entry per view; silent if the view looks at a car other than its player's, or at the car the first view already makes audible: after an elimination, in the two-player menu); the radio, the tunnel, the rain and the ambience follow the best-placed human still racing (alone, out of race, or everyone finished: player 1). Objects stay attached to the views: nothing is allocated per frame
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
-    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
-    const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.item = objSound; objSound = 0; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd; // finished: the radio fades behind the finish board
+    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || vu.finished || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
+    const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.item = objSound; objSound = 0; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd || VIEWS.every(v => v.finished); // finished: the radio fades behind the finish board and the cars fall silent (online, without waiting for the others)
     { const s = S[cm.idx], L = s.w - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
     { const fx = Math.cos(cm.th), fz = Math.sin(cm.th), veh = race ? race.cars.filter(c => c !== cm && !portion(c)) : M.traffic && state !== 'title' ? traffic(T, tTraffic) : []; // the two other nearest vehicles, which we hear
       SE.otherCars = veh.map(c => [c, Math.hypot(c.x - cm.x, c.z - cm.z)]).filter(a => a[1] < 150).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([c, d]) => {
@@ -2134,21 +2136,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
   const [V0, V1] = (M.spd || [130, 200]).map(v => v / 3.6); // the map's speed-effects range, in true m/s
   const LONG = longStraights(T), VTOP = Math.max(...REFT.v); // VTOP: the top speed of the reference lap, which every player gets near on a great straight; GOLDV: the speed the gold ghost would have at each sample
+  const TK = M.thrill || {}, [G0, G1] = TK.v ? TK.v.map(v => v / 3.6) : [0.6 * VTOP, 0.85 * VTOP]; // speeds between which the great straights take effect
   const goldT = challengeRead((window.TRACES_GOLD || {})[M.id]).t || REF * MED[2], GOLDV = REFT.v.map(v => v * REF / goldT);
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
     const rc = vu.rc += (Math.min(1, sp / V1) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, height, field): proportional to speed from standstill, smoothed over ~0.3 s, no threshold
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - 1 * rc; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed
+    const acc = (sp - (vu.spWas ?? sp)) / Math.max(dt, 1e-3); vu.spWas = sp;
+    vu.pull = (vu.pull || 0) + ((TK.shake && state === 'race' && !calm.matches ? 1.4 * LONG[car.idx] * clamp(acc / 6, 0, 1) : 0) - (vu.pull || 0)) * Math.min(1, dt * 2.5); // M.thrill: pushed hard on a great straight, the car gets ahead of the camera
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - 1 * rc + vu.pull; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
     const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (field, vignette, blur, aberration): from M.spd[0] to M.spd[1] true km/h
     const rv = vu.rv += (rv0 - vu.rv) * Math.min(1, dt * 5); // smoothed over ~0.2 s: an impact or a braking jolt no longer makes field, vignette and blur jump from one frame to the next
 // the thrill: tunnel, blur and vibration at full strength, only on the great straights, or for a driver who has held the perfect pace for some seconds (longStraights, thrill in sim.js)
-    vu.flow = thrill(car, T, GOLDV, vu.flow, dt); const go = state === 'race' ? Math.max(LONG[car.idx] * clamp((sp / VTOP - 0.6) / 0.25, 0, 1), rv * clamp((vu.flow - 0.7) / 0.3, 0, 1)) : 0, ru = vu.ru += (go - vu.ru) * Math.min(1, dt * 3);
-    const vib = () => Math.random() * 2 - 1, shake = 0.05 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
+    vu.flow = thrill(car, T, GOLDV, vu.flow, dt); const go = state === 'race' && !calm.matches ? Math.max(LONG[car.idx] * clamp((sp - G0) / (G1 - G0), 0, 1), rv * clamp((vu.flow - 0.7) / 0.3, 0, 1)) : 0, ru = vu.ru += (go - vu.ru) * Math.min(1, dt * 3);
+    const vib = () => Math.random() * 2 - 1, shake = 0.05 * (TK.shake || 1) * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
@@ -2294,7 +2299,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const menuSound = { state: 'title', T, car: null, r: 0, sp: 0, gas: 0, rpm: 0.3, load: 0, spool: 0, hit: 0, bump: 0, tun: 0, amb: 0, otherCars: [] };
   const loop = now => {
     raf = requestAnimationFrame(loop); touchFrame();
-    if (preparingRace) { if (state !== 'title') { menuSound.state = 'pause'; menuSound.car = VIEWS[0].self; SOUND.frame(0, menuSound); } GAME_LOADER.menuHide(); UI.hide(); return; }
+    if (preparingRace) { menuSound.state = state === 'title' ? state : 'pause'; menuSound.car = VIEWS[0].self; SOUND.frame(0, menuSound); GAME_LOADER.menuHide(); UI.hide(); return; }
     if ((state === 'title' || state === 'pause') && !AUTO && !ST) {
       last = Math.max(last, now);
       for (const c of PER.poll({ menu: true, home, two: two() })) command(c);

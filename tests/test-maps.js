@@ -329,8 +329,9 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
     for (let k = 0; k < 0.2 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); const h = wallFace(S[c.idx], c.d); if (h > top) { top = h; lean = Math.atan(Math.abs(slope(S[c.idx], c.d))) * 180 / Math.PI; } }
     assert(top > 0.8 * wallFace(s, s.w) && lean > 60, `stade: on the wall of radius ${R} the car stops at ${top.toFixed(1)} m of ${wallFace(s, s.w).toFixed(1)}, leaning ${lean.toFixed(0)} degrees`); out.push(`${top.toFixed(1)} / ${wallFace(s, s.w).toFixed(1)} m at ${lean.toFixed(0)} degrees`); }
   console.log('OK  stade: top of the rollable walls reached, ' + out.join(', ')); }
-// the thrill of speed: only on straights of 420 m or more (none on a twisty map), and for a clean driver at the gold pace, lost at the first contact
+// the thrill of speed: only on straights of 420 m or more, unless the map says otherwise (none on a twisty map), and for a clean driver at the gold pace, lost at the first contact
 { const L = id => { const T = buildTrack(THREE, MAPS.find(M => M.id === id)); return Array.from(longStraights(T)).filter(v => v > 0.9).length * T.len / T.n; };
   for (const id of ['ville', 'area51', 'wangan']) assert(L(id) > 60, `thrill: no great straight on ${id}`); for (const id of ['touge', 'perse', 'stade', 'givre']) assert(L(id) === 0, `thrill: ${id} has no great straight`);
+  { const T = buildTrack(THREE, MAPS.find(M => M.id === 'area51')), own = longStraights(T).reduce((a, b) => a + b), kept = T.mapDef.thrill; delete T.mapDef.thrill; const plain = longStraights(T).reduce((a, b) => a + b); T.mapDef.thrill = kept; assert(own > 1.5 * plain, 'thrill: the settings of a map are not read'); }
   const c = { hit: 0, rub: 0, vx: 50, vz: 0, idx: 0 }, run = (v, s) => { let f = 0; for (let t = 0; t < s; t += H) f = thrill(c, null, [v], f, H); return f; };
   assert(run(50, 10) === 1 && run(60, 10) === 0, 'thrill: the gold pace does not fill it, or a slow lap does'); c.rub = 1; assert(thrill(c, null, [50], 1, H) === 0, 'thrill: a contact does not end it'); console.log('OK  thrill of speed: great straights and gold pace only'); }

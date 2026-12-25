@@ -136,7 +136,7 @@ const PAGE = `(() => {
   const closes = async code => { ws.close(); await req('http://127.0.0.1:' + DBG + '/json/close/' + tab.id).catch(() => { }); process.exit(code); };
   await cmd('Runtime.enable'); await cmd('Page.enable');
   const [lw, lh] = (val('size') || '960x540').split('x').map(Number), TWO = opt('players=2'), IMPACTS = requested[0] === 'impacts', style = val('style') || (TWO ? 'game' : 'net');
-  if (IMPACTS) await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('vpr7.mode${TWO ? 2 : ''}', '"raceCase"'); } catch (e) { }` }); // a race: the impacts need rivals
+  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('vpr.modeChosen', '1'); localStorage.setItem('vpr7.mode', '"${IMPACTS ? 'raceCase' : 'solo'}"'); localStorage.setItem('vpr7.mode2', '"raceCase"'); } catch (e) { }` }); // the impacts need rivals; a place is looked at without them
   await cmd('Emulation.setDeviceMetricsOverride', { width: lw, height: lh, deviceScaleFactor: 1, mobile: false });
   // loads the map and starts the race; a second attempt if a script was lost (the small local server sometimes drops one)
   const opens = async c => {
