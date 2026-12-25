@@ -52,27 +52,27 @@
       R(g, c, x, y, w, h); R(g, on ? '#fff2c0' : '#3a3a58', x, y, w, 1); R(g, 'rgba(0,0,0,.35)', x + w - 1, y + 1, 1, h - 1); for (let q = y + 7; q < H; q += 7) R(g, 'rgba(0,0,0,.28)', x, q, w, 1);
       if (i % 2) { R(g, c, x + 3, y - 4, 3, 4); R(g, c, x + 4, y - 5, 1, 1); } } },
     glyphs: { n: 9, w: 13, off: '#6a6e58', top: f => 24 + 22 * f, skin: (g, x, y, w, h, on, c, i) => { // standing stones with a sign nobody can read, lit one after the other
-      R(g, on ? '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
+      R(g, on ? i > 7 ? '#9a2a18' : '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
       SIGNS[i].forEach((r, j) => { for (let q = 0; q < 4; q++) if (r >> 3 - q & 1) R(g, c, x + 2 + q * 2, y + 4 + j * 2, 2, 2); }); R(g, c, x + 2, H - 7, w - 5, 5); } },
   };
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
   // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; over(g, d, v): each frame, above the needle (below it in the red zone)
   const at = (d, f) => d.a + (d.b - d.a) * f, put = (g, d, f, q, c, t = 1) => { const a = at(d, f); R(g, c, Math.round(d.x + Math.cos(a) * q) - (t >> 1), Math.round(d.y + Math.sin(a) * q) - (t >> 1), t, t); };
-  const arc = (g, d, c, red, q = d.r + 1) => { for (let f = 0; f <= 1.001; f += 0.01) put(g, d, f, q, f > RED ? red : c); };
+  const arc = (g, d, c, red, q = d.r + 1) => { for (let f = 0; f <= 1.001; f += 0.01) put(g, d, f, q, f > RED ? red : c, f > RED ? 3 : 1); };
   const ticks = (g, d, c, red, skip = []) => { for (let k = 0; k <= d.k; k++) { if (skip.includes(k)) continue; for (let q = d.r - (k % 2 ? 3 : 6); q <= d.r; q++) put(g, d, k / d.k, q, k / d.k > RED ? red : c, k % 2 ? 1 : 2); } };
   const half = (g, d, r, c) => { for (let j = 0; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); R(g, c, d.x - w, d.y - j, w * 2 + 1, 1); } }; // half disc on the pivot
   const HALF = { x: 63, y: 47, r: 41, a: PI, b: 2 * PI };
   const DIALS = {
     // the drowned pickup: two marks gone, glass cracked, water inside, and a needle that sticks for a moment in the crack before it jumps (the figure above stays exact, the red zone too)
     drowned: { ...HALF, r: 42, pointer: 1, hold: [0.62, 0.05], paint: (g, d, k) => { half(g, d, d.r, 'rgba(255,196,110,.13)'); for (const q of [1, 2]) arc(g, d, k.c, k.r, d.r + q); ticks(g, d, PALE, k.r, [2, 5]); R(g, '#a8582e', 20, 20, 3, 2); R(g, '#a8582e', 19, 22, 3, 4); R(g, '#7a3c20', 21, 24, 2, 5); },
-      over: (g, d, v) => { let x = 74, y = 7; for (const [a, b] of [[3, 5], [-2, 5], [4, 6], [2, 5]]) { for (let q = 0; q < b; q++) R(g, 'rgba(240,250,255,.85)', Math.round(x + a * q / b), y + q, q % 3 ? 1 : 2, 1); x += a; y += b; if (a < 0) for (let q = 1; q < 6; q++) R(g, 'rgba(240,250,255,.6)', x - q, y + q, 1, 1); }
+      over: (g, d, v) => { let x = 74, y = 7; for (const [a, b] of [[3, 5], [-2, 5], [4, 6], [2, 5]]) { for (let q = 0; q < b; q++) R(g, 'rgba(220,235,240,.5)', Math.round(x + a * q / b), y + q, q % 3 ? 1 : 2, 1); x += a; y += b; if (a < 0) for (let q = 1; q < 6; q++) R(g, 'rgba(220,235,240,.4)', x - q, y + q, 1, 1); }
         for (let i = -42; i < 42; i += 3) { const h = Math.round(9 + v.slosh * i * 0.12); if (h > 0) { R(g, 'rgba(60,190,190,.42)', d.x + i, d.y + 1 - h, 3, h); R(g, 'rgba(210,255,250,.8)', d.x + i, d.y + 1 - h, 3, 1); } } } },
     dome: { ...HALF, pointer: 1, needle: '#ffdc50', paint: (g, d, k) => { half(g, d, d.r + 2, '#ffffff'); half(g, d, d.r, '#1f62c4'); half(g, d, 24, '#1a55ae'); arc(g, d, '#ffffff', k.r); arc(g, d, '#ffffff', k.r, d.r); ticks(g, d, '#ffffff', k.r); R(g, '#ffffff', d.x - 4, 1, 9, 3); R(g, '#ffffff', d.x - 2, 0, 5, 1); } }, // a chapel roof under its lantern
     sun: { ...HALF, paint: (g, d) => { rays(g, d, f => f > RED ? '#a04438' : '#2a5c6c'); half(g, d, 17, '#f09a2a'); half(g, d, 15, '#ffdf5c'); for (const s of [-1, 1]) { R(g, '#1a1a28', d.x + (s < 0 ? -11 : 2), d.y - 11, 10, 5); R(g, '#1a1a28', d.x + (s < 0 ? -10 : 3), d.y - 6, 8, 1); R(g, '#ffffff', d.x + (s < 0 ? -9 : 4), d.y - 10, 2, 1); } R(g, '#1a1a28', d.x - 14, d.y - 11, 29, 1); R(g, '#a04a1a', d.x - 3, d.y - 2, 8, 1); R(g, '#a04a1a', d.x + 4, d.y - 3, 2, 1); }, // noon sun, sunglasses on
       lit: (g, d, k) => rays(g, d, f => f > RED ? k.r : '#ffd23a') },
-    orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#5a5a68'); }, // the moon, and the capsule that goes round it with the revs
+    orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#44444f'); }, // the moon, and the capsule that goes round it with the revs
       lit: (g, d, k) => trail(g, d, f => f > RED ? k.r : k.c), over: (g, d, v, k) => { const a = at(d, v.f), x = Math.round(d.x + Math.cos(a) * d.r), y = Math.round(d.y + Math.sin(a) * d.r); R(g, '#101018', x - 4, y - 4, 9, 9); R(g, '#f4f4f0', x - 3, y - 3, 7, 7); R(g, v.f > RED ? k.r : k.c, x - 1, y - 1, 3, 3); } },
-    meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); for (let q = d.r - 1; q <= d.r + 2; q++) for (let f = RED; f <= 1.001; f += 0.005) put(g, d, f, q, '#d02a1c'); } }, // control-room instrument
+    meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
   };
   const rays = (g, d, c) => { for (let k = 0; k < 17; k++) { const f = (k + 0.5) / 17; for (let q = 20; q < (k % 2 ? 40 : 44); q++) put(g, d, f, q, c(f), 3); } };
   const trail = (g, d, c) => { for (let k = 0; k < 25; k++) { const f = (k + 0.5) / 25; put(g, d, f, d.r - 1, c(f), 4); } };
@@ -81,7 +81,7 @@
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
     const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
-    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#8e3632' : B.off : f > RED ? HU.r : HU.lit || HU.c, i); } });
+    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i); } });
     if (B) { off = bars(false); on = bars(true); }
     if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
     // rpm: 0 to 1 and a little over · m: { load, turn: steering of the car (-1 to 1), vu: the view, which keeps the water level }
@@ -90,7 +90,7 @@
       if (B) { const n = Math.round(f * B.n), w = Math.round(n * W / B.n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
       if (!D) { // scope: a signal received from the left, up to the revs; beyond, the line is flat
         const t = calm() ? 0 : performance.now() / 260; for (let k = 0; k <= 4; k++) R(g, '#123a22', x, y + 4 + k * 10, W, 1); R(g, '#5a2420', x + Math.round(W * RED), y + 2, W - Math.round(W * RED), 45);
-        for (let i = 0; i < 63; i++) { const q = (i + 0.5) / 63, a = q > f ? 0 : Math.round((5 + 17 * q) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 - t) * Math.cos(i * 0.21 + t * 0.4)))); R(g, q > f ? '#2a7a48' : q > RED ? HU.r : HU.c, x + i * 2, y + 24 - a, q > f ? 2 : 1, a * 2 + 1); }
+        R(g, '#0f4a28', x, y + 6, Math.round(f * W), 37); for (let i = 0; i < 63; i++) { const q = (i + 0.5) / 63, a = q > f ? 0 : Math.round((5 + 17 * q) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 - t) * Math.cos(i * 0.21 + t * 0.4)))); R(g, q > f ? '#2a7a48' : q > RED ? HU.r : HU.c, x + i * 2, y + 24 - a, q > f ? 2 : 1, a * 2 + 1); }
         R(g, HU.y, x + Math.round(f * (W - 2)), y + 2, 2, 45); return; }
       g.save(); g.translate(x, y); g.drawImage(off, 0, 0);
       if (on) { g.save(); g.beginPath(); g.moveTo(D.x, D.y); g.arc(D.x, D.y, 70, D.a - 0.15, f > 0.999 ? D.b + 0.15 : at(D, f)); g.closePath(); g.clip(); g.drawImage(on, 0, 0); g.restore(); }
