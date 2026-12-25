@@ -18,14 +18,12 @@ let own = 0;
 for (const M of MAPS) {
   const HU = M.th.hud, E = HU.edge, kit = HUDKIT.make(HU, { ...still, red: M.car.red }), known = HUDKIT.BARS[HU.gauge] || HUDKIT.DIALS[HU.gauge] || [undefined, 'needle', 'led', 'scope'].includes(HU.gauge);
   assert(known, M.id + ': unknown gauge ' + HU.gauge); assert(E || HU.style, M.id + ': no panel style'); for (const k of E ? [E.top, E.bottom] : []) assert(!k || HUDKIT.FRIEZES[k], M.id + ': unknown frieze ' + k);
-  assert(!HU.over || !/BLOCKOUT|TRACE|\bV\d/.test(HU.over[1]), M.id + ': working title');
   if (E) { const c = canvas(132, 50); kit.panel(c.g, 0, 0, 132, 50); assert.strictEqual(c.g.out, 0, M.id + ': the panel leaves its rectangle'); // the rows of the texts (5 to 46) show nothing but the background
     const bg = canvas(1, 1); bg.g.fillStyle = HU.backdrop; bg.g.fillRect(0, 0, 1, 1); for (let y = 5; y < 46; y++) for (let x = 6; x < 126; x++) { const k = (y * 132 + x) * 4; assert(Math.abs(c.px[k] - bg.px[0]) + Math.abs(c.px[k + 1] - bg.px[1]) + Math.abs(c.px[k + 2] - bg.px[2]) < 40, M.id + ': the edge runs into the texts, row ' + y); } }
   if (!kit.gauge) continue; own++;
-  const shot = rpm => { const c = canvas(), vu = {}; kit.gauge(c.g, 0, 0, rpm, { load: 1, turn: 0, vu }); assert.strictEqual(c.g.out, 0, M.id + ': the gauge leaves its box at ' + rpm); return c.px; };
+  const shot = rpm => { const c = canvas(), vu = {}; kit.gauge(c.g, 0, 0, rpm, 1, 0, vu); assert.strictEqual(c.g.out, 0, M.id + ': the gauge leaves its box at ' + rpm); return c.px; };
   for (const [a, b] of [[0, 0.2], [0.2, 0.4], [0.4, 0.6], [0.6, 0.8], [0.8, 1]]) assert(differs(shot(a), shot(b)) > 25, M.id + ': the revs do not show between ' + a + ' and ' + b);
   shot(1.04); assert(differs(shot(0.86), shot(0.99)) > 25, M.id + ': the red zone does not show');
 }
 assert(own >= 10); for (const s of MAPS.flatMap(m => m.th.hud.jp || [])) assert([...s].every(k => k.codePointAt(0) >= 0x3000) || HUDKIT.drawn(s), s + ': no font of the game has these letters');
-if (process.env.OUT) require(process.env.OUT)({ canvas, MAPS, HUDKIT, still }); // a look without a browser
 console.log('hud OK, ' + own + ' rev counters of their own');

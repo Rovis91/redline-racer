@@ -2,7 +2,7 @@
 // A map picks pieces by name in th.hud (maps.js): the edge says the place, the rev counter says the car or the place's one idea; how to choose is in docs/ART-STYLE.md.
 //   edge { top, bottom: FRIEZES; ends: colour of the knobs of a rod; bolt, frame: colours; scan; round }   the panel stays inside its rectangle, the texts keep their rows
 //   gauge: a name of BARS (columns lit one by one) or of DIALS (rays lit by sector, or a needle)
-// Every fixed drawing is painted once in a canvas; a frame costs two or three copies and the pointer. HU: th.hud · calm: reduced motion · all sizes in HUD units (270 lines).
+// Every fixed drawing is painted once in a canvas; a frame costs a few copies, and what moves: needle, water, signal. HU: th.hud · calm: reduced motion · all sizes in HUD units (270 lines).
 (function (G) {
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PALE = '#e8e8e4', PI = Math.PI;
   const sheet = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); return c; };
@@ -12,7 +12,6 @@
   // ---------- edges: 4 rows at the top at most, 3 at the bottom, so that they never touch a text ----------
   const FRIEZES = {
     meander: [['wwwwwwww', 'w.....w.', 'w.www.w.', 'w.w...w.'], { w: '#ffffff' }],
-    waves: [['.w......', 'w.w...w.', '...www..'], { w: '#9fe0ff' }],
     merlons: [['    gg    ', '  gggggg  ', 'gggttttggg', 'tttttttttt'], { g: '#f0b840', t: '#1f7f86' }],
     picado: [['pppppp.yyyyyy.tttttt.oooooo.', 'p.pp.p.y.yy.y.t.tt.t.o.oo.o.', '.p..p...y..y...t..t...o..o..'], { p: '#ff4f96', y: '#ffd23a', t: '#35d0c0', o: '#ff8a3a' }],
     rod: [['llllllll', 'rrrrrrrr', 'dddddddd'], { l: '#e8604a', r: '#b8382a', d: '#6a1c18' }],
@@ -40,7 +39,7 @@
 
   // ---------- rev counters, in a box of 126 × 49 (W × H), foot of the drawing at the bottom ----------
   const W = 126, H = 49, RED = 0.88; // RED: start of the red zone, the same on every map
-  // columns: n of them, w wide, on a step of W / n; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, red, i): one column. Lit whole, from left to right
+  // columns: n of them, w wide, on a step of W / n; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, colour, i, red): one column (red: in the red zone). Lit whole, from left to right
   const pebble = i => (i * 7 + 3) % 5;
   const BARS = {
     bamboo: { n: 18, w: 5, off: '#36563e', top: (f, i) => 14 + 30 * f * f + pebble(i) % 3, skin: (g, x, y, w, h, on, c, i) => { // stalks with their knots, a leaf at the tip
@@ -51,8 +50,8 @@
     stairs: { n: 14, w: 9, off: '#34365c', top: f => 8 + 36 * f, skin: (g, x, y, w, h, on, c, i) => { // the great stairway: a tread, and a guard on every other step
       R(g, c, x, y, w, h); R(g, on ? '#fff2c0' : '#3a3a58', x, y, w, 1); R(g, 'rgba(0,0,0,.35)', x + w - 1, y + 1, 1, h - 1); for (let q = y + 7; q < H; q += 7) R(g, 'rgba(0,0,0,.28)', x, q, w, 1);
       if (i % 2) { R(g, c, x + 3, y - 4, 3, 4); R(g, c, x + 4, y - 5, 1, 1); } } },
-    glyphs: { n: 9, w: 13, off: '#6a6e58', top: f => 24 + 22 * f, skin: (g, x, y, w, h, on, c, i) => { // standing stones with a sign nobody can read, lit one after the other
-      R(g, on ? i > 7 ? '#9a2a18' : '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
+    glyphs: { n: 9, w: 13, off: '#6a6e58', top: f => 24 + 22 * f, skin: (g, x, y, w, h, on, c, i, red) => { // standing stones with a sign nobody can read, lit one after the other
+      R(g, on ? red ? '#9a2a18' : '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
       SIGNS[i].forEach((r, j) => { for (let q = 0; q < 4; q++) if (r >> 3 - q & 1) R(g, c, x + 2 + q * 2, y + 4 + j * 2, 2, 2); }); R(g, c, x + 2, H - 7, w - 5, 5); } },
   };
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
@@ -63,10 +62,10 @@
   const half = (g, d, r, c) => { for (let j = 0; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); R(g, c, d.x - w, d.y - j, w * 2 + 1, 1); } }; // half disc on the pivot
   const HALF = { x: 63, y: 47, r: 41, a: PI, b: 2 * PI };
   const DIALS = {
-    // the drowned pickup: two marks gone, glass cracked, water inside, and a needle that sticks for a moment in the crack before it jumps (the figure above stays exact, the red zone too)
-    drowned: { ...HALF, r: 42, pointer: 1, hold: [0.62, 0.05], paint: (g, d, k) => { half(g, d, d.r, 'rgba(255,196,110,.13)'); for (const q of [1, 2]) arc(g, d, k.c, k.r, d.r + q); ticks(g, d, PALE, k.r, [2, 5]); R(g, '#a8582e', 20, 20, 3, 2); R(g, '#a8582e', 19, 22, 3, 4); R(g, '#7a3c20', 21, 24, 2, 5); },
-      over: (g, d, v) => { let x = 74, y = 7; for (const [a, b] of [[3, 5], [-2, 5], [4, 6], [2, 5]]) { for (let q = 0; q < b; q++) R(g, 'rgba(220,235,240,.5)', Math.round(x + a * q / b), y + q, q % 3 ? 1 : 2, 1); x += a; y += b; if (a < 0) for (let q = 1; q < 6; q++) R(g, 'rgba(220,235,240,.4)', x - q, y + q, 1, 1); }
-        for (let i = -42; i < 42; i += 3) { const h = Math.round(9 + v.slosh * i * 0.12); if (h > 0) { R(g, 'rgba(60,190,190,.42)', d.x + i, d.y + 1 - h, 3, h); R(g, 'rgba(210,255,250,.8)', d.x + i, d.y + 1 - h, 3, 1); } } } },
+    // the drowned pickup: two marks gone, glass cracked, water inside that stops short of the red zone, and a needle that sticks in the crack, 5 % at most, before it jumps (the figure above stays exact, the red zone too)
+    drowned: { ...HALF, r: 42, pointer: 1, hold: [0.62, 0.05], paint: (g, d, k) => { half(g, d, d.r, 'rgba(255,196,110,.13)'); for (const q of [1, 2]) arc(g, d, k.c, k.r, d.r + q); ticks(g, d, PALE, k.r, [2, 5]); R(g, '#a8582e', 20, 20, 3, 2); R(g, '#a8582e', 19, 22, 3, 4); R(g, '#7a3c20', 21, 24, 2, 5);
+        let x = 74, y = 7; for (const [a, b] of [[3, 5], [-2, 5], [4, 6], [2, 5]]) { for (let q = 0; q < b; q++) R(g, 'rgba(230,242,246,.8)', Math.round(x + a * q / b), y + q, q % 3 ? 1 : 2, 1); x += a; y += b; if (a < 0) for (let q = 1; q < 6; q++) R(g, 'rgba(230,242,246,.6)', x - q, y + q, 1, 1); } },
+      over: (g, d, v) => { for (let i = -39; i < 36; i += 3) { const h = Math.round(9 + v.slosh * i * 0.12); if (h > 0) { R(g, 'rgba(60,190,190,.42)', d.x + i, d.y + 1 - h, 3, h); R(g, 'rgba(210,255,250,.8)', d.x + i, d.y + 1 - h, 3, 1); } } } },
     dome: { ...HALF, pointer: 1, needle: '#ffdc50', paint: (g, d, k) => { half(g, d, d.r + 2, '#ffffff'); half(g, d, d.r, '#1f62c4'); half(g, d, 24, '#1a55ae'); arc(g, d, '#ffffff', k.r); arc(g, d, '#ffffff', k.r, d.r); ticks(g, d, '#ffffff', k.r); R(g, '#ffffff', d.x - 4, 1, 9, 3); R(g, '#ffffff', d.x - 2, 0, 5, 1); } }, // a chapel roof under its lantern
     sun: { ...HALF, paint: (g, d) => { rays(g, d, f => f > RED ? '#a04438' : '#2a5c6c'); half(g, d, 17, '#f09a2a'); half(g, d, 15, '#ffdf5c'); for (const s of [-1, 1]) { R(g, '#1a1a28', d.x + (s < 0 ? -11 : 2), d.y - 11, 10, 5); R(g, '#1a1a28', d.x + (s < 0 ? -10 : 3), d.y - 6, 8, 1); R(g, '#ffffff', d.x + (s < 0 ? -9 : 4), d.y - 10, 2, 1); } R(g, '#1a1a28', d.x - 14, d.y - 11, 29, 1); R(g, '#a04a1a', d.x - 3, d.y - 2, 8, 1); R(g, '#a04a1a', d.x + 4, d.y - 3, 2, 1); }, // noon sun, sunglasses on
       lit: (g, d, k) => rays(g, d, f => f > RED ? k.r : '#ffd23a') },
@@ -81,11 +80,11 @@
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
     const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
-    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i); } });
+    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
     if (B) { off = bars(false); on = bars(true); }
     if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
-    // rpm: 0 to 1 and a little over · m: { load, turn: steering of the car (-1 to 1), vu: the view, which keeps the water level }
-    const gauge = (B || D || HU.gauge === 'scope') && ((g, x, y, rpm, m) => {
+    // rpm: 0 to 1 and a little over · load: how hard the engine pulls · turn: steering of the car (-1 to 1) · vu: the view, which keeps the water level
+    const gauge = (B || D || HU.gauge === 'scope') && ((g, x, y, rpm, load, turn, vu) => {
       const f = Math.max(0, Math.min(1, rpm));
       if (B) { const n = Math.round(f * B.n), w = Math.round(n * W / B.n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
       if (!D) { // scope: a signal received from the left, up to the revs; beyond, the line is flat
@@ -94,12 +93,13 @@
         R(g, HU.y, x + Math.round(f * (W - 2)), y + 2, 2, 45); return; }
       g.save(); g.translate(x, y); g.drawImage(off, 0, 0);
       if (on) { g.save(); g.beginPath(); g.moveTo(D.x, D.y); g.arc(D.x, D.y, 70, D.a - 0.15, f > 0.999 ? D.b + 0.15 : at(D, f)); g.closePath(); g.clip(); g.drawImage(on, 0, 0); g.restore(); }
-      const v = m.vu.dial || (m.vu.dial = { slosh: 0 }); v.slosh += ((calm() ? 0 : m.turn) - v.slosh) * 0.08; v.f = f; const top = D.over && rpm <= RED; if (D.over && !top) D.over(g, D, v, ink); // in the red zone nothing covers the needle
-      if (D.pointer) { const h = D.hold, s = h && Math.abs(rpm - h[0]) < h[1] ? h[0] : Math.min(1, rpm + (calm() ? 0 : (Math.random() - 0.5) * 0.012 * m.load)); // hold: the notch where the needle sticks
-        for (let q = D.q0 || 0; q < D.r - 4; q++) put(g, D, s, q, rpm > 0.92 ? '#ff3a24' : D.needle || HU.y, 3); if (!D.q0) R(g, PALE, D.x - 2, D.y - 2, 5, 4); }
+      const v = vu.dial || (vu.dial = { slosh: 0 }); v.slosh += ((calm() ? 0 : turn) - v.slosh) * 0.08; v.f = f; const top = D.over && rpm <= RED; if (D.over && !top) D.over(g, D, v, ink); // in the red zone nothing covers the needle
+      if (D.pointer) { const h = D.hold, s = h && Math.abs(rpm - h[0]) < h[1] ? h[0] : Math.min(1, rpm + (calm() ? 0 : (Math.random() - 0.5) * 0.012 * load)); // hold: the notch where the needle sticks
+        for (let q = D.q0 || 0; q < D.r - 4; q++) put(g, D, s, q, rpm > 0.92 ? HU.r : D.needle || HU.y, 3); if (!D.q0) R(g, PALE, D.x - 2, D.y - 2, 5, 4); }
       if (top) D.over(g, D, v, ink);
       g.restore(); });
-    return { panel, gauge };
+    const words = new Map(), label = (g, s, right, y) => { let c = words.get(s); if (c === undefined) words.set(s, c = drawn(s) ? sheet(s.length * 6, 7, q => letters(q, s, s.length * 6 - 1, 0, HU.c)) : null); if (c) g.drawImage(c, right + 1 - c.width, y); return !!c; }; // false: the text is for a font
+    return { panel, gauge, label };
   }
-  G.HUDKIT = { make, drawn, letters, FRIEZES, BARS, DIALS };
+  G.HUDKIT = { make, drawn, FRIEZES, BARS, DIALS };
 })(typeof window !== 'undefined' ? window : globalThis);
