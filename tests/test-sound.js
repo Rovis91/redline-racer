@@ -23,7 +23,7 @@ assert.strictEqual(breaks(() => { for (let k = 0; k < 40; k++) SOUND.broken('woo
 
 // placed sources: plugged in only within range; those of a map come back with it, and a rebuilt map does not double them
 const near = { p: { x: 0, y: 0, z: 0 }, sound: 'chopper', r: 100, vol: 1 }, line = { along: [[0, 0, 0], [300, 0, 0]], sound: 'crowd', r: 50, vol: 1 }; SOUND.mapDef(map('canal')); SOUND.spots('canal'); SOUND.spots('canal', [near, line]);
-const on = () => SOUND.spotsState().filter(s => s[1]).length, run = (x, s) => { for (let k = 0; k < 30; k++) frame(x, s); return on(); };
+const run = (x, s) => { for (let k = 0; k < 30; k++) frame(x, s); return live.size - rest; }; let rest = 0; rest = run(150); // the panners of the engines and of the music stay plugged in
 assert.strictEqual(run(0), 2); assert.strictEqual(run(150), 0); assert.strictEqual(run(300), 1); assert.strictEqual(line.p.x, 300);
 SOUND.mapDef(map('touge')); assert.strictEqual(run(0), 0); SOUND.mapDef(map('canal')); assert.strictEqual(run(0), 2, 'the sources are lost on coming back to the map'); SOUND.spots('canal'); SOUND.spots('canal', [near]); assert.strictEqual(run(0), 1);
 console.log('OK  sound: stations drawn, breaks limited, placed sources'); process.exit(0);

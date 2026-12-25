@@ -40,7 +40,7 @@ function inPage() {
       const run = expression => new Promise((ok, no) => { wait.set(++n, r => r.result.exceptionDetails ? no(new Error(r.result.exceptionDetails.exception.description)) : ok(r.result.result.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
       for (let i = 0; i < 60 && !await run('!!(window.SOUND && window.MAPS && document.readyState === "complete")'); i++) await new Promise(r => setTimeout(r, 250));
       run.maps = await run('(' + inPage + ')()'); return run; };
-    const tabs = await Promise.all(Array.from({ length: TABS }, open)), jobs = tabs[0].maps.filter(([id]) => !only.length || only.includes(id)).flatMap(([id, list]) => list.map(([name, vol = 1], i) => ({ id, i, name, vol }))); code = 0; if (!jobs.length) throw new Error('unknown map');
+    const tabs = await Promise.all(Array.from({ length: TABS }, open)), jobs = tabs[0].maps.filter(([id]) => !only.length || only.includes(id)).flatMap(([id, list]) => list.map(([name, vol = 1], i) => ({ id, i, name, vol }))); code = 0; const unknown = only.filter(id => !tabs[0].maps.some(m => m[0] === id)); if (unknown.length) throw new Error('unknown map: ' + unknown);
     const todo = [...jobs]; await Promise.all(tabs.map(async run => { for (let j; j = todo.shift();) for (const how of HOWS) j[how] = await run(`__loudness('${j.id}', ${j.i}, '${how}', ${secs})`); }));
     console.log('map        station               vol    lap    mids   peak  ' + (HOWS[1] ? ' first  hot ' : '') + '   (LUFS, dBFS; target ' + TARGET + ' ± ' + TOL + ')');
     for (const { id, name, vol, ...R } of jobs) { const off = Math.abs(R.lap.lufs - TARGET) > TOL; if (off) code = 1;
