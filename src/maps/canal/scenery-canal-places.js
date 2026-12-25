@@ -45,7 +45,7 @@ window.CANAL_PLACES = (() => {
     range(326, 592, 6, (i, k) => { for (let r = 0; r < 6; r++) { const off = 16.5 + r * 2.7 + hsh(i, r); if (hsh(r, i) > 0.2) put('rangeePublic', i, -1, off, { a: [(k + r * 3) % 8], y: ground(i, off) - 0.25, along: hsh(i, r + 5) * 5 }); } }); // between them, whole rows of people cut out on cards
     range(322, 596, 5, (i, k) => { const off = 34 + hsh(i) * 4, t = TINT[k % 7]; if (k % 4 === 0) put('tentePagode', i, -1, off, { y: ground(i, off), tint: t, s: 0.8, ry: hsh(i) }); else if (k % 4 === 2) put('campingCarCanal', i, -1, off, { x: 1, y: ground(i, off), tint: t, ry: Math.PI / 2 + hsh(i, 2) * 0.5 }); else { put('tenteDome', i, -1, off - 4, { x: 1, y: ground(i, off - 4), tint: t, ry: hsh(i, 1) * 2 }); put('parasolCanal', i, -1, 27, { y: ground(i, 27), tint: TINT[(k + 3) % 7] }); }
       if (k % 5 === 1) put('matChecker', i, -1, 33, { y: ground(i, 33), s: 1.2 }); });
-    if (window.SOUND) { const people = Array.from({ length: 14 }, (_, k) => { const i = 322 + k * 20, p = c.spot(i, -1, 22); return [p.x, ground(i, 22), p.z]; }); SOUND.spots(h.M.id, [{ along: people, sound: 'crowd', r: 130, vol: 0.3 }, { along: people, hit: 'cheer', every: [5, 12], r: 130, vol: 1.2 }]); }
+    if (window.SOUND) { const people = Array.from({ length: 14 }, (_, k) => { const i = 322 + k * 20, p = c.spot(i, -1, 22); return [p.x, ground(i, 22), p.z]; }); SOUND.spots(h.M.id, [{ along: people, sound: 'crowd', r: 130, vol: 0.22 }, { along: people, hit: 'cheer', every: [5, 12], r: 130, vol: 0.9 }]); }
     const b0 = pt(3) - 40, b1 = pt(4) + 40, mud = h.mat('noise', { side: c.THREE.DoubleSide, gloss: 0.3 }, '#4a3b2a', ['#3a2c1e', '#5e4a32', '#2a2016', '#6a5a44']); for (const sd of [-1, 1]) h.ribbon((b0 + N) % N, b1 - b0, s => sd * (W - 0.05), 0.02, s => sd * s.w, 0.02, mud, 6);
     camp(c, 344, 590); filming(c, 432, -1, 13.5, 0.5); marshals(c, 508, 1); filming(c, 612, 1, 12, -0.6); put('ecranGeant', 548, 1, 62, { ry: -0.2 }); };
 
@@ -115,7 +115,7 @@ window.CANAL_PLACES = (() => {
     insts(h, 'montgolfiere', Z, L, { tintMat: 'tint' });
     const fly = (label, tint) => { const G = new THREE.Group(); G.userData.dyn = 1; h.scene.add(G); c.bake([{ shape: label, l: [[0, 0, 0, 0, 1, 1, 1, tint]] }], G); return G; }, ship = fly('dirigeable', 0xe83f8c), heli = fly('helicoCanal', 0x2aa39a), rotor = new THREE.Group(); rotor.position.y = 3.4; heli.add(rotor); c.bake([{ shape: 'rotorCanal', l: [[0, 0, 0]] }], rotor); // dyn: they fly, outside the merge of the fixed scenery (game.js)
     h.pose('boxMesh', h.mat('written', GLOW, 128, 26, '#1a1420', '#ffc04a', 'SOLAR COLA', 20), ship, [2, 0, 0], 30, 6, 18.3);
-    if (window.SOUND) SOUND.spots(h.M.id, [{ p: heli.position, sound: 'chopper', r: 330, vol: 0.45 }]);
+    if (window.SOUND) SOUND.spots(h.M.id, [{ p: heli.position, sound: 'chopper', r: 330, vol: 0.22 }]);
     let hx = 0, hz = 0, set = false; // the helicopter follows the race from the infield side, 38 m up, always a little ahead of the car
     return (dt, now, car) => { const t = now * 0.00006; ship.position.set(760 + Math.cos(t) * 520, 125, 110 + Math.sin(t) * 260); ship.rotation.y = -t - Math.PI / 2; rotor.rotation.y = now * 0.03;
       if (!car) return; const s = c.at(car.idx + 75), x = s.x - s.tz * 34, z = s.z + s.tx * 34, k = set ? Math.min(1, dt * 0.9) : 1; hx += (x - hx) * k; hz += (z - hz) * k; set = true; heli.position.set(hx, s.y + 38 + Math.sin(now * 0.0007) * 2, hz); heli.rotation.set(0, Math.atan2(-s.tz, s.tx), -0.12, 'YXZ'); }; };

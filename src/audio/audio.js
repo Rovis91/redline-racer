@@ -51,7 +51,7 @@
     canal: [['lowpass', 500, 0.5, 0.06, 0.06, 0.7], ['bandpass', 220, 0.7, 0.06]], // dry wind, distant motorway (the crowd and the helicopter are placed by the scenery)
     stade: [['bandpass', 450, 0.6, 0.12, 0.09, 0.35], ['bandpass', 1100, 0.8, 0.05, 0.13, 0.5], ['lowpass', 120, 0.7, 0.1]], // the hall full of people, its babble swaying (the nearest stand and its cheers: src/render/crowd.js)
     terre: [['bandpass', 560, 0.5, 0.03, 0.09, 0.6], ['highpass', 6200, 0.7, 0.006, 55, 0.9]], // warm wind over the garrigue, cicadas
-    plage: [['bandpass', 420, 0.5, 0.025, 0.08, 0.6], ['lowpass', 160, 0.7, 0.05, 0.07, 0.6]], // sea breeze (the surf is placed along the beach)
+    plage: [['bandpass', 420, 0.5, 0.035, 0.08, 0.6], ['highpass', 6200, 0.7, 0.007, 55, 0.9], ['lowpass', 160, 0.7, 0.05, 0.07, 0.6]], // breeze, cicadas in the trees (the surf is placed along the beach)
     givre: [['bandpass', 320, 3, 0.05, 0.07, 0.8], ['lowpass', 200, 0.7, 0.05, 0.04, 0.5]], // wind whistling in the firs (+ distant bells)
     barrage: [['bandpass', 520, 0.5, 0.035, 0.09, 0.6], ['lowpass', 150, 0.7, 0.07]], // valley wind, water in the distance; the place sounds (fall, turbines, trains…) are placed by the scenery: SOUND.spots
     perse: [['bandpass', 420, 0.6, 0.03, 0.07, 0.6], ['lowpass', 150, 0.7, 0.05]], // warm westerly wind over the plain (+ the beds and events per zone: AMBZ)
