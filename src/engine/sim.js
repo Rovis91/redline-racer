@@ -13,9 +13,9 @@
   const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
-  //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same for all cars and all maps: a single way of turning,
+  //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same on all maps: a single way of turning, but for a car's own grip and lock (below),
   //            120 km/h at full lock: 30 m radius; a 20 m hairpin bend is taken by braking (to about 80 km/h) or by drifting.
-  //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1.
+  //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1; car.lock (1 by default) multiplies w0 alone.
   //   lift = extra yaw when off the throttle or on the brake: letting go of the throttle tightens; tv = speed lost while turning (m/s² per rad/s of yaw)
   //   Drift: button alone = rear brake (brakeRear m/s², brake lights and smoke); button + wheel = drift to that side, held as long as the button is held.
   //   It starts from the yaw we had (no corner loss on entry) and the yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out,
@@ -189,7 +189,7 @@
     const road = (i, k) => { let q = mixed(SURF[sf.backdrop || 'sec'], SURF.damp, (rainFx[i] ? clamp(0.3 + (rainFx[i] - 1) * 0.35, 0, 1) : 0) * k * (M.tun ? 1 - tz(i) : 1)); for (const [z, t, f] of sz) q = mixed(q, t, z(i) * f); return q; };
     const surf = S.map((_, i) => road(i, 1)), surfDry = surf.map((q, i) => rainFx[i] ? road(i, MO.sec) : q); // surfDry: the same road on the dry line (see MO)
     // tun: the map has a tunnel, from t0 to t1; h0-h1: "hot" sector for the music; sp: the two intermediate times (sample indices)
-    KT.w0 *= CARD.grip || 1; KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard
+    KT.w0 *= (CARD.grip || 1) * (CARD.lock || 1); KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard; lock: more steering lock, all of it at low speed, nothing at vref
     // jam [pt a, pt b, f]: between these points, trucks drive at f times their speed, so they pile up there (1/f times closer together). tau[j] = cumulative time (in samples at speed 1) up to j
     let tau = null; if (M.jam) { const [a, b, f] = M.jam, z = span(at(a), at(b), 10); tau = new Float64Array(n + 1); for (let j = 0; j < n; j++) tau[j + 1] = tau[j] + 1 / (1 - (1 - f) * z(j)); }
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
@@ -717,9 +717,10 @@
   // longStraights(T): 0 to 1 per sample, for everyone: the straights of THRILL.long m or more (centre line, radius over 400 m), rising from `from` to `full` m after their start, gone over the last 40 m
   // thrill(c, T, ref, flow, dt): flow, 0 to 1, for a driver without a fault: it fills in THRILL.fill s while the car is as fast as the gold ghost would be there (ref = lapRef(T).v times what the gold lap gains on it, within 4 %), empties in THRILL.empty s when it is slower, at once on a contact
   const THRILL = { long: 420, from: 100, full: 300, pace: 0.96, fill: 8, empty: 2.5 };
-  function longStraights(T) { const { S, n } = T, R = new Float32Array(n), m = T.len / n, on = i => Math.abs(S[(i + n) % n].k) < 1 / 400; let i0 = 0; while (i0 < n && on(i0)) i0++;
+  //   M.thrill = { long, from, full, v, shake } sets long, from and full for a map, and v = [start, full] of the effect in true km/h (otherwise a share of the top speed of the reference lap), shake = strength of the vibration (1 without it; giving it also lets the car pull away from the camera under a strong thrust)
+  function longStraights(T) { const { S, n } = T, Q = { ...THRILL, ...T.mapDef.thrill }, R = new Float32Array(n), m = T.len / n, on = i => Math.abs(S[(i + n) % n].k) < 1 / 400; let i0 = 0; while (i0 < n && on(i0)) i0++;
     for (let i = i0; i < i0 + n; i++) { if (!on(i)) continue; let e = i; while (e < i0 + n && on(e)) e++; const L = (e - i) * m;
-      if (L >= THRILL.long) for (let k = i; k < e; k++) { const u = Math.min(1, Math.max(0, ((k - i) * m - THRILL.from) / (THRILL.full - THRILL.from))); R[k % n] = u * u * (3 - 2 * u) * Math.min(1, (e - k) * m / 40); } i = e; }
+      if (L >= Q.long) for (let k = i; k < e; k++) { const u = Math.min(1, Math.max(0, ((k - i) * m - Q.from) / (Q.full - Q.from))); R[k % n] = u * u * (3 - 2 * u) * Math.min(1, (e - k) * m / 40); } i = e; }
     return R; }
   const thrill = (c, T, ref, flow, dt) => c.hit > 2 || c.rub ? 0 : Math.min(1, Math.max(0, flow + (Math.hypot(c.vx, c.vz) >= THRILL.pace * ref[c.idx] ? dt / THRILL.fill : -dt / THRILL.empty)));
   // --- challenge by link ---
