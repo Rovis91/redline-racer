@@ -44,7 +44,7 @@
 
   // ---------- rev counters, in a box of 126 × 49 (W × H), foot of the drawing at the bottom ----------
   const W = 126, H = 49, RED = 0.88; // RED: start of the red zone, the same on every map
-  // columns: n of them, w wide, evenly spaced from x (0) to W; paint(g): what stands behind them; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, colour, i, red): one column (red: in the red zone). Lit whole, from left to right
+  // columns: n of them, w wide, evenly spaced over W; paint(g): what stands behind them; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, colour, i, red): one column (red: in the red zone). Lit whole, from left to right
   const pebble = i => (i * 7 + 3) % 5;
   const BARS = {
     bamboo: { n: 18, w: 5, off: '#36563e', top: (f, i) => 14 + 30 * f * f + pebble(i) % 3, skin: (g, x, y, w, h, on, c, i) => { // stalks with their knots, a leaf at the tip
@@ -67,11 +67,13 @@
     // northern lights over the closed pass
     aurora: { n: 21, w: 6, off: '#1c2c54', top: (f, i) => 28 + 19 * f - pebble(i) * 0.6, paint: g => { R(g, '#0a1230', 0, 0, W, H); for (let i = 0; i < 16; i++) R(g, '#8fa8d8', i * 37 % W, i * 11 % 30, 1, 1); for (let i = 0; i < W; i++) { const a = Math.abs((i + 9) % 42 - 21), b = Math.abs((i + 30) % 29 - 14), p = Math.round(Math.min(37 + a * 0.6, 39 + b * 0.6)); R(g, '#e8f4ff', i, p, 1, 3 + i % 3); R(g, '#5a7cb0', i, p + 3 + i % 3, 1, H); } },
       skin: (g, x, y, w, h, on, c, i, red) => { const foot = 34 + Math.round(2 * Math.sin(i * 0.8)), n = foot - y; [[0, 0.25, '#8a6af0'], [0.25, 0.55, '#38b8c8'], [0.55, 0.9, '#50f0a0'], [0.9, 1, '#e0fff0']].forEach(([a, b, l]) => { const t = y + Math.round(n * a); R(g, !on || red ? c : l, x, t, w - 1, y + Math.round(n * b) - t); }); if (on) R(g, 'rgba(255,255,255,.25)', x + 1 + i % 3, y + 3, 1, n - 3); } },
-    // the rally car's dust, longer and higher with the revs
-    dust: { n: 17, w: 6, x: 25, off: '#5a3a22', top: (f, i) => 9 + 32 * f + pebble(i), paint: g => { rows(g, COUPE, { b: '#7cc4e8', B: '#3f7ea4', k: '#16161c', y: '#ffc83a', w: '#e8f4ff', g: '#8a8a90' }, 0, H - COUPE.length, 24); },
-      skin: (g, x, y, w, h, on, c, i, red) => { const dark = on ? red ? '#a02c18' : '#b87434' : '#432a1a', pale = on ? red ? '#ff9070' : '#ffd898' : c; for (let q = H - 3 + i % 2 * 3, j = i; q > y + 3; q -= 6, j++) for (const [r, l, o] of [[5, dark, 0], [4, c, 0], [2, pale, 1]]) for (let v = -r; v <= r; v++) { const u = Math.round(Math.sqrt(r * r - v * v)); R(g, l, x + 3 + j % 2 - o - u, q + v - o, u * 2 + 1, 1); } } }, // puffs
+    // the ochre cliffs in the evening sun: layers of colour, a few pines on the ledges
+    ochre: { n: 21, w: 6, off: '#5a3a22', top: (f, i) => 13 + 25 * f + [0, 3, 4, 1, -3, -1, 2][i % 7], skin: (g, x, y, w, h, on, c, i, red) => {
+      const layers = on ? red ? ['#ff9a70', '#e8482a', '#c03420', '#f06a44'] : ['#ffe0a0', '#f4b040', '#e07a2c', '#c4502a'] : red ? ['#7c3a30', '#6a2a26', '#54201e', '#743028'] : ['#6e4c30', '#5e3e22', '#50301e', '#44261c'];
+      for (let u = 0; u < w; u++) for (let q = y + (u === 0 || u === w - 1 ? 1 : 0); q < H; q++) R(g, layers[(Math.floor((H - q + 2 * Math.sin((x + u) / 9)) / 5) + 40) % 4], x + u, q, 1, 1); // the layers run on from one column to the next
+      R(g, 'rgba(0,0,0,.28)', x + w - 1, y + 2, 1, h - 2); if (on) R(g, 'rgba(255,250,220,.6)', x + 1, y, w - 2, 1);
+      if (i % 7 === 2 || i % 7 === 5) rows(g, ['..g..', '.ggg.', '.gGg.', 'ggGgg', '..k..'], on ? { g: '#6a9a3c', G: '#3f6a2c', k: '#5a3418' } : { g: '#2e3a22', G: '#24301c', k: '#2a1a10' }, x, y - 5, 5); } },
   };
-  const COUPE = ['........bbbbbbbb.....yyy', '.......bwwwwkwwwb.....y.', '......bwwwwwkwwwwb....y.', '..bbbbbbbbbbbbbbbbbbbbbb', 'ybbbbbbbbbbyybbbbbbbbbbb', 'ybbbbbbbbbbyybbbbbbbbbbB', 'BBkkkkBBBBBBBBBBBkkkkBBB', '.kkggkkBBBBBBBBBkkggkkB.', '.kggggk.........kggggk..', '.kkggkk.........kkggkk..', '..kkkk...........kkkk...'];
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
   // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; over(g, d, v): each frame, above the needle (below it in the red zone)
   const at = (d, f) => d.a + (d.b - d.a) * f, put = (g, d, f, q, c, t = 1) => { const a = at(d, f); R(g, c, Math.round(d.x + Math.cos(a) * q) - (t >> 1), Math.round(d.y + Math.sin(a) * q) - (t >> 1), t, t); };
@@ -126,7 +128,7 @@
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
     const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
-    const col = i => (B.x || 0) + Math.round(i * (W - (B.x || 0)) / B.n), bars = lit => sheet(W, H, g => { if (!lit && B.paint) B.paint(g); for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, col(i), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
+    const col = i => Math.round(i * W / B.n), bars = lit => sheet(W, H, g => { if (!lit && B.paint) B.paint(g); for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, col(i), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
     if (B) { off = bars(false); on = bars(true); }
     if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
     // rpm: 0 to 1 and a little over · load: how hard the engine pulls · turn: steering of the car (-1 to 1) · vu: the view, which keeps the water level
