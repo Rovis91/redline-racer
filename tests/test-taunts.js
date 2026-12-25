@@ -1,9 +1,9 @@
-// node test-taunts.js: shape of the rival taunts (src/data/taunts.js): [fr, en], uppercase without accents, 30 characters at most, one list per map, no duplicate, pickLine() avoids repetition.
+// node test-taunts.js: shape of the rival taunts (src/data/taunts.js): [fr, en], uppercase (accents in French), 30 characters at most, one list per map, no duplicate, pickLine() avoids repetition.
 const assert = require('assert');
 require('../src/data/maps.js'); require('../src/data/taunts.js');
-const R = TAUNTS, viewed = new Set(), OK = /^[A-Z0-9 .,!?'\-:]+$/, EVT = ['impact', 'bump', 'nitro', 'leading', 'trailing', 'lastLap', 'lastLapLeading', 'lastLapTrailing', 'dirty', 'squeezed'];
+const R = TAUNTS, viewed = new Set(), OK = /^[A-Z0-9 .,!?'\-:]+$/, FR = /^[A-ZÀÂÇÈÉÊÎÏÔÙÛ0-9 .,!?'\-:]+$/, EVT = ['impact', 'bump', 'nitro', 'leading', 'trailing', 'lastLap', 'lastLapLeading', 'lastLapTrailing', 'dirty', 'squeezed'];
 const check = (label, L) => { assert(L.length >= 3, label + ': at least 3 taunts'); for (const p of L) { assert(Array.isArray(p) && p.length === 2, label + ' : [fr, en] attendu');
-  for (const s of p) assert(OK.test(s) && s.length <= 30, `${label} : « ${s} " (uppercase without accents, 30 characters at most)`); assert(!viewed.has(p[0]), label + ' : doublon ' + p[0]); viewed.add(p[0]); } };
+  for (const s of p) assert((s === p[0] ? FR : OK).test(s) && s.length <= 30, `${label} : « ${s} " (uppercase, 30 characters at most)`); assert(!viewed.has(p[0]), label + ' : doublon ' + p[0]); viewed.add(p[0]); } };
 assert.strictEqual(R.rival.length, 3); R.rival.forEach((r, k) => ['grid', 'double', 'pass'].forEach(e => check('rival ' + k + ' ' + e, r[e])));
 EVT.forEach(e => check('evt ' + e, R.evt[e])); assert.deepStrictEqual(Object.keys(R.evt).sort(), [...EVT].sort());
 for (const m of MAPS) check('map ' + m.id, R.mapDef[m.id] || []); assert.strictEqual(Object.keys(R.mapDef).length, MAPS.length, 'one list per map, no more');

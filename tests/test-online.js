@@ -111,7 +111,7 @@ for (const how of ['close', 'crash']) {
   w = room(3); w.P[0].NET.closeBrowser(); w.wait(3); assert.deepStrictEqual(w.P.map(p => [p.NET.role, p.NET.n]), [[null, 1], ['hostRole', 2], ['guest', 2]], 'the room survives its host');
   const late = w.add('joueur09'); late.NET.joinLounge(w.P[1].NET.code, late.ev); w.until(() => late.NET.self === 2, 6, 'the code still works'); late.NET.closeBrowser(); w.wait(1); assert.strictEqual(w.P[1].NET.n, 2);
   race(w, 1); const z = w.add('joueur08'); z.NET.joinLounge(w.P[1].NET.code, z.ev); w.wait(3); assert.strictEqual(z.log.at(-1).msg, 'COURSE EN COURS');
-  const y = w.add('joueur07'); y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'SALON INTROUVABLE'); y.m.cutUntil = w.net.t + 99; y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'RESEAU INDISPONIBLE');
+  const y = w.add('joueur07'); y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'SALON INTROUVABLE'); y.m.cutUntil = w.net.t + 99; y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'RÉSEAU INDISPONIBLE');
   w.P[2].m.cutUntil = w.net.t + 45; w.wait(40); assert.strictEqual(w.P[2].NET.role, null, 'gives up after 30 s'); assert.deepStrictEqual(hosts(w), [w.P[1]]); assert(w.P[1].R.t > 40, 'the others finish their race');
   w = room(3); race(w, 2); w.P[0].m.unplug(); w.wait(5); w.P[2].m.cutUntil = w.net.t + 4; w.wait(4); w.until(() => !w.P[2].NET.lost, 8, 'a guest returns to a host that had lost the signalling server'); w.wait(1); assert.deepStrictEqual(hosts(w), [w.P[0]]); assert.strictEqual(w.P[2].NET.self, 2);
   console.log('OK  online: host lost before the start and in the room, refusals, cut of more than 30 s');

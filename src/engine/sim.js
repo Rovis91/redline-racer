@@ -502,7 +502,7 @@
   // the leading BOTS ease off a little when the player is far behind and push when they lead. Level capped at LVL_MAX: beyond that the autopilot touches the wallMeshes.
   // Aggression: room = distance a rival keeps between its axis and another car's (m; they touch at 2.2); door = what a defender leaves free on the inside, on top of the line's 2.1 m (null: it does not defend);
   // late = braking the attacker counts on (4 x m/s², see vAllowed: 40 for everybody else, 72 is all the car has).
-  const DIFF = [{ label: 'DETENTE', k: 0.93, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
+  const DIFF = [{ label: 'DÉTENTE', k: 0.93, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
@@ -734,7 +734,7 @@
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
   // Compression: x and z as second differences (the gap to the speed of the previous point: almost always one byte), y and the heading as differences. We carry positions, never inputs:
   // the simulation does not give exactly the same result from one browser to another. The gold traces of the maps (gold-laps.js) are in the same format.
-  const CHALLENGE_V = 9, CHALLENGE_ERR = ['LIEN DE DEFI ILLISIBLE', "LIEN D'UNE AUTRE VERSION DU JEU", 'LIEN DE DEFI ABIME OU TRONQUE'];
+  const CHALLENGE_V = 9, CHALLENGE_ERR = ['LIEN DE DÉFI ILLISIBLE', "LIEN D'UNE AUTRE VERSION DU JEU", 'LIEN DE DÉFI ABÎMÉ OU TRONQUÉ'];
   const checksum = (headEl, B, n) => { let s = 7; for (let i = 0; i < headEl.length; i++) s = (s * 31 + headEl.charCodeAt(i)) & 65535; for (let i = 0; i < n; i++) s = (s * 31 + B[i]) & 65535; return s; };
   function challengeCode(mapDef, t, tr) {
     const ms = Math.round(t * 1000), B = [ms & 255, ms >> 8 & 255, ms >> 16 & 255], p = [0, 0, 0, 0], d = [0, 0];

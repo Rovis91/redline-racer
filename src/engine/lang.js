@@ -1,5 +1,5 @@
-// English translation of the interface. The texts stay written in French in the code; translated() translates them when they are displayed (txt, tag, padSaid of game.js):
-// accents removed, ordinals, then expressions from EN, longest first and never in the middle of a motorFam. A newly displayed text must have its line in EN: `node test-lang.js` checks it.
+// English translation of the interface. The texts are written in French in the code, with their accents; translated() translates them when they are displayed (txt, tag, padSaid of game.js):
+// accents removed (the keys of EN have none), ordinals, then expressions from EN, longest first and never in the middle of a motorFam. A newly displayed text must have its line in EN: `node test-lang.js` checks it.
 // Loaded by a <script> tag before game.js, or by require() under node.
 (function (G) {
   const EN = {
@@ -68,10 +68,11 @@
     'FALAISES EGEENNES': 'AEGEAN CLIFFS', 'SIGNAL INCONNU': 'SIGNAL UNKNOWN', 'PILIERS DU CIEL': 'SKY PILLARS', 'COURONNE BRISEE': 'BROKEN CROWN', 'AVANT-POSTE LUNAIRE': 'LUNAR OUTPOST', 'AUTOROUTE ENGLOUTIE': 'SUNKEN HIGHWAY',
     '14 H 30': '2:30 PM', 'HEURE BLEUE': 'BLUE HOUR', 'PETIT MATIN': 'EARLY MORNING', 'ATLANTIQUE NORD · 17 H 30': 'NORTH ATLANTIC · 5:30 PM', 'MATIN LUNAIRE': 'LUNAR MORNING', 'VILLE EVACUEE': 'EVACUATED CITY',
   };
-  if (G.TAUNTS) for (const L of [...G.TAUNTS.rival.flatMap(r => Object.values(r)), ...Object.values(G.TAUNTS.evt), ...Object.values(G.TAUNTS.mapDef)]) for (const [fr, en] of L) EN[fr] = en; // taunts from data/taunts.js: [French, English]
+  const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (G.TAUNTS) for (const L of [...G.TAUNTS.rival.flatMap(r => Object.values(r)), ...Object.values(G.TAUNTS.evt), ...Object.values(G.TAUNTS.mapDef)]) for (const [fr, en] of L) EN[bare(fr)] = en; // taunts from data/taunts.js: [French, English]
   const EN_RX = new RegExp('(?<![A-Z0-9])(' + Object.keys(EN).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Z])', 'g');
   const ORD = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
-  const translated = (s, language) => language !== 'en' || typeof s !== 'string' ? s : s.replace(/[À-ÖØ-Ýà-öø-ý]/g, c => c.normalize('NFD')[0]).replace(/(\d+)ER?(?![A-Z])/g, (_, n) => ORD(+n))
+  const translated = (s, language) => language !== 'en' || typeof s !== 'string' ? s : bare(s).replace(/(\d+)ER?(?![A-Z])/g, (_, n) => ORD(+n))
     .replace(EN_RX, k => EN[k]).replace(/ : /g, ': ').replace(/(\d),(\d)/g, '$1.$2'); // "3E SUR 4" -> "3RD OF 4" ; "4,2 KM" -> "4.2 KM"
   const ordSuffix = (n, language) => translated(n + (n === 1 ? 'ER' : 'E'), language).slice(String(n).length); // the suffix of a place, drawn apart from its figure
   const HEADING_EN = { ville: ['FULL THROTTLE', 'CITY'], paris: ['FIRST', 'TRAIN'], stade: ['GRAND', 'ROAR'], givre: ['WHITE', 'NIGHT'], terre: ['OCHRE', 'STAGE'], perse: ['ROYAL', 'ROAD'],

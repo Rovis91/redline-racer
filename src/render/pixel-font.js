@@ -14,12 +14,13 @@
   const grid = (s, gap) => { const cols = [], marks = []; for (const c of plain(s)) { const ch = bare(c), k = c.normalize('NFD')[1]; if (c === ' ') { cols.push(0, 0, 0); if (gap > 1) cols.push(0); } else { const l = gap > 1 && WIDE[ch] || F[ch] || F['?']; if (MARK[k]) marks.push([cols.length + (l.length - 3 >> 1), k]); cols.push(...l, ...Array(gap).fill(0)); } }
     while (cols.length > 1 && !cols[cols.length - 1]) cols.pop(); if (!cols.length) cols.push(0); const a = Array.from({ length: 7 }, (_, y) => cols.map(c => c >> y & 1)); if (!marks.length) return a;
     const row = () => cols.map(() => 0), top = [row(), row(), row()], end = [row(), row()]; for (const [x, k] of marks) MARK[k].forEach((b, y) => { for (let i = 0; i < 3; i++) if (b >> i & 1) (k === '\u0327' ? end : top)[y][x + i] = 1; }); return [...top, ...a, ...end]; };
-  const bold = a => a.map(r => [...r, 0].map((v, i) => v || r[i - 1] ? 1 : 0)), tall = a => a.flatMap(r => [r, r]), twice = a => tall(a.map(r => r.flatMap(v => [v, v])));
+  // tall: twice as high; an accented line (24 rows) loses two above the letters, or its accents would touch the edge of the buttons
+  const bold = a => a.map(r => [...r, 0].map((v, i) => v || r[i - 1] ? 1 : 0)), tall = a => { const o = a.flatMap(r => [r, r]); return o.length === 24 ? o.filter((_, i) => i && i !== 5) : o; }, twice = a => tall(a.map(r => r.flatMap(v => [v, v])));
   const SIZE = { s: s => grid(s, 1), t: s => tall(grid(s, 1)), T: s => tall(bold(grid(s, 2))), L: s => bold(twice(grid(s, 1))), X: s => bold(bold(twice(twice(grid(s, 1))))) };
   const KEPT = new Map(), WIDTH = new Map(), wide = (s, f) => { const k = f + s; let w = WIDTH.get(k); if (w === undefined) { if (WIDTH.size > 2000) WIDTH.clear(); WIDTH.set(k, w = SIZE[f](s)[0].length); } return w; };
   function text(s, f, cols, ol = '', sh = '') {
     const key = [s, f, cols, ol, sh].join('|'); let o = KEPT.get(key); if (o) return o; if (KEPT.size > 800) KEPT.clear();
-    const a = SIZE[f](s), h = a.length, up = h % 7 ? h / 4 : 0, H = up ? h / 12 * 7 : h, w = a[0].length, p = f === 'X' ? 2 : 1, c = document.createElement('canvas'); c.width = w + p * 2 + 2; c.height = h + p * 2 + 2; const x = c.getContext('2d');
+    const a = SIZE[f](s), h = a.length, H = h < 14 ? 7 : h < 28 ? 14 : 28, up = h > H ? h - H * 9 / 7 : 0, w = a[0].length, p = f === 'X' ? 2 : 1, c = document.createElement('canvas'); c.width = w + p * 2 + 2; c.height = h + p * 2 + 2; const x = c.getContext('2d');
     const put = (dx, dy, col) => { for (let j = 0; j < h; j++) { x.fillStyle = Array.isArray(col) ? col[Math.max(0, Math.min(H - 1, j - up)) * col.length / H | 0] : col; for (let i = 0; i < w; i++) if (a[j][i]) x.fillRect(i + p + dx, j + p + dy, 1, 1); } };
     if (sh) for (let k = 1; k <= p; k++) put(k + (ol ? 1 : 0), k + (ol ? 1 : 0), sh); if (ol) for (let i = -p; i <= p; i++) for (let j = -p; j <= p; j++) put(i, j, ol); put(0, 0, cols);
     KEPT.set(key, o = { c, w, p, y: p + up }); return o;
