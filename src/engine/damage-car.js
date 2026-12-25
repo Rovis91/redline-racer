@@ -122,13 +122,13 @@ window.DESTRUCTION.car = K => {
   const pxMesh = new THREE.Points(pxGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ech: K.dEch },
     vertexShader: 'attribute vec3 col; attribute float al, sz; varying vec3 c; varying float a; uniform float ech; void main() { c = col; a = al; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = al > 0.0 ? max(1.0, floor(sz * ech * projectionMatrix[1][1] / -p.z)) : 0.0; }',
     fragmentShader: 'varying vec3 c; varying float a; void main() { gl_FragColor = vec4(c, a); }' })); // no disc, no blur: a solid square, in whole pixels
-  pxMesh.frustumCulled = false; pxMesh.userData.dyn = 1; scene.add(pxMesh);
+  pxMesh.frustumCulled = false; pxMesh.renderOrder = 1; /* over the tyre smoke, which would hide the dust */ pxMesh.userData.dyn = 1; scene.add(pxMesh);
   const PXH = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
   const PXPAL = [ // per kind: 4 levels [colour, opacity, imgSize (m)], rise (m/s²), braking
     { p: [[0xe2e2e0, 0.8, 0.28], [0xb0b0b4, 0.7, 0.42], [0x7a7a80, 0.5, 0.6], [0x4c4c52, 0.28, 0.8]].map(([c, a, t]) => [PXH(c), a, t]), g: 0.6, fr: 1.5 }, // fumee
     { p: [[0x58585c, 0.9, 0.4], [0x3a3a3e, 0.8, 0.6], [0x26262a, 0.6, 0.85], [0x18181b, 0.35, 1.1]].map(([c, a, t]) => [PXH(c), a, t]), g: 1.2, fr: 1.2 }, // noire
     { p: [[0xfff4a8, 1, 0.3], [0xffc23a, 1, 0.28], [0xff6a14, 1, 0.24], [0xa61e0a, 0.9, 0.18]].map(([c, a, t]) => [PXH(c), a, t]), g: 3, fr: 2 }, // feu
-    { p: [[null, 0.95, 0.2], [null, 0.85, 0.32], [null, 0.6, 0.46], [null, 0.3, 0.58]], g: -1.2, fr: 2.6 }]; // dust: the colour of the ground it was torn from (pxT)
+    { p: [[null, 0.95, 0.1], [null, 0.85, 0.15], [null, 0.6, 0.2], [null, 0.3, 0.25]], g: -1.2, fr: 2.6 }]; // dust: the colour of the ground it was torn from (pxT)
   const pxT = new Float32Array(PXN * 3), dust = (x, y, z, vx, vy, vz, rgb) => { const k = 0.75 + 0.3 * (Math.random() * 3 | 0); pxT.set(rgb.map(v => v * k + 0.04), pxi % PXN * 3); pix(3, x, y, z, vx, vy, vz, 0.45 + Math.random() * 0.4); }; // three shades, darker and lighter than the ground: one alone would melt into it
   const pix = (k, x, y, z, vx, vy, vz, vitality) => { const i = pxi++ % PXN; pxP.set([x, y, z], i * 3); pxV.set([vx, vy, vz], i * 3); pxL[i] = pxL0[i] = vitality; pxK[i] = k; };
   function pixStep(dt) { for (let i = 0; i < PXN; i++) { if (pxL[i] <= 0) { if (pxA[i]) pxA[i] = 0; continue; } const j = i * 3, P = PXPAL[pxK[i]]; pxL[i] -= dt;

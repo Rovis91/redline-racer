@@ -963,11 +963,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   function strokeLn(x, y, z, vx, vy, vz, vitality, grav, k, rgb, ground = -1e9) { const i = vi++ % VN; vP.set([x, y, z], i * 6); vS.set([vx, vy, vz, vitality, vitality, grav, k, ground, ...rgb], i * VK); } // k: streak length in seconds of speed; ground: height where it bounces
   function emit(x, y, z, vx, vy, vz, life, r, gg, b, grav) { const i = pi++ % PN; pP.set([x, y, z], i * 3); pV.set([vx, vy, vz], i * 3); pB.set([r, gg, b], i * 3); pL[i] = pM[i] = life; pGv[i] = grav; }
 
-  // what a car tears off the ground (slide, landing, dragged bumper, rims, wreck) is dust in the colour of that ground, never sparks: those are for walls and metal. th.earth: the loose ground of a map whose roadway is something else
+  // what a car tears off the ground (slide, landing, dragged bumper, rims, wreck) is dust in the colour of that ground, never sparks: those are for walls and metal
   const outdoors = i => !(T.tun && (i - T.t0 + N) % N <= T.t1 - T.t0), regolith = i => outdoors(i) && !(sceneryTick && sceneryTick.indoor && sceneryTick.indoor(i) > 0.5), MEANS = new Map(); // regolith: where th.dustBallistic applies, not on the clean floors (the tunnel, a hall the scenery declares indoor)
-  const meanOf = m => { if (!MEANS.has(m)) { const im = m.map && m.map.image, k = document.createElement('canvas'), s = [0, 0, 0]; k.width = k.height = 16; const g = im && k.getContext('2d', { willReadFrequently: true }); if (g) { g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < 1024; i++) if (i % 4 < 3) s[i % 4] += d[i] / 65280; } MEANS.set(m, g ? s : [0.3, 0.3, 0.32]); } return MEANS.get(m); }; // mean pixel of a drawing
+  const meanOf = m => { if (!MEANS.has(m)) { const im = m.map && m.map.image, k = document.createElement('canvas'), l = [[], [], []]; k.width = k.height = 16; const g = im && k.getContext('2d', { willReadFrequently: true }); if (g) { g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < 1024; i++) if (i % 4 < 3) l[i % 4].push(d[i] / 255); } MEANS.set(m, g ? l.map(v => v.sort((a, b) => a - b)[128]) : [1, 1, 1]); } return MEANS.get(m); }; // middle pixel of a drawing: a mean would mix in the lines painted on a road
   const groundTint = c => { const q = T.verge && c.ground || Math.abs(c.d) > W && T.surfL || T.surf[c.idx]; if (q.aq > 0.05) return [0.7, 0.77, 0.84]; /* wet: droplets */ if (q.corner >= 0.4) return [0.74, 0.88, 1]; if (genre(q) === 'snowSurf') return [0.88, 0.93, 1];
-    return genre(q) === 'terre' && (M.surf || {}).backdrop !== 'terre' ? TH.earth || TH.dust || [0.5, 0.36, 0.23] : meanOf(outdoors(c.idx) ? road.material : tunMats[0]); };
+    const f = damage.scenery.skin(c.x, c.z); return f ? meanOf(f.mt).map((v, i) => v * f.c[i]) : meanOf(outdoors(c.idx) ? road.material : tunMats[0]); };
   const groundDust = (c, x, y, z, vx, vy, vz) => GRAIN && regolith(c.idx) ? GRAIN.emit(x, y, z, vx, vy, vz, T.grav * (TH.dustBallistic.grav || 0.4), c.y, null) : damage.car.dust(x, y, z, vx, vy, vz, groundTint(c));
 
   let flashT = 0, nextFlash = 6;
@@ -1170,6 +1170,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         cand.push({ virt: o, huge: (o.geometry.index || o.geometry.attributes.position).count * o.count > 100000, geometry: g, material: mat, matrixWorld: mw, scale: { x: s, y: s, z: s }, col: o.instanceColor && new THREE.Color().fromArray(o.instanceColor.array, i * 3), castShadow: o.castShadow, receiveShadow: o.receiveShadow, frustumCulled: true, renderOrder: o.renderOrder, layers: o.layers, userData: {}, children: [] }); }
     }
     damage.scenery.sort(cand); // what can break near the road (o.loose), before everything is fused: damage-scenery.js
+    for (const s of S) for (const d of [-0.5, 0.5]) { const f = damage.scenery.skin(s.x - s.tz * s.w * d, s.z + s.tx * s.w * d); if (f) meanOf(f.mt); } // read now: reading a drawing back stops the frame
     for (const o of cand) {
       const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       const k = [o.material.uuid, +o.castShadow, +o.receiveShadow, +o.frustumCulled, o.renderOrder, o.layers.mask, Object.keys(g.attributes).sort().map(n => n + g.attributes[n].itemSize).join()].join('|');
