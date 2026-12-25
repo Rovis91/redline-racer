@@ -13,12 +13,23 @@
     const bar = document.querySelector('.loading-track'); bar.setAttribute('aria-valuenow', Math.round(value * 100)); bar.setAttribute('aria-label', text('PREPARATION DU JEU'));
     status.textContent = text(label); document.getElementById('loading-count').textContent = '0' + step + ' / 03';
   };
+  // Downloads without running, and asks again for a file that did not come: one dropped request must not cost a whole map. Gives the address that answered; a new one each time, the browser remembers a failed preload.
+  // Never rejects: the script tag that follows has the last word (from file:// it is alone).
+  const fetched = (src, n = 0) => location.protocol === 'file:' ? Promise.resolve(src) : new Promise(resolve => {
+    const link = document.createElement('link'), url = n ? src + '?retry=' + n : src; link.rel = 'preload'; link.as = 'script'; link.href = url;
+    link.onload = () => resolve(url); link.onerror = () => { link.remove(); if (n > 2) resolve(url); else setTimeout(() => resolve(fetched(src, n + 1)), 300 * 3 ** n); };
+    document.head.append(link);
+  });
+  let queue = Promise.resolve();
   const scripts = (paths, completed) => Promise.all(paths.map(src => {
-    if (!pending.has(src)) pending.set(src, new Promise((resolve, reject) => {
-      const script = document.createElement('script'); script.async = false; script.src = src;
-      script.onload = resolve; script.onerror = () => { pending.delete(src); script.remove(); reject(new Error('Cannot load ' + src)); };
-      document.head.append(script);
-    }));
+    if (!pending.has(src)) {
+      const here = fetched(src), turn = queue = queue.then(() => here); // run in the order of the list, whatever order the files arrive in: the shapes of a map read its models
+      pending.set(src, turn.then(url => new Promise((resolve, reject) => {
+        const script = document.createElement('script'); script.async = false; script.src = url;
+        script.onload = resolve; script.onerror = () => { pending.delete(src); script.remove(); reject(new Error('Cannot load ' + src)); };
+        document.head.append(script);
+      })));
+    }
     return pending.get(src).then(() => { if (completed) completed(); });
   }));
   const fade = (from, to, ms) => {
