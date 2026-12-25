@@ -45,7 +45,8 @@ window.FILL_PLAGE = c => {
   // ---------- the pier ----------
   { const a = P(4) + 6, b = P(10) - 6; span(a, b, 11, (i, k) => { const s = S[i], [x, z] = off(i, -(s.w + 0.45)); if (z > -44) return; put('pelicanPlage', [], x, 3.5, z, hz(k, 41) * 6, 1.25); if (k % 3 === 1) { const [bx, bz] = off(i, -(s.w + 6)); put('lanchaPlage', [], bx, -0.6, bz, Math.atan2(-s.tz, s.tx) + 0.1, 1, PAINT[k % 7]); } });
     // the deck between the two lanes: café tables, planters, an ice cart, buoys
-    for (let k = 0; k < 7; k++) { const z = -62 - k * 9.5, sd = k % 2 ? 1 : -1; if (gap(515 + sd * 4, z) > 1.6) { put(k % 3 === 2 ? 'carritoPlage' : 'mesaPlage', [], 515 + sd * 4, 2.46, z, sd * 1.57, 1, PARTY[k % 3]); } put('macetaPlage', [[PINK, YELLOW, ORANGE][k % 3]], 515, 2.46, z + 4.4); } }
+    for (let k = 0; k < 5; k++) { const z = -62 - k * 9.5, sd = k % 2 ? 1 : -1; if (gap(515 + sd * 4, z) > 1.6) { put(k % 3 === 2 ? 'carritoPlage' : 'mesaPlage', [], 515 + sd * 4, 2.46, z, sd * 1.57, 1, PARTY[k % 3]); } put('macetaPlage', [[PINK, YELLOW, ORANGE][k % 3]], 515, 2.46, z + 4.4); }
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; put(k % 2 ? 'macetaPlage' : 'mesaPlage', k % 2 ? [[PINK, YELLOW, ORANGE][k % 3]] : [], 515 + Math.cos(a) * 11.5, 2.46, -121 + Math.sin(a) * 11.5, -a, 1, PARTY[k % 3]); } } // the terrace of the bar, in the middle of the hairpin
 
   // ---------- the street: bougainvillea and pots against the façades, dogs ----------
   span(i12 - 24, i17 - 4, 5, (i, k) => { for (const sd of [-1, 1]) { const w = S[i].w; if (hz(k, sd + 90) < 0.45) set('bougainPlage', [], i, sd * (w + 2.35), { s: [0.9, 1.5 + hz(k, 91), 0.55], c: BLOOM[(k + sd + 4) % 4], r: 1.4 }); else if (hz(k, sd + 93) < 0.6) set('macetaPlage', [[PINK, YELLOW, ORANGE][k % 3]], i + 1, sd * (w + 1.9), { r: 1.2 }); if (k % 5 === (sd > 0 ? 1 : 3)) set('dogPlage', [], i + 2, sd * (w + 1.1), { ry: 1 + sd, c: [0xc89058, 0xf0e6d0, 0x5a4434][k % 3], r: 0.7 }); } });
