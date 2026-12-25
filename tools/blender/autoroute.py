@@ -214,12 +214,8 @@ def deer(graze): # stag 1.35 m at the shoulder; or doe with her head down
 def fox(): # seated on a wreck, 0.75 m
     S = (-1, 1); B = [ball(.19, (1, .85, 1.15), (-.1, 0, .22)), ball(.14, (.9, .85, 1.4), (.06, 0, .4)), ball(.11, (1.05, 1, .9), (.13, 0, .66)), tube((.18, 0, .64), (.36, 0, .59), .065, .02, 6)] + [tube((.13, s * .07, .4), (.17, s * .07, 0), .045, .035, 5) for s in S] + [tube((.1, s * .06, .73), (.09, s * .09, .87), .045, .005, 4) for s in S] + [sweep([(-.22, .05, .08), (-.45, .2, .09), (-.4, .42, .1), (-.18, .5, .1)], [.05, .1, .1, .02], 6)]
     return [('fox', fuse(B, .026, 120)), ('pale', many([ball(.08, (.8, .9, 1.3), (.15, 0, .43), sub=1), ball(.07, (1, 1, 1), (-.16, .5, .1), sub=1)]))]
-def heron(): # 1.1 m, neck folded in an S, standing in the water
-    body = [ball(.17, (1.6, .8, .95), (-.05, 0, .68)), tube((-.2, 0, .68), (-.48, 0, .58), .12, .02, 6), sweep([(.14, 0, .72), (.26, 0, .84), (.17, 0, .98), (.22, 0, 1.12)], [.08, .05, .04, .045], 6), ball(.06, (1.3, .9, .9), (.24, 0, 1.14))]
-    return [('fur', fuse(body, .026, 110)), ('beak', many([tube((.28, 0, 1.14), (.52, 0, 1.1), .025, .004, 4), tube((.18, 0, 1.18), (-.02, 0, 1.15), .015, .004, 3)] + [tube((0, s * .06, .58), (.02, s * .06, -.1), .014, .012, 3) for s in (-1, 1)]))]
-
 def light(parts, k): return [(z, bake(o, ('DECIMATE', dict(ratio=k))) if len(o.data.polygons) > 40 else o) for z, o in parts]
 SETS = {'wheel': wheel_flat(), 'car0': car(0), 'car1': car(1), 'car2': car(2), 'car3': car(3), 'bus': bus(), 'tram0': tram(0), 'tram1': tram(1), 'lorry0': lorry(0), 'lorry1': lorry(1), 'lorry2': lorry(2), 'apc': apc(),
         'tree0': tree(0), 'tree1': tree(1), 'tree2': tree(2), 'treeFar0': tree(0, 1), 'treeFar1': tree(1, 1), 'treeFar2': tree(2, 1), 'dead': dead(), 'fallen': fallen(), 'bush': bush(30), 'bushFar': bush(12), 'ivy0': ivy(0), 'ivy1': ivy(1), 'ivyFar': ivy_far(), 'vine': vine(), 'grass0': grass(0), 'grass1': grass(1), 'reeds': grass(2), 'lily': lily(),
-        'chunk0': chunk(0), 'chunk1': chunk(1), 'chunk2': chunk(2), 'chunk3': chunk(3), 'chunk4': chunk(4), 'rockheap0': heap(1), 'rockheap1': heap(5), 'stag': deer(0), 'doe': deer(1), 'fox': fox(), 'heron': heron(), 'person0': light(person(0), .45), 'person1': light(person(1), .45), 'person2': light(person(2), .45)}
+        'chunk0': chunk(0), 'chunk1': chunk(1), 'chunk2': chunk(2), 'chunk3': chunk(3), 'chunk4': chunk(4), 'rockheap0': heap(1), 'rockheap1': heap(5), 'stag': deer(0), 'doe': deer(1), 'fox': fox(), 'person0': light(person(0), .45), 'person1': light(person(1), .45), 'person2': light(person(2), .45)}
 export(SETS, 'autoroute')

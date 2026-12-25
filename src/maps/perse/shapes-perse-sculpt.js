@@ -13,7 +13,10 @@
   const BARK = 0x8a6a4a, STONE = 0xb8ac98, GOLD = 0xf0b840, SKIN = [0xc89060, 0xb07a50, 0xd8a878];
   // dyes of the time (madder, indigo, saffron, walnut, undyed wool, turquoise): [robe, sash and cap, second colour]
   const COATS = [[0xb8804a, 0xc8323c, 0xd8b070], [0x9a6838, 0x1f5a86, 0xc89858], [0xd0a878, 0x2a8a80, 0xb07a40]];
+  const DYES = [[0xc8323c, 0xf0b840, 0x1f3a6e], [0x274a86, 0xe8d8b0, 0xc8323c], [0xe0a030, 0x8a2a2a, 0x2aa39a], [0xe8dcc0, 0x2aa39a, 0xb5683c], [0x2aa39a, 0xf4ead0, 0xc8323c], [0xb5683c, 0x1f3a6e, 0xf0b840], [0x7a3a5a, 0xf0c060, 0xf4ead0]];
   Object.assign(SHAPES, {
+    // person, 1.75 m. kind: stand, merchant (offers his goods), porter (jar on the shoulder), walk (staff). v = which dyes. Only on the galleries of the bazaar: nobody stands within reach of the cars
+    personPerse: (kind = 'stand', v = 0) => { const [coat, trim, hat] = DYES[v % 7]; return tinted(kind, { coat, trim, skin: SKIN[v % 3], hair: 0x2a1a12, hat, prop: kind === 'porter' ? 0xc07040 : 0x7a5230 }); },
     // trees; far = 1: the same silhouette with few faces. kind: cypress (12 m), poplar (14 m), plane (chenar, 10.5 m, crown from 4.5 m), orange and pomegranate (3.6 m, in fruit)
     treePerse: (kind = 'cypress', far = 0) => { const f = far ? 'Far' : '';
       return kind === 'poplar' ? tinted('poplar', { leaf: 0x88a052, bark: 0xb8a888 }) : kind === 'plane' ? tinted('plane' + f, { leaf: 0x6a8a3c, bark: 0xb09a78 }) : kind === 'orange' ? tinted('fruitree' + f, { leaf: 0x4a7434, bark: BARK, fruit: 0xf09030 })

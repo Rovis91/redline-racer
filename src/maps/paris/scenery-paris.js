@@ -1,6 +1,6 @@
 // Scenery placement for "paris": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
-  const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
+  const { inst, near, pt, indexed, insts, pigeons, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
 
   // the shops: [trade, sign (invented), woodwork, lettering]
   const GENRES = [['cafe', 'CAFE DU PONT', '#1e3a2a', '#e8c860'], ['bakery', 'AU FOURNIL DORE', '#5a2a1a', '#f0d890'], ['bookshop', 'LIVRES ANCIENS', '#1a2a4a', '#e8e0c8'],
@@ -230,10 +230,7 @@
         const tin = h.mat('tin'), r = new THREE.Mesh(h.clothe(h.geo('curtain'), tin), tin); r.userData.dyn = 1; r.position.set(fx + sn * 0.55, s.y + 0.22 + 3.5, fz + cs * 0.55); r.rotation.y = ry; h.scene.add(r);
         h.emis(iB, fx + sn * 1.5, s.y + 2.5, fz + cs * 1.5, 0xffc070, 10, 1.4); return r; })();
       // ---- the quay: pigeons perched on the roadway that fly off as one arrives, before the underpass (points 26-27) and at its exit (30-31)
-      const flights = [pt(h, 26) + 55, h.T.t1 + 30, h.T.t1 + 75].map(i0 => ({ i0, en: 0, t: 0, p: Array.from({ length: 12 }, () => { const s = S[i0 + (al() * 8 | 0)], d = al() * 10 - 5;
-        return { x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, r: al() * 6.28, vx: al() * 6 - 3, vy: 3 + al() * 3, vz: al() * 6 - 3 }; }) }));
-      const pigeons = insts(h, 'pigeon', { feather: h.mat('paint', { c: 0x7a7c84 }), headEl: h.mat('paint', { c: 0x4a5058 }) }, flights.flatMap(v => v.p.map(q => [q.x, q.y, q.z, q.r])));
-      const dp = new THREE.Object3D(), putPigeon = (k, x, y, z, r, e) => { dp.position.set(x, y, z); dp.rotation.set(0, r, 0); dp.scale.setScalar(e); dp.updateMatrix(); for (const m of pigeons) m.setMatrixAt(k, dp.matrix); }; for (const m of pigeons) m.userData.dyn = 1;
+      const flyOff = pigeons(h, [pt(h, 26) + 55, h.T.t1 + 30, h.T.t1 + 75], al);
       // ---- the delivery truck parked double-parked at the underpass exit (sim.js obstacle: T.cam), on one side at the odd towers, on the other at the even towers; hazard lights
       const cam = h.T.cam, sCam = S[cam.i], gc = new THREE.Group(), distress = h.mat('paint', { emis: 1, c: 0xffa020 }); h.scene.add(gc); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
       put('camionParis', [0, 0, 0], { to: gc, skin: { ...SKIN, orange: distress } }); gc.userData.dyn = 1;
@@ -244,11 +241,7 @@
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car
         distress.color.setHex(now % 800 < 400 ? 0xffa020 : 0x3a2008);
         const a = (iB - car.idx + N) % N; curtain.scale.y = a < 80 ? Math.max(0.06, a / 80) : a > N - 200 ? 0.06 : 1; // it rises on approach, stays raised after the pass
-        let k = 0, moves = 0; for (const v of flights) { const e = (v.i0 - car.idx + N) % N;
-          if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => putPigeon(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; } // reset for the next lap
-          if (v.en && v.t < 5) { v.t += dt; const t = v.t; v.p.forEach((q, j) => putPigeon(k + j, q.x + q.vx * t, q.y + q.vy * t + 0.3 * t * t, q.z + q.vz * t, Math.atan2(-q.vz, q.vx), t < 4.5 ? 1 : 0)); moves = 1; }
-          k += v.p.length; }
-        if (moves) for (const m of pigeons) m.instanceMatrix.needsUpdate = true;
+        flyOff(dt, car);
       };
     },
   });

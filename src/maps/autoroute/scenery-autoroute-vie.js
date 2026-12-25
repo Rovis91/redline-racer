@@ -1,9 +1,9 @@
 // "autoroute", life and atmosphere (V3): everything that moves, lights or sounds. Runs after the six zones and before the merge of the kit, and returns the map's tick.
 // What is set in the map's entry (src/data/maps.js): soft shadows, eye, haze, leaves, the wet lane; in src/audio/audio.js: the beds and events.
 // Rules kept here: one clock t that only advances with dt (pause freezes everything); one wind, from the west (the sun) to the east (the river), in gusts of 6 to 12 s; nothing flips like a switch (lights dip and recover on ramps);
-// nothing that moves stands where a car drives, and nothing here collides: what is added stands above the lane, on a wreck, behind a wall or flat on the ground. No call to the shared randomness (h.rnd).
+// nothing that moves stands where a car drives (but the pigeons, which fly off first), and nothing here collides: what is added stands above the lane, on a wreck, behind a wall or flat on the ground. No call to the shared randomness (h.rnd).
 (window.AUTOROUTE = window.AUTOROUTE || {}).vie = ({ h, I, O, MAT, kit, HH, water, cityY, KM, SWAY, LAMPS, REEDS, set, slab, tuft, bush, tree, vine }) => {
-  const { THREE, S, N, T, scene } = h, KIT = window.AUTOROUTE_KIT, { inst, insts, near } = PLACERS, TICK = [], PI = Math.PI, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, DS = { side: THREE.DoubleSide };
+  const { THREE, S, N, T, scene } = h, KIT = window.AUTOROUTE_KIT, { near, pigeons, shafts } = PLACERS, TICK = [], PI = Math.PI, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, DS = { side: THREE.DoubleSide };
   let t = 0, gust = 0.5; TICK.push(dt => { t += dt; gust = 0.55 + 0.45 * Math.sin(t * 0.71) * Math.sin(t * 0.23 + 1); }); // gust: 0.1 (lull) to 1, shared by everything the wind moves
   const dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; o.castShadow = false; scene.add(o); return o; }, wet = i => T.surf[((i % N) + N) % N].aq > 0.099;
   const glow = (hex, o) => h.addMat(h.tx('gradient', hex, 1), o); // additive, bright where the drawing's v is 0, nothing where it is 1
@@ -23,40 +23,10 @@
         if (r && wet(i) && wet(i + 6) && wet(i - 6)) { r.a = 0; r.m.position.set(s.x - s.tz * d, 0.05, s.z + s.tx * d); } }
       for (const r of R) { if (r.a >= 1) { r.m.visible = false; continue; } r.a += dt / 1.6; r.m.visible = true; r.m.scale.setScalar(0.25 + 1.9 * r.a); r.m.material.opacity = 0.6 * (1 - r.a) * Math.min(1, r.a * 8); } }); }
 
-  // ---------- birds say nobody is here (Z1-01, Z2-06, Z3-02, Z4-05): they sit where no car goes (barrier tops, wreck roofs, a gantry beam), lift when the car comes within D samples of i0,
-  // fly off on the wind and are set back down once the car is far (the pigeons of scenery-paris.js, the egrets of scenery-chapada.js). B = [{ x, y, z, r, vx, vy, vz, e }] ----------
-  const o3 = new THREE.Object3D(), FLOCKS = [], lay = (ms, k, x, y, z, r, e, sy = 1) => { o3.position.set(x, y, z); o3.rotation.set(0, r, 0); o3.scale.set(e, e * sy, e); o3.updateMatrix(); for (const m of ms) m.setMatrixAt(k, o3.matrix); };
-  const place = v => { const tt = v.en ? v.t : 0, up = tt > 0 && tt < v.T, sep = v.fly !== v.rest; v.B.forEach((q, k) => { const x = q.x + q.vx * tt, y = q.y + q.vy * tt + v.g * tt * tt, z = q.z + q.vz * tt, r = tt ? Math.atan2(-q.vz, q.vx) : q.r;
-      if (sep) { lay(v.rest, k, q.x, q.y, q.z, q.r, tt === 0 ? q.e : 1e-4); lay(v.fly, k, x, y, z, r, up ? q.e : 1e-4); } else lay(v.rest, k, x, y, z, r, tt < v.T ? q.e : 1e-4);
-      lay(v.wings, k, x, y + v.wy * q.e, z, r, up ? q.e : 1e-4, Math.sin(tt * v.flap + k * 1.7)); }); for (const m of v.all) m.instanceMatrix.needsUpdate = true; };
-  const flock = (B, i0, o) => { const l = B.map(q => [q.x, q.y, q.z, q.r, q.e]), v = { B, i0, D: 30, T: 5, g: 0.3, flap: 16, wy: 0.2, en: 0, t: 0, ...o }; v.rest = o.rest(l); v.fly = o.fly ? o.fly(l) : v.rest; v.wings = o.wings(l); v.all = [...new Set([...v.rest, ...v.fly, ...v.wings])];
-    for (const m of v.all) { m.userData.dyn = 1; m.castShadow = false; m.frustumCulled = false; } FLOCKS.push(v); place(v); };
-  TICK.push((dt, car) => { for (const v of FLOCKS) { const e = (v.i0 - car.idx + N) % N, seen = e < 200 || e > N - 90; for (const m of v.all) m.visible = seen; // (a flock far from the car is not drawn: one pass per batch saved)
-      if (!v.en && e < v.D && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; place(v); } if (v.en && v.t < v.T) { v.t += dt; place(v); } } });
-  { const grey = h.mat('paint', { c: 0x3c3c44 }), head = h.mat('paint', { c: 0x26262c }), wing = h.mat('paint', { c: 0x4a4a54, ...DS }), pale = h.mat('paint', { c: 0xd8d6cc }), paleW = h.mat('paint', { emis: 1, c: 0xe6e2d6, ...DS }), white = h.mat('paint', { c: 0xf2efe6 }), leg = h.mat('paint', { c: 0x2a2a26 }), whiteW = h.mat('paint', { emis: 1, c: 0xf4f0e4, ...DS });
-    const DOVE = { rest: l => insts(h, 'pigeon', { feather: grey, headEl: head }, l), wings: l => [inst(h, h.geo('wingsV', 0.42, 0.8, 0.5), wing, l)] };
-    const WHITE = { rest: l => insts(h, 'pigeon', { feather: pale, headEl: pale }, l), wings: l => [inst(h, h.geo('wingsV', 0.42, 0.8, 0.5), paleW, l)] }; // white doves where the background is dark (facades, the cave); the dark ones on the gantry, against the sky
-    const EGRET = { rest: l => insts(h, 'flamingo', { paw: leg, feather: white, beak: leg }, l), fly: l => insts(h, 'egretFlight', { paw: leg, feather: whiteW, beak: leg }, l), wings: l => [inst(h, h.geo('wingsBird', 1.3, 1, 0.4), whiteW, l)], T: 7, g: 0.05, flap: 4, wy: 0.1, D: 16 };
-    // bird(x, y, z, k, [vx, vz], up, e): one bird, its flight drawn from its place (k): the given heading, spread a little, plus the wind (+x)
-    const bird = (x, y, z, k, [vx, vz], up = 3.5, e = 2.4) => ({ x, y, z, r: HH(k, 1) * 6.28, vx: vx + 2.5 + (HH(k, 2) - 0.5) * 5, vy: up + HH(k, 3) * 2.5, vz: vz + (HH(k, 4) - 0.5) * 5, e });
-    // the checkpoint: doves on the barriers on both sides of the lane; and the flooded district: egrets on the roof of the bus and of the lorry that close two of its streets
-    for (const [x0, sd, n0] of [[-226, -1, 0], [-162, 1, 20]]) flock(Array.from({ length: 10 }, (_, k) => bird(x0 + k * 1.3 + HH(k + n0, 5) * 0.6, cityY(x0) + 0.92, sd * (S[near(h, x0, 0)].w + 0.38), k + n0, [11, sd * 3], 2.2)), near(h, x0, 0), WHITE);
-    O.filter(o => /^(BUS|CAMION)$/.test(o.label)).forEach((o, q) => { const i0 = near(h, o.x, o.z), s = S[i0], sd = Math.sign((o.x - s.x) * -s.tz + (o.z - s.z) * s.tx), n0 = 40 + q * 20; // sd: which side of the lane the wreck stands
-      flock([0, 1, 2, 3, 4].map(k => bird(o.x + (HH(k, n0 + 1) - 0.5) * 1.2, o.label === 'BUS' ? 2.72 : 5.25, o.z + (k - 2) * 1.8 + (HH(k, n0) - 0.5), k + n0, [s.tx * 11 - s.tz * sd * 2, s.tz * 11 + s.tx * sd * 2], 0.8, 1.2 + 0.2 * HH(k, n0 + 2))), i0, EGRET); });
-    // the motorway: a flock on the upper beam of the first sign gantry, which leans forward over the lane; they leave east, over the city
-    { const i0 = near(h, 228, -150), s = S[i0]; flock(Array.from({ length: 16 }, (_, k) => bird(s.x - 8.6 + k * 1.15 + HH(k, 80) * 0.4, s.y + 8.62, s.z + 1.38, k + 80, [5, 7], 2.5, 2.6)), i0, { ...DOVE, D: 34 }); }
-    // the hole: doves on the last barriers either side of the lane and on the lip, bursting up out of the shaft as the car goes over
-    { const i0 = I.bord; flock([[163, 2.38, 209.62], [164.5, 2.48, 209.62], [161, 2.24, 230.38], [162.6, 2.36, 230.38], [156.5, 1.05, 211], [157.5, 1.1, 229], [154.6, 0.9, 213.5], [154.8, 0.9, 226.4]].map(([x, y, z], k) => bird(x, y, z, k + 120, [-9, z < 220 ? -2 : 2], 5, 2.6)), i0, { ...WHITE, D: 34, g: 0.5 }); } }
+  // ---------- birds say nobody is here: the pigeons of Paris, perched on the dry parts of the lane, fly off as the car comes ----------
+  { let k = 0; TICK.push(pigeons(h, [near(h, -194, 0), I.eauB + 75, near(h, 228, -150), near(h, 228, -150) + 80, I.bord - 60], () => HH(k++, 90))); }
 
   // ---------- light in the air ----------
-  // shaft(A, L, len, hu, hv, hex, op): a bar of light from the point A along the unit direction L, hu x hv metres in half-section; additive, and nothing at both ends (vertex colours), so it never shows an edge
-  const shaft = (A, L, len, hu, hv, hex, op) => { const V = THREE.Vector3, Lv = new V(...L).normalize(), u = new V(Lv.z, 0, -Lv.x); if (u.length() < 1e-3) u.set(1, 0, 0); u.normalize(); const v = new V().crossVectors(Lv, u), P = [], C = [], ix = [];
-    // (not a box, which reads as a pale solid: sheets along the light, five standing and two lying, each fading to nothing along its edges: seen from any side it is streaks of lit air)
-    const sheet = (o, w) => { const n = P.length / 3; [[0, 0], [0.14, 1], [0.7, 0.75], [1, 0]].forEach(([f, a], r) => { for (const [e, k] of [[-1, 0], [-0.4, a], [0.4, a], [1, 0]]) { const p = new V(...A).addScaledVector(Lv, f * len).add(o).addScaledVector(w, e); P.push(p.x, p.y, p.z); C.push(k, k, k); }
-      if (r) for (let k = 0; k < 3; k++) { const a0 = n + (r - 1) * 4 + k, b0 = n + r * 4 + k; ix.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0); } }); };
-    for (const e of [-0.8, -0.4, 0, 0.4, 0.8]) sheet(u.clone().multiplyScalar(e * hu), v.clone().multiplyScalar(hv)); for (const e of [-0.45, 0.45]) sheet(v.clone().multiplyScalar(e * hv), u.clone().multiplyScalar(hu));
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.userData.dyn = 1; m.renderOrder = 4; scene.add(m); return m; };
   // puffs(n, colour, opacity, life, size): a cloud of the engine's soft discs (h.softPuffs), stepped by the tick; rnd(a): -a/2 .. a/2
   const puffs = (n, col, op, life, size) => { let f = null; TICK.push(dt => f && f.step(dt)); return { emit: (...a) => (f = f || h.softPuffs(n, col, op, life, 0.5, size)).emit(...a) }; }, // (made at its first puff: the engine's particles do not exist yet while the scenery is built)
     rnd = a => (Math.random() - 0.5) * a;
@@ -65,7 +35,7 @@
 
   // ---------- the hole breathes (Z4-01 to Z4-06): the low sun comes in over what is left of the street (x = 78) and falls east across the cave in one wide bar and a thin one, dust turning in it, a warm pool where it lands;
   // a broken main pours out of the south bank into a runnel at its foot; cables hang from the broken edge ahead and swing in the draught ----------
-  { const c0 = scene.children.length, L = [0.867, -0.379, -0.325], A = [88, 2.6, 226], LEN = 15; shaft(A, L, LEN, 2.6, 1.5, 0xffd9a0, 0.16); shaft([84, 2.6, 215.5], L, LEN, 1.1, 0.8, 0xffd9a0, 0.12);
+  { const c0 = scene.children.length, L = [0.867, -0.379, -0.325], A = [88, 2.6, 226], LEN = 15; shafts(h, [[A, L, LEN, 2.6, 1.5]], 0xffd9a0, 0.16); shafts(h, [[[84, 2.6, 215.5], L, LEN, 1.1, 0.8]], 0xffd9a0, 0.12);
     h.emis(I.bord + 26, 101, -1.9, 221.1, 0xffd8a0, 14, 1.5);
     const dust = puffs(70, [1, 0.9, 0.7], 0.22, 4.5, 0.05); let acc = 0;
     TICK.push((dt, car) => { if (car.idx < I.bord - 70 || car.idx > T.t0 + 10) return; for (acc += dt; acc > 0.1; acc -= 0.1) { const f = 0.2 + 0.75 * Math.random(); dust.emit(A[0] + L[0] * LEN * f + rnd(3), A[1] + L[1] * LEN * f + rnd(2), A[2] + L[2] * LEN * f + rnd(4), 0.3, 0.1, 0); } });
@@ -92,7 +62,7 @@
       for (const [m, r, y] of [[rim, 1.22, 4.97], [sky, 0.95, 4.95]]) { const P = [x, s.y + y, z], U = [0.5, 0.5], ix = []; for (let k = 0; k < K; k++) { const [a, b] = R(k, r); P.push(a, s.y + y, b); U.push(0.5 + 0.5 * Math.cos(k / K * 2 * PI), 0.5 + 0.5 * Math.sin(k / K * 2 * PI)); ix.push(0, 1 + k, 1 + (k + 1) % K); }
         const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(ix); q.computeVertexNormals(); kit.add(new THREE.Mesh(q, m)); }
       for (let k = 0; k < K; k += 2) { const [a, b] = R(k, 1.02), w = 0.9 + 0.8 * HH(k, v + 210); set('dalleAutoroute', a, b, { y: s.y + 4.62, ry: ry + HH(k, v + 211) * 3, rx: (HH(k, v + 212) - 0.5) * 0.9, rz: (HH(k, v + 213) - 0.5) * 0.9, a: [w, w * 1.2, 0.2] }); if (k % 4 === 0) { const [e, f] = R(k + 1, 0.98); vine(e, s.y + 4.95, f, ry + k, 1 + HH(k, v + 214), k + v, 0.8); } }
-      shaft([x, s.y + 4.9, z], [0.12, -1, 0.05], 5, 1.9, 2.6, 0xffe6b8, 0.1); const d = new THREE.Mesh(dg, pool); d.position.set(x, s.y + 0.12, z); d.rotation.y = ry; d.scale.set(2.3, 1, 4); d.userData.dyn = 1; d.renderOrder = 3; scene.add(d);
+      shafts(h, [[[x, s.y + 4.9, z], [0.12, -1, 0.05], 5, 1.9, 2.6]], 0xffe6b8, 0.1); const d = new THREE.Mesh(dg, pool); d.position.set(x, s.y + 0.12, z); d.rotation.y = ry; d.scale.set(2.3, 1, 4); d.userData.dyn = 1; d.renderOrder = 3; scene.add(d);
       h.emis(i, x, s.y + 3, z, 0xffdca8, 13, 2.6); });
     const BARS = scene.children.slice(c0).filter(o => o.userData.dyn); TICK.push((dt, car) => { const on = car.idx > T.t0 - 60 && car.idx < I.tremie; for (const o of BARS) o.visible = on; }); }
 
@@ -101,7 +71,6 @@
   { const { iF } = { iF: I.fusion }, zi = z => { let b = iF; for (let i = iF; i <= I.sol; i++) if (Math.abs(S[i].z - z) < Math.abs(S[b].z - z)) b = i; return S[b]; }, west = (x, z, tilt) => zi(z).y - tilt * (220.5 - x) / 14;
     for (const [k, x, z, ry] of [['cerf', -178, -22, 0.6], ['biche', -172, -25, -0.4], ['biche', -166, -21, 1.9], ['biche', -140, -27, 2.6], ['renard', -126, -20, 1.2]]) set(k + 'Autoroute', x, z, { ry });
     for (const [k, x, z, ry] of [['cerf', 217, 70, 2.2], ['biche', 215.5, 76, 0.5], ['biche', 218, 80, 2.9]]) set(k + 'Autoroute', x, z, { y: west(x, z, 4.5), ry });
-    O.filter(o => /^(VOITURE|BUS)/.test(o.label) && o.x > 330).forEach((o, k) => { if (k % 2 === 0) set('heronAutoroute', o.x, o.z, { y: (/BUS/.test(o.label) ? 2.5 : 0.95), ry: k * 1.7 }); });
     for (let i = I.eauA + 14, k = 0; i < I.eauB - 8; i += 3, k++) { const s = S[i], d = (k & 1 ? 1 : -1) * (s.w - 2.5 * HH(k, 51)); for (let j = 0; j < 2; j++) set('nenupharAutoroute', s.x - s.tz * d + j * 1.7, s.z + s.tx * d + (HH(k, 52 + j) - 0.5) * 2, { y: 0.02, ry: k + j, s: 0.7 + 0.6 * HH(k, 54 + j) }); }
     // grass between the rails of the boulevard, low where the cars pass
     for (let x = S[4].x, k = 0; x < 300; x += 2.6, k++) if (HH(k, 56) < 0.6) tuft(x, [-2.4, 2.4, 0][k % 3] + (HH(k, 57) - 0.5) * 0.9, cityY(x), k, 0.42);

@@ -130,5 +130,29 @@
   window.SCENERY = {}; // each scenery-<map>.js adds its function to it, via Object.assign
   // away(p, b): metres on the plan from the eye p to a box b (THREE.Box3 or anything with min and max). What switches a block of scenery measures it from what the block really holds: a piece laid by its foot in a square reaches out of it, and changed under the driver's nose
   const away = (p, b) => Math.hypot(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z));
-  window.PLACERS = { away, inst, near, pt, boxMask, indexed, insts, named, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
+  // Small grey pigeons (the shape "pigeon" of shapes-paris.js) perched on the roadway, a dozen per flock; they fly off when the car comes and are set back down for the next lap. at = track sample of each flock, rand = the map's own fixed draw. Returns a tick(dt, car).
+  function pigeons(h, at, rand) {
+    const { S, N } = h, d = new h.THREE.Object3D();
+    const flights = at.map(i0 => ({ i0, en: 0, t: 0, p: Array.from({ length: 12 }, () => { const s = S[(i0 + (rand() * 8 | 0)) % N], e = rand() * 10 - 5;
+      return { x: s.x - s.tz * e, y: s.y, z: s.z + s.tx * e, r: rand() * 6.28, vx: rand() * 6 - 3, vy: 3 + rand() * 3, vz: rand() * 6 - 3 }; }) }));
+    const birds = insts(h, 'pigeon', { feather: h.mat('paint', { c: 0x7a7c84 }), headEl: h.mat('paint', { c: 0x4a5058 }) }, flights.flatMap(v => v.p.map(q => [q.x, q.y, q.z, q.r]))); for (const m of birds) m.userData.dyn = 1;
+    const put = (k, x, y, z, r, e) => { d.position.set(x, y, z); d.rotation.set(0, r, 0); d.scale.setScalar(e); d.updateMatrix(); for (const m of birds) m.setMatrixAt(k, d.matrix); };
+    return (dt, car) => { let k = 0, moves = 0; for (const v of flights) { const e = (v.i0 - car.idx + N) % N;
+        if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => put(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; }
+        if (v.en && v.t < 5) { v.t += dt; const t = v.t; v.p.forEach((q, j) => put(k + j, q.x + q.vx * t, q.y + q.vy * t + 0.3 * t * t, q.z + q.vz * t, Math.atan2(-q.vz, q.vx), t < 4.5 ? 1 : 0)); moves = 1; }
+        k += v.p.length; }
+      if (moves) for (const m of birds) m.instanceMatrix.needsUpdate = true; };
+  }
+  // Bars of lit air, all in one mesh: list = [[from, direction, length, hu, hv], ...], hu x hv metres in half-section; additive, and nothing at both ends (vertex colours), so they never show an edge.
+  // (not boxes, which read as pale solids: sheets along the light, five standing and two lying, each fading to nothing along its edges: seen from any side it is streaks of lit air)
+  function shafts(h, list, hex, op) {
+    const { THREE } = h, V = THREE.Vector3, P = [], C = [], ix = [];
+    for (const [A, L, len, hu, hv] of list) { const Lv = new V(...L).normalize(), u = new V(Lv.z, 0, -Lv.x); if (u.length() < 1e-3) u.set(1, 0, 0); u.normalize(); const v = new V().crossVectors(Lv, u);
+      const sheet = (o, w) => { const n = P.length / 3; [[0, 0], [0.14, 1], [0.7, 0.75], [1, 0]].forEach(([f, a], r) => { for (const [e, k] of [[-1, 0], [-0.4, a], [0.4, a], [1, 0]]) { const p = new V(...A).addScaledVector(Lv, f * len).add(o).addScaledVector(w, e); P.push(p.x, p.y, p.z); C.push(k, k, k); }
+        if (r) for (let k = 0; k < 3; k++) { const a0 = n + (r - 1) * 4 + k, b0 = n + r * 4 + k; ix.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0); } }); };
+      for (const e of [-0.8, -0.4, 0, 0.4, 0.8]) sheet(u.clone().multiplyScalar(e * hu), v.clone().multiplyScalar(hv)); for (const e of [-0.45, 0.45]) sheet(v.clone().multiplyScalar(e * hv), u.clone().multiplyScalar(hu)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.userData.dyn = 1; m.renderOrder = 4; h.scene.add(m); return m;
+  }
+  window.PLACERS = { away, inst, pigeons, shafts, near, pt, boxMask, indexed, insts, named, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
 })();

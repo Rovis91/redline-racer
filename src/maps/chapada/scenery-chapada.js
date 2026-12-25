@@ -30,7 +30,7 @@
         LIFE.push((dt, car) => { o.visible = !car || (car.x - PP[0]) ** 2 + (car.z - PP[2]) ** 2 < 360 ** 2; dt = Math.min(dt, 0.1); for (let k = 0; k < n; k++) { A[k] += dt / vitality; if (A[k] > 1) ne(k); PP[k * 3] += vx * dt; PP[k * 3 + 1] += vy * dt; CC[k * 4 + 3] = f * Math.sin(Math.PI * Math.sqrt(A[k])); }
           gv.attributes.position.needsUpdate = gv.attributes.color.needsUpdate = true; }); return o; };
       const toStack = (x, z, q) => Math.atan2(z - q.z, q.x - x); // the angle that turns the +X of a shape, placed at (x, z), toward sample q
-      // a take-off triggered on approach (the model: the pigeons of scenery-paris.js): the animals at rest leave when the car is within D samples of i0, then are set back down when it is isFar.
+      // a take-off triggered on approach (the model: the pigeons of scenery.js): the animals at rest leave when the car is within D samples of i0, then are set back down when it is isFar.
       // ms = batches of the animals at rest; vol = batches of their flying shape; wings = batches of the wings, which flap (scale in height); same = 1: no flying shape, the animal at rest jumps as it is (monkeys).
       // animal = { x, y, z, r, vx, vy, vz, e: [scale] }; g = gravity (positive: they always rise further; negative: they fall back). All these batches carry dyn: without it, the merge of the fixed scenery freezes a copy of each animal
       const d3 = new THREE.Object3D(), TAKEOFFS = [], placeTakeoff = (v, b) => { v.beasts.forEach((q, k) => { const t = b === 1 ? v.t : 0, vol = t > 0 && t < v.T - 0.25, f = v.drumset ? 0.15 + 0.85 * Math.sin(t * v.drumset + k * 1.7) : 1;

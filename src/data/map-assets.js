@@ -299,9 +299,7 @@
       ],
       "autoroute": [
         "src/maps/paris/shapes-paris.js",
-        "src/maps/chapada/textures-chapada.js",
-        "src/maps/chapada/shapes-chapada.js",
-        "src/maps/plage/shapes-plage.js"
+        "src/maps/chapada/textures-chapada.js"
       ]
     }
   };
