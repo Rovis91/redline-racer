@@ -30,7 +30,7 @@ Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboar
 - **Game modes**: time attack with ghost medals, drift, race against three AI rivals, elimination, and a full-night **Tour** with points and a trophy.
 - **Up to 4 players** on one screen, or **online** peer-to-peer over WebRTC: no server of our own, no account.
 - **Driving model** inspired by a real Japanese GT: automatic or manual gearbox, handbrake slides, nitro, slipstream, smashable scenery.
-- **Live-synthesised soundtrack**: three or more radio stations per track (darksynth, eurobeat, g-funk, rumba…) that react to how you drive.
+- **Adaptive soundtrack**: three or four radio stations per track (city pop, trance, darksynth, g-funk, rumba…), most of them synthesised live, that react to how you drive.
 - **Challenge links**: send a lap as a URL and your friend races your ghost.
 - **Responsive circuit selection**: local scenery previews and track cards; full circuits are prepared only after Start.
 - Pixel-art 3D with [three.js](https://threejs.org); a static site with no build step.
@@ -41,6 +41,7 @@ Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboar
 - Fonts Press Start 2P and DotGothic16 (SIL Open Font License).
 - Drum samples: Roland TR-808 recordings by Michael Fischer (Technopolis, 1994), freely distributed by their author without a formal license; see `assets/samples/TR808.TXT`.
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
+- Recorded instruments in the packed tracks: samples from jRhodes3d - https://github.com/sfzinstruments/jlearman.jRhodes3d ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), played and mixed); virtuosity_drums, growlybass and black-and-green-guitars by Versilian Studios and Karoryfer Samples, and "80's Power Snare" by YellowTree on Freesound (CC0).
 - Cars have invented names; their specs are inspired by real cars. Tracks, scenery, station names and music are original.
 
 ## License

@@ -236,6 +236,10 @@ for (const M of MAPS) {
     const w = s.name + ' : ';
     assert(!seen.has(s.name) && !seen.has(s.genre), w + 'name or genre duplicated'); seen.add(s.name); seen.add(s.genre);
     assert(s.bpm >= 80 && s.bpm <= 180 && s.name.length <= 13, w + 'tempo or name too long for the HUD');
+    if (s.file) { // a finished track: its length in bars is the one its loop is cut on, so the packed audio must last that long, plus a tail of 3 s at most
+      const ogg = Buffer.from(require('fs').readFileSync(__dirname + '/../src/audio/tracks/' + s.file + '.js', 'utf8').match(/= '([A-Za-z0-9+/=]+)'/)[1], 'base64');
+      const seconds = Number(ogg.readBigUInt64LE(ogg.lastIndexOf('OggS') + 6)) / 48000, loop = s.bars * 240 / s.bpm; // Ogg: the last page carries the length in samples
+      assert(s.bars >= 32 && seconds >= loop && seconds < loop + 3 && s.vol > 0, w + `file of ${seconds.toFixed(1)} s for a loop of ${loop.toFixed(1)} s`); continue; }
     assert(s.form.length * 4 >= 32 && new Set(s.form).size >= 5, w + 'form too short or too few sections');
     assert(s.sec[s.hot] && s.sec.e, w + 'chorus or variation missing');
     if (s.raceTheme) {
