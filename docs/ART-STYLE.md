@@ -49,6 +49,15 @@ One way of building for all maps: chunky volumes, short painted touches, hard sh
 - Glow stays small.
 - The effects of speed stay light in normal driving. Full strength is earned: a great straight, or the pace of the gold ghost held without a contact.
 
+## Race interface
+
+The layout never changes: same panels, places, sizes and reading order on every map. A map chooses its colours, the edge of its panels and its rev counter (`hud` in `src/data/maps.js`, pieces in `src/render/hud.js`).
+
+- **The edge says the place, the rev counter says the car** or the one thing the player remembers of the map. One idea per map, found in its scenery or its car; if none fits, a plain style and the right colours.
+- **Colours keep their meaning**: `y` the figures, `c` the labels, `r` the alert and the red zone. Tune the shade, never swap the roles.
+- **The joke never costs a reading.** Something worn or broken touches the drawing, not the figures nor the red zone. Nothing flickers, and reduced motion freezes what only decorates.
+- **A new piece** is a pattern or a face added to the shared lists, never a branch for one map in the engine.
+
 ## Avoid
 
 - Modern effects: depth of field, photoreal materials, smooth gradients on large surfaces.
