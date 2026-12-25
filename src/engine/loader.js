@@ -6,11 +6,11 @@
   let raceLoading = false;
   let preview = null, previewOwner = null, previewAnimation = null, previewRevision = 0;
   const language = () => { try { return localStorage.getItem('vpr.langue') === 'fr' ? 'fr' : 'en'; } catch (e) { return 'en'; } };
-  const bootEnglish = { 'MISE EN ROUTE': 'STARTING UP', 'PREPARATION DU CIRCUIT': 'PREPARING THE TRACK', 'PREPARATION DE L\'IMAGE': 'PREPARING THE PICTURE', 'PRET A ROULER': 'READY TO DRIVE', 'PREPARATION DU JEU': 'PREPARING THE GAME', 'COURSE ARCADE': 'ARCADE RACING', 'VILLE A PLEIN REGIME': 'FULL THROTTLE CITY', 'LA NUIT EST A VOUS.': 'THE NIGHT IS YOURS.', '18 CIRCUITS': '18 TRACKS', 'RADIO EN DIRECT': 'LIVE RADIO', "JUSQU'A 4 JOUEURS": 'UP TO 4 PLAYERS', 'REESSAYER': 'RETRY', 'CHARGEMENT IMPOSSIBLE': 'UNABLE TO LOAD' };
+  const bootEnglish = { 'MISE EN ROUTE': 'STARTING UP', 'PRÉPARATION DU CIRCUIT': 'PREPARING THE TRACK', 'PRÉPARATION DE L\'IMAGE': 'PREPARING THE PICTURE', 'PRÊT À ROULER': 'READY TO DRIVE', 'PRÉPARATION DU JEU': 'PREPARING THE GAME', 'COURSE ARCADE': 'ARCADE RACING', 'VILLE À PLEIN RÉGIME': 'FULL THROTTLE CITY', 'LA NUIT EST À VOUS.': 'THE NIGHT IS YOURS.', '18 CIRCUITS': '18 TRACKS', 'RADIO EN DIRECT': 'LIVE RADIO', "JUSQU'À 4 JOUEURS": 'UP TO 4 PLAYERS', 'RÉESSAYER': 'RETRY', 'CHARGEMENT IMPOSSIBLE': 'UNABLE TO LOAD' };
   const text = s => bootEnglish[s] ? language() === 'en' ? bootEnglish[s] : s : window.translated ? translated(s, language()) : s;
   const progress = (value, label, step) => {
     document.getElementById('loading-fill').style.transform = 'scaleX(' + value + ')';
-    const bar = document.querySelector('.loading-track'); bar.setAttribute('aria-valuenow', Math.round(value * 100)); bar.setAttribute('aria-label', text('PREPARATION DU JEU'));
+    const bar = document.querySelector('.loading-track'); bar.setAttribute('aria-valuenow', Math.round(value * 100)); bar.setAttribute('aria-label', text('PRÉPARATION DU JEU'));
     status.textContent = text(label); document.getElementById('loading-count').textContent = '0' + step + ' / 03';
   };
   const scripts = (paths, completed) => Promise.all(paths.map(src => {
@@ -44,7 +44,7 @@
   };
   const beginRace = async map => {
     raceLoading = true; revision++; if (animation) animation.cancel(); overlay.hidden = false; retry.hidden = true; overlay.setAttribute('aria-busy', 'true'); cardShow();
-    document.getElementById('loading-circuit').textContent = text(map.label); window.__maps[map.id] ? progress(1, 'PRET A ROULER', 3) : progress(0.3, 'PREPARATION DU CIRCUIT', 2); // already built: nothing to wait for
+    document.getElementById('loading-circuit').textContent = text(map.label); window.__maps[map.id] ? progress(1, 'PRÊT À ROULER', 3) : progress(0.3, 'PRÉPARATION DU CIRCUIT', 2); // already built: nothing to wait for
     await nextFrame(); await nextFrame();
   };
   // Copy immediately after the current map draws: WebGL's default buffer is not retained between frames.
@@ -79,7 +79,7 @@
   };
   const failed = error => {
     revision++; if (animation) animation.cancel(); overlay.hidden = false; overlay.setAttribute('aria-busy', 'false'); card.hidden = true;
-    status.textContent = text('CHARGEMENT IMPOSSIBLE'); status.nextElementSibling.hidden = true; /* the dots */ retry.textContent = text('REESSAYER'); retry.hidden = false; retry.focus(); console.error(error);
+    status.textContent = text('CHARGEMENT IMPOSSIBLE'); status.nextElementSibling.hidden = true; /* the dots */ retry.textContent = text('RÉESSAYER'); retry.hidden = false; retry.focus(); console.error(error);
   };
   retry.addEventListener('click', () => location.reload());
   const mapScripts = (map, completed) => {
@@ -97,10 +97,10 @@
     await scripts(core, () => progress(++loaded / core.length * 0.2, 'MISE EN ROUTE', 1));
     document.getElementById('loading-circuit').textContent = text(MAP_DEF.label);
     const count = GAME_ASSETS.maps[MAP_DEF.th.scenery].length + (GAME_ASSETS.dependencies[MAP_DEF.th.scenery] || []).length;
-    loaded = 0; await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PREPARATION DU CIRCUIT', 2));
-    await document.fonts.load('12px "Press Start 2P"');
+    loaded = 0; await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PRÉPARATION DU CIRCUIT', 2));
+    await document.fonts.load('12px "Redline Arcade"');
     await nextFrame(); await nextFrame(); await launchGame(); await SOUND.prepare();
-    progress(1, 'PRET A ROULER', 3);
+    progress(1, 'PRÊT À ROULER', 3);
     if (/[?&]perf\b/.test(location.search)) import('../../tools/perf.js').then(m => m.runSuite());
     await hide(); // (nothing returned: this promise would keep the first map in memory for good)
   })();

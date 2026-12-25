@@ -42,7 +42,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECT
 ## Credits
 
 - [three.js](https://threejs.org) (MIT), [PeerJS](https://peerjs.com) (MIT).
-- Fonts Press Start 2P and DotGothic16 (SIL Open Font License).
+- Fonts Press Start 2P (with redrawn accents, renamed Redline Arcade) and DotGothic16 (SIL Open Font License).
 - Drum samples: Roland TR-808 recordings by Michael Fischer (Technopolis, 1994), freely distributed by their author without a formal license; see `assets/samples/TR808.TXT`.
 - Acoustic drums: Versilian Community Sample Library (CC0).
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
