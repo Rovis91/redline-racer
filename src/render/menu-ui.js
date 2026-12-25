@@ -145,8 +145,8 @@
         if (e > 0) drawSetup(m, e); });
       const x = Math.round(RX() + slide(1) * 300), w = RW(), vh = Math.round(118 - 64 * e), cy = 16 + vh + 11, id = c.tour ? tourOf(c) : c.id; frame(x, 16, w, vh); show(id, x, 16, w, vh); card(x - 5, cy, w + 10, 257 - cy);
       tx(c.label, x + 8, cy + 6, 'L', GOLD, { max: w - 12 }); const note = m.note || (c.tour ? c.sub : ''); tx(note, x + 8, cy + 23, 's', m.note ? '#ffffff' : AM, { max: w - 12 });
-      if (e < 0.5) { const p = path(c.id) || {}, mw = Math.min(96, w - 118), y0 = cy + 34; // the facts, a label over its value; a narrow window makes the minimap smaller first
-        (c.tour ? c.facts : [['LONGUEUR', p.km ? String(p.km).replace('.', ',') + ' KM' : '--'], ['SURFACE', SURFACE[c.id] || '--'], ['RECORD', c.record]]).forEach(([a, b], i) => { tx(a, x + 8, y0 + i * 26, 's', DIM, { max: 60 }); tx(b, x + 8, y0 + 9 + i * 26, 'T', IV, { max: w - mw - 14 }); });
+      if (e < 0.5) { const p = path(c.id) || {}, mw = Math.min(96, w - 118), y0 = cy + (note ? 34 : 26), dy = m.note ? 26 : 29; // the facts, a label close over its value; a narrow window makes the minimap smaller first
+        (c.tour ? c.facts : [['LONGUEUR', p.km ? String(p.km).replace('.', ',') + ' KM' : '--'], ['SURFACE', SURFACE[c.id] || '--'], ['RECORD', c.record]]).forEach(([a, b], i) => { tx(a, x + 8, y0 + i * dy, 's', DIM, { max: 60 }); tx(b, x + 8, y0 + 9 + i * dy, 'T', IV, { max: w - mw - 14 }); });
         if (c.tour) icon('tourAll', x + w - 70, cy + 42, 5, AM); else minimap(c.id, x + w - mw - 1, y0, mw, 70); }
       else { const md = m.modes[m.step === 'setup' ? m.row : m.mode] || m.modes[0]; icon(md.key, x + w - 50, cy + 42, 4, AM); tx(md.name, x + 8, cy + 46, 'L', GOLD, { max: w - 64 }); let y = wrap(md.lines[0], x + 8, cy + 70, IV, w - 66); y = wrap(md.lines[1], x + 8, y + 3, DIM, w - 66); wrap(m.foot, x + 8, y + 6, AM, w - 16); }
       playOnly([id]);
