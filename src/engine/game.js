@@ -1688,7 +1688,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     else if (car.helped && !race) txt(gl ? 'NON COMPTE' : 'TOUR NON COMPTE', 12, 44, 8, RD); else txt(gl ? 'DELAI ' + fmt(GLT) : ses.best ? 'REC ' + fmt(ses.best) : 'REC --', 12, 44, 8, gl && ses.tRace > GLT ? RD : C); // red: only when the time limit is exceeded
     if (gl && !finished) { const pointAt = race && race.cars[1 - vu.n]; // in duel: the other player's score under their own (frozen if they have finished)
       panel(144, 6, 110, pointAt ? 55 : 41); txt('SCORE', 150, 11, 8, C); if (pointAt) { txt(pierBuf(pointAt)[0], 150, 48, 8, pierBuf(pointAt)[1]); txt(String(Math.round(pointAt.ending ? pointAt.pts : pointAt.score)), 248, 48, 8, pierBuf(pointAt)[1], 'right'); } txt('x' + car.mult, 248, 11, 8, car.mult > 1 ? Y : '#e8e8e4', 'right'); txt(String(Math.round(car.score)), 248, 25, 16, Y, 'right', 1);
-      if (car.ongoing > 0) tag('GLISSE +' + Math.round(car.ongoing) + (car.mult > 1 ? '  x' + car.mult : ''), cx, 66, car.glD >= GL.min ? Y : '#e8e8e4'); // white while it is too short to count
+      if (car.ongoing > 0) tag('GLISSE +' + Math.round(car.ongoing) + (car.mult > 1 ? '  x' + car.mult : ''), cx, warn ? 118 : 66, car.glD >= GL.min ? Y : '#e8e8e4'); // white while it is too short to count; below the corner sign when there is one
     }
     // vitesse
     panel(HW - 126, HH - 74, 120, 68); txt(HU.mph ? 'MPH' : 'KM/H', HW - 120, HH - 69, 8, C); if (HU.jp) local(HU.jp[1], HW - 12, HH - 74);
@@ -1749,7 +1749,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? PER.touch ? 'RESET' : 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
     } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
       const d = warn.iceSurf || Math.abs(warn), m = TIERS.find(p => p <= d) || 10;
-      if (!warn.iceSurf) { const left = warn < 0, x = Math.round(cx) - 55; KIT.corner(hg, x, 60, left, bendAngle(T, (car.idx + d / 2) % N) > 2.5, d < 30); txt(String(m), x + (left ? 95 : 54), 72, 16, '#08080c', 'right'); txt('M', x + (left ? 97 : 56), 80, 8, '#08080c'); } // no word: read at a glance
+      if (!warn.iceSurf) { const left = warn < 0, x = Math.round(cx - HUDKIT.SIGN.w / 2); KIT.corner(hg, x, 60, left, bendAngle(T, (car.idx + d / 2) % N) > 2.5, d < 30); txt(String(m), x + (left ? 95 : 54), 72, 16, '#08080c', 'right'); txt('M', x + (left ? 97 : 56), 80, 8, '#08080c'); } // no word: read at a glance
       else if (blink || d < 30) tag('! GLACE ' + m + ' M !', cx, 62, C); // under 30 m it no longer blinks: it is now
     }
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)

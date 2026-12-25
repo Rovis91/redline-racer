@@ -1,4 +1,4 @@
-// The pieces of the race interface that belong to one map: the edge of its panels, its rev counter, its local lettering. game.js draws the rest, at the same place on every map.
+// The pieces of the race interface that belong to one map: the edge of its panels, its rev counter, its local lettering; and the corner sign, which it only colours. game.js draws the rest, at the same place on every map.
 // A map picks pieces by name in th.hud (maps.js): the edge says the place, the rev counter says the car or the place's one idea; how to choose is in docs/ART-STYLE.md.
 //   edge { top, bottom: FRIEZES; ends: colour of the knobs of a rod; bolt, frame: colours; scan; round }   the panel stays inside its rectangle, the texts keep their rows
 //   gauge: a name of BARS (columns, or a picture, lit from left to right) or of DIALS (rays lit by sector, or a needle)
@@ -121,7 +121,7 @@
       if (top) D.over(g, D, v, ink);
       g.restore(); });
     const words = new Map(), label = (g, s, right, y) => { let c = words.get(s); if (c === undefined) words.set(s, c = drawn(s) ? sheet(s.length * 6, 7, q => letters(q, s, s.length * 6 - 1, 0, HU.c)) : null); if (c) g.drawImage(c, right + 1 - c.width, y); return !!c; }; // false: the text is for a font
-    const signs = new Map(), corner = (g, x, y, left, hairpin, now) => { const k = +left + 2 * hairpin + 4 * now; let c = signs.get(k); if (!c) signs.set(k, c = sign(hairpin ? 'hairpin' : 'bend', left, now ? HU.r : HU.y)); g.drawImage(c, x, y); }; // now: at the bend, in the alert colour
+    const signs = new Map(), corner = (g, x, y, left, hairpin, close) => { const k = +left + 2 * hairpin + 4 * close; let c = signs.get(k); if (!c) signs.set(k, c = sign(hairpin ? 'hairpin' : 'bend', left, close ? HU.r : HU.y)); g.drawImage(c, x, y); }; // close: the last metres, in the alert colour
     return { panel, gauge, label, corner };
   }
   G.HUDKIT = { make, drawn, FRIEZES, BARS, DIALS, SIGN };

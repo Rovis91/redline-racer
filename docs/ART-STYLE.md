@@ -56,7 +56,7 @@ The layout never changes: same panels, places, sizes and reading order on every 
 - **The edge says the place, the rev counter says the car** or the one thing the player remembers of the map. One idea per map, found in its scenery or its car; if none fits, a plain style and the right colours.
 - **Colours keep their meaning**: `y` the figures, `c` the labels, `r` the alert and the red zone. Tune the shade, never swap the roles.
 - **The joke never costs a reading.** Something worn or broken touches the drawing, not the figures nor the red zone. Nothing flickers, and reduced motion freezes what only decorates.
-- **Nobody reads while racing.** What announces the road is a shape and a figure, never a sentence; a map only colours it.
+- **Nobody reads while racing.** What announces a corner is a shape and a figure, never a sentence; a map only colours it.
 - **A new piece** is a pattern or a face added to the shared lists, never a branch for one map in the engine.
 
 ## Avoid
