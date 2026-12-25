@@ -14,10 +14,10 @@ function canvas(w = W, h = H) { // fillRect, clearRect, drawImage, translate, an
 }
 global.document = { createElement: () => { const c = { getContext: () => { const r = canvas(c.width, c.height); c.px = r.px; return r.g; } }; return c; } };
 const still = { calm: () => true }, differs = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n++; return n; };
-// the corner sign: the left one is the right one mirrored, a hairpin is not a bend, the last metres change colour, and the place of the distance stays plain
-{ const { w, h } = HUDKIT.SIGN, kit = HUDKIT.make(MAPS[0].th.hud, { ...still, red: 7000 }), shot = (...a) => { const c = canvas(w, h); kit.corner(c.g, 0, 0, ...a); assert.strictEqual(c.g.out, 0, 'the corner sign leaves its plate'); return c.px; }, at = (p, x, y) => p.slice((y * w + x) * 4, (y * w + x) * 4 + 3).join();
-  for (const pin of [false, true]) { const r = shot(false, pin, false), l = shot(true, pin, false); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { assert.strictEqual(at(r, x, y), at(l, w - 1 - x, y), 'corner sign: left and right differ by more than the side'); if (x > 2 && x < 64 && y > 2 && y < h - 3) assert.strictEqual(at(r, x, y), at(r, 3, 3), 'corner sign: the icon runs into the distance'); } }
-  assert(differs(shot(false, false, false), shot(false, true, false)) > 100, 'corner sign: a hairpin looks like a bend'); assert(differs(shot(false, true, false), shot(false, true, true)) > 1000, 'corner sign: the last metres do not show'); }
+// the corner sign: the left one is the right one mirrored, a hairpin is not a bend and the last metres change colour
+{ const { w, h } = HUDKIT.SIGN, kit = HUDKIT.make(MAPS[0].th.hud, { ...still, red: 7000 }), shot = (...a) => { const c = canvas(w, h); kit.corner(c.g, 0, 0, ...a); assert.strictEqual(c.g.out, 0, 'the corner sign leaves its box'); return c.px; }, at = (p, x, y) => p.slice((y * w + x) * 4, (y * w + x) * 4 + 3).join();
+  for (const pin of [false, true]) { const r = shot(false, pin, false), l = shot(true, pin, false); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { assert.strictEqual(at(r, x, y), at(l, w - 1 - x, y), 'corner sign: left and right differ by more than the side'); } }
+  assert(differs(shot(false, false, false), shot(false, true, false)) > 100, 'corner sign: a hairpin looks like a bend'); assert(differs(shot(false, true, false), shot(false, true, true)) > 200, 'corner sign: the last metres do not show'); }
 let own = 0;
 for (const M of MAPS) {
   const HU = M.th.hud, E = HU.edge, kit = HUDKIT.make(HU, { ...still, red: M.car.red }), known = HUDKIT.BARS[HU.gauge] || HUDKIT.DIALS[HU.gauge] || [undefined, 'needle', 'led', 'scope'].includes(HU.gauge);

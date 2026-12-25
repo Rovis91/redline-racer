@@ -1720,7 +1720,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(c.x, c.z, pierBuf(c)[1])); // the other player has their colour, like a rival
       R(hg, '#08080c', mx + MM.px(car.x) - 3, my + MM.pz(car.z) - 3, 7, 7); R(hg, blink ? pierBuf(car)[1] : '#ffffff', mx + MM.px(car.x) - 2, my + MM.pz(car.z) - 2, 5, 5); // the player: bigger, outlined in black, blinking
     }
-    if (race && !finished && state === 'race') { const taken = warn ? warn.iceSurf ? [[cx, 62, 170]] : [60, 72, 84, 88].map(y => [cx, y, HUDKIT.SIGN.w]) : []; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
+    if (race && !finished && state === 'race') { const taken = warn ? warn.iceSurf ? [[cx, 62, 170]] : [60, 72, 84, 88].map(y => [cx, y, 42]) : []; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
       cam.updateMatrixWorld(); const lab = vu.lab || (vu.lab = new WeakMap()), now = performance.now(); // lab: notch of each label in this view, per car
       const far2 = c => (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2;
       race.cars.slice().sort((a, b) => far2(a) - far2(b)).forEach(c => { // nearest first: it keeps its place, the farther one, higher on screen, moves up
@@ -1749,7 +1749,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? PER.touch ? 'RESET' : 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
     } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
       const d = warn.iceSurf || Math.abs(warn), m = TIERS.find(p => p <= d) || 10;
-      if (!warn.iceSurf) { const left = warn < 0, x = Math.round(cx - HUDKIT.SIGN.w / 2); KIT.corner(hg, x, 60, left, bendAngle(T, (car.idx + d / 2) % N) > 2.5, d < 30); txt(String(m), x + (left ? 95 : 54), 72, 16, '#08080c', 'right'); txt('M', x + (left ? 97 : 56), 80, 8, '#08080c'); } // no word: read at a glance
+      if (!warn.iceSurf) { const close = d < 30, x = Math.round(cx); KIT.corner(hg, x - HUDKIT.SIGN.w / 2, 60, warn < 0, bendAngle(T, (car.idx + d / 2) % N) > 2.5, close); // no word: read at a glance
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) txt(m + ' M', x + dx, 89 + dy, 8, dx || dy ? '#08080c' : close ? RD : Y, 'center'); }
       else if (blink || d < 30) tag('! GLACE ' + m + ' M !', cx, 62, C); // under 30 m it no longer blinks: it is now
     }
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)

@@ -1116,7 +1116,7 @@
         chev: 1, piers: -14, wallH: 0.8, road: ['#24262e', '#30323c', '#f4f1e0', '#f4f1e0', '#24262e', '#24262e', false], intoWall: ['#3a3e46', '#c9ced6', '#ff9a2e', '#16181e'], startLine: [0x1f8f5a, 0xc9ced6, '#f4f1e0'],
         tun: { tex: ['paroiWangan', 'plafondWangan'], without: ['gates'], ground: ['#3e3426', '#524432', '#f4f1e0', '#f4f1e0', '#3e3426', '#3e3426'], wallMeshes: ['#ffc878', '#ffc878'], wallFace: ['#6a5434', '#a8844a', '#c8a464', '#2a2010'], ceiling: ['#3a2e1c', '#ffc878', '#ffc878', '#5a4a34'], // brightened after testing: the walls could not be seen
           fog: 0x5a3c18, portal: 0x1f8f5a, neons: [0xffb050, 0xffb050], hull: 80 },
-        hud: { y: '#ffffff', c: '#ffb85a', r: '#ff2a3a', backdrop: 'rgba(10,84,52,.92)', edge: { top: 'truss', frame: '#ffffff' }, gauge: 'bridge', split: 0, jp: ['周回', '速度'], over: ['湾岸九号線', 'LIGNE DE BAIE'], heading: ['WAN-9', 'BAYSHORE'] } } },
+        hud: { y: '#ffffff', c: '#ffb85a', r: '#ff2a3a', backdrop: 'rgba(10,84,52,.92)', edge: { top: 'truss', frame: '#ffffff' }, gauge: 'wheel', split: 0, jp: ['周回', '速度'], over: ['湾岸九号線', 'LIGNE DE BAIE'], heading: ['WAN-9', 'BAYSHORE'] } } },
 
     // Paris at dawn: street circuit, re-accelerations between corners, cobblestones.
     { id: 'paris', label: 'PREMIER METRO', rivals: ['LUCIE', 'MARC', 'INES'], W: 7, dial: [110, 257], spd: [252, 282], wide: [[3, 7, 36], [7, 8, 11]], surf: { wide: 'cobbles' }, lorry: [31, -50], place: { c: [450, 0], r: 121, a: 2.39, piers: [[-14.9, -7.6, 8, 3.8], [14.9, -7.6, 8, 3.8], [-14.9, 7.6, 8, 3.8], [14.9, 7.6, 8, 3.8]], island: [48, 14] }, grip: 19, sc: 1, tun: [27, 30], hotList: [13, 22], amb: [[3, 7], [23, 26]], sect: [12, 25], lookAhead: 1,

@@ -1,7 +1,7 @@
 // The pieces of the race interface that belong to one map: the edge of its panels, its rev counter, its local lettering; and the corner sign, which it only colours. game.js draws the rest, at the same place on every map.
 // A map picks pieces by name in th.hud (maps.js): the edge says the place, the rev counter says the car or the place's one idea; how to choose is in docs/ART-STYLE.md.
 //   edge { top, bottom: FRIEZES; ends: colour of the knobs of a rod; bolt, frame: colours; scan; round }   the panel stays inside its rectangle, the texts keep their rows
-//   gauge: a name of BARS (columns, or a picture, lit from left to right) or of DIALS (rays lit by sector, or a needle)
+//   gauge: a name of BARS (columns lit one by one) or of DIALS (rays lit by sector, or a needle)
 // Every fixed drawing is painted once in a canvas; a frame costs a few copies, and what moves: needle, water, signal. HU: th.hud · calm: reduced motion · all sizes in HUD units (270 lines).
 (function (G) {
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PALE = '#e8e8e4', PI = Math.PI;
@@ -54,15 +54,7 @@
     glyphs: { n: 9, w: 13, off: '#6a6e58', top: f => 24 + 22 * f, skin: (g, x, y, w, h, on, c, i, red) => { // standing stones with a sign nobody can read, lit one after the other
       R(g, on ? red ? '#9a2a18' : '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
       SIGNS[i].forEach((r, j) => { for (let q = 0; q < 4; q++) if (r >> 3 - q & 1) R(g, c, x + 2 + q * 2, y + 4 + j * 2, 2, 2); }); R(g, c, x + 2, H - 7, w - 5, 5); } },
-    // the bay bridge at night, big wheel behind: the car lights the deck and the cables as it crosses. A picture as wide as the box, not columns: paint(g, on, ink), and over(g, x, y, w, ink): each frame, w = width lit; in the red zone the whole deck turns red
-    bridge: { n: 63, paint: (g, on, k) => { const red = Math.round(W * RED), line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let q = 0; q <= n; q++) R(g, c, Math.round(x0 + (x1 - x0) * q / n), Math.round(y0 + (y1 - y0) * q / n), 1, 1); };
-        if (!on) { R(g, '#0c1430', 0, 0, W, 42); R(g, '#0a1a34', 0, 42, W, 7); for (let i = 0; i < W; i += 6) { const h = 5 + pebble(i) * 2; R(g, '#1a2148', i, 36 - h, 6, h); R(g, '#c8964a', i + 1 + pebble(i) % 3, 38 - h, 1, 1); } // sky, water, city
-          for (let q = 0; q < 24; q++) { const a = q * PI / 12, x = Math.cos(a), y = Math.sin(a); R(g, ['#ff5a9a', '#5ad0ff', '#ffe08a'][q % 3], Math.round(63 + x * 13), Math.round(18 + y * 13), 1, 1); if (q % 3 === 0) line(63, 18, 63 + x * 11, 18 + y * 11, '#3a4478'); } }
-        for (const p of [31, 94]) { for (let i = 1; i < 7; i++) for (const e of [p - i * 5, p + i * 5]) line(p, 5 + i, e, 36, on ? e > red ? k.r : '#fff0c0' : '#46507e'); R(g, on ? '#ffffff' : '#7c86ac', p - 1, 2, 3, 43); R(g, k.r, p, 0, 1, 2); }
-        R(g, on ? k.c : '#3c4266', 0, 37, red, 5); R(g, on ? k.r : '#64222e', red, 37, W - red, 5); },
-      over: (g, x, y, w, k) => { if (w > W * RED) R(g, k.r, x, y + 37, w, 5); rows(g, COUPE, { s: '#dfe4ee', k: '#10131f', r: '#ff2a3a', y: '#ffe08a' }, x + Math.max(0, Math.min(W - 16, w - 15)), y + 30, 16); } },
   };
-  const COUPE = ['.....ssssss.....', 'ss..skkkkkks....', '.ssskkkkkkkkss..', 'rsssssssssssssy.', 'rssssssssssssssy', '.skkksssssskkks.', '..kkk......kkk..'];
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
   // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; over(g, d, v): each frame, above the needle (below it in the red zone)
   const at = (d, f) => d.a + (d.b - d.a) * f, put = (g, d, f, q, c, t = 1) => { const a = at(d, f); R(g, c, Math.round(d.x + Math.cos(a) * q) - (t >> 1), Math.round(d.y + Math.sin(a) * q) - (t >> 1), t, t); };
@@ -79,6 +71,10 @@
     // the feathered serpent, face on: his crest stands up with the revs
     serpent: { ...HALF, steps: 13, paint: (g, d) => { crest(g, d, () => ['#2e6a74', '#3f8088', '#1c4a56'], ['#a03a34', '#b85048', '#6c2628']); god(g, d); },
       lit: (g, d, k) => { crest(g, d, i => i % 2 ? ['#2fd0c8', '#ffe06a', '#12806f'] : ['#52e070', '#ffe06a', '#1c8a44'], [k.r, '#ffc0a0', '#a01c18']); god(g, d); } },
+    // the big wheel of the bay at night: its cabins light up one by one, a white spoke is the needle
+    wheel: { ...HALF, y: 45, steps: 21, pointer: 1, needle: '#ffffff', paint: (g, d) => { R(g, '#0c1430', 0, 0, W, 43); R(g, '#0a1a34', 0, 43, W, 6); for (let i = 0; i < W; i += 6) { const h = 3 + pebble(i) * 2; R(g, '#1a2148', i, 43 - h, 6, h); }
+        cabins(g, d, (i, f) => f > RED ? ['#8a2c34', '#4a2030'] : ['#46507e', '#283058']); for (const s of [-1, 1]) for (let q = 0; q < 10; q++) R(g, '#ffffff', d.x + s * q - (s < 0 ? 1 : 0), d.y + (q >> 2), 2, 2); },
+      lit: (g, d, k) => cabins(g, d, (i, f) => f > RED ? [k.r, '#8a1c2c'] : [['#ff5a9a', '#8c3460'], ['#5ad0ff', '#2f6e94'], ['#ffe08a', '#8c7c50']][i % 3]) },
     orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#44444f'); }, // the moon, and the capsule that goes round it with the revs
       lit: (g, d, k) => trail(g, d, f => f > RED ? k.r : k.c), over: (g, d, v, k) => { const a = at(d, v.f), x = Math.round(d.x + Math.cos(a) * d.r), y = Math.round(d.y + Math.sin(a) * d.r); R(g, '#101018', x - 4, y - 4, 9, 9); R(g, '#f4f4f0', x - 3, y - 3, 7, 7); R(g, v.f > RED ? k.r : k.c, x - 1, y - 1, 3, 3); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
@@ -88,27 +84,28 @@
     if (t < 0 || t > 1 || l > (t < 0.7 ? 2 + 3 * t : 4.1 * Math.sqrt((1 - t) / 0.3))) continue; const c = (i + 0.5) / 13 > RED ? red : tint(i); R(g, l < 0.6 && t < 0.62 ? c[2] : t > 0.62 && t < 0.88 && l < 2.2 ? c[1] : c[0], x, y, 1, 1); } };
   const GOD = ['........yyyyyyyyyyy', '......yyyttyyyyyttt', '.....yyyyttyyyyyttt', '....Ggyyyyyyyyyyyyy', '...GGGGGGGggggggggg', '..GgkkkkkkkGggggggg', '..gkwwwwwwwkggggggg', '..gkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yyggkwwwwwkgggggGgg', '...ggkkkkkggggGkkGg', '..ggggggggggggggggg', '..Gkkkkkkkkkkkkkkkk', '..gkwwkrrrrwwkrrrrr', '..gkwwkrrrrwwkrrrpp', '..ggkwkrrrrkwkrrrpp', '...gGkkrrrrrkrrrrpp', '....ggkkkkkkkkkkkpp', '.....gGggggggggggpp', '......GGggggggggGpp', '........GGGGGGG..pp', '................pp.', '...............pp..'].map(r => r + [...r.slice(0, 18)].reverse().join('')); // drawn: the left half and the middle column
   const god = (g, d) => rows(g, GOD, { g: '#3fae5c', G: '#1d6a44', y: '#ffc83a', t: '#35d0c0', w: '#ffffff', k: '#10222a', r: '#8a1c2c', p: '#ff5a8a' }, d.x - 18, d.y - GOD.length + 1, 37);
+  const cabins = (g, d, tint) => { for (let i = 0; i < d.steps; i++) { const f = (i + 0.5) / d.steps, [cabin, spoke] = tint(i, f); for (let q = 8; q < d.r - 3; q++) put(g, d, f, q, spoke); put(g, d, f, d.r, cabin, 4); } };
   const trail = (g, d, c) => { for (let k = 0; k < 25; k++) { const f = (k + 0.5) / 25; put(g, d, f, d.r - 1, c(f), 4); } };
 
   // ---------- the corner sign, the same on every map but for its colours: which way, how tight, how far; no word to read ----------
-  const ICONS = { // cells of 3 units; drawn for the right, mirrored for the left
+  const ICONS = { // cells of 2 units; drawn for the right, mirrored for the left
     bend: ['.......#.....', '.......##....', '..########...', '.##########..', '.#########...', '.###...##....', '.###...#.....', '.###.........', '.###.........', '.###.........', '.###.........', '.###.........'],
     hairpin: ['..#######....', '.#########...', '.##########..', '.###....###..', '.###....###..', '.###....###..', '.###..#######', '.###...#####.', '.###....###..', '.###.....#...', '.###.........', '.###.........'],
   };
-  const SIGN = { w: 110, h: 40 }; // the icon stands on the side of the bend, the distance (written by game.js) on the other
-  const sign = (kind, left, col) => sheet(SIGN.w, SIGN.h, g => { R(g, '#08080c', 0, 0, SIGN.w, SIGN.h); R(g, col, 1, 1, SIGN.w - 2, SIGN.h - 2); ICONS[kind].forEach((r, j) => { for (let i = 0; i < 13; i++) if (r[left ? 12 - i : i] === '#') R(g, '#08080c', (left ? 4 : SIGN.w - 43) + i * 3, 2 + j * 3, 3, 3); }); });
+  const SIGN = { w: 28, h: 26 }; // the arrow alone, outlined in black; game.js writes the distance under it
+  const sign = (kind, left, col) => sheet(SIGN.w, SIGN.h, g => { for (const [c, o] of [['#08080c', 1], [col, 0]]) ICONS[kind].forEach((r, j) => { for (let i = 0; i < 13; i++) if (r[left ? 12 - i : i] === '#') R(g, c, 1 + i * 2 - o, 1 + j * 2 - o, 2 + 2 * o, 2 + 2 * o); }); });
 
   function make(HU, { calm, red }) {
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
     const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
-    const bars = lit => sheet(W, H, g => { if (B.paint) return B.paint(g, lit, ink); for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
+    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
     if (B) { off = bars(false); on = bars(true); }
     if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
     // rpm: 0 to 1 and a little over · load: how hard the engine pulls · turn: steering of the car (-1 to 1) · vu: the view, which keeps the water level
     const gauge = (B || D || HU.gauge === 'scope') && ((g, x, y, rpm, load, turn, vu) => {
       const f = Math.max(0, Math.min(1, rpm));
-      if (B) { const n = Math.round(f * B.n), w = Math.round(n * W / B.n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); if (B.over) B.over(g, x, y, w, ink); return; }
+      if (B) { const n = Math.round(f * B.n), w = Math.round(n * W / B.n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
       if (!D) { // scope: a signal received from the left, up to the revs; beyond, the line is flat
         const t = calm() ? 0 : performance.now() / 260; for (let k = 0; k <= 4; k++) R(g, '#123a22', x, y + 4 + k * 10, W, 1); R(g, '#5a2420', x + Math.round(W * RED), y + 2, W - Math.round(W * RED), 45);
         R(g, '#0f4a28', x, y + 6, Math.round(f * W), 37); for (let i = 0; i < 63; i++) { const q = (i + 0.5) / 63, a = q > f ? 0 : Math.round((5 + 17 * q) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 - t) * Math.cos(i * 0.21 + t * 0.4)))); R(g, q > f ? '#2a7a48' : q > RED ? HU.r : HU.c, x + i * 2, y + 24 - a, q > f ? 2 : 1, a * 2 + 1); }
