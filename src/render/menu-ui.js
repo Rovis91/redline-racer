@@ -1,6 +1,6 @@
 // The menus' look (a 16-bit racing game: the map's landscape seen from behind a rev counter's red needle): language, game choice, map wheel, modes and settings, online room, players' seats, pause, finish, Tour rounds and trophy.
 // game.js owns the state and the actions; it hands draw() a model of the screen each frame. This file only draws, on its own canvas over the game, and turns taps into model.click(i)
-// (i: the row; -1, the back button of touch screens, goes to model.back()). 270 real lines whose width follows the window, whole pixels only, 16 levels per channel, flat tones;
+// (i: the row; -1, the back button of touch screens, goes to model.back()). 270 real lines whose width follows the window, whole pixels only, flat tones of 16 levels per channel, videos smoothed down to the same pixels;
 // then one enlargement, with light scanlines, except over the race. The font: pixel-font.js. The maps' small pictures: map-icons.js. A new map needs its line in LAND and in SURFACE.
 (function (G) {
   const H = 270;

@@ -1431,7 +1431,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (window.__wanted !== c.id || window.__g === api) return;
       setPref('vpr.carte', c.id); try { sessionStorage.setItem('vpr.menu', 1); } catch (e) { } address(c);
       SOUND.mapDef(c); api.resumes(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) { GAME_LOADER.progress(1, 'PRET A ROULER', 3); GAME_LOADER.hide(); }
-    }).catch(e => { if (window.__wanted === c.id) { preparingRace = false; outTarget = null; padSaid('CHARGEMENT IMPOSSIBLE'); if (online()) quitsLounge(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide(); } console.error(e); });
+    }).catch(e => { if (window.__wanted === c.id) { preparingRace = false; outTarget = null; padSaid('CHARGEMENT IMPOSSIBLE'); if (online()) quitsLounge(); GAME_LOADER.reveal(); if (GAME_LOADER.raceLoading) GAME_LOADER.hide(true); } console.error(e); });
   }
   function menuAct(d) {
     if (outTarget && msel === 5) { if (outTarget === M) outTarget = null; start(); return; }

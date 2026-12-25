@@ -12,4 +12,8 @@ A.forEach((a, n) => {
 });
 assert.deepStrictEqual(A[GEARS][2].concat(A[RADIO][2], A[PAUSE][2]), ['KeyQ', 'KeyE', 'KeyC', 'Escape', 'KeyP']);
 for (const fr of [true, false]) for (const o of [{ touch: true }, { split: true }, {}]) { const c = cv(); CONTROLS.draw(c, { fr, ...o }); assert(c.width <= 600 && c.height <= 170, 'the card fits a phone held level'); }
-console.log('OK  controls card: every key and button named does its action');
+// the round button of the Joy-Con drawn in red is the one under the thumb: bits of its report, left, up, down, right
+(async () => { let send; const dev = { productId: 0x2007, opened: true, addEventListener: (e, f) => { send = f; } }, J = Peripherals({ nav: { hid: { getDevices: async () => [dev], addEventListener() { } } }, win: { addEventListener() { } }, places: ['', ''] }); await J.seek();
+  const CODE = { 0: 'Enter', 4: 'KeyQ', 5: 'KeyE' }; for (const [i, d] of Object.entries(CONTROLS.FACE)) { const say = b => send({ reportId: 0x3f, data: { buffer: new Uint8Array([b, 0, 8]).buffer, byteOffset: 0 } }); say(0); J.poll(RACE); say({ '-1,0': 1, '0,-1': 2, '0,1': 4, '1,0': 8 }[d]); assert.strictEqual(J.poll(RACE).map(c => c.code).join(), CODE[i], 'Joy-Con button ' + i); }
+  console.log('OK  controls card: every key and button named does its action');
+})().catch(e => { console.error(e); process.exit(1); });

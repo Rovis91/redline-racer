@@ -9,11 +9,11 @@
     ['GLISSER', 'DRIFT', ['Space'], ['Space'], ['ShiftRight'], [1], [1]],
     ['NITRO', 'NITRO', ['KeyX', 'KeyN'], ['KeyX'], ['Slash', 'NumpadEnter'], [3], [3]],
     ['RETOUR PISTE (TENIR)', 'BACK ON TRACK (HOLD)', ['KeyB'], ['KeyB'], ['Backspace'], [11], [11]],
-    ['VITESSES - +', 'GEARS - +', ['KeyQ', 'KeyE'], ['KeyQ', 'KeyE'], [], [4, 5], [4, 5]],
+    ['BOITE MANUELLE - +', 'MANUAL GEARS - +', ['KeyQ', 'KeyE'], ['KeyQ', 'KeyE'], [], [4, 5], [4, 5]],
     ['RADIO', 'RADIO', ['KeyC'], ['KeyC'], [], [11], [10]],
     ['PAUSE', 'PAUSE', ['Escape', 'KeyP'], ['Escape', 'KeyP'], [], [9], [9]]];
   const KEY = { KeyW: ['Z', 'W'], KeyA: ['Q', 'A'], KeyQ: ['A', 'Q'], Space: ['ESPACE', 'SPACE'], ShiftRight: ['MAJ DR.', 'R SHIFT'], Slash: ['!', '/'], NumpadEnter: ['ENTREE NUM', 'NUM ENTER'], Backspace: ['RET. ARR.', 'BACKSPACE'], Escape: ['ECHAP', 'ESC'] }; // AZERTY in French, QWERTY in English; the other letters are the same
-  const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, PRO = { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 9: '+' }, JOY = { 1: 'SR', 3: 'SL', 9: '+', 11: 'HOME' }, FACE = { 0: [1, 0], 4: [0, -1], 5: [0, 1] }; // FACE: which of the four round buttons, the Joy-Con lying on its side
+  const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, PRO = { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 9: '+' }, JOY = { 1: 'SR', 3: 'SL', 9: '+ / -', 11: 'HOME' }, FACE = { 0: [1, 0], 4: [0, 1], 5: [0, -1] }; // FACE: which of the four round buttons, the Joy-Con lying on its side
   const K0 = '#110000', K1 = '#221111', K2 = '#332222', K4 = '#887755', IV = '#ffeecc', DIM = '#bbaa88', AM = '#ffaa00', RED = '#ee2200';
   function draw(cv, { fr, touch, split }) {
     const cols = touch ? [] : split ? [[3, fr ? 'CLAVIER GAUCHE' : 'LEFT KEYBOARD', 92], [4, fr ? 'CLAVIER DROIT' : 'RIGHT KEYBOARD', 92]] : [[2, fr ? 'CLAVIER' : 'KEYBOARD', 84]];
@@ -40,5 +40,5 @@
           if (disc) { round(q + 6, y + 6, 6, IV); tx(s, q + 6.5, y + 3, K0, 1); q += 17; } else { box(q, y, kw, 13, IV, '#ffffff', K4); if (s) tx(s, q + kw / 2, y + 3, K0, 1); else arrow(q + 6, y + 6, ARROW[k], K0); q += kw + 3; } } }); x += w; }
     ACTIONS.forEach((a, n) => { const y = 21 + n * 15; tx(a[fr ? 0 : 1], 8, y + 3, n < 5 ? IV : DIM); if (n) for (let q = 8; q < W - 8; q += 4) R(K2, q, y - 1, 2, 1); });
   }
-  G.CONTROLS = { draw, ACTIONS };
+  G.CONTROLS = { draw, ACTIONS, FACE };
 })(typeof window !== 'undefined' ? window : globalThis);
