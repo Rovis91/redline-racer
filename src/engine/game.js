@@ -1540,7 +1540,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (KIT.panel) return KIT.panel(hg, x, y, w, h);
     R(hg, HU.backdrop, x, y, w, h);
     if (HU.style === 'cyber') { R(hg, Y, x, y, 2, h); R(hg, Y, x, y, w, 1); R(hg, C, x + w - 8, y + h - 1, 8, 1); } // barres jaunes, coin cyan
-    else if (HU.style === 'signPanel') { rackFrame('#ffffff', x + 1, y + 1, w - 2, h - 2); corners(x, y, w, h); } // panneau d'autoroute : vert, filet blanc, coins arrondis
     else if (HU.style === 'plate') { rackFrame('#2a7a4a', x, y, w, h); rackFrame('#2a7a4a', x + 1, y + 1, w - 2, h - 2); corners(x, y, w, h); } // enamelled street plate: blue, green frame, rounded corners
     else if (HU.style === 'blk') R(hg, C, x, y + h - 2, w, 2); // underlined block
     else if (HU.style === 'panelBoard') { for (let j = 1; j < h; j += 2) R(hg, 'rgba(255,255,255,.05)', x, y + j, w, 1); rackFrame(C, x, y, w, h); } // tableau d'affichage de stade : trame de lignes, cadre
@@ -1684,7 +1683,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const hold = (H, v, ms, now = performance.now()) => { if (H.v === undefined || v === H.v) { H.v = H.w = v; } else if (v !== H.w) { H.w = v; H.t = now; } else if (now - H.t > ms) H.v = v; return H.v; }; // shows a new value only once it has held for ms: side by side, two cars swapped places every few frames
     txt(fmt(race ? car.ending || car.out || race.t : ses.tRace), 12, 24, 16, Y, 'left', 1); if (race && !gl) { if (!vu.posH || vu.posH.r !== race) vu.posH = { r: race }; const pos = car.ending || car.out ? car.pos : hold(vu.posH, car.pos, 900); // the place shown: 0.9 s steady before it changes; exact once finished
       const nv = Math.max(pos, alive().length), dev = raceOrder(race)[car.pos - 2], pc = pos === 1 ? Y : pos === nv ? RD : '#e8e8e4'; // the position in large next to the timer; below it, the gap in seconds to the car in front (distance / speed: approximate)
-      panel(6, 60, 62, 50); txt(String(pos), 14, 68, 32, pc, 'left', 2); txt(pos === 1 ? 'ER' : 'E', 46, 68, 8, pc); txt('/' + nv, 46, 94, 8, C); // under the timer: top centre, the end-of-lap banners covered it in 4:3
+      panel(6, 60, 62, 50); txt(String(pos), 14, 68, 32, pc, 'left', 2); txt(ordSuffix(pos, language), 46, 68, 8, pc); txt('/' + nv, 46, 94, 8, C); // under the timer: top centre, the end-of-lap banners covered it in 4:3
       if (dev && !finished) { const g = (dev.dist - car.dist) * 2 / Math.max(sp, 15); txt('+' + g.toFixed(1) + ' ' + pierBuf(dev)[0], 12, 44, 8, g < 1 ? Y : '#e8e8e4'); } else txt(finished ? '' : 'EN TETE', 12, 44, 8, Y); }
     else if (car.helped && !race) txt(gl ? 'NON COMPTE' : 'TOUR NON COMPTE', 12, 44, 8, RD); else txt(gl ? 'DELAI ' + fmt(GLT) : ses.best ? 'REC ' + fmt(ses.best) : 'REC --', 12, 44, 8, gl && ses.tRace > GLT ? RD : C); // red: only when the time limit is exceeded
     if (gl && !finished) { const pointAt = race && race.cars[1 - vu.n]; // in duel: the other player's score under their own (frozen if they have finished)
@@ -1721,7 +1720,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(c.x, c.z, pierBuf(c)[1])); // the other player has their colour, like a rival
       R(hg, '#08080c', mx + MM.px(car.x) - 3, my + MM.pz(car.z) - 3, 7, 7); R(hg, blink ? pierBuf(car)[1] : '#ffffff', mx + MM.px(car.x) - 2, my + MM.pz(car.z) - 2, 5, 5); // the player: bigger, outlined in black, blinking
     }
-    if (race && !finished && state === 'race') { const taken = [...(warn ? [[cx, 62, 170]] : []), ]; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
+    if (race && !finished && state === 'race') { const taken = warn ? warn.iceSurf ? [[cx, 62, 170]] : [60, 72, 84, 88].map(y => [cx, y, HUDKIT.SIGN.w]) : []; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
       cam.updateMatrixWorld(); const lab = vu.lab || (vu.lab = new WeakMap()), now = performance.now(); // lab: notch of each label in this view, per car
       const far2 = c => (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2;
       race.cars.slice().sort((a, b) => far2(a) - far2(b)).forEach(c => { // nearest first: it keeps its place, the farther one, higher on screen, moves up
@@ -1749,8 +1748,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
       const id = vu.periph; tag('RETOUR EN PISTE', cx, 116, Y); tag('TENIR ' + (!id ? PER.touch ? 'RESET' : 'B / R3 / HOME' : id === 'keyboardLeft' ? 'B' : id === 'keyboardRight' ? 'RETOUR ARRIERE' : id[0] === 'j' ? 'HOME' : 'R3'), cx, 102, Y);
     } else if (warn) { // warn: signed distance to the bend (> 0 right, < 0 left, in m, alertCorner) or { iceSurf: distance }; rounded to the level already passed
-      const d = warn.iceSurf || Math.abs(warn), m = ' ' + (TIERS.find(p => p <= d) || 10) + ' M ';
-      if (blink || d < 30) tag(warn.iceSurf ? '! GLACE' + m + '!' : warn > 0 ? '! VIRAGE DROITE' + m + '>>' : '<<' + m + 'VIRAGE GAUCHE !', cx, 62, warn.iceSurf ? C : Y); // under 30 m it no longer blinks: it is now
+      const d = warn.iceSurf || Math.abs(warn), m = TIERS.find(p => p <= d) || 10;
+      if (!warn.iceSurf) { const left = warn < 0, x = Math.round(cx) - 55; KIT.corner(hg, x, 60, left, bendAngle(T, (car.idx + d / 2) % N) > 2.5, d < 30); txt(String(m), x + (left ? 95 : 54), 72, 16, '#08080c', 'right'); txt('M', x + (left ? 97 : 56), 80, 8, '#08080c'); } // no word: read at a glance
+      else if (blink || d < 30) tag('! GLACE ' + m + ' M !', cx, 62, C); // under 30 m it no longer blinks: it is now
     }
     if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)
       const v = alive(), o = race.cars.find(c => c.out && race.t - c.out < 3);

@@ -434,6 +434,8 @@
     for (let j = 1; j < 3 * D; j++) { const i = (idx + j) % n; if (greenhouse(i)) return (Math.sign(S[i].k) || 1) * j * 2; } // 2 m per sample
     return 0;
   }
+  // how far the bend at sample i turns in all, in rad, wherever i is in it (HUD: past 2.5, a hairpin)
+  function bendAngle(T, i) { const S = T.S, n = T.n, sg = Math.sign(S[i].k); let a = 0; for (const [j0, st] of [[0, 1], [-1, -1]]) for (let j = j0; Math.abs(j) < n / 2; j += st) { const k = S[(i + j + n) % n].k * sg; if (k < 0.003) break; a += k * 2; } return a; } // 2 m per sample
   // the double-file truck as seen by car c: sample and offset from the axis (signed); it switches side at each lap of c (reused object, static: serves as an obstacle for the autopilot)
   const CAM = { idx: 0, d: 0, vx: 0, vz: 0 }, lorry = (T, c) => Object.assign(CAM, { idx: T.cam.i, d: (Math.floor(c.dist / T.n) & 1 ? 1 : -1) * T.cam.d });
   // P = what a rival's style asks (see plan()); without it, the plain driver: reference laps, ghosts, humans on autopilot, CASSE.
@@ -774,5 +776,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);
