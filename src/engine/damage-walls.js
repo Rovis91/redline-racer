@@ -148,7 +148,7 @@ window.DESTRUCTION.walls = K => {
     for (const q of fell) if (rows[q].mat !== 'metal') for (const s of [-1, 1]) if (!down[next(q, s)] && rows[next(q, s)].hi) blocks(rows[q], 3, m, s); // the broken end of what still stands
     if (l.length) written(l.concat(fell));
     if (chipped.length) K.scenery.topples(chipped); if (!fell.length) return; for (const q of fell) for (const t of rows[q].tris) if (Array.from({ length: t.n }, (_, k) => next(t.r, k)).every(k => down[k] && rows[k].foot < LOW)) K.scenery.solid.open(t.id, true);
-    K.scenery.opened(fell.map(q => rows[q])); if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat); }
+    K.scenery.opened(fell.map(q => rows[q])); if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat, m.force, m.x, m.z); }
 
   // ---------- blocks: what falls off a wall, one mesh, tinted like it. BLOCKS: about 70 openings before the first one loses its rubble ----------
   const BLOCKS = 1600, pool = [], live = [], m4 = new THREE.Matrix4(), hue = new THREE.Color(), eu = new THREE.Euler(); let nb = 0;

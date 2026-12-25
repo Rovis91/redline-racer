@@ -12,6 +12,7 @@ No build step, nothing to install except Node 22.12+ and Python 3 (local server)
 | `node tools/plan.js <map> <shot>` | a picture of one place on a map, before and after a change |
 | `node tools/bench-quick.js --points [map]` | cost of a frame, against the budget |
 | `node tools/live.js <map>` | the game as the player gets it: smoothness and sound |
+| `node tools/loudness.js [map]` | the level of the stations, all measured the same way: run it after adding or remixing one |
 | `node tools/load.js [map]` | loading time |
 
 Every tool explains its options at the top of its file.

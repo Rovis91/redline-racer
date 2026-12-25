@@ -276,7 +276,7 @@ window.DESTRUCTION.scenery = K => {
       const R = q.mat === 'glass' ? 1.6 : 0.7, near = (x, z) => x > q.box[0] - R && x < q.box[3] + R && z > q.box[2] - R && z < q.box[5] + R;
       if (q.mat === 'glass') for (const l of HALOS) if (!l.off && near(l.x, l.z) && l.y > q.box[1] - 1.5 && l.y < q.box[4] + 1) { l.off = true; dims(l); }
       for (const l of BRIGHTS) if (!lights.some(a => a[0] === l) && near(l.x, l.z) && l.y > q.box[1] - 1.5 && l.y < q.box[4] + 1) { lights.push([l, l.c.clone()]); l.c.setRGB(0, 0, 0); } } // a broken lamp no longer lights
-    if (p.whole) { crushed(p, s, d); for (const q of falls) if (!p.whole.includes(q)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4); if (heard(p.x, p.z)) { K.sound('metal'); K.sound('glass'); } return true; }
+    if (p.whole) { crushed(p, s, d); for (const q of falls) if (!p.whole.includes(q)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4); if (heard(p.x, p.z)) { K.sound('metal', d.sp, p.x, p.z); K.sound('glass', d.sp, p.x, p.z); } return true; }
     const pole = p.h > 1.8 && p.h > p.w * 1.6, with_ = pole ? falls.filter(q => q.w < 4.5 || q.mat === 'plants') : [], alone = falls.filter(q => !with_.includes(q));
     if (pole) { const b = [...p.box]; for (const q of with_) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q.box[k]); b[k + 3] = Math.max(b[k + 3], q.box[k + 3]); } const t = 1.2 + Math.min(2, sp * 0.06); // it tips over in one piece, away from the blow
       const lit = with_.filter(q => q.mat === 'glass' && Math.max(q.w, q.h) < 3.5); for (const q of lit) { hides(q); smash(q, d, 5); } // its lamp or its flame does not outlive the fall
@@ -285,7 +285,7 @@ window.DESTRUCTION.scenery = K => {
     else thrown(p, 1, s, d, small);
     for (const q of p.whole ? [] : more) thrown(q, 0.7, s, d, Math.max(q.w, q.h) < 1.4);
     alone.forEach((q, k) => k < 24 ? 0 : hides(q)); for (const q of alone.slice(0, 24)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4);
-    if (heard(p.x, p.z)) K.sound(p.mat); return true; }
+    if (heard(p.x, p.z)) K.sound(p.mat, d.sp, p.x, p.z); return true; }
   // a parked vehicle: shoved away in one crushed piece, its glass on the ground
   function crushed(p, s, d) { const l = p.whole, b = [...p.box]; for (const q of l) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q.box[k]); b[k + 3] = Math.max(b[k + 3], q.box[k + 3]); }
     const k = 0.25 + Math.min(0.5, d.sp * 0.012); body(l.map(q => [q, null]), b, s, d.vx * k * 0.6 + d.x * d.sp * 0.12, 0.6 + d.sp * 0.05, d.vz * k * 0.6 + d.z * d.sp * 0.12, jit(0.6), jit(3), jit(0.6), true); for (const q of l) if (q.mat === 'glass') { smash(q, d, 6); break; } smash(p, d, 5); }
@@ -321,7 +321,7 @@ window.DESTRUCTION.scenery = K => {
     while (size > 0.2 && !whole()) size *= 0.6; G.setDrawRange(0, Infinity); if (size <= 0.2) return; const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [c.x + (e1.x * a + e2.x * b) * size, c.y + (e1.y * a + e2.y * b) * size, c.z + (e1.z * a + e2.z * b) * size]); if (K.walls && corners.some(p => K.walls.broken(...p))) return; const glass = q.mat === 'glass' && /glass|window|pane|shop|showcase|facade/i.test(q.name), k = mi++ % MARKS;
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], j) => { mP.set(corners[j], (k * 4 + j) * 3); mUV.set([(glass ? 0.5 : 0) + (a + 1) / 4, (b + 1) / 2], (k * 4 + j) * 2); });
     mG.attributes.position.needsUpdate = mG.attributes.uv.needsUpdate = true; mM.visible = true; const mat = glass ? 'glass' : q.mat === 'metal' ? 'metal' : q.mat === 'wood' ? 'wood' : 'stone', i = PLACERS.near(K, c.x, c.z);
-    K.fragments.burst(mat, { x: c.x, y: c.y, z: c.z, ox: nr.x, oz: nr.z, idx: i, y0: S[i].y, n: Math.min(12, 4 + force * 0.4 | 0), color: q.info.c }); for (let j = 0; j < 8; j++) emit(c.x, c.y, c.z, nr.x * 2 + jit(3), Math.random() * 2, nr.z * 2 + jit(3), 0.9, ...MATERIALS[mat].dust.map(c => c * DIM), 4); if (heard(x, z)) K.sound(mat); }
+    K.fragments.burst(mat, { x: c.x, y: c.y, z: c.z, ox: nr.x, oz: nr.z, idx: i, y0: S[i].y, n: Math.min(12, 4 + force * 0.4 | 0), color: q.info.c }); for (let j = 0; j < 8; j++) emit(c.x, c.y, c.z, nr.x * 2 + jit(3), Math.random() * 2, nr.z * 2 + jit(3), 0.9, ...MATERIALS[mat].dust.map(c => c * DIM), 4); if (heard(x, z)) K.sound(q.mat || mat, force * 0.6, x, z); }
 
   // a blow against the edge of the road: what the car touches there breaks if the blow is strong enough, else it shakes; nothing gives way behind a wall that holds
   function impact(m) { if (m.source === 'vehicle' || m.force <= 5) return; const c = m.car, x = m.x + m.dx * 1.2, z = m.z + m.dz * 1.2, d = { x: m.dx, z: m.dz, vx: c.vx * 0.2, vz: c.vz * 0.2, sp: m.force }, n = Math.ceil(6 / (T.len / N)), hit = [];

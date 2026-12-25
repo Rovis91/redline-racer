@@ -470,6 +470,7 @@
       LIFE.push(() => { EYES = eyes; eyes = []; });
       // grains: a point cloud. spawns(k) returns [x, y, z, vx, vy, vz, life]. o = { imgSize, c, op, add, g (gravity), map, hue (tints per point), fade (the grain lights up then fades out, additively), toStack ([from, to]: the grain passes from one tint to the other as it ages), continuous }.
       // Without `continuous`, the grains wait for a burst.
+      if (window.SOUND) SOUND.spots(h.M.id, [{ along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 0, -44]), sound: 'surf', r: 170, vol: 0.3 }, { along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 6, -30]), hit: 'gull', every: [4, 10], r: 110, vol: 1 }, { p: { x: 595, y: 2, z: 256 }, sound: 'murmurEgee', r: 130, vol: 0.3 }]); // the beach, its gulls, the feria square
       const grains = (n, spawns, o = {}) => {
         const Pp = new Float32Array(n * 3).fill(-999), Vt = new Float32Array(n * 3), A = new Float32Array(n).fill(1e9), Vi = new Float32Array(n).fill(1), C = o.hue || o.fade || o.toStack ? new Float32Array(n * 3) : null, VA = o.toStack && o.toStack.map(c => new THREE.Color(c)), geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); if (C) { if (o.hue) for (let k = 0; k < n; k++) C.set(o.hue[k % o.hue.length], k * 3); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); }

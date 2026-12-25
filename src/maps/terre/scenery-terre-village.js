@@ -17,7 +17,7 @@
       for (let j = 6; j < nB; j += 9) { const [x, z, ry, s] = side(iB + j, sd, 1.5); put('potTerre', x, s.y + 0.14, z, ry, { c: { buisson: pick([0x6a8a3c, 0x7a9a44]), rouge: pick([0xd8486a, 0xe8482a, 0xf0c040]) }, near: 1 }); } }
     // the square: paving, plane trees around the fountain, the cafe and its tables on one side, the town hall on the other, the church at the back
     { const sd = place, ic = iB + 31, P = (o, a) => side(ic, sd, o, a), Y = S[(ic) % S.length].y + 0.14, ry0 = P(0, 0)[2], q = Math.PI / 2; const [px, pz] = P(19, 0); put('dalleTerre', px, Y - 0.02, pz, ry0, { a: [33, 47, 1.2], flat: 1 }); occ.push([px, pz, 25]);
-      const [fx, fz] = P(12, 0); put('@fontaine', fx, Y, fz, ry0, { c: { jet: 0xe4f0f0 } });
+      const [fx, fz] = P(12, 0); put('@fontaine', fx, Y, fz, ry0, { c: { jet: 0xe4f0f0 } }); if (window.SOUND) SOUND.spots(h.M.id, [{ p: { x: fx, y: Y + 1, z: fz }, sound: 'waterfall', r: 60, vol: 0.15 }]);
       for (const [o, a] of [[7, -11], [8, 11], [19, -10], [20, 11]]) { const [x, z] = P(o, a); put('@platane', x, Y, z, al() * 6, { s: 0.82 + al() * 0.12 }); put('dalleTerre', x, Y + 0.1, z, ry0, { a: [1.8, 1.8, 0.3], c: { calade: 0xa87850 }, flat: 1 }); }
       // side = +1 or -1 along the road; the fronts look at the middle of the square
       const flank = (o, a, w, d, n, opt) => { const [x, z] = P(o, a); house(x, Y, z, ry0 + (a < 0 ? -q : q) * 1, w, d, n, opt); return [x, z]; };
@@ -49,6 +49,6 @@
     const post = (o, a, ry) => { const [x, z] = side(iP, dP, o, a); put('fence', x, ground(x, z, -0.05), z, ry, { a: [seg] }); };
     for (let a = -PA / 2 + seg / 2; a < PA / 2; a += seg) for (const o of [6, 6 + PL]) post(o, a, rP + Math.PI / 2); for (let o = seg / 2; o < PL; o += seg) for (const a of [-PA / 2, PA / 2]) post(6 + o, a, rP);
     for (let k = 0; k < 18; k++) { const [x, z] = side(iP, dP, 8 + al() * (PL - 4), (al() - 0.5) * (PA - 4)); put('@mouton', x, ground(x, z), z, al() * 6, { s: 0.9 + al() * 0.25 }); }
-    { const [x, z] = side(iP, dP, 6 + PL / 2); occ.push([x, z, 18]); }
+    { const [x, z] = side(iP, dP, 6 + PL / 2); occ.push([x, z, 18]); if (window.SOUND) SOUND.spots(h.M.id, [{ p: { x, y: ground(x, z, 1), z }, hit: 'sheep', every: [0.8, 2.5], r: 130, vol: 1.4 }]); }
   };
 })();

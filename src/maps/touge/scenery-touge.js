@@ -261,6 +261,7 @@
       for (let i = i1; i < i3; i += 12) for (const c of [-1, 1]) { const [x, z] = edgePt(S[i], c, W + 20 + rnd() * 10); sheets.push([x, S[i].y - 0.8 + rnd(), z, rnd() * 6, 16 + rnd() * 8, 1, 16 + rnd() * 8]); } // 20 m or more from the edge: they never cover the carriageway
       // additive: the mist planes in normal blending were catching the headlights (eclaire, game.js) and dazzled the whole road
       const haze = inst(h, hazeG, h.mat('haze', { emis: 1, c: 0x3a4a50, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }), sheets); haze.castShadow = haze.receiveShadow = false; (haze);
+      const hear = l => { if (window.SOUND) SOUND.spots(h.M.id, l); }; hear([{ along: waveSet.filter((p, k) => k % 3 === 0), sound: 'waterfall', r: 170, vol: 0.22 }]); // the torrent
       const retroRefl = { emis: 1, retroRefl: 1.2 }; // the signs light up in the headlights, like the reflectors
       h.pose('signSlope', { pole: steelMat, plate: h.mat('diamond', { ...retroRefl, alphaTest: 0.5 }, '13%'), under: h.mat('written', retroRefl, 48, 20, '#f4f4f0', '#101010', '上り急勾配', 10) }, marker(h, S[i1 + 12]), [W + 1.5, 0, 0]);
       // pts 3-5: shrine on the slope (vermilion torii, stone steps, lit tōrō, small oratory), and sika deer at the roadside
@@ -269,10 +270,11 @@
         h.pose('shrine', { stairStep: stone, fire: lightSoft, wood: h.mat('woodTemple', { emissive: 0x120a06 }), roofM: h.mat('tileTemple', { emissive: 0x1a222c }), blackM: gate.blackM, rope: h.mat('lacquer', { c: 0xe8d8a0, emissive: 0x3a3018 }) }, p);
         piece('toriiTouge', gate, p, [0.3, -0.1, 0]); for (let k = 2; k < 20; k += 2.4) piece('toriiTouge', gate, p, [1.7 + k * 0.45, 0.35 + k * 0.22, 0], 0.62); // a tunnel of small gates over the steps
         for (const [x, y] of [[-0.6, 0], [3.4, 0.7], [7, 2.4]]) for (const z of [-3.1, 3.1]) lamp(p, [x, y, z]); for (const z of [-2.4, 2.4]) piece('foxTouge', nature, p, [11.2, 4.9, z]); piece('ravenTouge', nature, p, [0.3, 5.7, -1.1], 1.3, 2);
+        hear([{ p: { x: p.position.x, y: p.position.y + 5, z: p.position.z }, hit: 'raven', every: [2, 6], r: 130, vol: 1 }]);
         lightsUp(p, i, -0.6, 1.9, 0xffb050, 15, 2); lightsUp(p, i, 5, 4, 0xff8a50, 13, 1.8); lightsUp(p, i, 12, 6.4, 0xffb050, 12, 1.6); }
       const skinDeer = { fur: h.mat('furCoat'), rump: whiteN, wood, eyes: h.mat('paint', { emis: 1, retroRefl: 4, c: 0xc8ffb0 }) }; // the eyes: same technique as the reflectors
       (insts(h, 'stagTouge', skinDeer, [[0.15, 1, 3.4, 1], [0.2, 1, 6.5, 0.8], [0.62, -1, 3.2, 1.05], [0.7, -1, 7, 0.85], [0.74, -1, 5, 0.9]].map(([f, c, off, t]) => { // turned toward the road and the approaching car
-        const p = site(at(i3, i5, f), c, W + off); h.scene.remove(p); return [p.position.x, p.position.y, p.position.z, p.rotation.y - c * 2.36 + (rnd() - 0.5) * 0.6, t]; })));
+        const p = site(at(i3, i5, f), c, W + off); h.scene.remove(p); if (t === 1.05) hear([{ p: p.position, hit: 'stag', every: [6, 12], r: 140, vol: 1 }]); return [p.position.x, p.position.y, p.position.z, p.rotation.y - c * 2.36 + (rnd() - 0.5) * 0.6, t]; })));
       // pts 5-7: the inside of the hairpin stays open (wall and net removed: they blocked the view); outside, a single lit drinks vending machine
       { const i = at(i5, i7, 0.55), p = site(i, -1, W + 3.2, 0.4); p.rotation.y += (rnd() - 0.5) * 0.3;
         h.pose('distribIsolated', { plinth: concretePart, carBody: whiteN, face: h.mat('dispenser', GLOW), binOf: whiteN }, p); lightsUp(p, i, -1.2, 1.6, 0xe8f4ff, 11, 2.2); }

@@ -212,6 +212,7 @@
       // nothing changes for the physics or for the ghost. It stays in the channel, under the bridge between two piers (z = 342: piers at 312 and 372) ----------
       const cabo = new THREE.Group(); cabo.userData.dyn = 1; h.scene.add(cabo); cabo.position.y = -3;
       set(dress('navireWangan', nav(0x2e5a3a, 0xe8e4dc), 170, 'containers', bays(170, 3).map(n => Math.min(4, n)), 24 / 26, 0.68), [[0, 0, 0]], cabo); weld(h, cabo);
+      if (window.SOUND) SOUND.spots(h.M.id, [{ p: cabo.position, sound: 'dieselArea51', r: 260, vol: 0.45 }, { p: { x: 620, y: 3, z: 30 }, sound: 'murmurEgee', r: 160, vol: 0.35 }]); // its engine, felt on the bridge; the people at the foot of the wheel
       { const lp = [79, 16, 0, -73, 25.5, 0, -85, 9, 0]; for (let x = -60; x <= 70; x += 6) lp.push(x, 8.2, -12.2, x, 8.2, 12.2); // masthead and stern lights, bridge ramps: the coaster is seen at night, from afar
         const fc = new THREE.BufferGeometry(); fc.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const pc = new THREE.Points(fc, new THREE.PointsMaterial({ color: 0xfff2d0, size: 2.5, sizeAttenuation: false, fog: false })); pc.frustumCulled = false; cabo.add(pc);
