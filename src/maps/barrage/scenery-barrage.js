@@ -643,7 +643,7 @@
           ...[[105, 14, 65], [60, 14, 84], [15, 14, 65]].map(([x, y, z]) => ({ p: Vp(x, y + 3, z), sound: 'turbine', r: 75, vol: 0.1, int: 1 })), // V-16, V-17: one hum per unit running, passing from one ear to the other in the slalom
           { p: Vp(249, 18, 516), sound: 'transformer', r: 220, vol: 0.07 }, // V-42: the substation transformers
           { p: Vp(sqr.x, sqr.y + 8, sqr.z), sound: 'crusher', r: 160, vol: 0.22 }, // V-78
-          { p: h.chopperP, sound: 'chopper', r: 320, vol: 0.28 }, // V-82
+          { p: h.chopperP, sound: 'chopper', r: 480, vol: 0.45 }, // V-82
           ...[P(K.rampSec + 6), P(K.traverse + 3), P(K.traverse + 6), P(K.abutment + 6), P(K.belvedere + 4)].map(i => ({ p: Vp(S[i].x, S[i].y, S[i].z), sound: 'forest', r: 260, vol: 0.14 })), // V-62: the wind in the larches, on the climb and the descent
           { p: Vp(tunM.x, tunM.y + 5, tunM.z), sound: 'whoosh', r: 170, vol: 0.2, int: 1 }, // V-69: the tunnel ventilation
           ...[40, 2760].map(i => { const [x, z] = edgePt(S[i], i < 100 ? 1 : -1, S[i].w + 4); return { p: Vp(x, S[i].y + 7, z), sound: 'loudspeaker', r: 90, vol: 0.25 }; })]); // V-33: the street loudspeakers

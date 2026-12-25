@@ -77,7 +77,7 @@ window.DESTRUCTION.car = K => {
     const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = (chance() - 0.5) * 0.7 * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
     const px = clamp(ENCc.x + ENCt.x / 2 * clamp(lx * 1.5, -1, 1) - lz * slip, ENC.min.x, ENC.max.x), pz = clamp(ENCc.z + ENCt.z / 2 * clamp(lz * 1.5, -1, 1) + lx * slip, ENC.min.z, ENC.max.z); // a slanting blow lands on the corner
     cage.push(D.S, lx, lz, px, pz, Math.min(f, 32)); scrape(D, lx, lz, px, pz, e);
-    let left = e > 0.9 ? 3 : 2; // fixings of one part that a single blow may take
+    D.force = f; let left = e > 0.9 ? 3 : 2; // fixings of one part that a single blow may take
     const square = type === 'vehicle' ? Math.abs(lx) : f / Math.hypot(f, along), straight = Math.abs(lx) > 0.5 && square > 0.9, spared = n => n === 'bonnet' ? !(straight && lx > 0 && f > 14) : /^bumper/.test(n) && !(straight && f > 12); // the bonnet and the bumpers only give way to a hard blow straight on, within 26° of the perpendicular. square: 1 = perpendicular; against a wall it is read from the speed that remains along it, because sim.js has already turned the car (hence the wide limits on lx)
     for (const p of D.p) { if (p.off || p.gone || spared(p.s.name)) continue; const board = p.s.name === 'board'; let k = p.s.fix.length > 2 || board ? left : left - 1; // a mirror or a light first comes loose; the straps of a board feel any blow, wherever it lands
       p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += board ? f * 0.1 : e * Math.exp(-d * d) * (0.8 + chance() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
@@ -97,12 +97,12 @@ window.DESTRUCTION.car = K => {
     tears(D, p, vx, vz); }
   const loose = (q, w, half) => ({ p: new V3(), v: new V3(), w, q, kind: FALL.part, h: 0, r: 0, y0: 0, idx: -1, fresh: 0.5, half, thin: half.indexOf(Math.min(...half)), asleep: false });
   function sends(D, b, lx, lz, vx, vz, up) { const [ox, oz] = world(D, lx, lz); b.v.set(vx * 0.8 + ox * 3, up + Math.random() * 2, vz * 0.8 + oz * 3); b.y0 = D.g.position.y; b.idx = D.c ? D.c.idx : -1; D.down++; }
-  function tears(D, p, vx, vz) { const s = p.s; if (/^lamp|^tail/.test(s.name)) { const front = s.name[0] === 'l', of = front ? 'glass' : 'taillight', c = s.c; p.gone = 1; D[front ? 'ph' : 'fe'][s.side < 0 ? 0 : 1] = 1; poseOf(D, p); shards(D, c[0], c[1], c[2], of, 9, vx, vz, front ? 1 : -1, s.side * 0.5); K.sound(of); return; } // a light bursts
+  function tears(D, p, vx, vz) { const s = p.s; if (/^lamp|^tail/.test(s.name)) { const front = s.name[0] === 'l', of = front ? 'glass' : 'taillight', c = s.c; p.gone = 1; D[front ? 'ph' : 'fe'][s.side < 0 ? 0 : 1] = 1; poseOf(D, p); shards(D, c[0], c[1], c[2], of, 9, vx, vz, front ? 1 : -1, s.side * 0.5); K.sound(of, D.force || 10, D.g.position.x, D.g.position.z); return; } // a light bursts
     D.g.updateMatrixWorld(true); const b = p.off = loose(new Q4(), new V3(jit(10), jit(10), jit(10)), s.h.map(v => Math.max(v, 0.02))); p.n = s.fix.length;
     b.p.copy(bent(D, s.c, p.mid)).applyQuaternion(p.q).add(p.at).applyMatrix4(D.body.matrixWorld); D.body.getWorldQuaternion(b.q).multiply(p.q);
     const flat = Math.abs(s.c[1] - cage.lo[1]) > 0.4 && s.how !== 'hang' && !s.side; sends(D, b, s.side ? 0.3 * Math.sign(s.c[0]) : Math.sign(s.c[0]) * 0.8, s.side, vx, vz, flat ? 4 : 2);
     if (s.name === 'board' && D.c) { const q = T.S[D.c.idx], k = D.c.d > 0 ? -4 : 4; b.v.x -= q.tz * k; b.v.z += q.tx * k; } // thrown toward the middle of the road: clear of its own car, and of the wall that was hit
-    K.sound(s.name === 'board' ? 'wood' : 'metal'); poseOf(D, p); }
+    K.sound(s.name === 'board' ? 'wood' : 'metal', D.force || 10, D.g.position.x, D.g.position.z); poseOf(D, p); }
 
   // ---------- paint: the wear texture, laid out like the livery; red = the side z < 0, green = the side z > 0 (they share one view of it) ----------
   const scratch = (D, view, a, b, side, v) => { const [x, y] = view(a, b), i = ((127 - clamp(y | 0, 0, 127)) * 128 + clamp(x | 0, 0, 127)) * 4 + (side < 0 ? 0 : 1), W = D.wear.image.data; W[i] = Math.min(255, W[i] + v); };
@@ -113,7 +113,7 @@ window.DESTRUCTION.car = K => {
         for (let z = Math.max(-W, z0); z < Math.min(W, z0 + l); z += px1) if (Math.random() < 0.88) { if (on) scratch(D, plan.above, (lx > 0 ? nose : tail) - Math.sign(lx) * (0.05 + Math.random() * 0.5 * e), z, z, v); else scratch(D, lx > 0 ? plan.av : plan.ar, z, y, z, v * (0.6 + Math.random() * 0.4)); } } } }
 
   function pane(g, w, vx, vz) { const D = g.userData.dmgP, i = { av: 0, ar: 1, '-1': 2, 1: 3 }[w], [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = plan.cab; if (D.pane[i].lv >= 1) return; D.pane[i].lv = D.U.uPane.value[i * 4] = 1; // a window that bursts: w = 'av' (windshield), 'ar' (rear window), -1 or 1 (side window on that side)
-    const l = [[(x0 + x1) / 2, (y0 + y1) / 2, 0, 1, 0], [(x2 + x3) / 2, (y2 + y3) / 2, 0, -1, 0], [(x0 + x3) / 2, (y0 + y1) / 2, -plan.wc / 2, 0, -1], [(x0 + x3) / 2, (y0 + y1) / 2, plan.wc / 2, 0, 1]][i]; shards(D, l[0], l[1], l[2], 'glass', i < 2 ? 18 : 12, vx, vz, l[3], l[4]); K.sound('glass'); }
+    const l = [[(x0 + x1) / 2, (y0 + y1) / 2, 0, 1, 0], [(x2 + x3) / 2, (y2 + y3) / 2, 0, -1, 0], [(x0 + x3) / 2, (y0 + y1) / 2, -plan.wc / 2, 0, -1], [(x0 + x3) / 2, (y0 + y1) / 2, plan.wc / 2, 0, 1]][i]; shards(D, l[0], l[1], l[2], 'glass', i < 2 ? 18 : 12, vx, vz, l[3], l[4]); K.sound('glass', D.force || 10, D.g.position.x, D.g.position.z); }
 
   // pixel particles from damaged engines: crisp squares (like the rest of the game), one colour and one size per age level, no gradient
   //   smokePuff: the grey steam from the front from 0.6 wear; black: smoke from an engine on fire; fire (CASSE mode): it smoulders at 0.7, flares at 0.85, sets the car alight when out of use
@@ -180,7 +180,7 @@ window.DESTRUCTION.car = K => {
     if (x < 1 && Math.random() < dt * 60) K.dust(D.c, g.position.x + jit(1.5), g.position.y + 0.1, g.position.z + jit(1.5), D.c.vx * 0.5 + jit(6), Math.random() * 2.5, D.c.vz * 0.5 + jit(6)); }
   function wrecks(c, D) { D.wreck = 1; flips(c, true); D.g.updateMatrixWorld(true); D.U.uSoot.value = 0.75; const l = [...D.w].sort((a, b) => b.load - a.load); // out of use: the wheel that took the most goes, one time in two a second one
     l.slice(0, Math.random() < 0.5 ? 1 : 2).forEach(w => { const b = w.off = loose(new Q4(), new V3(0, jit(4), 0), [rr, rr, tw / 2]); b.p.set(w.x, rr, w.z).applyMatrix4(D.g.matrixWorld); D.g.getWorldQuaternion(b.q); const [ax, az] = world(D, 0, 1), sp = Math.hypot(c.vx, c.vz); b.w.set(-ax * sp * 1.5, jit(3), -az * sp * 1.5); sends(D, b, 0.4, w.s, c.vx * 1.15, c.vz * 1.15, 3); });
-    for (const p of D.p) if (!p.off && !p.gone && p.n) tears(D, p, c.vx, c.vz); shards(D, nose - 0.5, 0.7, 0, 'metal', 12, c.vx, c.vz, 1, 0); K.sound('metal'); }
+    for (const p of D.p) if (!p.off && !p.gone && p.n) tears(D, p, c.vx, c.vz); shards(D, nose - 0.5, 0.7, 0, 'metal', 12, c.vx, c.vz, 1, 0); K.sound('metal', 30, D.g.position.x, D.g.position.z); }
 
   function reset() { // start of a race: all cars intact, parts back in place, marks erased
     for (const D of CARS) { for (const a of [D.S.u, D.S.v, D.S.s]) a.fill(0); D.S.t = 0; D.z.fill(0); D.z0.fill(0); D.ph.fill(0); D.fe.fill(0); D.lap = D.down = D.wreck = D.rub = D.U.uSoot.value = 0; D.t = -1; D.c = D.roll = null; D.shell = true; // c: the car of the new race comes with its first step; the old one would be wrecked again

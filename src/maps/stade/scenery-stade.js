@@ -77,7 +77,7 @@
       const iArch = lights.length; // the six flames of the arch: they flare up when you pass under
       for (let k = 0; k < 6; k++) lights.push([CX - 20 + k * 5.4, 12, CZ, 0, 2, 4.5]);
       for (const x of [13, 24.6, 44.4, 56]) lights.push([CX + x, 4.6, CZ, 0, 2, 4]);
-      const show = STADE.show({ h, MAT, many, ads, hAt: g.hAt, hsh, insideArea, CX, CZ, wide: WIDE }); lights.push(...show.flames); // the flames of the field
+      const show = STADE.show({ h, MAT, many, ads, hAt: g.hAt, hsh, insideArea, CX, CZ, wide: WIDE }); lights.push(...show.flames); if (window.SOUND) SOUND.spots(h.M.id, [{ along: lights, hit: 'flame', every: [2, 4], r: 70, vol: 1 }]); // the flames of the field
       const gf = new THREE.PlaneGeometry(1, 1); gf.translate(0, 0.5, 0);
       const mf = new THREE.InstancedMesh(gf, h.mat('flame', AD), lights.length), o3 = new THREE.Object3D(); mf.frustumCulled = false; mf.userData.dyn = 1; h.scene.add(mf);
       // two laser fans under the cube, four chase beams sweeping the track, and camera flashes in the stands

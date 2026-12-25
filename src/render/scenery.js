@@ -138,7 +138,7 @@
     const birds = insts(h, 'pigeon', { feather: h.mat('paint', { c: 0x7a7c84 }), headEl: h.mat('paint', { c: 0x4a5058 }) }, flights.flatMap(v => v.p.map(q => [q.x, q.y, q.z, q.r]))); for (const m of birds) m.userData.dyn = 1;
     const put = (k, x, y, z, r, e) => { d.position.set(x, y, z); d.rotation.set(0, r, 0); d.scale.setScalar(e); d.updateMatrix(); for (const m of birds) m.setMatrixAt(k, d.matrix); };
     return (dt, car) => { let k = 0, moves = 0; for (const v of flights) { const e = (v.i0 - car.idx + N) % N;
-        if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => put(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; }
+        if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; if (window.SOUND) SOUND.brief('wings', v.p[0], 1.5, 80); } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => put(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; }
         if (v.en && v.t < 5) { v.t += dt; const t = v.t; v.p.forEach((q, j) => put(k + j, q.x + q.vx * t, q.y + q.vy * t + 0.3 * t * t, q.z + q.vz * t, Math.atan2(-q.vz, q.vx), t < 4.5 ? 1 : 0)); moves = 1; }
         k += v.p.length; }
       if (moves) for (const m of birds) m.instanceMatrix.needsUpdate = true; };

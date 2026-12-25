@@ -236,7 +236,7 @@ window.DESTRUCTION.scenery = K => {
       const vn = (b.v.x - (V ? V[0] : 0)) * n[0] + b.v.y * n[1] + (b.v.z - (V ? V[2] : 0)) * n[2]; if (vn < 0) { b.v.x -= vn * 1.1 * n[0]; b.v.y -= vn * 1.1 * n[1]; b.v.z -= vn * 1.1 * n[2]; const g = -vn * (b.parts[0][0].whole ? 0 : 2) / (b.size * b.size + 0.1); b.w.x = b.w.x * 0.9 + (Y * n[2] - Z * n[1]) * g; b.w.y = b.w.y * 0.9 + (Z * n[0] - X * n[2]) * g; b.w.z = b.w.z * 0.9 + (X * n[1] - Y * n[0]) * g; } }
     b.from.copy(b.p); return { deep, car }; }
   // a piece that finds no clean place breaks up: better a few splinters than one thing through another
-  function shatters(b) { const kinds = new Set(); for (const [p, ids] of b.parts) { written(p, ids, NOWHERE, true); if (kinds.has(p.mat) || kinds.size > 2 || b.p.y < S[b.idx].y - 40) continue; kinds.add(p.mat); K.fragments.burst(p.mat, { x: b.p.x, y: b.p.y, z: b.p.z, vx: b.v.x * 0.4, vz: b.v.z * 0.4, idx: b.idx, y0: S[b.idx].y, n: Math.min(12, 4 + b.size * 3 | 0), color: p.c, ground: land }); } }
+  function shatters(b) { const kinds = new Set(); for (const [p, ids] of b.parts) { written(p, ids, NOWHERE, true); if (kinds.has(p.mat) || kinds.size > 2 || b.p.y < S[b.idx].y - 40) continue; kinds.add(p.mat); K.fragments.burst(p.mat, { x: b.p.x, y: b.p.y, z: b.p.z, vx: b.v.x * 0.4, vz: b.v.z * 0.4, idx: b.idx, y0: S[b.idx].y, n: Math.min(12, 4 + b.size * 3 | 0), color: p.c, ground: land }); if (heard(b.p.x, b.p.z)) K.sound(p.mat, 8, b.p.x, b.p.z); } }
   // at rest: held up on both sides of its middle, nothing through it, and a post is not left standing
   function settled(b, deep) { up.set(0, 1, 0).applyQuaternion(b.q); if (deep > 0.08 || b.tall && Math.abs(up.y) > 0.6) return false; const l = [...b.rests, ...hold.filter(a => a[1] > b.p.y - 0.1).map(([o]) => [o.x, o.z])]; if (!l.length) return false;
     let x = 0, z = 0; for (const a of l) { x += a[0] / l.length; z += a[1] / l.length; } const m = Math.hypot(x, z); return m < 0.2 * b.size || l.some(a => (a[0] * x + a[1] * z) / m < 0.12 * b.size); }
@@ -293,16 +293,16 @@ window.DESTRUCTION.scenery = K => {
       const R = q.mat === 'glass' ? 1.6 : 0.7, near = (x, z) => x > q.box[0] - R && x < q.box[3] + R && z > q.box[2] - R && z < q.box[5] + R;
       if (q.mat === 'glass') for (const l of HALOS) if (!l.off && near(l.x, l.z) && l.y > q.box[1] - 1.5 && l.y < q.box[4] + 1) { l.off = true; dims(l); }
       for (const l of BRIGHTS) if (!lights.some(a => a[0] === l) && near(l.x, l.z) && l.y > q.box[1] - 1.5 && l.y < q.box[4] + 1) { lights.push([l, l.c.clone()]); l.c.setRGB(0, 0, 0); } } // a broken lamp no longer lights
-    if (p.whole) { crushed(p, s, d); for (const q of falls) if (!p.whole.includes(q)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4); if (heard(p.x, p.z)) { K.sound('metal'); K.sound('glass'); } return true; }
+    if (p.whole) { crushed(p, s, d); for (const q of falls) if (!p.whole.includes(q)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4); if (heard(p.x, p.z)) { K.sound('metal', d.sp, p.x, p.z); K.sound('glass', d.sp, p.x, p.z); } return true; }
     const pole = p.h > 1.8 && p.h > p.w * 1.6, with_ = pole ? falls.filter(q => q.w < 4.5 || q.mat === 'plants') : [], alone = falls.filter(q => !with_.includes(q));
     if (pole) { const b = [...p.box]; for (const q of with_) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q.box[k]); b[k + 3] = Math.max(b[k + 3], q.box[k + 3]); } const t = 1.2 + Math.min(2, sp * 0.06); // it tips over in one piece, away from the blow
-      const lit = with_.filter(q => q.mat === 'glass' && Math.max(q.w, q.h) < 3.5); for (const q of lit) { hides(q); smash(q, d, 5); } // its lamp or its flame does not outlive the fall
+      const lit = with_.filter(q => q.mat === 'glass' && Math.max(q.w, q.h) < 3.5); for (const q of lit) { hides(q); smash(q, d, 5); if (q === lit[0] && heard(p.x, p.z)) K.sound('glass', d.sp, p.x, p.z); } // its lamp or its flame does not outlive the fall
       const [X, Z] = way || [d.x, d.z];
       const f = body([p, ...with_.filter(q => !lit.includes(q))].map(q => [q, null]), [p.box[0], b[1], p.box[2], p.box[3], b[4], p.box[5]], s, d.vx * 0.25 + X, 0.8, d.vz * 0.25 + Z, Z * t, jit(0.8), -X * t); if (p.h > 5) { f.foot = p.box[1]; f.hinge = new V3(f.p.x, f.foot, f.p.z); f.wide = Math.min(p.box[3] - p.box[0], p.box[5] - p.box[2]) / 2; f.v.y = 0; } smash(p, d, 4); }
     else thrown(p, 1, s, d, small);
     for (const q of p.whole ? [] : more) thrown(q, 0.7, s, d, Math.max(q.w, q.h) < 1.4);
     alone.forEach((q, k) => k < 24 ? 0 : hides(q)); for (const q of alone.slice(0, 24)) thrown(q, 0.35, s, d, Math.max(q.w, q.h) < 1.4);
-    if (heard(p.x, p.z)) K.sound(p.mat); return true; }
+    if (heard(p.x, p.z)) K.sound(p.mat, d.sp, p.x, p.z); return true; }
   // a parked vehicle: shoved away in one crushed piece, its glass on the ground
   function crushed(p, s, d) { const l = p.whole, b = [...p.box]; for (const q of l) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q.box[k]); b[k + 3] = Math.max(b[k + 3], q.box[k + 3]); }
     const k = 0.25 + Math.min(0.5, d.sp * 0.012); body(l.map(q => [q, null]), b, s, d.vx * k * 0.6 + d.x * d.sp * 0.12, 0.6 + d.sp * 0.05, d.vz * k * 0.6 + d.z * d.sp * 0.12, jit(0.6), jit(3), jit(0.6), true); for (const q of l) if (q.mat === 'glass') { smash(q, d, 6); break; } smash(p, d, 5); }
@@ -338,7 +338,7 @@ window.DESTRUCTION.scenery = K => {
     while (size > 0.2 && !whole()) size *= 0.6; G.setDrawRange(0, Infinity); if (size <= 0.2) return; const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [c.x + (e1.x * a + e2.x * b) * size, c.y + (e1.y * a + e2.y * b) * size, c.z + (e1.z * a + e2.z * b) * size]); if (K.walls && corners.some(p => K.walls.broken(...p))) return; const glass = q.mat === 'glass' && /glass|window|pane|shop|showcase|facade/i.test(q.name), k = mi++ % MARKS;
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], j) => { mP.set(corners[j], (k * 4 + j) * 3); mUV.set([(glass ? 0.5 : 0) + (a + 1) / 4, (b + 1) / 2], (k * 4 + j) * 2); });
     mG.attributes.position.needsUpdate = mG.attributes.uv.needsUpdate = true; mM.visible = true; const mat = glass ? 'glass' : q.mat === 'metal' ? 'metal' : q.mat === 'wood' ? 'wood' : 'stone', i = PLACERS.near(K, c.x, c.z);
-    K.fragments.burst(mat, { x: c.x, y: c.y, z: c.z, ox: nr.x, oz: nr.z, idx: i, y0: S[i].y, n: Math.min(12, 4 + force * 0.4 | 0), color: q.info.c }); for (let j = 0; j < 8; j++) emit(c.x, c.y, c.z, nr.x * 2 + jit(3), Math.random() * 2, nr.z * 2 + jit(3), 0.9, ...MATERIALS[mat].dust.map(c => c * DIM), 4); if (heard(x, z)) K.sound(mat); }
+    K.fragments.burst(mat, { x: c.x, y: c.y, z: c.z, ox: nr.x, oz: nr.z, idx: i, y0: S[i].y, n: Math.min(12, 4 + force * 0.4 | 0), color: q.info.c }); for (let j = 0; j < 8; j++) emit(c.x, c.y, c.z, nr.x * 2 + jit(3), Math.random() * 2, nr.z * 2 + jit(3), 0.9, ...MATERIALS[mat].dust.map(c => c * DIM), 4); if (heard(x, z)) K.sound(q.mat || mat, force * 0.6, x, z); }
 
   // a blow against the edge of the road: what the car touches there breaks if the blow is strong enough, else it shakes; nothing gives way behind a wall that holds
   function impact(m) { if (m.source === 'vehicle' || m.force <= 5) return; const c = m.car, x = m.x + m.dx * 1.2, z = m.z + m.dz * 1.2, d = { x: m.dx, z: m.dz, vx: c.vx * 0.2, vz: c.vz * 0.2, sp: m.force }, n = Math.ceil(6 / (T.len / N)), hit = [];
@@ -366,7 +366,7 @@ window.DESTRUCTION.scenery = K => {
         for (const off of [1.3, -1.3]) { const x = c.x + fx * off, z = c.z + fz * off, dx = x - Math.max(b[0], Math.min(b[3], x)), dz = z - Math.max(b[2], Math.min(b[5], z)); if (dx * dx + dz * dz > 1) continue;
           const ex = p.x - c.x, ez = p.z - c.z, sideOf = Math.sign(ez * fx - ex * fz) || 1; breaks(p, { x: -fz * sideOf, z: fx * sideOf, vx: c.vx, vz: c.vz, sp }); break; } } } // forward and to the side, out of the car's way
     for (const D of drivers) { const c = D.car, W = { ...D, e: D.e.map(e => e + (Math.hypot(c.vx, c.vz) > 0.5 ? 0.3 : -0.1)) }; for (let k = laid.length; k--;) { const { b, hull } = laid[k]; if (Math.hypot(b.p.x - c.x, b.p.z - c.z) > b.size + 3 || !hull.some(B => boxesMeet(B, W))) continue; // what lies in the way of a car is sent off again
-        laid.splice(k, 1); if (bodies.length >= most()) { shatters(b); continue; } b.t = b.still = b.stuck = 0; b.asleep = false; b.from.copy(b.p); b.v.set(c.vx * 1.1, 1.5, c.vz * 1.1); bodies.push(b); } }
+        laid.splice(k, 1); if (bodies.length >= most()) { shatters(b); continue; } b.t = b.still = b.stuck = 0; b.asleep = false; b.from.copy(b.p); b.v.set(c.vx * 1.1, 1.5, c.vz * 1.1); bodies.push(b); if (heard(c.x, c.z)) K.sound(b.parts[0][0].mat, Math.hypot(c.vx, c.vz) * 0.4, b.p.x, b.p.z); } }
     let n = 0; for (const b of bodies) { if (stepBody(b, dt)) lies(b); else { bodies[n++] = b; for (const [p, ids] of b.parts) written(p, ids, b, false); } } bodies.length = n; if (n > most()) settle();
     n = 0; for (const a of shaking) { a.t += dt; const end = a.t > 0.9; a.b.q.setFromAxisAngle(n3.set(a.ax, 0, a.az), end ? 0 : a.a * Math.sin(a.t * 32) * Math.exp(-4 * a.t)); written(a.p, null, a.b, false); if (!end) shaking[n++] = a; } shaking.length = n;
     staleT -= dt; if (stale && staleT <= 0) { stale = false; staleT = 0.3; K.shadowsStale(); } // redrawing the fixed shadows is dear: not more than three times a second

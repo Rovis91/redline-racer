@@ -470,6 +470,7 @@
       LIFE.push(() => { EYES = eyes; eyes = []; });
       // grains: a point cloud. spawns(k) returns [x, y, z, vx, vy, vz, life]. o = { imgSize, c, op, add, g (gravity), map, hue (tints per point), fade (the grain lights up then fades out, additively), toStack ([from, to]: the grain passes from one tint to the other as it ages), continuous }.
       // Without `continuous`, the grains wait for a burst.
+      if (window.SOUND) SOUND.spots(h.M.id, [{ along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 0, -44]), sound: 'surf', r: 170, vol: 0.3 }, { along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 6, -30]), hit: 'gull', every: [4, 10], r: 110, vol: 1 }, { p: { x: 595, y: 2, z: 256 }, sound: 'murmurEgee', r: 130, vol: 0.3 }]); // the beach, its gulls, the feria square
       const grains = (n, spawns, o = {}) => {
         const Pp = new Float32Array(n * 3).fill(-999), Vt = new Float32Array(n * 3), A = new Float32Array(n).fill(1e9), Vi = new Float32Array(n).fill(1), C = o.hue || o.fade || o.toStack ? new Float32Array(n * 3) : null, VA = o.toStack && o.toStack.map(c => new THREE.Color(c)), geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); if (C) { if (o.hue) for (let k = 0; k < n; k++) C.set(o.hue[k % o.hue.length], k * 3); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
@@ -531,7 +532,7 @@
         const iP = i18 + 21, sP = S[iP]; PINE.push([sP.x, sP.y + 5.4, sP.z, 0, 1.7, 1.7, 1.7, PINK]); const kP = PINE.length - 1, pine = dyn(tinted(inst(h, h.geo('buoyPlage'), col(0xffffff), PINE), PINE)); pine.castShadow = false;
         const conf = grains(220, () => [sP.x + rand(1.5), sP.y + 5.4 + rand(1.2), sP.z + rand(1.5), rand(7), 1 + Math.random() * 4, rand(7), 2.2], { imgSize: 0.16, hue: [[0.91, 0.27, 0.55], [0.12, 0.71, 0.66], [0.95, 0.76, 0.19], [1, 1, 1]], g: 7 });
         let bursts = 0;
-        LIFE.push((dt, car) => { if (!bursts && nearby(car, iP, 9)) { bursts = 1; conf.salve(); cache([pine], kP); pine.instanceMatrix.needsUpdate = true; } else if (bursts && isFar(car, iP)) { bursts = 0; const p = PINE[kP]; met([pine], kP, p[0], p[1], p[2], p[3], p[4]); pine.instanceMatrix.needsUpdate = true; } });
+        LIFE.push((dt, car) => { if (!bursts && nearby(car, iP, 9)) { bursts = 1; conf.salve(); if (window.SOUND) SOUND.broken('plastic', 25, 4); cache([pine], kP); pine.instanceMatrix.needsUpdate = true; } else if (bursts && isFar(car, iP)) { bursts = 0; const p = PINE[kP]; met([pine], kP, p[0], p[1], p[2], p[3], p[4]); pine.instanceMatrix.needsUpdate = true; } });
       }
       for (let i = i12 + 2; i < i17 - 2; i += 10) { const s = S[i], y = Math.min(hFac(i, -1), hFac(i, 1)) + 0.9, o = s.w + 2.4, [x0, z0] = off(i, -o), [x1, z1] = off(i, o); h.emis(i, s.x, s.y + y - 1.2, s.z, 0xffd08a, 16, 0.4); garland([[x0, s.y + y, z0], [(x0 * 3 + x1) / 4, s.y + y - 0.7, (z0 * 3 + z1) / 4], [s.x, s.y + y - 0.95, s.z], [(x0 + x1 * 3) / 4, s.y + y - 0.7, (z0 + z1 * 3) / 4], [x1, s.y + y, z1]], 0.4, mBulb, 3); } // bulb garlands across the street (RU-1)
       // smoke (RU-3, R7-2): street grills at the kerb, brush fires in the distance

@@ -51,7 +51,7 @@
     windM: ['amb', 'Wind at 75 % of speed', 'below half speed there is no more wind', ['wind'], 30, () => raceCase({ r: 0.75, sp: 60 })],
     windFull: ['amb', 'Full wind', '', ['wind'], 28, () => raceCase({ r: 1, sp: 80 })],
     spot: ['amb', 'Place ambience', 'as heard in its zone, when stopped', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 })],
-    arena: ['amb', 'Ambience: arena', 'Grand Vacarme: the stands crowd, a roar per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'stade')); SOUND.raceEvent(); }],
+    arena: ['amb', 'Ambience: arena', 'Grand Vacarme: the stands crowd, a roar per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'stade')); SOUND.brief('cheer', { x: 0, y: 0, z: 0 }, 1.2, 150); }],
     lapland: ['amb', 'Ambiance : Laponie', 'Nuit Blanche: wind in the firs, sleigh bells per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'givre')); SOUND.raceEvent(); }],
     // Royal Road: a bed and events per zone (AMBZ and ambEvent of audio.js); idx = the position on the lap, in thousandths (the bench has a lap of 1000 samples)
     persePlain: ['amb', 'Ambience: Persia, the plain', 'warm wind; a dog or a bleat per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1, idx: 100 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'perse')); SOUND.raceEvent(); }],
@@ -73,7 +73,7 @@
     volcanCaldera: ['amb', 'Ambience: Volcanic Island, the caldera floor', 'steam hiss and a deep rumble', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1, idx: 665 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'volcan')); SOUND.raceEvent(); }],
     volcanDescent: ['amb', 'Ambience: Volcanic Island, the descent', 'wind, the sea below; a bleat or a gull per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1, idx: 800 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'volcan')); SOUND.raceEvent(); }],
     volcanCoast: ['amb', 'Ambience: Volcanic Island, the coast', 'the surf, nearer; a gull per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1, idx: 905 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'volcan')); SOUND.raceEvent(); }],
-    evt: ['amb', 'Place event', 'crickets, birds, horn, helicopter or siren depending on the map', ['amb'], 16, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => SOUND.raceEvent()],
+    evt: ['amb', 'Place event', 'crickets, birds, horn or siren depending on the map', ['amb'], 16, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => SOUND.raceEvent()],
     thunder: ['amb', 'Thunder', 'city storm', ['amb'], 12, null, () => SOUND.thunder()],
     rainFx: ['rainFx', 'Pluie', 'rain through the bodywork, clearer with speed', ['rainFx'], 10, () => downpour()],
     bleep: ['ui', 'Countdown beep', '', ['ui'], 8, null, () => SOUND.beep(440)],
