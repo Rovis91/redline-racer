@@ -2,7 +2,7 @@
 // File outline (search for "// ----------"): rendering and final pass · the three scenery entities (textures.js, shapes.js, placement) · track · city · horizon · car and effects · damage (wiring of destruction.js and damage-*.js) ·
 // game state and controls · HUD · loopSec.
 window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
-  // One instance per map, kept in memory (window.__maps): switching map shows an instance already built (sleeps / resumes), without rebuilding anything.
+  // One instance per map, the last two kept in memory (window.__maps, see resumes): switching back shows the instance already built (sleeps / resumes), without rebuilding anything.
   // A map not yet seen is built in chunks behind the current menu (backdrop = true), then resumes() displays it.
   // loader.js loads the selected catalogue before calling this function; GAME_READY resolves once the first map is displayed.
   const whoosh = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); // not setTimeout: throttled to 1 per second in the background
@@ -11,9 +11,10 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const halt = new AbortController(), addEventListener = (ev, f) => window.addEventListener(ev, e => { if (active) f(e); }, { signal: halt.signal }); // all listeners in this file are removed at once on stop
   { // try map options without touching maps.js: ?opt={"th":{"smooth":["waterGES"]}} merged into the map; review tool, nothing is kept
     const o = new URLSearchParams(location.search).get('opt'), fu = (a, b) => { for (const k in b) a[k] = b[k] && b[k].constructor === Object && a[k] && a[k].constructor === Object ? fu({ ...a[k] }, b[k]) : b[k]; return a; };
-    if (o) MAP_DEF = fu({ ...MAP_DEF }, JSON.parse(o));
+    // only on the map the address names: another one chosen from the menu is the real one. The map changes in place (the menu finds it in MAPS) and keeps M.trial, a short code of the options, for its own records
+    if (o && !MAP_DEF.trial && new URLSearchParams(location.search).get('map') === MAP_DEF.id) { Object.assign(MAP_DEF, fu({ ...MAP_DEF }, JSON.parse(o))); MAP_DEF.trial = [...o].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36); window.__trial = 1; }
   }
-  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge ? MAP_DEF.shoulder[0] : 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -100,7 +101,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const Z = TH.haze.filter(z => z.length === 3).map(([a, b, k]) => [pi(a), (pi(b) - pi(a) + N) % N, k]); return Float32Array.from({ length: N }, (_, i) => Z.reduce((f, [a, L, k]) => { const d = (i - a + N) % N, w = d < L ? 1 : Math.max(0, 1 - (d - L) / 60, 1 - (N - d) / 60); return Math.min(f, 1 - (1 - k) * w); }, 1)); })();
   // One "view" per player (just one in solo): everything specific to a camera. The scene, the renderer and the final-pass shader stay shared.
   // Each frame, the simulation advances once; then, for each view, viewFrame() sets the camera, light, fog and rain, draws its HUD, the scene into its target, and runs its final pass.
-  // One more view = one call to freshView() (after the scenery is built: it copies the list of light fixtures and the rain seeds); frees() would give back the target and texture of each to the GPU (nothing calls it today).
+  // One more view = one call to freshView() (after the scenery is built: it copies the list of light fixtures and the rain seeds); frees() gives back the target and texture of each to the GPU.
   // The number of views is the number of players; it is set by players(n), further down (removeView() removes the last). With two, the views are stacked, player 1 on top, each on its 270-line grid: the canvas makes 540 of them.
   // A view is a player: its place (rank n, device, image input, lap count, "arrived"), its car (self) and its animated model (hu), plus what its camera looks at (car: self, unless eliminated in two-player).
   // VIEWS[0] is player 1: VIEWS[0].self is the game's car outside a race (there is no other "player's car" variable).
@@ -122,7 +123,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const vu = { cam: Object.assign(new THREE.PerspectiveCamera(70, 1, 0.5, 3000), { layers: Object.assign(new THREE.Layers(), { mask: 1 | 1 << 2 | 1 << 3 }) }), rt, rs, hb, eye: 0, hudC, hg: hudC.getContext('2d'), hudT, w: 480, rw: 480, // w: width of the HUD grid; rw: that of the target (the same without a style)
       self: null, hu: HUM[VIEWS.length], car: null, cth: 0, carY: 0, pitch: 0, roll: 0, // followed car; camera heading, height, pitch and roll smoothed
       lookA: 0, lookP: 0, lookT: 0, // free mouse camera: angle around the car, extra height, delay before it returns
-      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rv: 0, rc: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
+      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rv: 0, rc: 0, flow: 0, ru: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
       gear: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
       n: VIEWS.length, periph: '', inp: null, gas: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame
@@ -316,26 +317,28 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     if (t && dm && !g.userData.dressed) { g.userData.dressed = 1; const uv = g.attributes.uv, [w, h, d] = dm; for (let i = 0; i < uv.count; i++) { const f = i >> 3; uv.setXY(i, uv.getX(i) * (f ? w : d) / t, uv.getY(i) * (f === 1 ? d : h) / t); } }
     return g;
   };
-  const geo = (label, ...a) => { const g = SHAPES[label](...a); if (g.userData) g.userData.shape = label; return g; }; // the geometry of a simple shape (shape, zone: its name for the destruction, damage-scenery.js)
+  const geo = (label, ...a) => PLACERS.named(label, SHAPES[label](...a)); // the geometry of a shape, or of each zone of a model
   // places a shape at (x, y, z) in parent. skin = one material (simple shape, returns the Mesh) or { zone: material } (assembly, returns its Meshes)
+  const shaded = m => m && m.isMeshLambertMaterial && !m.transparent; // th.bevel: which materials take the vertex shading of the shapes
   const pose = (label, skin, parent = scene, [x, y, z] = [0, 0, 0], ...a) => {
     const f = SHAPES[label](...a);
-    if (f.isBufferGeometry) { f.userData.shape = label; const m = new THREE.Mesh(clothe(f, skin), skin); m.position.set(x, y, z); parent.add(m); return m; }
+    if (f.isBufferGeometry) { const d = TH.bevel && label === 'boxMesh' && a[1], m = new THREE.Mesh(d ? SHAPES.bevelBox(clothe(f, skin), d / 2, shaded(skin) ? d : undefined) : clothe(f, skin), skin); m.geometry.userData.shape = label; m.position.set(x, y, z); parent.add(m); return m; }
     return Object.entries(zones(f, skin)).map(([zn, g]) => { g.userData.shape = label; const m = new THREE.Mesh(g, skin[zn]); m.position.set(x, y, z); m.castShadow = !!g.userData.shadows; parent.add(m); return m; });
   };
   // an assembly merged into one geometry per zone (a single draw pass per zone); f = shape name + settings, or the list of boxes already computed
   const EUL = new THREE.Euler(), QUA = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UN = new V3(1, 1, 1);
   const zones = (f, skin, ...a) => {
     if (typeof f === 'string' && typeof SHAPES[f] !== 'function') throw new Error('Missing shape: ' + f);
-    const via = {};
-    for (const [zn, w, h, d, px, py, pz, r, shadows] of typeof f === 'string' ? SHAPES[f](...a) : f) {
-      const g = clothe(geo('boxMesh', w, h, d), skin[zn]).toNonIndexed(); M4.compose(new V3(px, py, pz), QUA.setFromEuler(EUL.set(...(r || [0, 0, 0]))), UN); g.applyMatrix4(M4);
+    const via = {}, L = typeof f === 'string' ? SHAPES[f](...a) : f; if (!Array.isArray(L)) { for (const zn in L) Object.assign(L[zn].userData, { shape: f, zone: zn }); return L; } // a model: already one geometry per zone, named for the destruction
+    const top = TH.bevel && Math.max(...L.map(b => b[5] + b[2] / 2));
+    for (const [zn, w, h, d, px, py, pz, r, shadows] of L) {
+      const q = clothe(geo('boxMesh', w, h, d), skin[zn]), g = TH.bevel ? SHAPES.bevelBox(q, py, shaded(skin[zn]) ? top : undefined) : q.toNonIndexed(); M4.compose(new V3(px, py, pz), QUA.setFromEuler(EUL.set(...(r || [0, 0, 0]))), UN); g.applyMatrix4(M4);
       (via[zn] = via[zn] || { l: [], shadows: 0 }).l.push(g); if (shadows) via[zn].shadows = 1;
     }
     const out = {};
     for (const zn in via) {
       const l = via[zn].l, n = l.reduce((s, g) => s + g.attributes.position.count, 0), g = new THREE.BufferGeometry();
-      for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(n * sz); let o = 0; for (const p of l) { A.set(p.attributes[k].array, o); o += p.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
+      for (const [k, sz] of [['position', 3], ['normal', 3], ['uv', 2], ...(l[0].attributes.color ? [['color', 3]] : [])]) { const A = new Float32Array(n * sz); let o = 0; for (const p of l) { A.set(p.attributes[k].array, o); o += p.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(A, sz)); }
       g.userData.shadows = via[zn].shadows; g.userData.zone = zn; if (typeof f === 'string') g.userData.shape = f; out[zn] = g;
     }
     return out;
@@ -367,7 +370,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   // and on shiny surfaces (wet road, puddles = texture alpha, bodywork) the stretched reflection of each source.
   const BRIGHTS = [], emis = (i, x, y, z, col, r, k = 1, tun = 0) => { const l = { i, x, y, z, c: new THREE.Color(col).multiplyScalar(k), r, tun }; BRIGHTS.push(l); return l; }; // renders the light: a scenery piece can make its colour (l.c) breathe in its tick (Chapada campfire)
   const NIGHT_COL = TH.headlights / 2.6; // strength of car lights: full at night, weak at dawn and dusk
-  let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; without the option, headlightsV = TH.headlights and nightV = NIGHT_COL
+  let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; th.headlightsTunnel: the same under the tunnel; without them, headlightsV = TH.headlights and nightV = NIGHT_COL
   const SUNC = new THREE.Color(TH.sun[0]).multiplyScalar(TH.sun[1]);
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
@@ -502,14 +505,14 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
         sh.uniforms.uCr = { value: new THREE.Vector4(...[0, 1, 2, 3].map(i => co[i] ? co[i].rep : 1)) }; co.forEach((c, i) => sh.uniforms['uC' + i] = { value: c.map });
         sh.vertexShader = 'attribute vec4 layer; varying vec4 vCo;\n' + sh.vertexShader.replace('#include <fog_vertex>', 'vCo = layer;\n#include <fog_vertex>');
         sh.fragmentShader = 'varying vec4 vCo; uniform vec4 uCr;\n' + co.map((c, i) => 'uniform sampler2D uC' + i + ';\n').join('') + sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment)
-          .replace('diffuseColor *= sampledDiffuseColor;', co.map((c, i) => `sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(uC${i}, vMapUv * uCr[${i}]), vCo[${i}]);\n`).join('') + 'diffuseColor *= sampledDiffuseColor;');
+          .replace('diffuseColor *= sampledDiffuseColor;', (co.some(c => c.side) ? 'vec3 sN = abs(cross(dFdx(vLw), dFdy(vLw))); vec2 sUv = sN.y > 1.2 * max(sN.x, sN.z) ? vMapUv : (sN.x > sN.z ? vLw.zy : vLw.xy) / 10.;\n' : '') + co.map((c, i) => `sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(uC${i}, ${c.side ? 'sUv' : 'vMapUv'} * uCr[${i}]), vCo[${i}]);\n`).join('') + 'diffuseColor *= sampledDiffuseColor;');
       }
       if (readQ) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FOG_F);
       if (m.userData.hz) sh.fragmentShader = 'uniform vec3 uHz, uSunD, uCam; varying vec3 vLw;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `{ vec3 hd = normalize(vLw - uCam); float hh = 1. - clamp(hd.y, 0., 1.); gl_FragColor.rgb += uHz * (${HZ_F} * hh * hh); }`); // on the sky: full at the horizon (where it meets the fogged scenery), gone at the zenith
       if (m.userData.mo) sh.fragmentShader = '#define MOUILLE\n' + (MV ? '#define MOUVIS\n' : '') + sh.fragmentShader; // at the top, before LU_H which uses it
       sh.fragmentShader = '#undef OPAQUE\n' + sh.fragmentShader; // r151+ forces the alpha of opaques to 1 before fog_fragment: the puddles (texture alpha) and the wetness read it
     };
-    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.length : '');
+    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
   };
   const gloss = (m, g) => { m.userData.gloss = g; return m; }, retroRefl = (m, r = 1.5) => { m.userData.retroRefl = r; return m; };
 
@@ -555,8 +558,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const road = ribbon(T.t1, cO, -W, 0, W, 0, mat(TH.roadTex || 'roadway', { // th.roadTex: another roadway drawing, same th.road settings (roadwayFine: textures.js)
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1;
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
-  const barrier = mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
-  if (!T.vert) { ribbon(T.t1, cO, -W, TH.wallH, -W, -2, barrier); ribbon(T.t1, cO, W, TH.wallH, W, -2, barrier); }
+  const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
+  if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
+    const m = mat(...(TH.shoulder ? [TH.shoulder[0], { side: THREE.DoubleSide }, ...TH.shoulder.slice(1)] : ['noise', { side: THREE.DoubleSide }]));
+    for (const sg of [-1, 1]) { ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * s.w, 0, m, 4); if (!T.vert) ribbon(T.t1, cO, s => sg * s.w, TH.wallH, s => sg * s.w, -2, barrier); } }
+  else if (!T.vert) { ribbon(T.t1, cO, -W, TH.wallH, -W, -2, barrier); ribbon(T.t1, cO, W, TH.wallH, W, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
@@ -630,7 +636,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
       label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), light0: LIGHTS[0] = mat('paint', { emis: 1 }), light1: LIGHTS[1] = mat('paint', { emis: 1 }), light2: LIGHTS[2] = mat('paint', { emis: 1 }), lampObj: mat('lampObj', { emis: 1 }),
-    }, g, [0, 0, 0], W);
+    }, g, [0, 0, 0], WS);
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)
@@ -646,14 +652,14 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (TH.tubes && i % 10 === 0 && !inT) { const k = i / 10, sd = (k >> 1) & 1 ? 1 : -1; emis(i, s.x + nx * sd * (W - 0.5), s.y + 3, s.z + nz * sd * (W - 0.5), [0xff2bd6, 0x00f0ff][(k & 1) ^ (sd > 0 ? 1 : 0)], 17, 0.8); } // one tube in two really lights: magenta, cyan, one side then the other
       if (TH.tubes && i % 10 === 0 && !inT) for (const sd of [-1, 1]) {
         const c = (i / 10 & 1) ^ (sd > 0 ? 1 : 0);
-        dummy.position.set(s.x + nx * sd * (W + 0.9), s.y + 3.5, s.z + nz * sd * (W + 0.9)); dummy.updateMatrix(); tubes[c].setMatrixAt(nt[c], dummy.matrix);
+        dummy.position.set(s.x + nx * sd * (WS + 0.9), s.y + 3.5, s.z + nz * sd * (WS + 0.9)); dummy.updateMatrix(); tubes[c].setMatrixAt(nt[c], dummy.matrix);
         dummy.rotation.order = 'YXZ'; dummy.rotation.set(-Math.PI / 2, across(s), 0); dummy.scale.set(sd > 0 ? -1 : 1, 1, 1); // flat, lit side facing the tube
         dummy.position.set(s.x + nx * sd * (W - 3.2), s.y + 0.05, s.z + nz * sd * (W - 3.2)); dummy.updateMatrix(); streaks[c].setMatrixAt(nt[c]++, dummy.matrix);
         dummy.rotation.order = 'XYZ'; dummy.rotation.set(0, across(s), 0); dummy.scale.set(1, 1, 1);
       }
       if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); piers.setMatrixAt(np++, dummy.matrix); dummy.scale.set(1, 1, 1); }
       if (TH.chev && i % 6 === 0 && Math.abs(s.k) > (TH.chevK || 0.006) && cnt[s.k > 0 ? 0 : 1] < 600 && !chevExcept.some(z => z(i, 1) >= 1)) {
-        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : W + 0.6;
+        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (T.verge ? s.w : W) + 0.6;
         dummy.position.set(s.x + nx * side * off, s.y + 3, s.z + nz * side * off); dummy.lookAt(s.x, s.y + 3, s.z); dummy.updateMatrix();
         sg[f].setMatrixAt(cnt[f]++, dummy.matrix);
         if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); poles.setMatrixAt(npo++, dummy.matrix); } // from the ground (1.25 m below the roadway) to the top of the sign
@@ -665,7 +671,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   // reflections on the wet road: guardrail edge outside, wall neons in the interchange (those pulse with the music)
   for (const sd of [-1, 1]) {
-    if (TH.reflections) fallback(ribbon(T.t1, cO, sd * W, 0.04, sd * (W - 4), 0.04, addMat(tx('gradient', TH.reflections))));
+    if (TH.reflections) fallback(ribbon(T.t1, cO, sd * WS, 0.04, sd * (WS - 4), 0.04, addMat(tx('gradient', TH.reflections))));
     if (T.tun && TH.tun.reflections) { const m = addMat(tx('gradient', TH.tun.reflections[sd < 0 ? 0 : 1])); ribbon(T.t0, cT, sd * W, 0.04, sd * (W - 5), 0.04, m); tunMats.push(m); }
   }
   if (TH.ads) { // gantries above the road, with a scrolling advertising screen
@@ -677,7 +683,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (zone(i, 40) > 0) continue;
       const s = S[i], gr = new THREE.Group(); gr.position.set(s.x, s.y, s.z); gr.rotation.y = across(s); scene.add(gr);
       emis(i, s.x, s.y + 9, s.z, [0xff2bd6, 0x00f0ff, 0xfcee0a][k % 3], 24, 1.2); // the screen lights the road beneath it
-      pose('gantryAd', { screen: adMasts[k++ % 3], concretePart: concrete }, gr, [0, 0, 0], W);
+      pose('gantryAd', { screen: adMasts[k++ % 3], concretePart: concrete }, gr, [0, 0, 0], WS);
     }
   }
 
@@ -767,7 +773,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     WQ.set((Math.sign(WV4.x) + e[8]) / e[0], (Math.sign(WV4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); WV4.multiplyScalar(2 / WV4.dot(WQ)); e[2] = WV4.x; e[6] = WV4.y; e[10] = WV4.z + 1; e[14] = WV4.w;
     for (const w of WATERS) w.m.visible = false; renderer.setRenderTarget(vu.wr); renderer.render(scene, WCAM);
     for (const w of WATERS) { w.m.visible = true; w.U.uRef.value = vu.wr.texture; w.U.uRM.value.copy(WB).multiply(WCAM.projectionMatrix).multiply(WCAM.matrixWorldInverse); } };
-  const beams = [], BREAKABLES = [], sceneryTick = window.SCENERY[TH.scenery]({ water, breakable: (...a) => BREAKABLES.push(a), guardM: (sg, ...r) => ribbon(...r), THREE, scene, T, S, N, W, M, TH, ribbon, rnd, across, zone, emis, geo, mat, tx, addMat, box, concrete, beams, pose, zones, clothe, steam, softPuffs: (...a) => softPuffs(...a), time: () => race ? -1 : tTraffic, lapCount: () => race ? race.laps : 0 }); // laps: those of the current race (0 outside a race), for the scenery's last lap // blur: the game's particles open to the scenery, to call from the tick (they don't exist yet at load time); the scenery calls step(dt) itself // no traffic in a race: the opponents don't know how to avoid it
+  const beams = [], BREAKABLES = [], sceneryTick = window.SCENERY[TH.scenery]({ water, breakable: (...a) => BREAKABLES.push(a), guardM: (sg, ...r) => ribbon(...r), THREE, scene, T, S, N, W: WS, M, TH, ribbon, rnd, across, zone, emis, geo, mat, tx, addMat, box, concrete, beams, pose, zones, clothe, steam, softPuffs: (...a) => softPuffs(...a), time: () => race ? -1 : tTraffic, lapCount: () => race ? race.laps : 0 }); // laps: those of the current race (0 outside a race), for the scenery's last lap // blur: the game's particles open to the scenery, to call from the tick (they don't exist yet at load time); the scenery calls step(dt) itself // no traffic in a race: the opponents don't know how to avoid it
 
   // ---------- indoor mask: where the light of the outside does not reach ----------
   // A top-down image of the tunnel and of the halls the scenery declares (tick.indoor): r = indoor level (0..1), g and b = ceiling and floor heights. Every material reads it per pixel (luIn):
@@ -862,14 +868,15 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // car footprint: the dynamic light's shadow box (BOX) and the ghost take its dimensions
   const ENC = new THREE.Box3().setFromObject(carG), ENCt = ENC.getSize(new V3()), ENCc = ENC.getCenter(new V3());
 
-  // light trails from the tail lights: two ribbons drawn over the last positions
+  // light trails from the tail lights: two ribbons drawn over the last positions of the lights. TAIL: middle [x, y, z] of the lights on the right side of this model
+  const TAIL = (a => { const b = new THREE.Box3(), v = new V3(); for (let i = 0; i < a.length; i += 3) if (a[i + 2] > 0) b.expandByPoint(v.fromArray(a, i)); return b.getCenter(v).setX(b.min.x); })(VO.zones.fire.attributes.position.array);
   // brakeParts: on the wheel, the disc and the caliper (their exact tints in the texture of textures-cars.js) glow red when they heat up; on the ground, behind the car, an additive red glow while the brake lights are on
   wheelMat.emissiveMap = tex(64, 64, g => { const src = wheelMat.map.image, d = (g.drawImage(src, 0, 0), g.getImageData(0, 0, 64, 64)), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const on = [[38, 38, 44], [106, 32, 36]].some(([r, v, b]) => Math.abs(p[i] - r) + Math.abs(p[i + 1] - v) + Math.abs(p[i + 2] - b) < 8); p[i] = p[i + 1] = p[i + 2] = on ? 255 : 0; }
     g.putImageData(d, 0, 0); });
   const groundMat = new THREE.MeshBasicMaterial({ color: 0xff2030, map: tex(32, 32, g => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const flames = [-0.5, 0.5].map(z => { const g = new THREE.ConeGeometry(0.17, 1.6, 5); g.translate(0, 0.8, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x60d0ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); m.rotation.z = Math.PI / 2; m.position.set(ENC.min.x, 0.42, z); m.visible = false; carG.add(m); return m; }); // points backward
-  { const ground = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 3.6), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(ENC.min.x - 1.4, 0.05, 0); ground.visible = false; carG.add(ground); } // child 7 of carG, after the flames
+  { const ground = new THREE.Mesh(new THREE.PlaneGeometry(4.5, ENCt.z), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.set(ENC.min.x - 1.4, 0.05, 0); ground.visible = false; carG.add(ground); } // child 7 of carG, after the flames
   const TN = 18, trailI = [], trailMat = addMat(null, { vertexColors: true, polygonOffset: false });
   for (let l = 0; l < 2; l++) for (let k = 0; k < TN - 1; k++) { const a = (l * TN + k) * 2; trailI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const trail = () => { // one trail set per human car (see HUM); hidden as long as no view holds it: its last positions and its ribbon
@@ -907,7 +914,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       step(dt) { if (!vivid) return; const fr = Math.exp(-brakes * dt); vivid = 0; for (let k = 0; k < N; k++) if (A[k] < 1) { const j = k * 3; A[k] += dt / vitality; V[j] *= fr; V[j + 2] *= fr; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; vivid++; }
         g.attributes.position.needsUpdate = g.attributes.age.needsUpdate = true; d.visible = vivid > 0; } };
   };
-  const POUS = TH.dust && softPuffs(480, TH.dust, 0.5), BURST = TH.dust && T.surf.some(q => q.aq) && softPuffs(500, [0.92, 0.93, 0.9], 0.4, 0.35), BURST1 = BURST && softPuffs(900, [0.86, 0.85, 0.78], 0.45, 0.35, 0, 0.18, 2.5), FOAM = BURST && softPuffs(700, [0.9, 0.89, 0.83], 0.9, 0.4, 0, 0.15, 2), SMOKE = softPuffs(600, [0.68, 0.68, 0.72], 0.55), dust = (...a) => POUS.emit(...a), FIRE = TH.dust && TH.leaves && (() => { /* th.leaves: tints of the dead leaves the cars kick up (chapada). Small crisp opaque squares (soft clouds read as halos): they rise, spin, fall back */
+  const POUS = TH.dust && softPuffs(480, TH.dust, 0.5), BURST = TH.dust && T.surf.some(q => q.aq) && softPuffs(900, [0.86, 0.85, 0.78], 0.45, 0.35, 0, 0.18, 2.5), FOAM = BURST && softPuffs(700, [0.9, 0.89, 0.83], 0.9, 0.4, 0, 0.15, 2), SMOKE = softPuffs(600, [0.68, 0.68, 0.72], 0.55), dust = (...a) => POUS.emit(...a), FIRE = TH.dust && TH.leaves && (() => { /* th.leaves: tints of the dead leaves the cars kick up (chapada). Small crisp opaque squares (soft clouds read as halos): they rise, spin, fall back */
     const n = 260, P = new Float32Array(n * 3).fill(-1e4), V = new Float32Array(n * 3), L = new Float32Array(n), C = new Float32Array(n * 3), g = new THREE.BufferGeometry(); let i = 0;
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     const d = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.22, vertexColors: true })); d.frustumCulled = false; scene.add(d);
@@ -929,24 +936,20 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
             if (P[j + 1] < gd) { P[j + 1] = gd; if (B[k]++) L[k] = Math.min(L[k], 1.2); else { V[j + 1] = Math.min(2, -0.3 * V[j + 1]); V[j] *= 0.4; V[j + 2] *= 0.4; } } }
           if (L[k] <= 0) P[j + 1] = -1e4; }
         g.attributes.position.needsUpdate = true; } }; })();
-  if (BURST) BURST.d.renderOrder = -4; // the cloud from other cars passes under the ford's water sheet (renderOrder -2 in scenery-terre.js), as before the sheet went under the particles: seen from afar, it veils their base
   // ford water spray (Spéciale des Ocres: the only earth map with a wet zone): behind each front wheel, drops as white streaks fanned out to the side, falling back, and a bit of foam at water level (short-lived discs: longer-lived, they grow into haze); taller and wider with speed
-  //   Seen from its own camera (self: a view follows it), the same spray blocked the screen: its braked discs stayed behind the car and grew in front of the lens. For that view, the effect is redone at chase-camera scale:
-  //   two fans of small unbraked discs (BURST1) thrown to each side at the car's speed, drops that rise and fall beside it, a low foam (FOAM) following the rear wheels for 3 to 4 m;
-  //   any disc within 8 m of the camera fades out (nearby): the game's low-resolution rendering would turn them into blocks, and the drops stay under the bloom threshold
+  //   The same spray for every car: two fans of small unbraked discs (BURST) thrown to each side at the car's speed, drops that rise and fall beside it, a low foam (FOAM) following the rear wheels for 3 to 4 m.
+  //   (Rivals had a denser cloud of large discs, drawn under the water sheet: the water painted over it everywhere except in front of their bodies, which turned solid white.)
+  //   Any disc within 8 m of the camera fades out (nearby): the game's low-resolution rendering would turn them into blocks, and the drops stay under the bloom threshold
   //   Rate per second, not per frame (nbr: how many on this frame, tuned for 60 frames/s): at 10 frames/s (tools/captures.html) the spray had six times less water than in game.
   //   Each particle is born at a random instant in the frame (b seconds before its end): placed where it would be, it does not pile up with the others on a single point
   //   strong: intensity of the player's spray, 1 at cruise; stronger on entering the water (the bow hit) and on exit (the wave the car pushes ahead falls back)
-  const burst = (c, v, self, dt, strong = 1) => { const fx = Math.cos(c.th), fz = Math.sin(c.th), k = Math.min(1, v / 40), nbr = x => { const f = x * dt * 60; return (f | 0) + (Math.random() < f % 1); };
+  const burst = (c, v, dt, strong = 1) => { const fx = Math.cos(c.th), fz = Math.sin(c.th), k = Math.min(1, v / 40), nbr = x => { const f = x * dt * 60; return (f | 0) + (Math.random() < f % 1); };
     const spawnPt = (f, x, y, z, vx, vy, vz) => { const b = Math.random() * dt; f(x + (vx - c.vx) * b, y + vy * b, z + (vz - c.vz) * b, vx, vy, vz); };
-    if (self) { for (const sd of [-1, 1]) { const fc = strong * (0.65 + Math.random() * 0.7), rx = -fz * sd, rz = fx * sd, px = c.x + fx * 0.9 + rx * 1.1, pz = c.z + fz * 0.9 + rz * 1.1, ex = c.x - fx * 1.3 + rx * 0.8, ez = c.z - fz * 1.3 + rz * 0.8; // rx, rz: outward from this side
-        for (let j = nbr(1.5 * fc); j--;) { const l = (2 + Math.random() * 4 * fc) * k, av = 0.9 + Math.random() * 0.08; spawnPt(BURST1.emit, px + jit(0.3), c.y + 0.3, pz + jit(0.3), c.vx * av + rx * l, (2.5 + Math.random() * 3) * k, c.vz * av + rz * l); }
-        for (let j = nbr(2.5 * fc); j--;) { const l = (2.5 + Math.random() * 4) * k, av = 0.86 + Math.random() * 0.1; spawnPt((x, y, z, vx, vy, vz) => strokeLn(x, y, z, vx, vy, vz, 0.6, 16, 0.012, [0.82, 0.84, 0.8], c.y + 0.03), px, c.y + 0.35, pz, c.vx * av + rx * l, (2.5 + Math.random() * 3) * k * Math.min(1.6, fc), c.vz * av + rz * l); } // drops: short streaks (k 0.012: the streak follows the speed, which is mostly the car's; longer, it would become a speed line), thrown about 1 m, they fall back in an arc beside the car
-        for (let j = nbr(3 * fc); j--;) spawnPt(FOAM.emit, ex + jit(0.4), c.y + 0.08, ez + jit(0.4), c.vx * 0.85 + rx * 2, 0.3, c.vz * 0.85 + rz * 2); } // foam: at water level behind the rear wheels, it fades out closer to the camera than the rest (nearby 2)
-      return; }
-    for (const sd of [-1, 1]) for (let j = nbr(2 + 4 * k | 0); j--;) { const ox = c.x + fx * 1.1 - fz * sd * 0.9, oz = c.z + fz * 1.1 + fx * sd * 0.9, l = sd * (4 + Math.random() * 7) * k;
-      spawnPt(BURST.emit, ox + jit(0.6), c.y + 0.25, oz + jit(0.6), c.vx * 0.45 - fz * l, (2 + Math.random() * 4.5) * k, c.vz * 0.45 + fx * l);
-      for (let d = 0; d < 5; d++) spawnPt((x, y, z, vx, vy, vz) => strokeLn(x, y, z, vx, vy, vz, 0.9, 12, 0.09, [1, 1, 0.95], c.y + 0.05), ox, c.y + 0.2, oz, c.vx * 0.5 - fz * l * 1.4 + jit(3), (3 + Math.random() * 6) * k, c.vz * 0.5 + fx * l * 1.4 + jit(3)); } };
+    for (const sd of [-1, 1]) { const fc = strong * (0.65 + Math.random() * 0.7), rx = -fz * sd, rz = fx * sd, px = c.x + fx * 0.9 + rx * 1.1, pz = c.z + fz * 0.9 + rz * 1.1, ex = c.x - fx * 1.3 + rx * 0.8, ez = c.z - fz * 1.3 + rz * 0.8; // rx, rz: outward from this side
+      for (let j = nbr(1.5 * fc); j--;) { const l = (2 + Math.random() * 4 * fc) * k, av = 0.9 + Math.random() * 0.08; spawnPt(BURST.emit, px + jit(0.3), c.y + 0.3, pz + jit(0.3), c.vx * av + rx * l, (2.5 + Math.random() * 3) * k, c.vz * av + rz * l); }
+      for (let j = nbr(2.5 * fc); j--;) { const l = (2.5 + Math.random() * 4) * k, av = 0.86 + Math.random() * 0.1; spawnPt((x, y, z, vx, vy, vz) => strokeLn(x, y, z, vx, vy, vz, 0.6, 16, 0.012, [0.82, 0.84, 0.8], c.y + 0.03), px, c.y + 0.35, pz, c.vx * av + rx * l, (2.5 + Math.random() * 3) * k * Math.min(1.6, fc), c.vz * av + rz * l); } // drops: short streaks (k 0.012: the streak follows the speed, which is mostly the car's; longer, it would become a speed line), thrown about 1 m, they fall back in an arc beside the car
+      for (let j = nbr(3 * fc); j--;) spawnPt(FOAM.emit, ex + jit(0.4), c.y + 0.08, ez + jit(0.4), c.vx * 0.85 + rx * 2, 0.3, c.vz * 0.85 + rz * 2); } // foam: at water level behind the rear wheels, it fades out closer to the camera than the rest (nearby 2)
+  };
   // steam from manholes: one slow plume per manhole (4 s to rise 5 m), tinted by the nearest light within 30 m (the neon signs)
   const STMS = STM.map(([x, y, z]) => { const c = new THREE.Color(0.2, 0.2, 0.23); let lb = null, db = 900;
     for (const l of BRIGHTS) { const d = (l.x - x) ** 2 + (l.z - z) ** 2; if (d < db) { db = d; lb = l; } }
@@ -972,11 +975,12 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     for (let i = 0; i < 4; i++) { const st = hu.wheels[i]; st.children[0].rotation.z -= car.vf * dt / rr; if (i > 1) st.rotation.y = -car.steer * 0.45; }
     brakeParts(hu.g, Math.max(inp.brake || 0, car.frA ? 0.5 : 0), sp, dt);
     // trails
-    hist.unshift([car.x + fx * ENC.min.x, carY + 0.72, car.z + fz * ENC.min.x, rx, rz]); if (hist.length > TN) hist.length = TN;
+    hu.body.updateWorldMatrix(true, false); const lit = hist.length < TN ? [new V3(), new V3()] : hist.pop(), back = 5.4 + TAIL.x; for (let l = 0; l < 2; l++) lit[l].set(TAIL.x, TAIL.y, l ? TAIL.z : -TAIL.z).applyMatrix4(hu.body.matrixWorld); // back: from the lights to the chase camera at its closest
+    hist.unshift(lit);
     const bst = car.boost > 0, glow = Math.min(1, sp / 15) * (inp.brake || car.frA || bst ? 1 : 0.4) * Math.min(1, headlightsV / 0.4);
     for (let l = 0; l < 2; l++) for (let k = 0; k < TN; k++) {
-      const h = hist[Math.min(k, hist.length - 1)], sd = l ? 0.78 : -0.78, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
-      P.set([h[0] + h[3] * sd, h[1] + 0.1, h[2] + h[4] * sd, h[0] + h[3] * sd, h[1] - 0.1, h[2] + h[4] * sd], a);
+      const h = hist[Math.min(k, hist.length - 1)], p = h[l], o = h[1 - l], q = Math.min(1, Math.hypot(p.x - lit[l].x, p.z - lit[l].z) / back) / 2, x = p.x + (o.x - p.x) * q, z = p.z + (o.z - p.z) * q, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (1 - 2 * q) * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
+      P.set([x, p.y + 0.1, z, x, p.y - 0.1, z], a); // the two ribbons close in as they come toward the camera: parallel, perspective spread them wider than the car
       C.set(bst ? [f * 0.2, f * 0.8, f, f * 0.2, f * 0.8, f] : [f, f * 0.08, f * 0.16, f, f * 0.08, f * 0.16], a);
     }
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
@@ -990,7 +994,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const gl = car.dd && sp > 10 && !car.air;
     if (gl && car.driftT > 0.6) for (const sd of [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) strokeLn(car.x + fx * xr + rx * sd, carY + 0.08, car.z + fz * xr + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 2 + Math.random() * 4, car.vz * 0.7 + rz * sd * 4 + jit(4), 0.4, 18, 0.06, [1, 0.55, 0.1], carY + 0.03); // slide plateau (the gauge fills at full flow): orange sparks, as thin streaks, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
-    const st = trGround(T.surf[car.idx]); hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
+    const st = trGround(T.verge && car.ground || T.surf[car.idx]); hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
     const k = Math.max(gl ? 1 : 0, (inp.brake || 0) > 0.6 && sp > 6 ? 1 : 0, hu.launcher > 0 && hu.launcher < 1.4 ? 1 - sp / 12 : 0), ga = st && !car.air && sp > 1 ? st.rolling + (st.a - st.rolling) * k : 0, on = ga > 0.04;
     // shortcut: placed at the car's height, without pitch; on a steep slope the tip may sink or float by a few centimeters
     for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? zr : -zr, p = { x: car.x + fx * xr + rx * sd, y: carY + 0.04, z: car.z + fz * xr + rz * sd, rx, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 };
@@ -1013,12 +1017,12 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
             GRAIN.emit(x + jit(0.5) - c.vx * b, c.y + 0.12, z + jit(0.5) - c.vz * b, c.vx * u + jit(c.air ? 1 : 2), c.air ? c.vy : 0.6 + Math.random() * up, c.vz * u + jit(c.air ? 1 : 2), c.air ? T.grav * (c.gk || 1) : gr, c.y, c.air ? c : null); }
           continue; }
         if (v < 8 || c.air || c.out || !(VIEWS.some(v => v.car === c) || c.drift || Math.random() < 0.5)) continue;
-        const aq = j => T.surf[(c.idx + j) % N].aq > 0.099, insideWater = aq(0) || aq(1), self = !window.__g.view && VIEWS.some(u => u.car === c); // aq(1): the front wheels, 2 m ahead, are already there
+        const aq = j => T.surf[(c.idx + j) % N].aq > 0.099, insideWater = aq(0) || aq(1); // aq(1): the front wheels, 2 m ahead, are already there
         c.waterT = insideWater ? (c.waterT || 0) + dt : 0; // time spent in the water (scenery only, the simulation does not read it)
-        if (insideWater) burst(c, v, self, dt, 1 + 2.5 * Math.max(0, 1 - c.waterT / 0.35) + (aq(4) ? 0 : 2)); // strong: the bow hit at entry, and the wave over the last 8 meters before exit; out of the water, nothing // the ford: a water spray on each side, only where the wet zone is full; on its muddy edges, neither spray nor dust (scenery-terre.js lays the sheet there), and nothing in its muddy edges; lightened for a car followed by a chase camera (not in the inspection camera, __g.view, which looks from afar)
+        if (insideWater) burst(c, v, dt, 1 + 2.5 * Math.max(0, 1 - c.waterT / 0.35) + (aq(4) ? 0 : 2)); // strong: the bow hit at entry, and the wave over the last 8 meters before exit; out of the water, nothing // the ford: a water spray on each side, only where the wet zone is full; on its muddy edges, neither spray nor dust (scenery-terre.js lays the sheet there), and nothing in its muddy edges
         else if (q.rollAmt > 0.25 && !q.aq) for (let k = 0; k < 2; k++) dust(x + jit(0.6), c.y + 0.15, z + jit(0.6), c.vx * 0.7 + jit(2), 0.3 + Math.random() * 1.2, c.vz * 0.7 + jit(2));
         else if (FIRE && !q.aq && !(T.tun && (c.idx - T.t0 + N) % N <= T.t1 - T.t0)) for (let k = Math.max(1, Math.round((c.drift ? 3 : 1.5) * dt * 60)); k--;) FIRE.emit(x + jit(2), c.y + 0.12, z + jit(2), c.vx * 0.85 + jit(6), 1.5 + Math.random() * 4.5, c.vz * 0.85 + jit(6)); } // they leave at the car's speed then slow down, like the dust: the wake stays in the chase camera's view
-      POUS.step(dt); if (GRAIN) GRAIN.step(dt); if (FIRE) FIRE.step(dt); if (BURST) { BURST.step(dt); BURST1.step(dt); FOAM.step(dt); } }
+      POUS.step(dt); if (GRAIN) GRAIN.step(dt); if (FIRE) FIRE.step(dt); if (BURST) { BURST.step(dt); FOAM.step(dt); } }
     dmgFrame(dt); SMOKE.step(dt); dEch.value = RH / 2;
     for (const p of STMS) { for (p.t += dt; p.t > 0.12; p.t -= 0.12) p.f.emit(p.x + jit(0.6), p.y, p.z + jit(0.6), 0.3 + jit(0.4), 1 + Math.random() * 0.6, jit(0.4)); p.f.step(dt); } // steam: always, even far away (40 points per manhole)
     for (let i = 0; i < VN; i++) { const j = i * 6, s = i * VK; if (vS[s + 3] <= 0) { vLayer.fill(0, j, j + 6); continue; }
@@ -1048,7 +1052,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const opps = OPP.map(([, col]) => {
     const g = carG.clone(), m = reflects(livery(new THREE.Color(col).getHex())), b = brakeMat.clone(), u = { fire: b, wheelPart: wheelMat.clone(), ground: groundMat.clone() }; m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; // slightly luminous: readable at night and from afar
     g.traverse(o => { if (o.material === carMat) o.material = m; else if (o.material === brakeMat) o.material = b; else if (o.material === wheelMat) o.material = u.wheelPart; else if (o.material === groundMat) o.material = u.ground; });
-    g.visible = false; g.userData.y = 0; Object.assign(g.userData, u, { col: new THREE.Color(col), liv: m }); scene.add(g); return g;
+    g.visible = false; Object.assign(g.userData, u, { col: new THREE.Color(col), liv: m }); scene.add(g); return g;
   });
   Object.assign(carG.userData, { fire: brakeMat, wheelPart: wheelMat, ground: groundMat, col: new THREE.Color(L.col), liv: carMat }); // after the copies: Object3D.clone copies userData as JSON
   // braking of a car (fr: brake force, 0 to 1) on its model g: brake light, glow on the ground, and discs that heat up under hard braking (≈ 1.5 s at full from the peak) then cool down in ~3 s
@@ -1080,7 +1084,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // Purely visual and sound: driving and times know nothing of it (what slows a car is computed apart, in sim.js); online, the blows shown are those of the host (dmgOnline), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0, objSound = 0; // objSound: the material heard during the frame, read by the sound, then reset
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
-    OFF: s => T.vert ? s.w : W, // half-width where the wall is
+    OFF: s => T.vert || T.verge || TH.wallH === 0 ? s.w : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
     ground: DESTRUCTION.groundUnder(T), sound: material => { objSound = material; }, // sound: a material of DESTRUCTION.MATERIALS, one per frame
     get views() { return VIEWS; }, busy: () => damage.scenery.moving + damage.walls.moving, get walls() { return damage.walls; }, get scenery() { return damage.scenery; }, // busy: scenery bodies and wall blocks in flight, taken from the fragments' budget
     shadowsStale: () => { for (const vu of VIEWS) if (vu.shadows) vu.shadows.cacheKey = null; }, // the fixed scenery has changed: its shadow is redrawn on the next frame
@@ -1130,6 +1134,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const dirtyReset = () => { for (const g of [carG, ...opps]) { const sl = dirtyDe(g); sl.n = 0; sl.u.uDirty.value = 0; } };
 
   backdrop && await whoosh();
+  // th.bevel: a material that has one shaded mesh reads the vertex colours of all its meshes; those that carry none get white
+  if (TH.bevel) { const lit = new Set(), all = f => scene.traverse(o => { if (o.isMesh && shaded(o.material)) f(o, o.geometry); }); all((o, g) => { if (g.attributes.color) lit.add(o.material); });
+    all((o, g) => { if (!lit.has(o.material)) return; o.material.vertexColors = true; if (!g.attributes.color) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }); }
   // ---------- merging of the fixed scenery: one draw call per material, instead of one per object ----------
   // Every simple, opaque and static mesh is merged with those of the same material (same shadows) into a single geometry, in world coordinates: the image is the same,
   // but Ville goes from 950 draw calls to 150. Anything that moves, or shows and hides, must carry userData.dyn = 1 (itself or a parent):
@@ -1173,7 +1180,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         const kp = k + '|' + (r < COBBLE / 2 && (!o.virt || o.huge) ? Math.floor(v.x / P) + ':' + Math.floor(v.z / P) : 'grandSz'); if (!batches.has(kp)) batches.set(kp, []); batches.get(kp).push(o); }
     }
     for (const l of batches.values()) {
-      if (l.length < 2 && !l[0].virt && !l[0].loose && !l[0].wall && !l[0].leg) { const o = l[0].realMesh || l[0]; shadows.push([o.geometry, o.matrixWorld, o]); continue; } // a single instance is merged anyway: its instance disappears whole
+      if (l.length < 2 && !l[0].virt && (!l[0].wall && !l[0].leg && (!l[0].loose || l[0].geometry.userData.parts) || l[0].userData.block)) { const o = l[0].realMesh || l[0], own = l[0].loose || l[0].wall || l[0].leg; if (l[0].loose) damage.scenery.place(l[0], o, 0, o.geometry.attributes.position.count); if (l[0].wall || l[0].leg) damage.walls.claim(o, 0, o.geometry, o); shadows.push([o.geometry, own ? null : o.matrixWorld, o]); continue; } // own: pieces already merged by their map, in world coordinates; the mesh stays, its map shows and hides it. userData.block: the same with a wall in it, whose light versions step back once it is damaged (cells.js). A single instance is merged anyway: its instance disappears whole
       // indexed if all parts are: a shared vertex is computed only once by the GPU (a box: 24 vertices instead of 36), and the scene is mostly limited by its vertices
       const ix = l.every(o => o.geometry.index), src = l.map(o => ix ? o.geometry : unison(o.geometry)), n = src.reduce((s, g) => s + g.attributes.position.count, 0), G = new THREE.BufferGeometry();
       if (ix) { const I = new (n > 65535 ? Uint32Array : Uint16Array)(src.reduce((s, g) => s + g.index.count, 0)); let b = 0, p = 0;
@@ -1241,9 +1248,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
 
   await buildStep(0.8, "PREPARATION DE L'IMAGE", 3); // the scenery is merged; what remains is the shaders and the first image
   // ---------- game state ----------
-  // keys "vpr8.": V3 changes the driving (progressive slide, rear brake, ground × car grip, visible surfaces), the "vpr7." records are no longer comparable.
+  // keys "vpr9.": softer walls and damage, wider roads, a faster Lunar Outpost: the "vpr8." records are no longer comparable (they stay in localStorage, unread).
+  // a map changed by ?opt= is another map: its times go to their own series and never touch the real records
   // one record series per map; Ville keeps its original keys
-  const PRE = 'vpr8.' + (M.id === 'ville' ? '' : M.id + '.');
+  const preOf = c => 'vpr9.' + (c.trial ? 'opt.' + c.trial + '.' : '') + (c.id === 'ville' ? '' : c.id + '.'), PRE = preOf(M);
   const store = { get: k => { try { return JSON.parse(localStorage.getItem(PRE + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) { } } };
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   // Interface language: 'fr' or 'en', chosen on the home screen and kept (vpr.language). Translation and English titles: lang.js
@@ -1325,7 +1333,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // Link unreadable, damaged, from another version of the physics or for an unknown map: CHALLENGE_DEF stays null and the menu says why (challengeErr).
   const linkRead = (h => h && challengeRead(h[1]))(/^#defi=(.*)$/.exec(location.hash)), challengeErr = linkRead && (linkRead.err || (linkRead.mapDef !== M.id ? 'LIEN DE DEFI : CARTE INCONNUE' : '')), CHALLENGE_DEF = linkRead && !challengeErr ? linkRead : null;
   addEventListener('hashchange', () => location.reload()); // a link pasted into the game's tab does not reload the page by itself
-  let mode = CHALLENGE_DEF ? 'solo' : MODES.find(m => pref('vpr7.mode', '') === JSON.stringify(m)) || 'solo', race = null; // race: that of the session (ses.race), kept here for drawing; the mode is remembered once for all maps
+  // once per browser: the time trial used to be the default and passing the mode screen stored it, so a stored 'solo' says nothing of the player's taste; the other modes were chosen, and so is any 'solo' stored from now on
+  if (!pref('vpr.modeChosen', '')) { if (pref('vpr7.mode', '') === '"solo"') setPref('vpr7.mode', ''); setPref('vpr.modeChosen', '1'); }
+  let mode = CHALLENGE_DEF ? 'solo' : MODES.find(m => pref('vpr7.mode', '') === JSON.stringify(m)) || 'raceCase', race = null; // race: that of the session (ses.race), kept here for drawing; the mode is remembered once for all maps
   // With two players (MODES2: Race, Elimination, Glisse duel) the mode and difficulty have their own keys, vpr7.mode2 and vpr7.diff2: going back to one player restores solo as it was left (see players).
   // Nothing else is read or written with two players: no record, medal, ghost, trophy or Tournée; a two-player race always has a race object, so the records and the solo Glisse of session.js never go through it.
   const cacheKey = k => 'vpr7.' + k + (two() ? '2' : ''), duel = () => two() && mode === 'glisse';
@@ -1339,7 +1349,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const REFT = lapRef(T, H), REF = REFT.t; // (it starts with a full nitro gauge, which it spends on straights: what a good lap gains from it; its trace is used for the bronze and silver ghosts)
   const MED = M.med || [1.1, 1.03, 0.97], MEDN = ['BRONZE', 'ARGENT', 'OR'], MEDC = ['#c87a3a', '#c8ccd4', '#ffd23a'];
   // the game session (start, end of race, records, medals, ghost, Tournée): session.js; this file draws it and plays it
-  const ses = freshSession({ T, mapDef: M, mapDefs: EVENING, store, prefs: { get: pref, set: setPref }, auto: AUTO, challenge: CHALLENGE_DEF, ref: REFT, med: MED }), medal = ses.medal;
+  const tourKey = k => window.__trial && /tournee|trophee/.test(k) ? k + '.opt' : k; // once a map has been changed by ?opt= in this page, the Tournée and its trophies are kept apart too
+  const ses = freshSession({ T, mapDef: M, mapDefs: EVENING, store, prefs: { get: (k, d) => pref(tourKey(k), d), set: (k, v) => setPref(tourKey(k), v) }, auto: AUTO, challenge: CHALLENGE_DEF, ref: REFT, med: MED }), medal = ses.medal;
   // time-trial ghost, chosen by the game: the first medal not yet won, otherwise the record (or the challenge, came in by a link). ghostIdx = index in GHOSTS
   // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in gold-laps.js (a lap with slides and nitro, which the autopilot cannot do), scaled to the gold threshold time.
   // Beating a medal's ghost therefore means winning that medal: the ghost then moves on to the next one (after gold: the record).
@@ -1347,6 +1358,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const labelF = (f = ses.ghostIdx) => GHOSTS[f] + (f === 5 ? ' ' + fmt(CHALLENGE_DEF.t) : f > 1 ? ' ' + fmt(REF * MED[f - 2]) : f && ses.best ? ' ' + fmt(ses.best) : '');
   // challenge link of the last completed lap on this map (L key, or pause menu): copied to the clipboard; if the browser refuses, shown in a box to copy it from
   function linkChallenge() {
+    if (M.trial) return; // a lap on a map changed by ?opt= means nothing on the real one
     const lastIdx = ses.lastIdx; if (!lastIdx) { padSaid("BOUCLE D'ABORD UN TOUR EN CONTRE-LA-MONTRE"); return; }
     const url = location.origin + location.pathname + '#defi=' + challengeCode(M.id, lastIdx.t, lastIdx.trace), says = () => padSaid('LIEN DE DÉFI COPIÉ : ' + fmt(lastIdx.t)), watch = () => prompt(tr('LIEN DE DEFI A COPIER :'), url);
     try { navigator.clipboard.writeText(url).then(says, watch); } catch (e) { watch(); }
@@ -1373,7 +1385,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     ses.enclosed();
     if (mode === 'tourAll' && EVENING[tnOu().handle] !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
-      if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } changeMap(); } return; } // (tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
+      if (!outTarget) { outTarget = EVENING[tnOu().handle]; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } if (AUTO || ST) changeMap(); else { preparingRace = true; GAME_LOADER.beginRace(outTarget).then(changeMap); } } return; } // (behind the loading screen, as from the menu: built behind the standings, the map froze them for seconds; tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
     race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), lapCount: tnLaps }); fsel = 0;
     if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
@@ -1620,7 +1632,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // ---------- menus: menu-ui.js draws them from a model of the screen; the state and the actions stay here ----------
   // Front page (language), game choice (Solo / Split screen / Online), map menu in three steps (the wheel with La Tournée as a 19th row, then the mode, then
   // the settings and START), pause, finish (another map in the same mode, or the main menu). The online lobby, the sign-up, La Tournée's and online finishes keep the screens below.
-  window.__menuTr = s => tr(s); const UI = window.__menuUI || (window.__menuUI = MenuUI({ tr: s => window.__menuTr(s) })); // one canvas for all maps, the text in this map's language
+  window.__menuTr = s => tr(s); const UI = window.__menuUI || (window.__menuUI = MenuUI()); // one canvas for all maps, the text in this map's language
   const TOUR = { id: 'tour' }, ONLINE_V = MAPS[Math.random() * MAPS.length | 0].id; // the online tile shows a random map
   let mstep = 'pick', mpick = 0, mrow = 0, quick = false, uiScreen = '';
   const wheelMaps = () => two() || online() ? MAPS : [...MAPS, TOUR];
@@ -1630,7 +1642,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     tourAll: ['LA TOURNEE', 'UNE COURSE PAR CARTE, DU SOIR A MIDI', 'POINTS CUMULES, UN TROPHEE PAR DIFFICULTE'] };
   const modeUI = m => { const u = MODE_UI[m]; return { key: m, name: m === 'glisse' && two() ? 'GLISSE EN DUEL' : u[0], lines: m === 'raceCase' && two() ? [['', '', '2 JOUEURS ET 2 RIVAUX', '3 JOUEURS ET 1 RIVAL', '4 JOUEURS, SANS IA'][VIEWS.length], u[2]] : [u[1], u[2]] }; };
   const modeTo = m => { mode = m; setPref(cacheKey('mode'), JSON.stringify(m)); };
-  const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem('vpr8.' + (id === 'ville' ? '' : id + '.') + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
+  const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem(preOf(MAPS.find(c => c.id === id) || { id }) + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
   const OPT_ROWS = [[1, 'JOUEURS', () => '' + VIEWS.length], [3, 'DIFFICULTE', () => DIFF[diff].label], [6, 'TOURS', () => '' + tnLaps]];
   const optRows = () => OPT_ROWS.filter(r => !cache(r[0])); // the lines of menuAct this mode has (see cache)
   const pickTo = i => { const L = wheelMaps(); mpick = (i + L.length) % L.length; const c = L[mpick]; if (c !== TOUR) { outTarget = c; window.__wanted = c.id; setPref('vpr.carte', c.id); } }; // the card changes at once; building belongs to START
@@ -1643,13 +1655,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mstep === 'pick') {
       if (a === 'up' || a === 'down') pickTo(mpick + (a === 'up' ? -1 : 1));
       else if (a === 'ok') { const tour = L[mpick] === TOUR; SOUND.beep(660);
-        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) { modeTo(ml[0]); quick = false; } // (leaving La Tournée for a map: its mode is still to choose)
+        if (tour) { if (mode !== 'tourAll') modeTo('tourAll'); } else if (!ml.includes(mode)) { modeTo('raceCase'); quick = false; } // (leaving La Tournée for a map: its mode is still to choose)
         if (quick) { quick = false; uiGo(); return; } // after a finish: the same mode and settings, at once
         if (tour || ml.length < 2) toOpts(); else { mstep = 'setup'; mrow = ml.indexOf(mode); } }
       else if (a === 'back') { quick = false; choice = true; csel = two() ? 1 : 0; if (online()) { csel = 2; enl = { sel: 0, typing: '' }; } }
     } else if (mstep === 'setup') {
       if (a === 'up' || a === 'down') mrow = (mrow + (a === 'up' ? ml.length - 1 : 1)) % ml.length;
-      else if (a === 'ok') { modeTo(ml[mrow]); toOpts(); SOUND.beep(660); }
+      else if (a === 'ok') { if (ml[mrow] !== mode || CHALLENGE_DEF && (outTarget || M) !== M) modeTo(ml[mrow]); /* passing by the mode already shown is no choice; but another map than the challenge's would not know it */ toOpts(); SOUND.beep(660); }
       else if (a === 'back') mstep = 'pick';
     } else {
       const R = optRows(), n = R.length + 1; // the settings, then START
@@ -1737,7 +1749,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         R(hg, '#08080c', cx - 156, 166, 312, 70); const P = card.points, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), k = Math.min(80 / (Math.max(...xs) - x0 || 1), 52 / (Math.max(...zs) - z0 || 1));
         hg.strokeStyle = '#e8e8e4'; hg.lineWidth = 1; hg.beginPath(); P.forEach(p => hg.lineTo(cx - 150 + (p[0] - x0) * k, 172 + (p[1] - z0) * k)); hg.closePath(); hg.stroke();
         txt(card.car, cx - 58, 174, 8, C, 'left', 0, PS, 210); txt(('' + card.km).replace('.', ',') + ' KM', cx - 58, 185, 8, '#e8e8e4');
-        let best = 0; try { best = JSON.parse(localStorage.getItem('vpr8.' + (menuMap.id === 'ville' ? '' : menuMap.id + '.') + 'best')) || 0; } catch (e) { }
+        let best = 0; try { best = JSON.parse(localStorage.getItem(preOf(menuMap) + 'best')) || 0; } catch (e) { }
         txt('RECORD ' + (best ? fmt(best) : '--'), cx - 58, 196, 8, '#e8e8e4');
       }
       if (online()) tag('SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS', cx, 25, Y); else if (challengeErr) tag(challengeErr, cx, 25, RD); else if (d2) { } else if (CHALLENGE_DEF) tag('DEFI : ' + fmt(CHALLENGE_DEF.t) + ' A BATTRE', cx, 25, GHOSTC[5]);; // in place of the subtitle: lower, the banner was biting into the title
@@ -1981,8 +1993,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // (the computation is in sim.js: ground(), which adds the wall's height on a drivable wall; car.y is this ground, or the flight height)
   const yAt = (c, k = 0) => ground(T, c, k);
   // attitude [pitch, roll]: on the ground the car follows the slope of the track and that of the wall; in the air its nose follows its trajectory
-  const attitude = c => { const s = S[c.idx], ax = Math.cos(c.th), az = Math.sin(c.th), gn = slope(s, c.d), [df, dr] = tilt(T, c); // tilt: the slope of craters (M.dents, M.bowls), zero on every map without them
-    return [c.air ? 0.7 * Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : Math.atan(s.sl + gn * (s.tx * az - s.tz * ax) + df), -Math.atan(gn * (s.tx * ax + s.tz * az) + (c.air ? 0 : dr))]; };
+  const attitude = (c, lead) => { const s = under(T, c), ax = Math.cos(c.th), az = Math.sin(c.th), gn = slope(s, c.d), [df, dr] = tilt(T, c); // tilt: the slope of craters (M.dents, M.bowls), zero on every map without them
+    return [c.air ? 0.7 * Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : rideY(T, c, lead) > ground(T, c) ? /* leaving the lip of a ramp: the slope under the car is already the cliff */ Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : Math.atan(s.sl + gn * (s.tx * az - s.tz * ax) + df), -Math.atan(gn * (s.tx * ax + s.tz * az) + (c.air ? 0 : dr))]; };
   freshView(); // the player's view: the scenery is built, all its light fixtures are declared
   // Background maps warm the full scene; first boot can display its visible materials while off-screen programs finish compiling.
   if (backdrop) await renderer.compileAsync(scene, VIEWS[0].cam); else renderer.compile(scene, VIEWS[0].cam);
@@ -1996,7 +2008,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     while (VIEWS.length > n) removeView(); while (VIEWS.length < n) freshView();
     if (n > 1) { while (PLACES.length < n) PLACES.push(''); PLACES.length = n; } // one seat per player; those of extra players are returned
     VIEWS.forEach((vu, i) => { vu.periph = n > 1 ? PLACES[i] : ''; });
-    const Lm = n > 1 ? MODES2 : MODES; mode = CHALLENGE_DEF && n < 2 ? 'solo' : Lm.find(m => pref(cacheKey('mode'), '') === JSON.stringify(m)) || Lm[0]; diff = clamp(+pref(cacheKey('diff'), 1) | 0, 0, DIFF.length - 1);
+    const Lm = n > 1 ? MODES2 : MODES; mode = CHALLENGE_DEF && n < 2 ? 'solo' : Lm.find(m => pref(cacheKey('mode'), '') === JSON.stringify(m)) || 'raceCase'; diff = clamp(+pref(cacheKey('diff'), 1) | 0, 0, DIFF.length - 1);
     if (n > 1 && !COM) { const c = document.createElement('canvas'); renderer.domElement.after(c); COM = { c, g: c.getContext('2d') }; if (!active) c.style.display = 'none'; } // (the page's stylesheet stretches any canvas over the screen, in crisp pixels)
     else if (n < 2 && COM) { COM.c.remove(); COM = null; }
     resize();
@@ -2056,10 +2068,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (self.out && race.t - self.out > 3) { const m = race.cars.find(c => c.pos === 1); if (vu.car !== m) { vu.car = m; vu.cth = m.th; vu.carY = m.y; vu.spec = true; } } }
     const beat = SOUND.beat, pulse = SOUND.pulse; // beat synced to the kick
     // smoothed state of each view, before touching the scene: shake, displayed RPM, height and attitude of the followed car, camera heading, nitro and tunnel fades
-    for (const vu of VIEWS) { const c = vu.car, [tg, rl] = attitude(c);
+    for (const vu of VIEWS) { const c = vu.car, [tg, rl] = attitude(c, Math.max(0, SHOWN));
       if (vu.hit > 8) vu.stun = 0.7; if (vu.land > 7) vu.stun = Math.max(vu.stun, Math.min(0.45, (vu.land - 6) * 0.08)); vu.stun -= dt; // a hard landing shakes too
       vu.up = drivetrain(vu, dt, vu.gas);
-      { const s = S[c.idx], [df, dr] = tilt(T, c), ax = Math.cos(c.th), az = Math.sin(c.th); const q = (df * (c.vx * ax + c.vz * az) + dr * (c.vz * ax - c.vx * az)) * dt; if (!c.air) vu.carY += s.sl * (c.vx * s.tx + c.vz * s.tz) * dt + q; if (q && !c.air) { vu.cy += q; vu.ly += q; } if (M.fallCam && c.air) { vu.cy += c.vy * dt; vu.ly += c.vy * dt; } } vu.carY += (c.y - vu.carY) * Math.min(1, dt * 18); // the slope first, then the smoothing: without it the smoothed car dragged under the road going uphill (30 cm at 13 %) and floated going downhill; q, from tilt: the same for the slope of craters (M.dents, M.bowls), zero on a map without them, and for the two smoothed heights of the camera (cy, ly), which lagged 1.7 m behind a car diving into a crater
+      { const [df, dr] = tilt(T, c), ax = Math.cos(c.th), az = Math.sin(c.th), q = (df * (c.vx * ax + c.vz * az) + dr * (c.vz * ax - c.vx * az)) * dt; if (q && !c.air) { vu.cy += q; vu.ly += q; } if (M.fallCam && c.air) { vu.cy += c.vy * dt; vu.ly += c.vy * dt; } } vu.carY = rideY(T, c, Math.max(0, SHOWN)); // q: the slope of craters (M.dents, M.bowls), zero on a map without them, added to the two smoothed heights of the camera (cy, ly), which lagged 1.7 m behind a car diving into a crater
       vu.pitch += (tg - vu.pitch) * Math.min(1, dt * 10); vu.roll += (rl - vu.roll) * Math.min(1, dt * 10); // pitch and roll (slope, wall, flight): on their own line, a comment had swallowed them
       if (state === 'title') vu.cth += dt * 0.22; else vu.cth += wrap(c.th - vu.cth) * Math.min(1, dt * 6); // in the menu, the camera orbits the car to show the map
       if ((vu.lookT -= dt) < 0) { const k = Math.exp(-dt * 5); vu.lookA *= k; vu.lookP *= k; } // mouse still for 2.5 s: the camera returns behind the car
@@ -2071,8 +2083,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     // the scene, once for all views: the cars (they follow the terrain), the effects, the ghost, the sound
     opps.forEach((g, i) => {
       const c = race && race.cars.find(c => c.k === i); g.visible = !!c && !portion(c) && !((c.shield > 0 || c.out && race.t - c.out > 3) && now / 120 & 1); if (!c) return; // an eliminated car pulls over, blinks, then disappears; one just put back on the track blinks while protected
-      const [t, ro] = attitude(c); g.userData.y += (c.y - g.userData.y) * Math.min(1, dt * 18);
-      g.rotation.order = 'YZX'; g.position.set(c.x, g.userData.y, c.z); g.rotation.set(ro, -c.th, t);
+      const [t, ro] = attitude(c, Math.max(0, SHOWN)), y = rideY(T, c, Math.max(0, SHOWN));
+      g.rotation.order = 'YZX'; g.position.set(c.x, y, c.z); g.rotation.set(ro, -c.th, t);
       if (i < 3) { const u = g.userData, v = c.vf || 0; u.dec = (u.dec || 0) + ((u.vf === undefined ? 0 : (u.vf - v) / Math.max(dt, 1e-3)) - (u.dec || 0)) * Math.min(1, dt * 6); u.vf = v; brakeParts(g, u.dec > 5 ? 1 : 0, v, dt); } // rivals do not expose their controls: the brake is read from the deceleration (engine braking and air drag make less than 5 m/s²)
       if (i < 3) for (let r = 1; r < 5; r++) { const st = g.children[r]; st.children[0].rotation.z -= (c.vf || 0) * dt / rr; if (r > 2) st.rotation.y = -(c.steer || 0) * 0.45; } // the rivals; the models of players 2 to 4 turn their wheels in fxCar
     });
@@ -2102,8 +2114,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     fxFrame(dt, now);
     // sound: engine, gearbox and tyres per player (SE.cars, one entry per view; silent if the view looks at a car other than its player's, or at the car the first view already makes audible: after an elimination, in the two-player menu); the radio, the tunnel, the rain and the ambience follow the best-placed human still racing (alone, out of race, or everyone finished: player 1). Objects stay attached to the views: nothing is allocated per frame
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
-    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
-    const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.item = objSound; objSound = 0; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd; // finished: the radio fades behind the finish board
+    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || vu.finished || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
+    const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.item = objSound; objSound = 0; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd || VIEWS.every(v => v.finished); // finished: the radio fades behind the finish board and the cars fall silent (online, without waiting for the others)
     { const s = S[cm.idx], L = s.w - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
     { const fx = Math.cos(cm.th), fz = Math.sin(cm.th), veh = race ? race.cars.filter(c => c !== cm && !portion(c)) : M.traffic && state !== 'title' ? traffic(T, tTraffic) : []; // the two other nearest vehicles, which we hear
       SE.otherCars = veh.map(c => [c, Math.hypot(c.x - cm.x, c.z - cm.z)]).filter(a => a[1] < 150).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([c, d]) => {
@@ -2125,20 +2137,25 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
   const [V0, V1] = (M.spd || [130, 200]).map(v => v / 3.6); // the map's speed-effects range, in true m/s
-  const VG = CARD.red / 60 * 2 * Math.PI * CARD.wheel / (CARD.ratios[CARD.ratios.length - 1] * CARD.final); // the car's peak at the limiter, on the last gear (as sim.js)
+  const LONG = longStraights(T), VTOP = Math.max(...REFT.v); // VTOP: the top speed of the reference lap, which every player gets near on a great straight; GOLDV: the speed the gold ghost would have at each sample
+  const TK = M.thrill || {}, [G0, G1] = TK.v ? TK.v.map(v => v / 3.6) : [0.6 * VTOP, 0.85 * VTOP]; // speeds between which the great straights take effect
+  const goldT = challengeRead((window.TRACES_GOLD || {})[M.id]).t || REF * MED[2], GOLDV = REFT.v.map(v => v * REF / goldT);
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
     const rc = vu.rc += (Math.min(1, sp / V1) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, height, field): proportional to speed from standstill, smoothed over ~0.3 s, no threshold
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - 1 * rc; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed
+    const acc = (sp - (vu.spWas ?? sp)) / Math.max(dt, 1e-3); vu.spWas = sp;
+    vu.pull = (vu.pull || 0) + ((TK.shake && state === 'race' && !calm.matches ? 1.4 * LONG[car.idx] * clamp(acc / 6, 0, 1) : 0) - (vu.pull || 0)) * Math.min(1, dt * 2.5); // M.thrill: pushed hard on a great straight, the car gets ahead of the camera
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - 1 * rc + vu.pull; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
-    const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (shake, field, vignette, blur, aberration): from M.spd[0] to M.spd[1] true km/h
+    const rv0 = clamp((sp - V0) / (V1 - V0), 0, 1); // speed effects (field, vignette, blur, aberration): from M.spd[0] to M.spd[1] true km/h
     const rv = vu.rv += (rv0 - vu.rv) * Math.min(1, dt * 5); // smoothed over ~0.2 s: an impact or a braking jolt no longer makes field, vignette and blur jump from one frame to the next
-    const vib = () => Math.random() * 2 - 1; // vibration drawn each frame: sines faster than 30 Hz fold back on screen as a slow roll, and a position jolt is erased by the lookAt
-    const rs = rv * clamp((sp - 0.9 * VG) / (0.1 * VG), 0, 1), shake = 0.03 * rs + 0.045 * rs * rs * rs, impact = stun > 0 ? stun * 0.35 : 0; // speed: only in the last 10 % before the car's peak (a map driven flat out at the top of its effects range stays playable); impact: brief, sharp
+// the thrill: tunnel, blur and vibration at full strength, only on the great straights, or for a driver who has held the perfect pace for some seconds (longStraights, thrill in sim.js)
+    vu.flow = thrill(car, T, GOLDV, vu.flow, dt); const go = state === 'race' && !calm.matches ? Math.max(LONG[car.idx] * clamp((sp - G0) / (G1 - G0), 0, 1), rv * clamp((vu.flow - 0.7) / 0.3, 0, 1)) : 0, ru = vu.ru += (go - vu.ru) * Math.min(1, dt * 3);
+    const vib = () => Math.random() * 2 - 1, shake = 0.05 * (TK.shake || 1) * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
@@ -2149,10 +2166,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     // M.fallCam (a map with a long fall: the Moon's crater jump): in flight the two smoothed heights get the car's vertical speed (views loop: at 30 m/s of fall their 0.4 s of lag left the car 12 m under the frame),
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
-    cam.lookAt(car.x + cx * 10, yl + 1.1 + 6 * dive, car.z + cz * 10); cam.rotateZ(-0.6 * roll);
-    cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // the image itself jerks (≈ 0.4° at the peak), sharp and small
+    cam.lookAt(car.x + cx * 10, yl + 1.1 + 6 * dive, car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, a third of a degree at the peak)
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + 20 * rc + 10 * rv * rv + 3 * car.slide + 6 * nitE; // + grand-angle en fin de course : l'effet tunnel
+    cam.fov = 62 + 20 * rc + 4 * rv * rv + 8 * ru + 3 * car.slide + 3 * nitE; // + grand-angle en fin de course : l'effet tunnel
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
@@ -2165,7 +2181,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     { const far = Math.min(3000, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
       if (far !== cam.far) { cam.far = far; cam.updateProjectionMatrix(); }
       sky.position.copy(cam.position); sky.scale.setScalar(kf); sunDisc.position.copy(cam.position).addScaledVector(SD, 2000 * kf); sunDisc.scale.set(TH.orb.imgSize * kf, TH.orb.imgSize * kf, 1); }
-    headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr); nightV = headlightsV / 2.6;
+    headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr, (TH.headlightsTunnel || 0) * lm); nightV = headlightsV / 2.6;
     if (veilHaze) { veilHaze.visible = kBr > 0.01; veilHaze.position.copy(cam.position); veilHaze.material.opacity = Math.min(1, kBr * 1.6); veilHaze.material.color.copy(scene.fog.color); } // th.haze: a bank of fog over part of the track layout
     skyMat.color.copy(WHITE); // the sky keeps its colour under the tunnel: daylight is seen through the mouth and the openings
     const fl = flashT > 0 && lm < 0.5 ? ((flashT * 14 | 0) & 1 ? 1 : 0.3) : 0;
@@ -2246,9 +2262,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (; n < 4; n++) RC[n].setScalar(0);
     }
     drawHUD(vu, dt, sp, state === 'race' ? alertCorner(T, car.idx, sp) || (overIce && { iceSurf: overIce }) : 0);
-    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.6 * nitE + 1.3 * rv * rv; // vignette tightened by speed and nitro; the final pass is shared: its inputs are those of the view
+    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.2 * nitE + 0.4 * rv * rv + 0.8 * ru; // vignette tightened by speed and nitro; the final pass is shared: its inputs are those of the view
     // speed blur: nothing below 130 km/h, it then rises to the peak; the chromatic aberration follows
-    post.uniforms.amt.value = 1.1 * rv * rv; post.uniforms.ab.value = 0.002 + 0.016 * rv * rv + (stun > 0 ? stun * 0.04 : 0);
+    post.uniforms.amt.value = 0.2 * rv * rv + 0.9 * ru; post.uniforms.ab.value = 0.002 + 0.002 * rv * rv + 0.01 * ru + (stun > 0 ? stun * 0.04 : 0);
     // drops on the lens (see AIR): rain leaves them, not snow; they slide, then the race wind pulls them up while stretching them, and beyond M.spd[0] it chases them off
     const gt = vu.gt || (vu.gt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, r: 0, a: 0, vitality: 0 }))), ve = Math.min(1, sp / V0), chase = clamp((sp - V0) / (V1 - V0), 0, 1), pg = NG ? 0 : Math.max(pl, embAt(car.idx));
     for (let i = 0; i < 8; i++) { const g = gt[i], u = U.gt.value[i];
@@ -2285,7 +2301,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const menuSound = { state: 'title', T, car: null, r: 0, sp: 0, gas: 0, rpm: 0.3, load: 0, spool: 0, hit: 0, bump: 0, tun: 0, amb: 0, otherCars: [] };
   const loop = now => {
     raf = requestAnimationFrame(loop); touchFrame();
-    if (preparingRace && state === 'title') { GAME_LOADER.menuHide(); UI.hide(); return; }
+    if (preparingRace) { menuSound.state = state === 'title' ? state : 'pause'; menuSound.car = VIEWS[0].self; SOUND.frame(0, menuSound); GAME_LOADER.menuHide(); UI.hide(); return; }
     if ((state === 'title' || state === 'pause') && !AUTO && !ST) {
       last = Math.max(last, now);
       for (const c of PER.poll({ menu: true, home, two: two() })) command(c);
@@ -2301,10 +2317,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (window.__mapBuilding && state === 'title' && now - previewAt < 1000 / 24) return;
     previewAt = now; frame(now); GAME_LOADER.previewFrame(M.id, renderer.domElement, COM && COM.c); uiFrame();
   };
-  // Not used today: every map has wakeup() (below), so a map change never calls ending(), and nothing calls frees(). ending() would stop the loop and the listeners for good, frees() give back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
+  // a map that leaves memory (see resumes): ending() stops the loop and the listeners for good, then frees() gives back to the GPU everything this map put there (the shaders, for their part, stay with the renderer as long as a material uses them)
   const ending = () => { cancelAnimationFrame(raf); halt.abort(); clearTimeout(padNoteT); padNote.remove(); if (COM) COM.c.remove(); };
   const frees = () => {
-    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
+    for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
     VIEWS.forEach(renderView); WATERS.forEach(w => w.rt && w.rt.dispose()); if (WNORM) WNORM.dispose(); CUBE.dispose(); refRT.dispose(); post.dispose(); ssr.dispose(); quad.geometry.dispose(); if (sun.shadow.map) sun.shadow.map.dispose();
   };
   // arrival on this map (first display or return): what the previous map left in sessionStorage
@@ -2326,6 +2342,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     { const n = +(Q.get('players') || pref('vpr7.joueurs', '1')); players(n > 1 && !CHALLENGE_DEF && !NET.role ? n : 1); }
     if (COM) COM.c.style.display = '';
     arrival(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    const seen = window.__seen = [M.id, ...(window.__seen || []).filter(id => id !== M.id)]; // the map shown and the one before stay built; the older ones give back their memory (a Tour goes through 18, some 300 MB each)
+    for (const id of seen.splice(2)) { const old = window.__maps[id]; delete window.__maps[id]; delete window.__inProgress[id]; if (old) { old.ending(); old.frees(); } }
   };
   // Catalogue downloads are cached; serialize construction because all map instances share one WebGL renderer.
   const built = c => {

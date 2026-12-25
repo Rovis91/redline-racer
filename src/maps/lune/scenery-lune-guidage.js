@@ -2,15 +2,15 @@
 // Colour code of the map: LEFT of the road = cold cyan, RIGHT = amber (a car coming out of the tunnel reads it at once, and the lamps of the hall, the masts and the mouth beacons are already amber).
 //  1. The arena: a corridor of gates from the landing to the mouth of the tunnel, drawn round the small craters (M.dents): a pair of bend poles every 28 m (7.5 m either side of the path); nothing else. The path is computed here from the dents (dynamic programming over the lateral offset to the axis lip-tunnel: clear of every crater, the least detour, at the axis at the mouth). Nothing stands on the path.
 //  2. The bends of the road (tunnel exit to lip, outside the start hall): an arrow board on the outside, 50 samples (100 m) before each one, bigger at the hairpins, and a row of poles every 12 m on its outside.
-//  3. The edge of the road: no guardrail on the Moon. A low berm of regolith thrown up along the track (inner face exactly on the collision line, ±s.w), a strip of plates on its face, marker posts linked by a cable.
+//  3. The edge of the road: no guardrail on the Moon. A low bank along the track (inner face exactly on the collision line, ±s.w): dark sintered blocks under a pale continuous cap, regolith heaped behind, marker posts linked by a cable.
 (window.LUNE = window.LUNE || {}).guidage = ({ h, g, S, N, T, M, EAST, iLip, nArena, LAP, stand, add, edgePt, THREE }) => {
   const nOut = (iLip - T.t1 + N) % N, smp = pk => Math.round(pk / LAP * N) % N, DS = { side: THREE.DoubleSide }, side = sd => sd > 0 ? 1 : -1;
 
   // ---------- 3. the berms ----------
-  { const bm = h.mat('regolitheLune', DS, '#7a7f8e'), pl = h.mat('coqueLune', DS, '#d6d1c2'), cb = h.mat('concreteDark', DS);
-    for (const sd of [-1, 1]) { const o = d => s => sd * (s.w + d), R = (d0, y0, d1, y1, m, v = 8) => h.ribbon(T.t1, nOut, o(d0), y0, o(d1), y1, m, v);
-      R(0, -2, 0, 0.95, bm); R(0, 0.95, 0.5, 1.05, bm); R(0.5, 1.05, 1.1, 1.0, bm); R(1.1, 1, 3, -1.2, bm); R(-0.03, 0.5, -0.03, 0.95, pl, 4);
-      for (let k = -6; k < nOut; k += 12) { const a = Math.max(0, k), b = Math.min(nOut, k + 12); if (b > a) h.ribbon(T.t1 + a, b - a, o(0.7), 2.4, o(0.7), 2.5, cb).geometry.userData.shape = 'cableLune'; } // the cable: a vertical thread 10 cm high, 1.4 m over the top of the berm; one length per pair of posts, it falls with either
+  { const bm = h.mat('mineralLune', { ...DS, c: 0x7e8391 }), face = h.mat('bordureLune', DS), cap = h.mat('concretePart', { ...DS, c: 0xf2eedd }), cb = h.mat('concreteDark', DS);
+    for (const sd of [-1, 1]) { const o = d => s => sd * (s.w + d), R = (d0, y0, d1, y1, m, v = 8) => { for (let k = 0; k < nOut; k += 200) h.ribbon(T.t1 + k, Math.min(200, nOut - k), o(d0), y0, o(d1), y1, m, v); }; // in lengths of 400 m: only what is in view is drawn
+      R(0, 0.95, 0, -0.1, face); R(0, 0.95, 0.42, 0.97, cap, 4); R(0.42, 0.97, 0.5, 0.86, cb); R(0.5, 0.86, 1.2, 0.74, bm); R(1.2, 0.74, 3.6, -1.2, bm);
+      for (let k = -6; k < nOut; k += 12) { const a = Math.max(0, k), b = Math.min(nOut, k + 12); if (b > a) h.ribbon(T.t1 + a, b - a, o(0.7), 2.36, o(0.7), 2.5, cb).geometry.userData.shape = 'cableLune'; } // the cable: a vertical thread 14 cm high, 1.4 m over the top of the berm; one length per pair of posts, it falls with either
       for (let k = 6; k < nOut - 6; k += 12) { const i = (T.t1 + k) % N, s = S[i], [x, z] = edgePt(s, sd, s.w + 0.7); add(stand(x, z, h.across(s), s.y + 1), 'pieuLune', [side(sd)]); } } }
 
   // ---------- 1. the arena: gates between the craters ----------

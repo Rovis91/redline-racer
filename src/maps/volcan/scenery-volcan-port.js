@@ -11,12 +11,15 @@
   by('naustVolcan', q([84, 98, 112]), 1, 11, { a: [9, 3.8, 14, 'red'] });
   by('filetsVolcan', q([132, 148, 292, 384]), 1, 9); by('caissesVolcan', q([128, 160, 204, 296, 372, 452]), 1, 3.5, { a: [9], seed: 1 });
   by('sechoirVolcan', q([180, 204, 228, 252]), 1, 8, { a: [18, 8] }); by('sechoirVolcan', q([192, 216, 240]), 1, 16, { a: [16, 7] });
-  by('crieeVolcan', Q + 336, 1, 11, { a: [44, 14] }); by('sechoirVolcan', q([398, 420, 446]), 1, 8, { a: [16, 7] }); by('barqueVolcan', q([272, 306, 372]), 1, 6, { dy: 0.5, turn: 0.3, a: [8, 'red', 'trim'] });
+  by('crieeVolcan', Q + 336, 1, 11, { a: [44, 14] }); by('sechoirVolcan', q([398, 420, 446]), 1, 8, { a: [16, 7] }); by('barqueVolcan', q([272, 306, 372]), 1, 6, { dy: 0.5, turn: 0.3, a: [8, 'red'] });
   by('bollardVolcan', range(Q + 20, Q + 470, 25), 1, 19.2); by('reverbereVolcan', range(Q + 30, Q + 480, 40), 1, 1.2);
   // boats under the quay and in the basin; the breakwater and its lighthouse close the basin to the east, a shorter mole to the west
-  [[100, 'blue'], [292, 'red'], [404, 'green']].forEach(([pk, c]) => by('bateauVolcan', Q + pk, 1, 28, { y: 0, a: [18, c, 'trim'] }));
-  [[140, 'yellow'], [212, 'red'], [252, 'blue'], [356, 'yellow'], [444, 'pink']].forEach(([pk, c]) => by('barqueVolcan', Q + pk, 1, 25, { y: 0.2, a: [8, c, 'trim'] }));
-  [[60, 'red', 70], [230, 'yellow', 86], [380, 'blue', 74]].forEach(([pk, c, off], i) => by('bateauVolcan', Q + pk, 1, off, { y: 0, turn: 0.6 + i, a: [22, c, 'trim'] }));
+  [[100, 'blue'], [292, 'red'], [404, 'green']].forEach(([pk, c]) => by('bateauVolcan', Q + pk, 1, 28, { y: 0, a: [18, c] }));
+  [[140, 'yellow'], [212, 'red'], [252, 'blue'], [356, 'yellow'], [444, 'pink']].forEach(([pk, c]) => by('barqueVolcan', Q + pk, 1, 25, { y: 0.2, a: [8, c] }));
+  [[60, 'red', 70], [230, 'yellow', 86], [380, 'blue', 74]].forEach(([pk, c, off], i) => by('bateauVolcan', Q + pk, 1, off, { y: 0, turn: 0.6 + i, a: [22, c] }));
   by('digueVolcan', Q + 470, 1, 20, { road: true, a: [150] }); by('digueVolcan', Q + 6, 1, 20, { road: true, a: [80] });
-  [['trim', 0, [5, 3.6, 30, 12]], ['red', 12, [4.6, 4.2, 6, 12]], ['dark', 30, [4.4, 4.4, 0.8, 12]], ['lamp', 30.8, [2.2, 2.2, 3, 10]], ['red', 33.8, [2.7, 0.3, 2, 10]]].forEach(([m, y, a]) => by('cylVolcan', Q + 470, 1, 163, { road: true, dy: y, m, a })); // the lighthouse, white with a red band: the landmark of the straight
+  by('phareVolcan', Q + 470, 1, 163, { road: true });                                              // the lighthouse, white with a red band: the landmark of the straight
+  // the quay at work: jib cranes over the water beside the boats, crab pots, hand carts
+  by('grueVolcan', q([118, 284, 398]), 1, 16.5); by('casiersVolcan', q([72, 170, 264, 412, 460]), 1, 4, { a: [9], seed: 1 }); by('charretteVolcan', q([124, 218, 312, 390]), 1, 5, { turn: 0.4 });
+
 };

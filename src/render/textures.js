@@ -208,11 +208,25 @@
     veil(g, 0.15, () => { for (const x of [17, 26, 36, 45]) for (let y = 0; y < 256; y += 4) if (rnd() < 0.8) R(g, '#000', x + (rnd() * 2 | 0), y, 2, 4); }); // gomme
     R(g, edge, 5, 0, 2, 256); R(g, edge, 57, 0, 2, 256);
     for (let y = 0; y < 256; y += 64) { R(g, dash, 31, y, 2, 32); for (const x of [0, 60]) { R(g, k1, x, y, 4, 32); R(g, k2, x, y + 32, 4, 32); } }
-    for (let i = 0; i < 260; i++) R(g, asph, [5, 6, 31, 32, 57, 58][rnd() * 6 | 0], rnd() * 256 | 0, 1, 1 + rnd() * 3 | 0); // worn paint
+    veil(g, 0.22, () => { for (let i = 0; i < 260; i++) R(g, asph, [5, 6, 31, 32, 57, 58][rnd() * 6 | 0], rnd() * 256 | 0, 1, 1 + rnd() * 3 | 0); }); // worn paint: a tint, never a hole (holes gave the lines torn edges)
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.5)'; // puddles: blobs of pixels
     for (let i = wet ? 7 : 2; i > 0; i--) { const x = 8 + rnd() * 44, y = rnd() * 256, r = 3 + rnd() * 5; for (let k = 0; k < 9; k++) { const w = r * (0.5 + rnd()) | 0; g.fillRect(x + (rnd() - 0.5) * r * 2 | 0, y + (rnd() - 0.5) * r * 5 | 0, w, w * 2); } }
     if (wet === 2) { g.fillRect(27, 0, 3, 256); for (let y = 0; y < 256; y += 8) g.fillRect(25 + (rnd() * 3 | 0), y, 2 + (rnd() * 4 | 0), 8); }
     g.globalCompositeOperation = 'source-over';
+  }],
+  // drivable shoulder (th.shoulder = ['shoulder', base, dark, light, line, slabs]), 4 m x 8 m: one flat tone, short dabs, and along the asphalt (left of the texture) a continuous edge line
+  // with its dark joint. slabs = 1: pavement slabs of 2 m
+  shoulder: (base, dark, light, line, slabs) => [32, 64, (g, { R, rand, veil }) => {
+    R(g, base, 0, 0, 32, 64);
+    veil(g, 0.35, () => { for (let i = 0; i < 90; i++) R(g, i & 1 ? dark : light, 4 + rand() * 28 | 0, rand() * 64 | 0, 1 + (rand() * 4 | 0), 1 + (rand() * 2 | 0)); });
+    if (slabs) veil(g, 0.5, () => { for (let y = 0; y < 64; y += 16) R(g, dark, 4, y, 28, 1); R(g, dark, 18, 0, 1, 64); });
+    R(g, line, 0, 0, 3, 64); R(g, dark, 3, 0, 1, 64);
+  }],
+  // low wall along the road (drawn like guardrail: left of the texture = top): a continuous cap lighter than the face, no gap, courses of uneven blocks; face = clearly darker than the shoulder at its foot
+  capWall: (cap, face, joint) => [32, 64, (g, { R, rand, veil }) => {
+    R(g, face, 0, 0, 32, 64);
+    for (let x = 3; x < 32; x += 4) for (let y = (x >> 2 & 1) * 3 - 3; y < 64;) { const l = 5 + (rand() * 4 | 0); veil(g, 0.2, () => R(g, rand() < 0.5 ? joint : cap, x, y, 4, l)); veil(g, 0.55, () => { R(g, joint, x, y, 4, 1); R(g, joint, x + 3, y, 1, l); }); y += l; }
+    R(g, cap, 0, 0, 3, 64); R(g, joint, 3, 0, 1, 64); veil(g, 0.12, () => { for (let i = 0; i < 14; i++) R(g, joint, 0, rand() * 62 | 0, 2, 1 + (rand() * 3 | 0)); });
   }],
   // fine roadway (map option th.roadTex = 'roadwayFine', same settings as roadway): 4 times more pixels, fine soft grain, no light patches;
   // at 270 lines the grain blends into one tone (mipmaps) instead of shimmering; dark, subtle patches, paint and borders in the same places as roadway

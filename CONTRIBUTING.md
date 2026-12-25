@@ -25,7 +25,7 @@ Every tool explains its options at the top of its file.
 - **Shared engine**: a new feature is off by default; the other maps must not change ([ADR 13](docs/adr/13-maps-as-data.md)): compare the output of `tests/test-maps.js` and a few pictures before and after. Try a map option with `?opt=<JSON>`.
 - **Text on screen** is written in French capitals, with its English line in `src/engine/lang.js`. After new Japanese text, run `tools/font.py`.
 - **Generated files** are not edited by hand: menu cards and previews, gold laps, the classic copy of three.js, instruments, font subset. The tool that makes each is in `tools/`.
-- **A map goes on standby**, it is not destroyed: what must not run behind another map is stopped in `wakeup()` and comes back in `resumes()` (`game.js`).
+- **A map goes on standby**: what must not run behind another map is stopped in `wakeup()` and comes back in `resumes()` (`game.js`). It is freed once two other maps have been shown: hold no reference to it outside `launchGame`.
 - **Tests** check what can be seen from outside, not internal state. The look, the sound and the split screen display are not covered: look at them.
 - **Docs** say only what the code cannot. No list, count, constant or line number that would go stale. A new lasting choice is a decision in [docs/adr/](docs/adr/README.md).
 

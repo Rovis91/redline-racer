@@ -13,20 +13,25 @@
   // In the entry lock, a monitoring arch and two booths
   const lock = ROOMS[0], labs = ROOMS[2], sas = (i, r) => seg('sasArea51', S[i], 0, 0, { a: [r[2], r[3], r[4]] });
   sas(lock[0] + 1, lock); sas(lock[1] - 1, lock); sas(labs[1] - 16, labs); sas(labs[1] - 1, labs);
-  seg('portiqueArea51', S[(lock[0] + lock[1]) >> 1], 0, 0); for (const sd of [-1, 1]) seg('gueriteArea51', S[(lock[0] + lock[1]) >> 1], sd * 16.5, 0, { a: [4, 8] });
+  seg('portiqueArea51', S[(lock[0] + lock[1]) >> 1], 0, 0, { a: [11.6] }); for (const sd of [-1, 1]) seg('gueriteArea51', S[(lock[0] + lock[1]) >> 1], sd * 16.5, 0, { a: [4, 8] });
   // reactor hall: the vessel in its blue pool 6 m below the gallery the road runs on, the polar crane over it, the control room on the outer wall, waste casks, a footbridge; a concrete wall closes the hall to the north
-  set('reacteurArea51', 1210, 1262, { y: -25 }); reg('pool', surf('pool', 1210, 1262, 84, 84, -24.2, 0.8)); set('pontPolaireArea51', 1210, 1262, { y: 2 });
+  set('reacteurArea51', 1210, 1262, { y: -25 }); { const top = S[idx(1210, 1262)].y - 1.7; set('ringsArea51', 1210, 1262, { y: 0, a: [28, [[-25, 39.5, 39.5], [top, 48.5, 48.5], [top + 0.1, 57, 57]]], skin: h.mat('concretePart', { side: 2, vertexColors: true }) }); } // the lined basin round the pool
+  reg('pool', surf('pool', 1210, 1262, 84, 84, -24.2, 0.8)); set('pontPolaireArea51', 1210, 1262, { y: 2 });
   h.pose('boxMesh', MAT.concrete, kit, [1222 * k, -4, 1196 * k], 124, 32, 5);
   seg('salleControleArea51', S[idx(1210, 1324)], -23, 7, { a: [1] }); seg('passerelleArea51', S[idx(1148, 1262)], 22, 13); for (const [x, z] of [[1262, 1290], [1158, 1290]]) seg('futsArea51', S[idx(x, z)], -20, 0);
   // labs cavern: the building on the left with its lit windows, two armoured doors and a test chamber on the right
   const m = (labs[0] + labs[1]) >> 1; seg('laboArea51', S[m - 6], -23, 0, { a: [1, 14, 12, 56] }); for (const d of [-26, 6]) seg('porteBlindeeArea51', S[m + d], 31.4, 0, { a: [-1, 14] });
   seg('chambreTestArea51', S[m - 10], 24, 0, { a: [-1] });
-  seg('cylArea51', S[(ROOMS[3][0] + ROOMS[3][1]) >> 1], 28, -2, { a: [9, 21.5, 10], skin: MAT.dark });   // the silo shaft the last dog-leg goes round
+  seg('cylArea51', S[(ROOMS[3][0] + ROOMS[3][1]) >> 1], 28, -2, { a: [9, 21.5, 16], skin: MAT.dark });   // the silo shaft the last dog-leg goes round
+  // on the gallery walls, one thing every 32 m, never the same twice in a row, left and right in turn: cabinets, valves, fire points, the board of the level, gas trolleys; none in the halls
+  for (let i = i0 + 24, n = 0; i < i1 - 12; i += 16, n++) { const [, , L, wide] = room(i); if (L !== 12 || wide !== 12 || room(i + 6)[2] !== 12 || room(i - 6)[2] !== 12) continue; const sd = n % 2 ? 1 : -1; seg('muralArea51', S[i], sd * 11.1, 0, { a: [[0, 3, 1, 2, 4][n % 5]] }).rotation.y += sd < 0 ? Math.PI : 0; }
+  for (const [d, lat, v] of [[-16, 16, 0], [18, 16, 1], [22, -15, 0]]) seg('caissesArea51', S[m + d], lat, 0, { a: [v], s: 1.3 });
+  for (const sd of [-1, 1]) for (const j of [i0 - 14, i1 + 14]) { side('projecteurArea51', pk(S[j].x / k, S[j].z / k), sd, 2, 1.3); } // work lights each side of both mouths
   // on the mesa: the stack (what says reactor from afar), the filter house, the headframe above the silo, the low cooler and its pond, ventilation shafts
   set('cylArea51', 1300, 1350, { a: [3, 60, 8, 0.55], skin: MAT.concrete }); set('boxMesh', 1300, 1350, { a: [1.4, 1.4, 1.4], skin: MAT.fire, dy: 61 }); set('filtresArea51', 1328, 1350); set('chevalementArea51', 930, 1268);
   set('aeroArea51', 1285, 1440); surf('glass', 1200, 1420, 40, 25, null, 2); set('puitsArea51', 1300, 1380); set('puitsArea51', 1050, 1300);
   // the transformer at the portal, then the approach: two berms and the guard post (no overhead line: nothing in the air to read)
-  set('transfoArea51', 1535, 1150);
+  set('transfoArea51', 1535, 1150); set('patrouilleArea51', 1500, 1098, { ry: 1.2, s: 1.15 }); set('caissesArea51', 1508, 1106, { ry: 0.5, s: 1.4 });
   for (const sd of [-1, 1]) for (const d of [-25, 0, 25]) side('merlonArea51', pk(1440, 1020) + d, sd, 8, 7, { a: [12, 6, 27, sd + d], skin: MAT.sol });
   side('gueriteArea51', pk(1425, 955), 1, 4, 2.2);
 };

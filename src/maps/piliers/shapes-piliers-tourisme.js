@@ -4,13 +4,17 @@
 (function () {
   const pair = f => [-1, 1].map(f), row = (n, f) => Array.from({ length: n }, (_, k) => f(n > 1 ? k / (n - 1) * 2 - 1 : 0, k));
   Object.assign(SHAPES, {
-    // a tiled hip roof w × d (long axis X), ht high, origin at the level of the eaves: concave slopes, the four corners turned up by `lift`, a ridge when w > d (a pyramid when square)
-    toitTemplePiliers: (w = 12, d = 8, ht = 3, lift = 1) => { const a = w / 2, b = d / 2, r = Math.max(0, a - b), bx = r + (a - r) * 0.5, bz = b * 0.5, ym = ht * 0.42, Tr = [];
-      const A = [[a, lift, b], [0, 0, b * 0.96], [-a, lift, b], [-a * 0.97, 0, 0], [-a, lift, -b], [0, 0, -b * 0.96], [a, lift, -b], [a * 0.97, 0, 0]];
-      const B = [[bx, ym, bz], [0, ym, bz], [-bx, ym, bz], [-bx, ym, 0], [-bx, ym, -bz], [0, ym, -bz], [bx, ym, -bz], [bx, ym, 0]], top = p => [Math.max(-r, Math.min(r, p[0])), ht, 0];
-      for (let k = 0; k < 8; k++) { const p = A[k], q = A[(k + 1) % 8], q2 = B[(k + 1) % 8], p2 = B[k]; Tr.push(p, q, q2, p, q2, p2, p2, q2, top(q2), p2, top(q2), top(p2)); }
-      const P = [], UV = []; for (const p of Tr) { P.push(...p); UV.push((p[0] + p[2]) / 2, p[1] / 2 + Math.hypot(p[0], p[2]) / 2); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals(); return g; },
+    // a tiled hip roof w × d (long axis X), ht high, origin at the level of the eaves; a model { tile, wood, stone }: concave slopes that steepen toward the ridge, the four corners swept up by `lift`, a thick eave with its red-brown soffit,
+    // a pale ridge with raised ends when w > d (a finial when square)
+    toitTemplePiliers: (w = 12, d = 8, ht = 3, lift = 1) => { const a = w / 2, b = d / 2, r = Math.max(0, a - b), Z = { tile: [], wood: [], stone: [] }, R = 3, U = [-1, -0.6, 0, 0.6, 1];
+      const at = (sd, u, t, e = 0) => { const k = 1 - t, A = r + (a - r) * k, B = b * k, y = ht * (0.45 * t + 0.55 * t * t) + lift * Math.abs(u) ** 3 * k ** 3 - e, c = u * (sd & 1 ? B : A), o = (sd & 1 ? A : B) * (1 - 0.05 * (1 - u * u) * k); return sd === 0 ? [c, y, o] : sd === 1 ? [o, y, -c] : sd === 2 ? [-c, y, -o] : [-o, y, c]; };
+      const quad = (z, p, q, s, v, c) => { for (const x of [p, q, s, p, s, v]) Z[z].push([...x, c]); };
+      for (let sd = 0; sd < 4; sd++) for (let i = 0; i < 4; i++) { const u0 = U[i], u1 = U[i + 1]; for (let k = 0; k < R; k++) quad('tile', at(sd, u0, k / R), at(sd, u1, k / R), at(sd, u1, (k + 1) / R), at(sd, u0, (k + 1) / R), 0.86 + 0.1 * k);
+        quad('wood', at(sd, u0, 0, 0.3), at(sd, u1, 0, 0.3), at(sd, u1, 0), at(sd, u0, 0), 1.1); const q = [at(sd, u0, 0, 0.3), at(sd, u1, 0, 0.3)]; quad('wood', q[0], q[1], ...[q[1], q[0]].map(p => [p[0] * 0.6, 0.1, p[2] * 0.6]), 0.55); }
+      const bar = (z, x0, x1, y0, y1, e) => { for (const s of [-1, 1]) { quad(z, [x0, y0, s * e], [x1, y0, s * e], [x1, y1, s * e], [x0, y1, s * e], 1); quad(z, [s > 0 ? x1 : x0, y0, -e], [s > 0 ? x1 : x0, y0, e], [s > 0 ? x1 : x0, y1, e], [s > 0 ? x1 : x0, y1, -e], 0.9); } quad(z, [x0, y1, -e], [x1, y1, -e], [x1, y1, e], [x0, y1, e], 1.1); };
+      if (r > 0.6) { bar('stone', -r - 0.3, r + 0.3, ht - 0.15, ht + 0.35, 0.18); for (const s of [-1, 1]) bar('stone', s * r - 0.45, s * r + 0.45, ht + 0.2, ht + 0.95, 0.2); } else bar('stone', -0.28, 0.28, ht - 0.3, ht + 0.8, 0.28);
+      return Object.fromEntries(Object.entries(Z).map(([z, L]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(p => p.slice(0, 3)), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.flatMap(p => [p[3], p[3], p[3]]), 3)); g.computeVertexNormals();
+        const N = g.attributes.normal.array; g.setAttribute('uv', new THREE.Float32BufferAttribute(L.flatMap((p, i) => [(Math.abs(N[i * 3]) > Math.abs(N[i * 3 + 2]) ? p[2] : p[0]) / 2, Math.hypot(p[1], Math.abs(N[i * 3]) > Math.abs(N[i * 3 + 2]) ? p[0] : p[2]) / 2]), 2)); return [z, g]; })); },
     // a hall without its roof, L long and D deep: a stone base 0.8 m high with a step (base = 1), plaster or lacquer walls, a recessed front with a dark door and two lattice windows behind a row of red columns, a ring of beams
     hallePiliers: (L = 20, D = 10, ht = 5, base = 1, wall = 'white') => { const y = base ? 0.8 : 0, n = Math.max(2, Math.round(L / 3.6) + 1);
       return [...(base ? [['stone', D + 2.4, 4, L + 2.4, 0, -1.2, 0], ['stone', 1.4, 0.4, L * 0.45, -D / 2 - 1.9, 0.2, 0]] : []),
@@ -40,26 +44,23 @@
     // a market stall 3.4 m wide, open toward -X: a plank counter with goods, four posts, a sloping cloth awning (v: ochre or blue) with its valance, two lanterns
     etalPiliers: (v = 0) => { const c = v % 2 ? 'cloth2' : 'cloth'; return [['plank', 0.9, 1, 3.2, -0.5, 0.5, 0], ...pair(sx => pair(sz => ['plank', 0.15, sx > 0 ? 3.2 : 2.7, 0.15, sx * 1.1, sx > 0 ? 1.6 : 1.35, sz * 1.7])).flat(), [c, 3.4, 0.12, 4, -0.2, 2.95, 0, [0, 0, 0.2]], [c, 0.1, 0.5, 4, -1.85, 2.4, 0],
       ['plank', 0.3, 2, 3.4, 1.1, 1, 0], ['lamp', 0.5, 0.35, 0.5, -0.5, 1.2, -1], ['brass', 0.5, 0.3, 0.6, -0.5, 1.15, 0], ['white', 0.5, 0.4, 0.5, -0.5, 1.2, 1], ...pair(sz => ['lamp', 0.4, 0.5, 0.4, -1.5, 2.1, sz * 1.5])]; },
-    // a lantern post 3.6 m high: a dark post, an arm toward -X, a red lantern between two brass caps, a tassel
-    lanternePiliers: () => [['dark', 0.22, 3.6, 0.22, 0, 1.8, 0], ['dark', 1.3, 0.14, 0.14, -0.55, 3.5, 0], ['lamp', 0.6, 0.75, 0.6, -1, 2.95, 0], ['brass', 0.66, 0.1, 0.66, -1, 3.36, 0], ['brass', 0.44, 0.1, 0.44, -1, 2.55, 0], ['brass', 0.1, 0.4, 0.1, -1, 2.3, 0]],
-    // a guardian lion of stone on its plinth, looking toward -X, 2.9 m high
-    lionPiliers: () => [['stone', 1.9, 1, 1.2, 0, 0.5, 0], ['stone', 1.3, 0.9, 0.9, 0.15, 1.45, 0], ['stone', 0.6, 1.3, 0.8, -0.4, 1.65, 0], ['stone', 0.8, 0.8, 0.9, -0.5, 2.5, 0], ['stone', 0.5, 0.5, 1.1, -0.15, 2.35, 0]],
+    // a lantern post 3.6 m high: a stone foot, a dark post, a braced arm toward -X; the lantern (lampionPiliers) hangs at [-1, 3.4, 0]
+    lanternePiliers: () => [['stone', 0.5, 2.6, 0.5, 0, -1, 0], ['dark', 0.2, 3.6, 0.2, 0, 1.8, 0], ['dark', 1.4, 0.14, 0.14, -0.55, 3.48, 0], ['dark', 0.7, 0.1, 0.1, -0.28, 3.2, 0, [0, 0, -0.7]], ['brass', 0.3, 0.14, 0.3, 0, 3.66, 0]],
+    // the ticket gates of the park: four lanes between steel posts with their arms, a reader on each, under a light red canopy; the visitors go through toward +X, the row runs along Z, 9 m
+    portillonsPiliers: () => [...row(5, t => [['steel', 1.3, 1, 0.35, 0, 0.5, t * 3.6], ['jaune', 0.3, 0.12, 0.3, -0.35, 1.06, t * 3.6], ['red', 0.35, 3.2, 0.35, 0.9, 1.6, t * 3.6]]).flat(), ...row(4, t => ['steel', 0.08, 0.08, 1.1, 0.1, 0.9, t * 2.7]), ['red', 0.5, 0.45, 9, 0.9, 3.2, 0], ['white', 0.2, 0.8, 5, 0.6, 3.9, 0], ['dark', 0.22, 0.3, 3.8, 0.52, 3.9, 0], ['tile', 3, 0.2, 10, 0.9, 4.5, 0]],
+    // a queue: three rows of posts and red ropes, 6 m along Z
+    filePiliers: () => row(3, x => [...row(4, t => ['brass', 0.09, 1, 0.09, x * 1.3, 0.5, t * 3]), ['red', 0.06, 0.07, 6, x * 1.3, 0.88, 0]]).flat(),
+    // a folding souvenir rack: umbrellas, hats and toys in bright rows, 2 m
+    presentoirPiliers: () => [['plank', 0.7, 0.9, 2, 0, 0.45, 0], ['plank', 0.12, 1.2, 2, 0.32, 1.5, 0], ...row(4, (t, k) => [[['red', 'cloth', 'cloth2', 'jaune'][k], 0.4, 0.22, 0.36, -0.05, 1.02, t * 0.75], [['cloth2', 'jaune', 'red', 'white'][k], 0.16, 0.4, 0.36, 0.2, 1.7, t * 0.75]]).flat()],
     // a park sign on two posts, its board facing ±X
     panneauPiliers: () => [...pair(sz => ['plank', 0.18, 2.8, 0.18, 0, 1.4, sz * 1.1]), ['sign', 0.12, 1.2, 2.4, 0, 2.2, 0]],
     // a bench: two stone feet, a plank seat and back (its back toward +X)
     bancPiliers: () => [...pair(sz => ['stone', 0.5, 0.45, 0.3, 0, 0.22, sz * 0.8]), ['plank', 0.6, 0.1, 2.2, 0, 0.5, 0], ['plank', 0.08, 0.5, 2.2, 0.28, 0.85, 0]],
-    // a parked tour coach, 12 m long along Z (v = 1: green with a cream band), and a minivan
-    autocarPiliers: (v = 0) => [[v ? 'coachB' : 'coach', 2.55, 2.5, 12, 0, 1.75, 0], [v ? 'coach' : 'coachB', 2.6, 0.5, 12.02, 0, 1.1, 0], ['pane', 2.6, 0.9, 10.6, 0, 2.4, -0.2], ['pane', 2.3, 1.3, 0.1, 0, 2.2, -6.01], ['coach', 1.6, 0.3, 3, 0, 3.15, 1], ...[-3.8, 3.2, 4.4].map(z => ['tire', 2.62, 1, 1, 0, 0.5, z])],
-    minibusPiliers: () => [['coach', 2, 1.6, 5.2, 0, 1.25, 0], ['coachB', 2.04, 0.3, 5.22, 0, 0.95, 0], ['pane', 2.05, 0.6, 4.2, 0, 1.65, -0.2], ['pane', 1.8, 0.7, 0.1, 0, 1.6, -2.61], ...pair(sz => ['tire', 2.06, 0.7, 0.7, 0, 0.35, sz * 1.6])],
-    // a still figure 1.7 m high: dark legs, a coloured top (v: one of three), a head, a sun hat on one in two
-    touristePiliers: (v = 0) => [['pane', 0.4, 0.8, 0.28, 0, 0.4, 0], ['shirt' + v % 3, 0.5, 0.65, 0.3, 0, 1.12, 0], ['skin', 0.26, 0.28, 0.26, 0, 1.58, 0], ...(v & 1 ? [['cloth', 0.5, 0.08, 0.5, 0, 1.75, 0]] : [])],
     // a cable-car station without its roof, +X = the way the cables leave: a stone base, the plaster machine room at the back, two side walls, a steel portal over the open mouth, the bull wheel, a paved platform, a glass ticket box
     gareTelePiliers: () => [['stone', 18, 5, 14, 0, -1, 0], ['white', 6, 7, 12, -5, 5, 0], ...pair(sd => [['white', 10, 6, 0.5, 3, 4.5, sd * 5.7], ['steel', 0.6, 7, 0.6, 7.6, 5, sd * 5.5]]).flat(), ['steel', 0.6, 0.8, 12, 7.6, 8.2, 0], ['dark', 0.3, 5, 10.4, -1.9, 4.5, 0],
       ['steel', 5, 0.4, 5, 3, 7.2, 0, [0, 0.785, 0]], ['steel', 5, 0.4, 5, 3, 7.2, 0], ['steel', 0.6, 1.4, 0.6, 3, 7.9, 0], ['pave', 10, 0.3, 11, 3, 1.6, 0], ['glass', 3, 2.6, 3, 5, 3, -3], ['brass', 0.3, 1.2, 5, 8, 7, 0]],
     // a line pylon ht high, X along the cables, which pass 4 m each side of it: a stone footing, two steel legs with struts, a crossarm, the two sheave trains
     pyloneTelePiliers: (ht = 20) => [['stone', 5, 3, 5, 0, -0.5, 0], ...pair(sd => ['steel', 1.2, ht, 1.2, 0, ht / 2, sd * 1.5]), ...Array.from({ length: Math.floor(ht / 6) }, (_, k) => ['steel', 0.5, 0.5, 3, 0, 4 + k * 6, 0]), ['steel', 1.6, 1.2, 10, 0, ht, 0], ...pair(sd => ['steel', 5, 0.7, 0.6, 0, ht + 0.3, sd * 4])],
-    // a cabin hanging from the cable (origin on the cable): the grip, the hanger, a red body with a band of glass
-    cabineTelePiliers: () => [['steel', 1.2, 0.3, 0.4, 0, 0, 0], ['steel', 0.2, 3.2, 0.2, 0, -1.6, 0], ['cabin', 2.8, 0.25, 2.4, 0, -3.15, 0], ['pane', 2.65, 1.1, 2.25, 0, -3.8, 0], ['cabin', 2.6, 1.1, 2.2, 0, -4.9, 0]],
     // the glass lift on a cliff face, ht high (the cliff is on the -X side and leans back 12.5 cm per metre): a stone plinth under a steel canopy, three shafts of steel and pale glass 7 m apart with a car in each at a different height,
     // ring beams every 12 m, struts back to the rock every 24 m, an upper hall and a glazed gangway `gang` metres long to the summit
     ascenseurPiliers: (ht = 150, gang = 18) => { const o = [['stone', 8, 4, 26, 3, -1.4, 0], ['steel', 7, 0.5, 26, 3, 5.2, 0], ...pair(sd => ['steel', 0.5, 5, 0.5, 6, 2.7, sd * 12.5])];
@@ -77,8 +78,6 @@
       return [...Array.from({ length: n }, (_, k) => ['stone', run / n + 0.05, (k + 1) * rise / n + 2, w, (k + 0.5) * run / n, (k + 1) * rise / n / 2 - 1, 0]), ...pair(sd => ['stone', Math.hypot(rise, run), 0.7, 0.35, run / 2, rise / 2 + 0.5, sd * w / 2, [0, 0, an]])]; },
     // a wayside shrine without its roof: a stone base, a red cell open toward -X with a brass figure, an incense burner in front
     oratoirePiliers: () => [['stone', 4.4, 4, 4.4, 0, -1, 0], ['red', 2.6, 2.4, 2.6, 0, 2.2, 0], ['dark', 0.2, 1.6, 1.3, -1.3, 2, 0], ['brass', 0.3, 0.7, 0.5, -1.36, 1.6, 0], ['dark', 0.9, 0.8, 0.9, -3.4, 0.4, 0], ['brass', 1.1, 0.15, 1.1, -3.4, 0.85, 0]],
-    // the incense burner of a temple court: a dark bronze tripod bowl with a brass rim under a small canopy
-    encensoirPiliers: () => [['stone', 3, 0.6, 3, 0, 0.3, 0], ['dark', 1.8, 1, 1.8, 0, 1.5, 0], ['brass', 2, 0.15, 2, 0, 2.05, 0], ...pair(sx => pair(sz => [['dark', 0.25, 0.5, 0.25, sx * 0.7, 0.85, sz * 0.7], ['dark', 0.15, 2.2, 0.15, sx * 0.85, 3.1, sz * 0.85]])).flat(2), ['dark', 2.6, 0.25, 2.6, 0, 4.3, 0], ['brass', 0.4, 0.6, 0.4, 0, 4.7, 0]],
     // a timber lookout tower without its roof: four posts, a deck half-way and one at ht with lattice rails, cross braces, two flights of stairs
     tourGuetPiliers: (ht = 14) => { const a = 2.4, br = Math.hypot(2 * a, ht / 2), an = Math.atan2(ht / 2, 2 * a);
       return [...pair(sx => pair(sz => ['plank', 0.45, ht + 6.2, 0.45, sx * a, (ht + 0.2) / 2, sz * a])).flat(),

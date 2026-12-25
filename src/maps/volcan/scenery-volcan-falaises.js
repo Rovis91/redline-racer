@@ -13,12 +13,12 @@
   for (const [a, b] of [[1600, 2020], [2460, 2740], [3460, 3720]]) { track(range(a, b, 22).map(pk => beside(pk, -1, 9)), 2.2); by('piquetVolcan', range(a + 10, b, 44), -1, 5.5, { s: 1.5 }); }
   by('chenilleVolcan', 1850, -1, 9, { turn: 1.57 }); by('caissesVolcan', 1841, -1, 9, { a: [6] }); by('chenilleVolcan', 2600, -1, 9, { turn: -1.57, a: ['white'] });
   by('conteneurVolcan', 2150, -1, 12, { a: [4, 'orange'] }); by('mastVolcan', 2162, -1, 13, { a: [14] }); by('solaireVolcan', 2138, -1, 12, { a: [2] });
-  [[2330, 22, 15], [2347, 36, 11], [2363, 18, 9], [2900, 24, 13], [2918, 34, 10], [3300, 20, 12]].forEach(([pk, off, ht], i) => { by('vapeurVolcan', pk, -1, off, { m: 'steam', a: [ht, 1.2, i] }); by('rocherVolcan', pk, -1, off, { m: 'scoria', a: [5, 1.6, 5, i] }); by('capteurVolcan', pk + 4, -1, off - 4); });
+  [[2330, 22, 15], [2347, 36, 11], [2363, 18, 9], [2900, 24, 13], [2918, 34, 10], [3300, 20, 12]].forEach(([pk, off, ht], i) => { by('vapeurVolcan', pk, -1, off, { a: [ht, 1.2, i] }); by('capteurVolcan', pk + 4, -1, off - 4); });
   // the needle: a volcanic plug 100 m high inside the horseshoe; scree at its foot
-  set('aiguilleVolcan', 276, -1428, { m: 'rock', a: [105, 24] }); [[236, -1400], [312, -1410], [300, -1466], [246, -1462], [276, -1380]].forEach(([x, z], i) => set('rocherVolcan', x, z, { m: 'rock', a: [14, 8 + i * 2, 14, i] }));
+  set('aiguilleVolcan', 276, -1428, { a: [105, 24] }); [[236, -1400], [312, -1410], [300, -1466], [246, -1462], [276, -1380]].forEach(([x, z], i) => set('rocherVolcan', x, z, { m: 'rock', a: [14, 8 + i * 2, 14, i] }));
   // the pass (232 m): the relay mast of the expedition on the cliff top, the radio link to the mainland; stacks and skerries in the sea below
   by('mastVolcan', 3160, 1, 10, { a: [30] }); by('conteneurVolcan', 3140, 1, 8, { a: [4, 'white'] }); by('solaireVolcan', 3184, 1, 8, { turn: 3.14, a: [3] });
-  [[620, -1450, 20, 60], [520, -1720, 16, 44], [120, -1790, 22, 70], [1060, -300, 18, 52], [1110, -640, 14, 40], [1150, -1010, 22, 66], [1040, -1290, 16, 48], [-420, -1700, 14, 40]].forEach(([x, z, r, ht], i) => set('ilotVolcan', x, z, { y: 0, m: 'rock', a: [r, ht, i + 4] }));
+  [[620, -1450, 20, 60], [520, -1720, 16, 44], [120, -1790, 22, 70], [1060, -300, 18, 52], [1110, -640, 14, 40], [1150, -1010, 22, 66], [1040, -1290, 16, 48], [-420, -1700, 14, 40]].forEach(([x, z, r, ht], i) => set('ilotVolcan', x, z, { y: 0, a: [r, ht, i + 4] }));
   // the base camp, on the island side of the road before the gallery (PK 3740 to 3990): a levelled gravel pad; laboratory and store containers along the road, sleeping domes behind them, the mast, the solar field, fuel, vehicles
   const K = 3740; drape('gravel', range(K, K + 240, 26).map(pk => [...beside(pk, -1, 31), 31]), 0.3);
   by('panneauVolcan', K - 6, -1, 1.6, { a: ['orange', 1.8] }); by('drapeauVolcan', K + 16, -1, 6, { a: [9, 'orange'] }); by('conteneurVolcan', K + 30, -1, 30, { a: [3, 'white'] });
@@ -31,4 +31,7 @@
   by('caissesVolcan', [K + 120, K + 186], -1, 4, { a: [9], seed: 1 }); by('meteoVolcan', K + 198, -1, 22);
   // the instrument cable leaves the camp for the caldera on low trestles along the road, into the gallery
   line(range(K + 100, 4022, 9), 1, 2, 'treteauVolcan', [], [['dark', 0.12, 0, 0.98]]);
+  // the scientists: at the stations, at the weather mast, in the camp; the car of the expedition at the pass
+
+  by('jeepVolcan', 3126, 1, 6, { turn: 0.2 }); by('jeepVolcan', K + 24, -1, 5, { turn: 1.5, a: ['white'] });
 };

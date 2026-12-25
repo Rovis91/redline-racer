@@ -1,6 +1,6 @@
 # Art style
 
-A late 1990s console racer: low-poly shapes, pixel textures, low resolution, few colours, ordered dithering. Everything is drawn in code. The values are in `src/engine/game.js` (look) and `src/data/maps.js` (sky, light and colours of each map).
+A late 1990s console racer: low-poly shapes, pixel textures, low resolution, few colours, ordered dithering. Textures and straight shapes are drawn in code; organic shapes are sculpted by script. The values are in `src/engine/game.js` (look) and `src/data/maps.js` (sky, light and colours of each map).
 
 ## The road comes first
 
@@ -25,6 +25,21 @@ At speed and at this resolution, the player must read the road, the next corner 
 - **Geology and water make sense**: plausible slopes, water levels, sources and outlets.
 - **One wind per map**: smoke, flags, palms and waves agree.
 
+## Construction
+
+One way of building for all maps: chunky volumes, short painted touches, hard shadows. A map chooses its palette, species, architecture and landmarks, never the construction. `egee` is the reference.
+
+- **True size**, in metres: doors, storeys, people, cars. Only landmarks are exaggerated.
+- **Shapes** have chamfered edges, visible facets, and a silhouette that reads in flat black.
+- **Volumes** are darker at the foot and lighter on top, contact shadow included.
+- **Road**: discrete flecks give the speed; no streaks, no large empty patch.
+- **Shoulder**: one flat tone, clearly lighter than the road (`--measure` of `tools/plan.js`); nothing raised on it unless it collides.
+- **Walls**: a continuous cap lighter than the face, a face darker than the shoulder.
+- **Trees**: a forked trunk whose branches carry a few large faceted masses; no crossed planes near the road.
+- **Rocks**: one main block with large split planes, one or two fallen ones.
+- **People and statues**: head, shoulders and arms distinct from the road.
+- **Night**: pools of light under the lamps, lit windows, ground still visible between two lamps.
+
 ## Light
 
 - A tunnel is a dark mouth from outside, too dark for a moment on entry, dazzling at the exit. Always a ramp, never a switch.
@@ -32,6 +47,7 @@ At speed and at this resolution, the player must read the road, the next corner 
 - Weak headlights on snow and at dawn: a full beam washes out the road.
 - Water has filtered textures and a mirror image; a wet road mirrors too. Elsewhere, linear filtering breaks the pixel look, above all on near rock and walls; use it only against a pattern that shimmers.
 - Glow stays small.
+- The effects of speed stay light in normal driving. Full strength is earned: a great straight, or the pace of the gold ghost held without a contact.
 
 ## Avoid
 

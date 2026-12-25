@@ -42,7 +42,7 @@
   };
   const near = (h, x, z) => { const S = h.S;
     let cache = CELLS.get(S); if (!cache) { cache = { tree: roadTree(S, S.map((_, i) => i)), cells: new Map() }; CELLS.set(S, cache); }
-    const C = cache.cells, cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE), k = cx + ':' + cz; let L = C.get(k);
+    const C = cache.cells, cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE), k = cx * 4194304 + cz; let L = C.get(k);
     if (!L) { L = roadCandidates(S, cache.tree, (cx + 0.5) * CELL_SIZE, (cz + 0.5) * CELL_SIZE); C.set(k, L); }
     let b = 0, bd = 1e18; for (const i of L) { const s = S[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
   const pt = (h, i) => near(h, h.M.pts[i][0] * h.M.sc, h.M.pts[i][1] * h.M.sc); // nearest track sample to control point i
@@ -54,7 +54,12 @@
     }
     return (x, z) => { const list = cells.get(key(x, z)); if (list) for (const b of list) if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) return true; return false; };
   };
-  const indexed = (h, g) => { const A = Object.entries(g.attributes), vu = new Map(), retain = [], idx = []; for (let i = 0; i < g.attributes.position.count; i++) { const k = A.map(([, a]) => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize))).join(); let j = vu.get(k); if (j === undefined) { vu.set(k, j = retain.length); retain.push(i); } idx.push(j); } const G = new h.THREE.BufferGeometry(); for (const [n, a] of A) G.setAttribute(n, new h.THREE.Float32BufferAttribute(retain.flatMap(i => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize))), a.itemSize)); G.setIndex(idx); G.userData = g.userData; return G; }; // the zones of an assembly arrive unindexed (36 vertices per box): same triangles, identical vertices shared (24 per box)
+  const indexed = (h, g) => { const A = Object.entries(g.attributes), n = g.attributes.position.count, W = A.reduce((s, [, a]) => s + a.itemSize, 0), V = new Float32Array(n * W), R = new Int32Array(V.buffer), B = 2 << Math.ceil(Math.log2(n + 1)), table = new Int32Array(B).fill(-1), first = [], idx = [];
+    let o = 0; for (const [, { array, itemSize }] of A) { for (let i = 0; i < n; i++) for (let e = 0; e < itemSize; e++) V[i * W + o + e] = array[i * itemSize + e] + 0; o += itemSize; } // (+ 0: no negative zero)
+    for (let i = 0; i < n; i++) { let k = 7; for (let e = 0; e < W; e++) { k = Math.imul(k ^ R[i * W + e], 0x9E3779B1); k ^= k >>> 15; } for (k &= B - 1; ; k = (k + 1) & (B - 1)) { const u = table[k]; if (u < 0) { table[k] = idx[i] = first.length; first.push(i); break; } let e = 0; while (e < W && R[first[u] * W + e] === R[i * W + e]) e++; if (e === W) { idx[i] = u; break; } } }
+    const G = new h.THREE.BufferGeometry(); o = 0; for (const [name, { itemSize }] of A) { const D = new Float32Array(first.length * itemSize); first.forEach((v, j) => { for (let e = 0; e < itemSize; e++) D[j * itemSize + e] = V[v * W + o + e]; }); G.setAttribute(name, new h.THREE.BufferAttribute(D, itemSize)); o += itemSize; } G.setIndex(idx); G.userData = g.userData; return G; }; // the zones of an assembly arrive unindexed (36 vertices per box): same triangles, identical vertices shared (24 per box)
+  // f = what SHAPES[label] returned: a geometry, or { zone: geometry }. Its name goes with it: the destruction finds there what it is made of, and that it is alive (damage-scenery.js)
+  const named = (label, f) => { if (f.isBufferGeometry) f.userData.shape = label; else if (!Array.isArray(f)) for (const zone in f) Object.assign(f[zone].userData, { shape: label, zone }); return f; };
   // places an assembly in number: one draw pass per zone, whatever the number of copies. Element as for inst; o.a = settings of the shape; o.tintMat = the zone that takes the colour of each element (8th value: 0xrrggbb)
   const insts = (h, label, skin, list, o = {}) => Object.entries(h.zones(label, skin, ...(o.a || []))).map(([zn, g]) => {
     const m = inst(h, indexed(h, g), skin[zn], list); if (zn === o.tintMat && list.length) { list.forEach((p, i) => m.setColorAt(i, new h.THREE.Color(p[7]))); m.instanceColor.needsUpdate = true; } return m;
@@ -112,7 +117,7 @@
         const p = 1 - N[k * 3 + 1], d = D[k], y = Y[k], x = pos[k * 3], z = pos[k * 3 + 2], hs = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453 % 1; // p: 0 flat, 1 vertical
         layerSet.slice(0, 4).forEach((c, i) => { C[k * 4 + i] = Math.max(0, Math.min(1, (c.slope ? ss(c.slope[0], c.slope[1], p) : 1) * (c.edgePt ? 1 - ss(c.edgePt[0], c.edgePt[1], d) : 1) * (c.high ? ss(c.high[0], c.high[1], y) : 1) * (c.low ? 1 - ss(c.low[0], c.low[1], y) : 1) * (c.weight ? c.weight(x, z, y, p, d) : 1) + (c.noise || 0) * hs)); });
       }
-      g.setAttribute('layer', new THREE.BufferAttribute(C, 4)); mt = mt.clone(); mt.userData.layerSet = layerSet.slice(0, 4).map(c => ({ map: c.map || h.tx(...c.tex), rep: c.rep || 1 }));
+      g.setAttribute('layer', new THREE.BufferAttribute(C, 4)); mt = mt.clone(); mt.userData.layerSet = layerSet.slice(0, 4).map(c => ({ map: c.map || h.tx(...c.tex), rep: c.rep || 1, side: c.side }));
     }
     const mesh = new THREE.Mesh(g, mt); mesh.receiveShadow = true; h.scene.add(mesh);
     const readBar = A => (x, z) => { // bilinear interpolation in the grid
@@ -123,5 +128,31 @@
   }
 
   window.SCENERY = {}; // each scenery-<map>.js adds its function to it, via Object.assign
-  window.PLACERS = { inst, near, pt, boxMask, indexed, insts, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
+  // away(p, b): metres on the plan from the eye p to a box b (THREE.Box3 or anything with min and max). What switches a block of scenery measures it from what the block really holds: a piece laid by its foot in a square reaches out of it, and changed under the driver's nose
+  const away = (p, b) => Math.hypot(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z));
+  // Small grey pigeons (the shape "pigeon" of shapes-paris.js) perched on the roadway, a dozen per flock; they fly off when the car comes and are set back down for the next lap. at = track sample of each flock, rand = the map's own fixed draw. Returns a tick(dt, car).
+  function pigeons(h, at, rand) {
+    const { S, N } = h, d = new h.THREE.Object3D();
+    const flights = at.map(i0 => ({ i0, en: 0, t: 0, p: Array.from({ length: 12 }, () => { const s = S[(i0 + (rand() * 8 | 0)) % N], e = rand() * 10 - 5;
+      return { x: s.x - s.tz * e, y: s.y, z: s.z + s.tx * e, r: rand() * 6.28, vx: rand() * 6 - 3, vy: 3 + rand() * 3, vz: rand() * 6 - 3 }; }) }));
+    const birds = insts(h, 'pigeon', { feather: h.mat('paint', { c: 0x7a7c84 }), headEl: h.mat('paint', { c: 0x4a5058 }) }, flights.flatMap(v => v.p.map(q => [q.x, q.y, q.z, q.r]))); for (const m of birds) m.userData.dyn = 1;
+    const put = (k, x, y, z, r, e) => { d.position.set(x, y, z); d.rotation.set(0, r, 0); d.scale.setScalar(e); d.updateMatrix(); for (const m of birds) m.setMatrixAt(k, d.matrix); };
+    return (dt, car) => { let k = 0, moves = 0; for (const v of flights) { const e = (v.i0 - car.idx + N) % N;
+        if (!v.en && e < 22 && e > 0) { v.en = 1; v.t = 0; } else if (v.en && e > 300 && e < N - 300) { v.en = 0; v.p.forEach((q, j) => put(k + j, q.x, q.y, q.z, q.r, 1)); moves = 1; }
+        if (v.en && v.t < 5) { v.t += dt; const t = v.t; v.p.forEach((q, j) => put(k + j, q.x + q.vx * t, q.y + q.vy * t + 0.3 * t * t, q.z + q.vz * t, Math.atan2(-q.vz, q.vx), t < 4.5 ? 1 : 0)); moves = 1; }
+        k += v.p.length; }
+      if (moves) for (const m of birds) m.instanceMatrix.needsUpdate = true; };
+  }
+  // Bars of lit air, all in one mesh: list = [[from, direction, length, hu, hv], ...], hu x hv metres in half-section; additive, and nothing at both ends (vertex colours), so they never show an edge.
+  // (not boxes, which read as pale solids: sheets along the light, five standing and two lying, each fading to nothing along its edges: seen from any side it is streaks of lit air)
+  function shafts(h, list, hex, op) {
+    const { THREE } = h, V = THREE.Vector3, P = [], C = [], ix = [];
+    for (const [A, L, len, hu, hv] of list) { const Lv = new V(...L).normalize(), u = new V(Lv.z, 0, -Lv.x); if (u.length() < 1e-3) u.set(1, 0, 0); u.normalize(); const v = new V().crossVectors(Lv, u);
+      const sheet = (o, w) => { const n = P.length / 3; [[0, 0], [0.14, 1], [0.7, 0.75], [1, 0]].forEach(([f, a], r) => { for (const [e, k] of [[-1, 0], [-0.4, a], [0.4, a], [1, 0]]) { const p = new V(...A).addScaledVector(Lv, f * len).add(o).addScaledVector(w, e); P.push(p.x, p.y, p.z); C.push(k, k, k); }
+        if (r) for (let k = 0; k < 3; k++) { const a0 = n + (r - 1) * 4 + k, b0 = n + r * 4 + k; ix.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0); } }); };
+      for (const e of [-0.8, -0.4, 0, 0.4, 0.8]) sheet(u.clone().multiplyScalar(e * hu), v.clone().multiplyScalar(hv)); for (const e of [-0.45, 0.45]) sheet(v.clone().multiplyScalar(e * hv), u.clone().multiplyScalar(hu)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.userData.dyn = 1; m.renderOrder = 4; h.scene.add(m); return m;
+  }
+  window.PLACERS = { away, inst, pigeons, shafts, near, pt, boxMask, indexed, insts, named, GLOW, boxMesh, block, edgePt, marker, weld, terrain }; // the shared placers, for the map files
 })();

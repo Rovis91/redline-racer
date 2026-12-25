@@ -21,4 +21,8 @@
   // the power line leaves the village for the base camp: wooden poles on the island side of the road
   line(range(400, 1560, 46), -1, 2.5, 'poteauVolcan', [10], [['dark', 0.07, -1.3, 9.45], ['dark', 0.07, 1.3, 9.45]]);
   by('panneauVolcan', 430, 1, 1.6, { a: ['yellow', 1.3] });                                       // sheep on the road
+  // what a farm needs beside its yard: the tractor and the trailer of bales, hay drying on its wires, ponies in a paddock of their own, the farmers
+  [[672, -1, 0.4, 'red'], [960, -1, 2.6, 'green'], [1262, -1, 0.6, 'red'], [1096, 1, 2.8, 'blue']].forEach(([pk, sd, turn, tint]) => by('tracteurVolcan', pk, sd, 10, { turn, a: [tint] }));
+  for (const [pk, sd, off] of [[540, -1, 9], [585, -1, 38], [820, -1, 9], [1325, -1, 9], [1380, -1, 38], [690, 1, 9], [1200, 1, 9]]) by('foinVolcan', [pk, pk + 14], sd, off, { a: [12], seed: 1 });
+  [[640, 1, 14, 0, 0], [652, 1, 18, 1, 1], [668, 1, 12, 1, 2], [1020, -1, 16, 0, 1], [1034, -1, 22, 1, 0], [1225, 1, 13, 1, 0], [1240, 1, 17, 0, 2]].forEach(([pk, sd, off, pose, coat], i) => by('poneyVolcan', pk, sd, off, { turn: i * 1.9, a: [pose, coat] }));
 };

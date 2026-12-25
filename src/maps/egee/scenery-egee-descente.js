@@ -17,7 +17,7 @@
   house(3830, -1, 12, 9, 5, 11, 16); house(4190, -1, 12, 9, 5, 12, 2);                                                            // two farms
   set('tourEgee', 3565, -1, 15, { a: [3.6, 3, 6, 10, 8], skin: MAT.pierre });                                                     // the stump of an old mill
   for (const pk of [3705, 3960, 4215]) path(pk, 13, pk + 12, 46, 1, 11);                                                           // stairs down the sea-side terraces
-  set('pigeonnierEgee', 3782, 1, 21); set('pigeonnierEgee', 4132, -1, 17);
+  set('pigeonnierEgee', 3782, 1, 21); set('citerneEgee', 4132, -1, 14); plant('cypres', 4140, -1, 17, 1.1); plant('figue', 4124, -1, 13, 1);
   set('puitsEgee', 3846, -1, 6.5); set('puitsEgee', 4204, -1, 6.5); set('citerneEgee', 3905, -1, 6.5); pen(3660, -1, 8, 5); pen(4290, -1, 8, 4);
   for (const pk of [3722, 3798, 4012, 4088, 4272, 4348]) cross('pierre', pk, -1, 4, 40);
   set('pickupEgee', 3816, -1, 7.5, { skin: { ...MAT, coque: MAT.corail } }); set('scooterEgee', 4180, -1, 7, { ry: 0.3, skin: { ...MAT, coque: MAT.bleu } });

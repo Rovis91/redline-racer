@@ -33,9 +33,9 @@
       const line = (i0, i1, o, stepSec = 2) => { const l = []; for (let i = i0; i <= i1; i += stepSec) l.push(off(i, typeof o === 'function' ? o(S[i % N], i) : o)); return l; };
 
       // materials of the large masses (non-directional grain)
-      const mSand = grain('#cdbb8e', ['#c2ae80', '#d8c89e', '#b8a476']), mCircuit = grain('#a8946c', ['#9c8860', '#b4a078', '#8e7c58'], OFF, 0.3), mGround = grain('#bdb48e', ['#a9a078', '#cfc8a6', '#8f9462']);
+      const mSand = grain('#e6d8b2', ['#d8c89e', '#f2e8cc', '#cebc90']), mCircuit = grain('#92794f', ['#846c44', '#a08a5e', '#7a643e'], OFF, 0.45), mGround = grain('#bdb48e', ['#a9a078', '#cfc8a6', '#8f9462']);
       const mSlab = h.mat('pavingQuinta'), mRock = grain('#ddd2b2', ['#c8bc98', '#ece2c6', '#b4a884'], { side: D }), mRockS = grain('#3e3628', ['#342e22', '#4c4432', '#2c3026'], { side: D });
-      const mSascab = grain('#d2c8ae', ['#c4baa0', '#ddd4bc'], OFF, 0.3), mRiprap = grain('#a8a294', ['#8e887a', '#c0baac', '#787266'], { side: D }), mWood = h.mat('boards', { side: D }), mBoards = h.mat('boardsQuay');
+      const mSascab = grain('#a8987a', ['#9a8a6c', '#b6a688'], OFF, 0.4), mRiprap = grain('#a8a294', ['#8e887a', '#c0baac', '#787266'], { side: D }), mWood = h.mat('boards', { side: D }), mBoards = h.mat('boardsQuay');
       const mSeaB = grain('#9fe3d2', ['#b4ecde', '#8ad8c8'], { smooth: 1 }), mSea = grain('#4fcbc3', ['#62d4cc', '#42bfb8'], { smooth: 1 }), mSeaL = grain('#146a8c', ['#1a7496', '#105e80'], { smooth: 1 });
       const mLagoon = grain('#5d9480', ['#689e8a', '#528874', '#7a9a6a'], { smooth: 1 }), mCenote = grain('#2fb3d0', ['#49c4dc', '#27a6c4'], { smooth: 1, transparent: true, opacity: 0.5, depthWrite: false });
       const mBg = h.mat('paint', { c: 0x0b3f63 }), mHigh = grain('#d8d2b8', ['#c4c0a4', '#e6e2cc']);
@@ -82,7 +82,9 @@
 
       // ---------- coverings laid on the roadway (the 307 and the dike's asphalt is the engine's) ----------
       const tr = (a, b, m0 = 0, m1 = 0) => { const i0 = (P(a) - m0 + N) % N; return [i0, (P(b) + m1 - i0 + N) % N]; };
+      { const mTrack = grain('#cdb98a', ['#c0ab7c', '#d8c79c'], OFF, 0.4); for (const [d, p] of [[-10.6, 0], [-13.4, 2], [10.8, 4]]) for (const e of [0, 1.5]) { const o = s => d + e + 1.1 * Math.sin(s.x * 0.021 + p); h.ribbon(...tr(43, 3, 0, -14), s => o(s), 0.012, s => o(s) + 0.3, 0.012, mTrack, 4); } } // tyre tracks in the soft sand, on either side of the hard strip
       h.ribbon(...tr(43, 3, -6, 4), -W, 0.02, W, 0.02, mCircuit, 12);                                   // hard beach sand
+      { const n0 = tr(43, 3, -6, 4), lip = [[-0.5, -0.065], [-0.04, 0.02], [0.1, 0.02], [0.6, -0.075]]; for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) { const [a, b] = sg < 0 ? [lip[k + 1], lip[k]] : [lip[k], lip[k + 1]]; h.ribbon(...n0, s => sg * (s.w + a[0]), a[1], s => sg * (s.w + b[0]), b[1], mSand, 12); } } // a low ridge of sand over the top edge of the engine's wall, which drew a dark line on the beach
       h.ribbon(...tr(11, 20, 4, 18), s => -s.w, 0.02, s => s.w, 0.02, h.mat('pavingQuinta', { ...OFF, rep: [3, 1] }), 8); // town paving
       h.ribbon(i25 + 10, tT - i25 - 10, s => -s.w, 0.02, s => s.w, 0.02, mSascab, 12); h.ribbon(t1, ix - t1 + 14, s => -s.w, 0.02, s => s.w, 0.02, mSascab, 12); // cenote sascab
       // asphalt of the 307 and the dike (X-1, X-10): worn grey with grain, yellow edge line, broken centre line; laid by the scenery, without the shiny puddles of the engine's roadway
@@ -90,7 +92,7 @@
         for (const [i0, n] of [[P(20) + 15, i25 + 10 - P(20) - 15], [P(42) - 4, (P(43) + 10 - P(42) + N) % N]]) { h.ribbon(i0, n, s => -s.w, 0.025, s => s.w, 0.025, mBit, 12);
           for (const sg of [-1, 1]) h.ribbon(i0, n, s => sg * (s.w - 0.75), 0.04, s => sg * (s.w - 0.5), 0.04, yellow, 8); ribbonFn(i0, n, -0.12, 0.04, 0.12, 0.04, whiteN, i => i % 9 < 3, 8); } }
       // the mangrove path (the author's return): a light earth roadway edged with pile planks, at water level, instead of asphalt
-      { const i0 = ix + 14, n = P(42) - 4 - i0, mTerre = grain('#a99a74', ['#9e8f6a', '#b4a680', '#94865f'], OFF, 0.3); h.ribbon(i0, n, s => -s.w, 0.025, s => s.w, 0.025, mTerre, 12);
+      { const i0 = ix + 14, n = P(42) - 4 - i0, mTerre = grain('#94805a', ['#86724e', '#a28e68', '#7c6a46'], OFF, 0.45); h.ribbon(i0, n, s => -s.w, 0.025, s => s.w, 0.025, mTerre, 12);
         for (const sg of [-1, 1]) { h.ribbon(i0, n, s => sg * (s.w + 0.05), 0.4, s => sg * (s.w + 0.05), -0.5, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.05), 0.4, s => sg * (s.w + 0.5), 0.4, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.5), 0.4, s => sg * (s.w + 0.5), -1.2, mWood, 6); } }
       // embankment of the 307's crest (the road passes above the flat ground)
       for (const sg of [-1, 1]) ribbonFn(P(22), P(25) + 20 - P(22), s => sg * (s.w + 0.4), -0.03, s => sg * (s.w + 0.6 + 2.6 * Math.max(0, s.y)), s => -s.y - 0.07, mGround, i => S[i].y > 0.08, 12);
@@ -110,7 +112,7 @@
       const gap = (x, z) => { let b = dPlace(x, z); for (let i = 0; i < N; i += 2) { const s = S[i], d = Math.hypot(s.x - x, s.z - z) - s.w; if (d < b) b = d; } return b; }; // distance to what rolls
       const within = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
       const face = (s, sd) => Math.atan2(-sd * s.tz, sd * s.tx); // Y rotation: the local -Z of an object placed on side sd faces the road, its local X runs along it
-      const col = (c, o = {}) => h.mat('paint', { c, ...o }), tinted = (m, l) => { if (l.length) { l.forEach((p, i) => m.setColorAt(i, new THREE.Color(p[7]))); m.instanceColor.needsUpdate = true; } return m; };
+      const col = (c, o = {}) => { const m = h.mat('paint', { c, ...o }); if (!Object.keys(o).some(k => k !== 'side' && k !== 'emis')) Object.assign(m.userData, { family: 'paintPlage', plain: o }); return m; } /* one draw pass for all the plain paints */, tinted = (m, l) => { if (l.length) { l.forEach((p, i) => m.setColorAt(i, new THREE.Color(p[7]))); m.instanceColor.needsUpdate = true; } return m; };
       const PINK = 0xe8468c, TEAL = 0x1fb5a8, YELLOW = 0xf2c230, PARTY = [PINK, TEAL, YELLOW];
       const trunk = grain('#7a6a58', ['#5a4a3a', '#94846e']), frond = grain('#3f7a22', ['#5a9a2a', '#2f6a1e'], { side: D }), mThatch = h.mat('thatch', { side: D }), mStucco = h.mat('stuccoPale');
       const MZ = { wood: mWood, thatch: mThatch, stucco: mStucco, intoWall: mStucco, acro: col(0xf4ecd8), shadows: col(0x5e4a3c), awning: h.mat('toldo', { side: D }, '#25406b', '#f4ecd8'), signboard: col(0x25406b), shutter: col(0x2f7f8f), slab: col(0xe6dcc4), lowwall: col(0xefe6d0),
@@ -128,40 +130,65 @@
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
         const me = new THREE.Mesh(g, m); h.scene.add(me); return me;
       };
-      const mBanner = h.mat('streamerPlage', { emis: 1, transparent: true, alphaTest: 0.5, side: D }), mBulb = h.mat('bulbs', { emis: 1, transparent: true, alphaTest: 0.5, side: D, fog: false });
-      const L = { poles: [], cocos: [], boxwood: [], crownList: [], trunks: [], lamp: [], polesE: [], palapas: [], stalls: [], benches: [], mangroves: [], flamingos: [], boats: [], cubes: [], pennants: [], pickups: [], motorbikes: [], deckchairs: [], pools: [] };
+      const mBanner = h.mat('streamerPlage', { emis: 1, alphaTest: 0.5, side: D }), mBulb = h.mat('bulbs', { emis: 1, alphaTest: 0.5, side: D, fog: false }) /* cut out, not transparent: the engine merges them */;
+      // put: a small-parts shape (zones grain, leaf, blade, tint, mural) at (x, y, z), turned by ry, scaled by s (a number or [sx, sy, sz]), its tint zone in colour c. Everything put is written at the end (flush, below) into one mesh per material
+      // and per square of 200 m, in two versions: whole, and beyond 160 m a light one (plants with few faces, buildings without their small bars, nothing smaller than a parasol). What stands more than 130 m from the road goes in squares of 1200 m
+      const mGrain = h.mat('grainPlage', { side: D }), KIT = { grain: mGrain, tint: mGrain, leaf: h.mat('hojaPlage', { side: D }), mural: h.mat('muralPlage', { side: D }) }, SOUP = []; KIT.blade = KIT.leaf.clone(); for (const m of Object.values(KIT)) m.vertexColors = true; h.scene.userData.skin = { ...MZ, ...KIT }; // skin: read by pages/gallery.html
+      const put = (label, a, x, y, z, ry = 0, s = 1, c = 0xffffff) => { SOUP.push([label, a, x, y, z, ry, s, c]); };
+      const PLANTS = /^(palm|ceiba|selva|mangle|shrub)Plage/, LIGHT = /^(house|block|hotel|iglesia|hut|faro|tienda|torre|palapa|thatch|parasol|parada|puesto|mesa)Plage/, SAME = /^(rock|catamaran|lancha|pillar)Plage/, BLOSSOM = /^(hibiscus|bougain)Plage/;
+      const flush = () => { const geos = new Map(), cells = new Map(), C = new THREE.Color(), get = (kg, f) => geos.get(kg) || geos.set(kg, Object.entries(f()).map(([zn, g]) => { g.computeBoundingBox(); return [zn, g]; })).get(kg);
+        // nothing over the road: a piece that comes more than 25 cm inside the drivable band, below 5.5 m, moves back up to 8 m, else it is taken out, whatever placed it
+        const over = ([label, a, x, y, z, ry, s], L) => { if (gap(x, z) > 24) return false; const [sx, sy, sz] = s.length ? s : [s, s, s], co = Math.cos(ry), si = Math.sin(ry); for (const [, g] of L) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) { const px = p[i] * sx, pz = p[i + 2] * sz, X = x + px * co + pz * si, Z = z - px * si + pz * co, q = S[near(h, X, Z)], Y = y + p[i + 1] * sy - q.y; if (Y > 0.06 && Y < 5.5 && Math.hypot(q.x - X, q.z - Z) < q.w - 0.25) return true; } } return false; };
+        for (const e of SOUP) { const [label, a] = e, full = get(label + a, () => SHAPES[label](...a)); let back = 0;
+          for (const q = S[near(h, e[2], e[4])], dx = e[2] - q.x, dz = e[4] - q.z, l = Math.hypot(dx, dz) || 1; back < 9 && over(e, full); back++) { e[2] += dx / l; e[4] += dz / l; }
+          if (back > 8) continue; const [, , x, y, z, ry, s, c] = e;
+          const far = PLANTS.test(label) ? get(label + [a.length > 1 ? a[0] : 1, 1], () => SHAPES[label](...(a.length > 1 ? [a[0], 1] : [1]))) : LIGHT.test(label) ? get('lite' + label + a, () => SHAPES.litePlage(label, ...a)) : SAME.test(label) ? full : [], CELL = gap(x, z) > 130 ? 1200 : 200, cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), ck = CELL + ':' + cx + ':' + cz; if (!cells.has(ck)) cells.set(ck, { far: CELL > 200, cx: (cx + 0.5) * CELL, cz: (cz + 0.5) * CELL, lv: [new Map(), new Map()] });
+          [full, far].forEach((l, v) => { for (const [zn, g] of l) { const m = KIT[zn], M = cells.get(ck).lv[v]; if (!M.has(m)) M.set(m, { n: 0, l: [] }); const b = M.get(m); b.n += g.attributes.position.count; b.l.push([g, zn === 'tint' || zn === 'blade' || zn === 'leaf' && !BLOSSOM.test(label) && !LIGHT.test(label) ? c : 0xffffff, x, y, z, ry, s, e, zn]); } }); }
+        for (const { far, cx, cz, lv } of cells.values()) { const lod = new THREE.LOD(), box = new THREE.Box3(), eye = new THREE.Vector3(), BUILT = new Map(); let syncs = [], read = 0; h.scene.add(lod); // in world coordinates, as the destruction writes them. BUILT: thing -> zone -> where its vertices are
+          if (!far) lod.update = cam => { const [a, b] = lod.levels, on = box.hurt || PLACERS.away(eye.setFromMatrixPosition(cam.matrixWorld), box) < 75; a.object.visible = on; b.object.visible = !on; if (!on || !read) { read = 1; for (const f of syncs) f(); } }; // from what the cell holds, not from its centre
+          lv.forEach((M, v) => { if (far && !v) return; const grp = new THREE.Group(); lod.addLevel(grp, far ? 0 : v * 160);
+            for (const [m, { n, l }] of M) { const P = new Float32Array(n * 3), U = new Float32Array(n * 2), Q = new Int8Array(n * 3), K = new Uint8Array(n * 3), at = []; let b = 0;
+              for (const [g, c, x, y, z, ry, s, e, zn] of l) { at.push([e, zn, b, g.attributes.position.count]); const { position: p, normal: q, uv, color } = g.attributes, co = Math.cos(ry), si = Math.sin(ry), [sx, sy, sz] = s.length ? s : [s, s, s]; C.set(c); const ku = m === KIT.leaf || m === KIT.blade ? Math.max(1, (sx + sy + sz) / 4) : 1; for (let i = 0; i < p.count * 2; i++) U[b * 2 + i] = uv.array[i] * ku;   /* stretched bushes keep small leaves */
+                for (let i = 0; i < p.count; i++, b++) { const px = p.array[i * 3] * sx, pz = p.array[i * 3 + 2] * sz, nx = q.array[i * 3] / sx, ny = q.array[i * 3 + 1] / sy, nz = q.array[i * 3 + 2] / sz, d = 127 / Math.hypot(nx, ny, nz); P[b * 3] = x + px * co + pz * si; P[b * 3 + 1] = y + p.array[i * 3 + 1] * sy; P[b * 3 + 2] = z - px * si + pz * co;
+                  Q[b * 3] = (nx * co + nz * si) * d; Q[b * 3 + 1] = ny * d; Q[b * 3 + 2] = (nz * co - nx * si) * d; K[b * 3] = Math.min(255, color.array[i * 3] * C.r * 255); K[b * 3 + 1] = Math.min(255, color.array[i * 3 + 1] * C.g * 255); K[b * 3 + 2] = Math.min(255, color.array[i * 3 + 2] * C.b * 255); } }
+              const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setAttribute('normal', new THREE.BufferAttribute(Q, 3, true)); G.setAttribute('color', new THREE.BufferAttribute(K, 3, true)); const me = new THREE.Mesh(G, v ? m : CELLS.own(m)); // as built, a material of its own: the engine's merge, whose squares are 500 m wide, leaves it alone. The light versions share theirs, a finite draw range keeps them out
+              if (v) { G.userData.twin = 1; G.setDrawRange(0, n); const f = CELLS.follow(me, at.filter(([e]) => BUILT.has(e)).map(([e, zn, b, m]) => { const Z = BUILT.get(e); return { ...(Z[zn] || Object.values(Z)[0]), b, m }; })); if (f) syncs.push(f); }
+              else { me.userData.block = { box, BOX: box }; G.userData.parts = at.map(([e, zone, a, n]) => { const Z = BUILT.get(e) || BUILT.set(e, {}).get(e); Z[zone] = { me, a, n }; return { n, shape: e[0], zone, key: [e[0], e[2], e[3], e[4]].join() }; }); } // the things stay separable for the destruction (damage-scenery.js)
+              if (!v) { G.computeBoundingBox(); box.union(G.boundingBox); } me.castShadow = !v && m !== KIT.mural && m !== KIT.blade; me.receiveShadow = true; grp.add(me); } }); } };
+      const L = { poles: [], cocos: [], boxwood: [], lamp: [], polesE: [], palapas: [], stalls: [], benches: [], flamingos: [], boats: [], cubes: [], pennants: [], deckchairs: [], pools: [] };
       // life: LIFE = the functions (dt, car) of the tick; what moves carries userData.dyn (outside the engine's merge, outside the final re-cut). The lists below are filled by the fixed scenery and animated further down
-      const LIFE = [], PEOPLE = [], PINE = [], PIER = [], D0 = new THREE.Object3D(), dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; return o; }; D0.rotation.order = 'YXZ';
-      let VAULT = null, WATERTOP = null, WELL = [];
+      const LIFE = [], PINE = [], PIER = [], D0 = new THREE.Object3D(), dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; return o; }; D0.rotation.order = 'YXZ';
+      let VAULT = null, WATERTOP = null, WELL = []; const INCAVE = [];
       const coco = (x, z, y = -0.05, t = 1) => L.cocos.push([x, y, z, rnd() * 6.28, t * (0.85 + rnd() * 0.35)]);
-      const GREENS = [0x66763f, 0x58703a, 0x7a8048, 0x4e6a34, 0x8c8a4e];
+      const GREENS = [0x6ca044, 0x5a923e, 0x86aa48, 0x4c843c, 0x92b04c];
       const bush = (x, z, w, ht, y = -0.2, c = GREENS[rnd() * 5 | 0]) => L.boxwood.push([x, y, z, rnd() * 6.28, w, ht, w * (0.8 + rnd() * 0.4), c]);
       const ARB = [[], []], tree = (x, z, ht, w, c = GREENS[rnd() * 4 | 0], y = 0) => ARB[c === 0xe2532a || rnd() < 0.45 ? 0 : 1].push([x, y - 0.2, z, rnd() * 6.28, w / 11, ht / 14, w / 11, c]); // ceiba (flat parasol crown) or selva tree (tiered crowns)
-      const cube = (x, y, z, r, w, ht, d, c) => L.cubes.push([x, y, z, r, w, ht, d, c]); const MANGROVE = [], mangroveFn = (x, z, w) => { L.mangroves.push([x, -1, z, rnd() * 6.28, w / 2]); MANGROVE.push([x, 1.1 + w * 0.2, z, rnd() * 6.28, w * 0.8, 1.6 + rnd() * 1.8, w * 0.8, [0x2f5a34, 0x3c7a3a, 0x356a38, 0x44803c][rnd() * 4 | 0]]); };
+      const cube = (x, y, z, r, w, ht, d, c) => L.cubes.push([x, y, z, r, w, ht, d, c]); // a mangrove w metres across; never wider than its distance to the road (g)
+      const mangroveFn = (x, z, w) => { const a = rnd() * 6.28, g = gap(x, z), s = Math.min(w * 0.33, Math.max(0.42, (g + 0.6) / 2.9)); rnd(); put('manglePlage', [g < 30 ? 0 : 1], x, -1, z, a, [s, s * (0.8 + rnd() * 0.45), s], [0x4a8a44, 0x62a04a, 0x3f7a42, 0x76a84c][rnd() * 4 | 0]); };
+      const hut = (x, z, r, c, v = 0, s = 1, y = -0.05) => put('hutPlage', [v], x, y, z, r, s, c);   // beach hut: 0 bar, 1 surf hire, 2 fisherman
       const each = ([i0, n], stepSec, f) => { for (let k = 0; k <= n; k += stepSec) f(S[(i0 + k) % N], (i0 + k) % N, k); };
       // row of buildings along one side: f(s, i) places and returns the length occupied (0 = nothing, we advance 4 m); the step follows the length of the offset line on the bends
       const placeRow = (i0, n, sd, o, f) => { for (let k = 0; k < n;) { const i = (i0 + k) % N, s = S[i], l = f(s, i) || 4; k += Math.max(2, Math.ceil(l / 2 / Math.max(0.4, 1 - sd * s.k * (s.w + o)))); } };
 
       // ---------- the town: the Quinta's façades flush with the roadway, a second row higher behind (D-5) ----------
-      const FAC = [0xd8715f, 0xe8b84a, 0x3c8dad, 0xe2744f, 0xefe3c8, 0xe8b84a, 0xd8715f, 0xe07a9c, 0x35a79a], VM = [[8, 4.6], [10, 7.4], [12, 7.4], [10, 4.8]], MA = VM.map(() => []), HM = []; let kf = 0;   // HM: [x, z, height, side] of each façade, to hang the banners on
-      const house = (s, i, sd, o = 2.6, low = 0) => { const v = low ? (rnd() < 0.5 ? 0 : 3) : rnd() * 4 | 0, [Lg, H] = VM[v], [x, z] = off(i, sd * (s.w + o + 4.5)), c = FAC[kf++ % FAC.length]; MA[v].push([x, s.y - 0.05, z, face(s, sd), 1, 1, 1, c]); HM.push([x, z, H, sd]);
-        if (!low && rnd() < 0.7 && !(sd < 0 && i < P(12) + 30)) { const [x2, z2] = off(i, sd * (s.w + o + 16)); cube(x2, (H + 3) / 2, z2, face(s, sd), Lg + 2, H + 3 + rnd() * 2, 10, FAC[(kf + 3) % FAC.length]); } return Lg; };
+      const FAC = [0xd8715f, 0xe8b84a, 0x3c8dad, 0xe2744f, 0xefe3c8, 0xe8b84a, 0xd8715f, 0xe07a9c, 0x35a79a], VM = [[8, 4.6], [10, 7.4], [12, 7.4], [10, 4.8]], HM = []; let kf = 0;   // HM: [x, z, height, side] of each façade, to hang the banners on
+      const house = (s, i, sd, o = 2.6, low = 0) => { const v = low ? (rnd() < 0.5 ? 0 : 3) : rnd() * 4 | 0, [Lg, H] = VM[v], [x, z] = off(i, sd * (s.w + o + 4.5)), c = FAC[kf++ % FAC.length]; put('housePlage', [Lg, H, (kf + (kf / 4 | 0)) % 4, kf * 5 % 6], x, s.y - 0.05, z, face(s, sd), 1, c); HM.push([x, z, H, sd]);
+        if (!low && rnd() < 0.7 && !(sd < 0 && i < P(12) + 30)) { const [x2, z2] = off(i, sd * (s.w + o + 16)); put('blockPlage', [12, 9, 10, kf % 6], x2, 0, z2, face(s, sd), [(Lg + 2) / 12, (H + 3 + rnd() * 2) / 9, 1], FAC[(kf + 3) % FAC.length]); } return Lg; };
       const i11 = P(11), i12 = P(12), i17 = P(17), i18 = P(18), i20 = P(20), i21 = P(21);
       placeRow(i11 + 2, i18 - 3 - i11 - 2, -1, 7, (s, i) => house(s, i, -1));          // outer side (sea then east): from the foot of the pier to the hall, without a gap
       placeRow(i11 + 3, i17 - 4 - i11 - 3, 1, 7, (s, i) => house(s, i, 1));          // inner side: up to the square
       placeRow(i20 + 9, i21 + 16 - i20 - 9, -1, 10, (s, i) => house(s, i, -1, 4 + rnd() * 2, 1) + 1.5); placeRow(i20 + 8, 14, 1, 10, (s, i) => house(s, i, 1, 4, 1) + 1); placeRow(i20 + 38, i21 + 12 - i20 - 38, 1, 10, (s, i) => house(s, i, 1, 4 + rnd() * 2, 1) + 1.5); // exit from the town: low houses on both sides, without a gap, on either side of the convenience store
       placeRow(i18 + 1, i20 - i18 - 2, -1, 16, (s, i) => house(s, i, -1, 10.4)); placeRow(i18 + 4, i20 - i18 - 6, 1, 16, (s, i) => house(s, i, 1, 10.4)); // on each side of the hall, behind its shores
-      VM.forEach(([Lg, H], v) => insts(h, 'houseQuinta', SKIN, MA[v], { a: [Lg, H], tintMat: 'intoWall' }));
       const hFac = (i, sd) => { const [x, z] = off(i, sd * (S[i].w + 7)); let b = 1e9, hb = 4.6; for (const [mx, mz, H, d] of HM) { const e = Math.hypot(mx - x, mz - z); if (d === sd && e < b) { b = e; hb = H; } } return b < 14 ? hb : 4.6; };   // height of the nearest façade on this side
       each([i12, i18 - i12], 5, (s, i) => { const n = Math.round((s.w + 2.4) * 2 / 0.5), ya = Math.min(hFac(i, -1), hFac(i, 1)) + 0.5; for (let k = 0; k < n; k++) { const [x, z] = off(i, -(s.w + 2.4) + (k + 0.5) * 0.5); L.pennants.push([x, s.y + ya - 0.5 * Math.sin(k / n * Math.PI), z, face(s, 1) + 1.5708, 1, 1, 1, [PINK, YELLOW, TEAL, 0x7a4bd6, 0xff6a2b][k % 5]]); } }); // papel picado across the street
 
       // ---------- the feria square (right of the road, between the street and the hall): stalls at the edge, chapel, kiosk, stage, big wheel, carousel ----------
       placeRow(i17 - 2, i18 - 2 - i17 + 2, 1, 3, (s, i) => { const [x, z] = off(i, s.w + 2.6); L.stalls.push([x, s.y - 0.05, z, face(s, 1), 1, 1, 1, PARTY[i % 3]]); return 4.2; });
-      { const s = S[i17 + 1], [x, z] = off(i17 + 1, s.w + 13); pose('chapel', x, -0.05, z, face(s, 1)); } // at the edge of the street, where it is seen on arrival
+      { const s = S[i17 + 1], [x, z] = off(i17 + 1, s.w + 13); put('iglesiaPlage', [], x, -0.05, z, face(s, 1)); } // at the edge of the street, where it is seen on arrival
       pose('kioskPlage', 590, -0.05, 250, -Math.PI / 2); pose('scene', 578, -0.05, 276, -Math.PI / 2);
       pose('bigWheel', 628, -0.05, 244, Math.PI / 2).scale.setScalar(1.6); pose('carousel', 612, -0.05, 278); // the big wheel (38 m) rises above the roofs: visible from the street. Fixed, no animation: up close, the wheel and the carousel are out of the racing camera's view
       inst(h, h.geo('roof4'), col(0xc8452e, { side: D }), [[590, 4.7, 250, 0, 5.8, 2.6, 5.8]]); inst(h, h.geo('roofPalapa'), h.mat('toldo', { side: D }, '#e8468c', '#f4ecd8'), [[612, 5.4, 278, 0, 5.6, 2.2, 5.6]]);
-      for (let k = 0; k < 14; k++) { const x = 560 + (k % 7) * 13 + rnd() * 3, z = 212 + (k / 7 | 0) * 66 + rnd() * 4; tree(x, z, 9 + rnd() * 3, 7 + rnd() * 2, 0x3f7a32); }
+      for (let k = 0; k < 14; k++) { const x = 560 + (k % 7) * 13 + rnd() * 3, z = 212 + (k / 7 | 0) * 66 + rnd() * 4; tree(x, z, 9 + rnd() * 3, 7 + rnd() * 2, 0x5a9440); }
       for (const l of ARB) for (let k = l.length - 1; k >= 0; k--) { const [x, , z] = l[k]; if (Math.hypot(x - 612, z - 278) < 10 || Math.hypot(x - 628, z - 244) < 13 || (x > 568 && x < 605 && z > 262 && z < 290)) l.splice(k, 1); } // no tree in the carousel, the wheel, the stage or its audience
       for (let k = 0; k < 10; k++) L.stalls.push([596 + k * 4.4, -0.05, 258, 0, 1, 1, 1, PARTY[k % 3]]);
 
@@ -179,8 +206,8 @@
       placeRow(plageT[0], plageT[1], 1, 18, (s, i) => { const v = s.k > 0.009 ? 3 : kr % 3, [Lg] = RES[v], [x, z] = off(i, s.w + 17.1 + (kr % 2) * 0.6); RL[v].push([x, 0, z, face(s, 1), 1, 1, 1, CR[kr++ % CR.length]]); return v === 3 ? 11 : Lg - 2; }); // continuous frontage, no gap; small pavilions on the tight bends
       // the four groups of the sand square (C-7): these are the piers of M.place, where sim.js hits them
       { const ca = Math.cos(PL.a), sa = Math.sin(PL.a), tor = [], vol = [];
-        for (const [px, pz, , , label] of PL.piers) { const x = PX + px * ca + pz * sa, z = PZ - px * sa + pz * ca; if (label === 'torre') tor.push([x, -0.05, z, PL.a]); else if (label === 'lancha') L.boats.push([x, -0.05, z, PL.a, 1, 1, 1, PARTY[L.boats.length % 3]]); else if (label === 'netting') vol.push([x, -0.05, z, PL.a + Math.PI / 2]); else coco(x, z); }
-        insts(h, 'towerLifeguard', SKIN, tor); insts(h, 'volley', SKIN, vol); }
+        for (const [px, pz, , , label] of PL.piers) { const x = PX + px * ca + pz * sa, z = PZ - px * sa + pz * ca; if (label === 'torre') tor.push([x, -0.05, z, PL.a]); else if (label === 'lancha') L.boats.push([x, -0.05, z, PL.a, 0.79, 1, 1, PARTY[L.boats.length % 3]]); else if (label === 'netting') vol.push([x, -0.05, z, PL.a + Math.PI / 2]); else coco(x, z); }
+        for (const p of tor) put('torrePlage', [], ...p, 1, 0x35b0b8); for (const p of vol) put('redPlage', [], ...p); }
       // sea wrack: wet sand, foam, clumps of sargassum
       sheet([[-900, -44], [900, -44], [900, -40], [-900, -40]], -0.05, grain('#9c8a6a', ['#8e7c5e', '#a89878'], OFF), 8); // the foam fringe is the surf, animated with life
       for (let k = 0; k < 150; k++) { const x = -300 + rnd() * 1100; cube(x, -0.02, -38.5 + rnd() * 1.6, rnd() * 0.3, 1.5 + rnd() * 5, 0.08, 0.5 + rnd() * 0.8, 0x3a2e22); }
@@ -194,31 +221,33 @@
         inst(h, h.geo('poleWood'), gray, pierBuf); PIER.push(...pierBuf);
         for (let z = -44; z >= -116; z -= 12) { L.lamp.push([515, 2.46, z, 0]); if (z % 24) L.benches.push([513.6, 2.46, z - 6, Math.PI / 2], [516.4, 2.46, z - 6, -Math.PI / 2]); }
         garland([...Array.from({ length: 13 }, (_, k) => [515, 7.3 - (k % 2) * 0.6, -44 - k * 6])], 0.6, mBanner, 6);
-        inst(h, h.geo('roofPalapa'), mThatch, [[515, 5.6, -138, 0, 6.2, 3.6, 6.2], [515, 5.4, -52, 0, 3.4, 2.2, 3.4]]).castShadow = true;
+        put('thatchPlage', [6.6, 3.8], 515, 5.6, -138);
         for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; L.poles.push([515 + Math.cos(a) * 5, 2.46, -138 + Math.sin(a) * 5, 0, 1.6, 3.3, 1.6]); } cube(515, 3.0, -138, 0, 4, 1.1, 4, 0x8a6a48);
         { const [i0, n] = tr(3, 11, -12, -12); for (const sg of [1]) { h.ribbon(i0, n, s => sg * (s.w + 0.12), 0.5, s => sg * (s.w + 0.12), 0, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.12), 0.5, s => sg * (s.w + 0.45), 0.5, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.45), 0.5, s => sg * (s.w + 0.45), 0, mWood, 6); } } /* wooden wheel stops along the edge of each lane: the drivable limit is visible */
-        cube(515, 3.5, -52, 0, 3, 2.1, 3, 0x35a79a); for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.poles.push([515 + sx * 2.4, 2.46, -52 + sz * 2.4, 0, 1.2, 3.1, 1.2]); }
+        hut(515, -52, Math.PI, 0x35a79a, 0, 1, 2.46); }
 
       // ---------- the lagoon dike (D-9): mangrove clumps at the rock riprap's edge, open windows, flamingos; mangrove wall in the distance ----------
       { const dmgP = tr(36, 42, -10, -6);
         each(dmgP, 2, (s, i, k) => { for (const sg of [-1, 1]) { if ((k + (sg > 0 ? 13 : 0)) % 26 > 17) continue; for (let j = 0; j < 3; j++) { const [x, z] = off(i, sg * (s.w + 3.4 + rnd() * 11)), w = 2.6 + rnd() * 2.6; mangroveFn(x, z, w); } } });
         for (const [i, sg] of [[P(37) + 6, -1], [P(38), 1], [P(38) + 14, -1], [P(39) + 8, 1], [P(40), -1], [P(40) + 14, 1]]) for (let k = 0; k < 16; k++) { const [x, z] = off(i + (rnd() * 16 | 0), sg * (S[i].w + 14 + rnd() * 14)); L.flamingos.push([x, -1.2, z, rnd() * 0.6 + (sg > 0 ? 0 : 3.14)]); }
-        for (let k = 0; k < 60; k++) { const z = 90 + k * 6.4; bush(-190 - rnd() * 40, z, 18 + rnd() * 10, 9 + rnd() * 5, -1, 0x2f5a34); if (k % 5 === 2) coco(-176, z, -0.5, 1.6); }
+        for (let k = 0; k < 60; k++) { const z = 90 + k * 6.4; bush(-190 - rnd() * 40, z, 18 + rnd() * 10, 9 + rnd() * 5, -1, 0x4a7a42); if (k % 5 === 2) coco(-176, z, -0.5, 1.6); }
         for (let k = 0; k < 16; k++) { const i = dmgP[0] + 10 + k * 11, sg = k % 2 ? 1 : -1, [cx, cz] = off(i, sg * (S[i % N].w + 38 + rnd() * 55)); if (!within([[-900, 105], [60, 105], ...LAG.slice(1)], cx, cz)) continue; for (let j = 0; j < 6; j++) { const x = cx + rnd() * 12 - 6, z = cz + rnd() * 12 - 6, w = 3 + rnd() * 3; mangroveFn(x, z, w); } } // mangrove islets in the water
         each(dmgP, 9, (s, i, k) => { const sg = (k / 9 | 0) % 2 ? 1 : -1, [x, z] = off(i, sg * (s.w + 1.6)); coco(x, z, -0.1, 0.9); });
         { const kay = []; for (let k = 0; k < 6; k++) { const i = dmgP[0] + 14 + k * 26, s = S[i % N], [x, z] = off(i, (k % 2 ? 1 : -1) * (s.w + 2.2)); kay.push([x, -0.6, z, face(s, 1) + 1.87, 1, 1, 1, k % 2 ? 0xf2c230 : 0xff7a2a]); } insts(h, 'kayak', SKIN, kay, { tintMat: 'hull' }); }
-        { const i = P(39), s = S[i], [x, z] = off(i, -(s.w + 34)), [mx, mz] = off(i, -(s.w + 17)); pose('obsTower', x, -1, z, face(s, -1)); cube(mx, -0.35, mz, face(s, -1) + 1.5708, 34, 0.2, 1.6, 0xc9b58e); } // observation tower and its pontoon
-        for (let k = 0; k < 4; k++) { const i = P(37) + 10 + k * 34, s = S[i % N], sg = k % 2 ? -1 : 1, [x, z] = off(i, sg * (s.w + 30 + k * 4)); cube(x, 1.4, z, face(s, sg), 5.5, 2.8, 4.5, [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][k]); L.palapas.push([x, z, 4.6, 2.9]); for (const [a, b] of [[-2.2, -1.8], [2.2, -1.8], [-2.2, 1.8], [2.2, 1.8]]) L.poles.push([x + a, -1.5, z + b, 0, 1.4, 1.6, 1.4]); L.boats.push([x + 5, -0.95, z + 2, k, 1, 1, 1, PARTY[k % 3]]); } // fishermen's huts on stilts and their boats
+        { const i = P(39), s = S[i], [x, z] = off(i, -(s.w + 34)), [mx, mz] = off(i, -(s.w + 17)); pose('obsTower', x, -1, z, face(s, -1)); put('thatchPlage', [3.6, 2.2], x, 10, z); for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) L.poles.push([x + a, 7, z + b, 0, 1.2, 3.6, 1.2]); cube(mx, -0.35, mz, face(s, -1) + 1.5708, 34, 0.2, 1.6, 0xc9b58e); } // observation tower and its pontoon
+        for (let k = 0; k < 4; k++) { const i = P(37) + 10 + k * 34, s = S[i % N], sg = k % 2 ? -1 : 1, [x, z] = off(i, sg * (s.w + 30 + k * 4)); hut(x, z, face(s, sg), [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][k], 2, 1.25, 0); for (const [a, b] of [[-2.2, -1.8], [2.2, -1.8], [-2.2, 1.8], [2.2, 1.8]]) L.poles.push([x + a, -1.5, z + b, 0, 1.4, 1.6, 1.4]); L.boats.push([x + 5, -0.95, z + 2, k, 1, 1, 1, PARTY[k % 3]]); } // fishermen's huts on stilts and their boats
         for (const [x, z, r] of [[150, 190, 1.2], [158, 245, 1.5708], [150, 300, 1.9]]) { RL[0].push([x, 0, z, r, 1, 1, 1, CR[(x + z) % 5]]); for (let j = 0; j < 4; j++) coco(x - 14 + rnd() * 4, z - 18 + j * 12, 0); } // the hotels on the other bank of the inlet
-        LAG.forEach(([x, z], k) => { if (k < LAG.length - 1) { const [x1, z1] = LAG[k + 1], n = Math.hypot(x1 - x, z1 - z) / 9 | 0; for (let j = 0; j < Math.min(n, 30); j++) { const bx = x + (x1 - x) * j / n + rnd() * 4, bz = z + (z1 - z) * j / n + rnd() * 4, r = 7 + rnd() * 5, ht = 5 + rnd() * 4; if (gap(bx, bz) > r + 1) bush(bx, bz, r, ht, -0.8, [0x2f5a34, 0x3c7a3a][j % 2]); } } }); }   // never on the roadway: at the cave exit, the road runs along the shore and these clumps of 7 to 12 m radius covered it
+        LAG.forEach(([x, z], k) => { if (k < LAG.length - 1) { const [x1, z1] = LAG[k + 1], n = Math.hypot(x1 - x, z1 - z) / 9 | 0; for (let j = 0; j < Math.min(n, 30); j++) { const bx = x + (x1 - x) * j / n + rnd() * 4, bz = z + (z1 - z) * j / n + rnd() * 4, r = 7 + rnd() * 5, ht = 5 + rnd() * 4; if (gap(bx, bz) > r + 1) bush(bx, bz, r, ht, -0.8, [0x4a7a42, 0x5c9446][j % 2]); } } }); }   // never on the roadway: at the cave exit, the road runs along the shore and these clumps of 7 to 12 m radius covered it
 
       // ---------- the 307 road (D-6): low selva wall at the verge's edge, tall trees behind, power poles on one side only ----------
       { const gr = [i21 + 8, (iz - i21 - 8 + N) % N];
         each(gr, 1, (s, i, k) => { for (const sg of [-1, 1]) { const yr = Math.max(0, s.y), o = 4 + rnd() * 9, yg = yr * Math.max(0, 1 - (o - 0.4) / (0.2 + 2.6 * yr)), [x, z] = off(i, sg * (s.w + o)); if (gap(x, z) > 2.5) bush(x, z, 3 + rnd() * 3, 4 + rnd() * 4 + yr - yg, Math.min(0, s.y) + yg - 0.2); }   /* on the 307's crest, the clumps are set on the embankment and rise above the roadway: a plant wall at the road edge, not bushes below it */
           if (k % 7 === 3) for (const sg of [-1, 1]) { const [x, z] = off(i, sg * (s.w + 26 + rnd() * 50)); if (gap(x, z) > 18 && !within(HOLLOW, x, z)) tree(x, z, 13 + rnd() * 6, 9 + rnd() * 4, k % 28 === 3 ? 0xe2532a : undefined); }
+          { const sg = hz(k, 81) < 0.5 ? -1 : 1, q = hz(k, 82), palm = k % 5 === 1, [x, z] = off(i, sg * (s.w + 2.6 + 2.6 * Math.max(0, s.y) + q * 2.4)), g = gap(x, z);   // out of the leaf wall: coconut palms leaning over it, and bare trunks under a high crown
+            if ((palm || k % 5 === 3) && g > 2.4 && !within(HOLLOW, x, z)) put(palm ? 'palmPlage' : 'selvaPlage', [palm ? (q < 0.5 ? 0 : 2) : 0], x, -0.2, z, palm ? face(s, sg) + 1.57 + (q - 0.5) : q * 6.28, palm ? 0.95 + 0.3 * q : [0.8, 0.95 + 0.25 * q, 0.8], palm ? 0xffffff : GREENS[k % 4]); }
           if (k % 22 === 6) { const [x, z] = off(i, s.w + 2.4 + Math.max(0, s.y) * 2.6); L.polesE.push([x, 0, z, face(s, 1)]); } }); }
       // the forest closes in and shuts over the road before the cenote (T-7): tall trees at the roadside from the crest, then at the edge of the cutting; trees around the hole in the lake's ceiling
-      for (let i = P(24) - 14; i < tT - 2; i += 2) { const s = S[i], sg = i % 4 ? 1 : -1, [x, z] = off(i, sg * (s.w + 3.2 + Math.max(0, s.y) * 2.6 + rnd() * 3)); tree(x, z, 18 + rnd() * 5, 14, 0x3a5e2a); }
+      for (let i = P(24) - 14; i < tT - 2; i += 2) { const s = S[i], sg = i % 4 ? 1 : -1, [x, z] = off(i, sg * (s.w + 3.2 + Math.max(0, s.y) * 2.6 + rnd() * 3)); tree(x, z, 18 + rnd() * 5, 14, 0x5c8c40); }
       // the inside of the loop and the distance: selva, garden palms; nothing on the water, in the hollow, in the town or on the beach
       const TOWN = [[540, -30], [760, -30], [760, 360], [540, 360]], LAGP = [[-900, 105], [60, 105], ...LAG.slice(1)];
       for (let k = 0; k < 900; k++) { const x = -150 + rnd() * 1200, z = 110 + rnd() * 760; if (within(LAGP, x, z) || within(HOLLOW, x, z) || within(TOWN, x, z) || gap(x, z) < 16) continue; if (z < 200 && x < 520) { if (rnd() < 0.5) coco(x, z); continue; } rnd() < 0.12 ? tree(x, z, 12 + rnd() * 6, 9 + rnd() * 4) : bush(x, z, 5 + rnd() * 6, 4 + rnd() * 5); }
@@ -251,13 +280,13 @@
       signPanel(P(36) + 6, 'CUIDADO COCODRILOS', '#f2c230', '#3a2a20', 1.6);
       // T-7: ticket booth under a palapa (where the road returns to ground level), coconut stall; no car park nor pickups: placed at ground level under the crest, they disappeared into the clumps
       { const s = S[jz - 2];
-        const [gx, gz] = off(jz - 2, s.w + 6); cube(gx, 1.2, gz, face(s, 1), 3.2, 2.4, 3.2, 0x35a79a); L.palapas.push([gx, gz, 3.2, 2.9]); const [ex, ez] = off(P(24) + 18, s.w + 3.4); L.stalls.push([ex, S[P(24) + 18].y - 0.05, ez, face(S[P(24) + 18], 1), 1, 1, 1, YELLOW]); }
+        const [gx, gz] = off(jz - 2, s.w + 6); hut(gx, gz, face(s, 1), 0x35a79a); const [ex, ez] = off(P(24) + 18, s.w + 3.4); L.stalls.push([ex, S[P(24) + 18].y - 0.05, ez, face(S[P(24) + 18], 1), 1, 1, 1, YELLOW]); }
       // T-9: cave exit in half shade (rock arches remaining above the cutting), roots and tall trees
-      for (const i of [t1 + 6, t1 + 16, ix + 2]) for (const sg of [-1, 1]) { const [x, z] = off(i, sg * (S[i].w + 7)); tree(x, z, 15, 11, 0x3f7a32); }
+      for (const i of [t1 + 6, t1 + 16, ix + 2]) for (const sg of [-1, 1]) { const [x, z] = off(i, sg * (S[i].w + 7)); tree(x, z, 15, 11, 0x5a9440); }
       // T-10: hotel zone on the last 120 m of the dike
       { const i = P(42) + 8, j = P(42) + 26; for (const [k, sd, v] of [[i, -1, 0], [j, -1, 2], [i + 2, 1, 1]]) { const s = S[k % N], [x, z] = off(k, sd * (s.w + 15)); RL[v].push([x, 0, z, face(s, sd), 1, 1, 1, CR[(k + v) % CR.length]]); } each([P(42), 40], 5, (s, k) => { for (const sg of [-1, 1]) { const [x, z] = off(k, sg * (s.w + 3)); coco(x, z, 0); } }); }
       // T-3: at the foot of the pier ramp, the ferry kiosk and three lanchas hauled up on the sand
-      { const i = P(3) - 6, s = S[i]; for (let k = 0; k < 3; k++) { const [x, z] = off(i - 4 + k * 4, -(s.w + 5)); L.boats.push([x, -0.05, z, face(s, -1), 1, 1, 1, PARTY[k]]); } const [x, z] = off(i + 8, -(s.w + 4)); cube(x, 1.3, z, face(s, -1), 3, 2.6, 3, 0xe8b84a); L.palapas.push([x, z, 3, 3.1]); }
+      { const i = P(3) - 6, s = S[i]; for (let k = 0; k < 3; k++) { const [x, z] = off(i - 4 + k * 4, -(s.w + 5)); L.boats.push([x, -0.05, z, face(s, -1), 1, 1, 1, PARTY[k]]); } const [x, z] = off(i + 8, -(s.w + 4)); hut(x, z, face(s, -1), 0xe8b84a); }
       // the dike's hump bridge: wooden handrail, and the turquoise water of the cenote's resurgence mixing with the lagoon (D-9, D-11)
       { const i41 = P(41), n = 26, s = S[i41]; for (const sg of [-1, 1]) { h.ribbon(i41 - n, n + 6, sg * (s.w + 0.2), 1.0, sg * (s.w + 0.2), 0.86, mWood, 6); h.ribbon(i41 - n, n + 6, sg * (s.w + 0.2), 0.5, sg * (s.w + 0.2), 0.4, mWood, 6); for (let k = -n; k <= 6; k += 3) { const [x, z] = off(i41 + k, sg * (S[i41 + k].w + 0.2)); L.poles.push([x, S[i41 + k].y - 1.5, z, 0, 1.3, 2.6, 1.3]); } }
         sheet([off(i41 - 20, -70), off(i41 - 10, -3.2 - s.w), off(i41 + 2, -3.2 - s.w), off(i41 + 14, -70)], -0.985, grain('#5fc4c0', ['#74d0ca', '#4fb8b4'], { smooth: 1 }), 12); sheet([off(i41 - 14, 60), off(i41 - 8, 3.2 + s.w), off(i41, 3.2 + s.w), off(i41 + 8, 60)], -0.985, grain('#5fc4c0', ['#74d0ca', '#4fb8b4'], { smooth: 1 }), 12); }
@@ -266,7 +295,7 @@
       // plank walkway with a handrail on piles, clear water over a deep teal bottom strewn with paler rocks, a large rock in the middle, a sand beach and three coconut palms at the end of the walkway, lanterns on poles.
       // Rule: nothing visible inside the drivable limit below 6.5 m; walls, water and handrail start flush with this limit. Daylight comes from the real sun through the wells (cast shadows of the vault).
       { const C3 = new THREE.Color(), C4 = new THREE.Color(), PALC = [0xe2d3ae, 0xcbb585, 0xb39768, 0xd9c79c, 0xa88c62, 0xc9b890], PALG = [0xd8d2b8, 0xc4baa0, 0xb4ae98, 0xa8b09a], GROUND = 0xb4ad86;
-        const mRocV = grain('#f2eee2', ['#dcd6c4', '#fffaf0', '#c2bcaa'], { side: D }); mRocV.vertexColors = true;
+        const mRocV = grain('#f2eee2', ['#dcd6c4', '#fffaf0', '#c2bcaa'], { side: D }); mRocV.vertexColors = true; mRocV.map = h.tx('calizaPlage');
         const under = i => i >= tT && i <= t1, hall = i => i >= iA && i <= iB, K = 0.5, KH = 0.4;   // K: the cave rock (KH: the hall's walls, where the daylight falls), half as light as that of the trenches: the lanterns and the wells do the rest
         const tintMat = (j, n, k = 1) => C3.set(PALC[(j + (blk(n, 77, 9) * 3 | 0)) % 6]).lerp(C4.set(PALG[(j + (blk(n, 78, 7) * 2 | 0)) % 4]), 0.4).multiplyScalar((0.82 + 0.3 * blk(n, j + 30, 2)) * k).getHex();
         const p3 = (i, o, y) => { const [x, z] = off(i, o); return [x, y, z]; };
@@ -279,10 +308,12 @@
             l += d; }
           const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(kbdEl, 3)); g.setIndex(idx); g.computeVertexNormals();
           const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; h.scene.add(me); return me; };
-        // section of a wall: foot p, direction d (towards the road or the water), n = rank (chance), yr = level of the road or water, yb = bottom, yw = top; six strata set back from the foot, then a slope of rc metres down to the ground
-        const cutout = (p, d, n, yr, yb, yw, rc, k) => { const at = (a, y, c) => [p[0] + d[0] * a, y, p[1] + d[1] * a, c], o = [], F = [0.2, 0.38, 0.55, 0.72, 0.88, 1]; let a = 0, y = yb;
-          for (let j = 0; j < 6; j++) { const y1 = j < 5 ? yr + (yw - yr) * (F[j] + 0.12 * (blk(n, j + 60, 3 + j) - 0.5)) : yw; o.push(at(a, y, tintMat(j, n, k)), at(a, y1, tintMat(j + 3, n, k * 0.7))); y = y1; if (j < 5) a = -(0.15 + 2.4 * blk(n, j, 3 + j % 3) ** 1.5); }
-          o[o.length - 1][3] = GROUND; o.push(at(-rc * 0.4, yw + 0.3, 0x9aa070), at(-rc, -0.3, GROUND)); return o; };
+        // section of a wall: foot p, direction d (towards the road or the water), n = rank (chance), yr = level of the road or water, yb = bottom, yw = top; then a slope of rc metres down to the ground
+        // Flutes run down the whole height (flowstone), two ledges wander along the wall; the foot is wet and dark, the ribs that stand out are pale
+        const cutout = (p, d, n, yr, yb, yw, rc, k) => { const at = (a, y, c) => [p[0] + d[0] * a, y, p[1] + d[1] * a, c], J = 11, rib = 0.7 * smoothNoise(n, 71, 2.3) + 0.3 * hz(n, 72), l1 = 0.22 + 0.2 * smoothNoise(n, 73, 13), l2 = 0.58 + 0.22 * smoothNoise(n, 74, 11), o = [at(0, yb, 0x5c5038)];
+          for (let j = 0; j <= J; j++) { const t = j / J, e = 0.95 * rib * (0.45 + 0.55 * Math.sin(3.1 * t)) + 1.7 * ss(l1 - 0.05, l1 + 0.06, t) * smoothNoise(n, 75, 9) + 1.5 * ss(l2 - 0.05, l2 + 0.06, t) * smoothNoise(n, 76, 7) + 0.4 * hz(n, j + 80), wet = 0.62 + 0.38 * ss(0, 0.3, t);
+            C3.set(PALC[(smoothNoise(n, 77, 16) * 3 + t * 2.4) % 6 | 0]).lerp(C4.set(PALG[(t * 3 + smoothNoise(n, 78, 12) * 2 | 0) % 4]), 0.45).multiplyScalar((1.16 - 0.42 * rib - 0.16 * hz(n, j + 95)) * wet * k); o.push(at(-e, yr + (yw - yr) * t, C3.getHex())); }
+          o[o.length - 1][3] = GROUND; o.push(at(-rc * 0.4 - 1.4, yw + 0.3, 0x9aa070), at(-rc - 1.4, -0.3, GROUND)); return o; };
         const rim = i => 0.4 + 1.2 * smoothNoise(i, 35, 9) * ss(jz, jz + 10, i) * (1 - ss(jx - 10, jx, i));                                 // edge of the trenches above ground
         const wallFace = (i, sg) => { const s = S[i], e = s.w + E0(i) + (sg < 0 ? basinG(i) : 0); return cutout(off(i, sg * e), [sg * s.tz, -sg * s.tx], i + (sg > 0 ? 500 : 0), hall(i) ? WATER : s.y, hall(i) ? -12 : s.y - 1.5, under(i) ? Math.max(s.y + 7.4, hall(i) ? 3.2 : 0) : rim(i), under(i) ? 4 : 7, hall(i) ? KH : under(i) ? K : 1); };
         const G = [], iD = k => k < kR ? jz + k : k >= kR + NR ? iB + 1 + k - kR - NR : -1, DD = RIGHT.map((p, k) => iD(k) >= 0 ? wallFace(iD(k), 1) : cutout(p, DR[k], 2000 + k, WATER, -12, 3.2, 4, KH));
@@ -324,7 +355,7 @@
           const hem = (x, z) => { const i = near(h, x, z), s = S[i], o = Math.hypot(s.x - x, s.z - z) - s.w - E0(i), t = s.y + Math.min(9.4, 8.9 - 0.2 * o); return !under(i) || o > 11 ? -0.3 : o < 3.5 ? t : t + (-0.3 - t) * (o - 3.5) / 7.5; };   // foot of the slope: the ground, or just inside a gallery's spine, above its vault
           skin(Array.from({ length: 33 }, (_, k) => { const a = E(k), b = E(k, 6), c = E(k, 14); return [[a[0], YT, a[1], GROUND], [b[0], YT * 0.55, b[1], 0x9aa070], [c[0], hem(c[0], c[1]), c[1], GROUND]]; }));
           for (let k = 0; k < 70; k++) { const a = rnd() * 6.2832, u = Math.sqrt(rnd()), x = mx + Math.cos(a) * (ax * f + 12) * u, z = mz + Math.sin(a) * (az * f + 12) * u, d = Math.hypot((x - mx) / (ax * f + 5), (z - mz) / (az * f + 5));
-            if (PU.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 12)) continue; tree(x, z, 12 + rnd() * 5, 9 + rnd() * 3, 0x3a5e2a, d < 1 ? YT : YT * Math.max(0, 1 - (d - 1) * 6)); } }
+            if (PU.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 12)) continue; tree(x, z, 12 + rnd() * 5, 9 + rnd() * 3, 0x5c8c40, d < 1 ? YT : YT * Math.max(0, 1 - (d - 1) * 6)); } }
 
         // the water: a clear transparent sheet over a deep teal bottom (the paler rocks placed on it are visible); the vault keeps it in shade, it does not reflect the sky
         const BASIN = [...Array.from({ length: iB - iA + 3 }, (_, k) => off(iA - 1 + k, -(S[iA - 1 + k].w + E0(iA) + basinG(iA - 1 + k) + 3))), ...SHORE.map((p, k) => [p[0] - DR[kR + k][0] * 3, p[1] - DR[kR + k][1] * 3]).reverse()];
@@ -339,7 +370,6 @@
         { const sg = (() => { const [a, b] = FRONT, l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2 + (b[1] - a[1]) / l, (a[1] + b[1]) / 2 - (b[0] - a[0]) / l]; return within(PLG, m[0], m[1]) ? -1 : 1; })();   // the water's side
           skin(FRONT.map((p, k) => { const a = FRONT[Math.max(0, k - 1)], b = FRONT[Math.min(FRONT.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = sg * (b[1] - a[1]) / l, nz = -sg * (b[0] - a[0]) / l; return [[p[0], -6.3, p[1], 0xcdbb8e], [p[0] + nx * 2, -6.75, p[1] + nz * 2, 0xc8b88c], [p[0] + nx * 5, -7.9, p[1] + nz * 5, 0xbfb48a]]; })).castShadow = false; }
         for (const [x, z, t] of [[205, 420.5, 0.7], [211, 417, 0.55], [200.5, 425.5, 0.55]]) coco(x, z, ySable(x, z) - 0.1, t);
-        for (const [x, z, r] of [[207, 423.5, 0.6], [203.5, 421.5, 2.2], [209.5, 420.5, 4]]) PEOPLE.push([x, ySable(x, z), z, r, 0, 0]);   // two or three bathers on the cenote beach (CN-6)
 
         // rocks: the large central rock and two smaller ones, light blocks set on the bottom (some break the surface or emerge), others at the foot of the beach
         const ROCK = [], RT = [0xa89c80, 0x948668, 0x7c6e54, 0x8c8672], RW = [0x8cd8b8, 0x68b89a, 0x529c84, 0xa0dcb6] /* under the water: turquoise light on the stone */, crag = (x, y, z, sc) => { const r = [x, y, z, rnd() * 6.28, sc * (0.8 + rnd() * 0.5), sc * (0.7 + rnd() * 0.6), sc * (0.8 + rnd() * 0.5)]; ROCK.push([...r, (y + r[5] * 0.7 > WATER + 0.4 ? RT : RW)[rnd() * 4 | 0]]); };   // dry stone only for a rock that clearly emerges (0.7: the top of the boulder shape)
@@ -347,14 +377,18 @@
         { const xs = HALL.map(p => p[0]), zs = HALL.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), dx = Math.max(...xs) - x0, dz = Math.max(...zs) - z0;
           for (let k = 0; k < 420; k++) { const x = x0 + rnd() * dx, z = z0 + rnd() * dz; if (!within(HALL, x, z) || within(PLG, x, z) || gap(x, z) < 1.5) continue; const sc = Math.min(1 + rnd() * rnd() * 2.2, 0.5 + 0.6 * gap(x, z)); /* near the walkway, smaller rocks: none comes through the deck */ const y = -9.1 + sc * 0.5 + rnd() * 0.9; crag(x, sc > 2.4 ? y : Math.min(y, WATER - 0.25 - sc * 0.91), z, sc);   /* only the few biggest break the surface (0.91 × sc: the tallest a crag gets) */ } }
         for (let k = 0; k < FRONT.length; k += 2) crag(FRONT[k][0] + (rnd() - 0.5) * 3, -7.3 + rnd() * 0.5, FRONT[k][1] + (rnd() - 0.5) * 3, 0.6 + rnd() * 0.9);
-        tinted(inst(h, h.geo('boulderPlage'), SKIN.leafKey, ROCK), ROCK);
+        ROCK.forEach(([x, y, z, r, sx, sy, sz, c], k) => put('rockPlage', [k % 2], x, y - 0.75 * sy, z, r, [2.1 * sx, 1.55 * sy, 2.1 * sz], c));
 
-        // stalactites: thick rock cones (no needles: they shimmered), set into the vault, never lower than 6.6 m above the walkway; ordinary rock material, lit like the rest
+        // stalactites: thick clusters (no needles: they shimmered), set into the vault, never lower than 6.6 m above the walkway; ordinary rock material, lit like the rest
         { const stall = [], xs = HALL.map(p => p[0]), zs = HALL.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), dx = Math.max(...xs) - x0, dz = Math.max(...zs) - z0;
           for (let k = 0; k < 230; k++) { const x = x0 + rnd() * dx, z = z0 + rnd() * dz; if (!within(HALL, x, z) || dWall(x, z) < 1.5 || PU.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 3)) continue;
             const y = ceilingFn(x, z) + 1.2, l = Math.min(2.2 + rnd() * rnd() * 5.5, gap(x, z) < 1.5 ? y - 0.7 : 99), e = 0.45 + l * 0.17 + rnd() * 0.3; stall.push([x, y, z, rnd() * 6, e, l, e, tintMat(k, k * 3, K * (0.7 + 0.2 * rnd()))]); }
-          tinted(inst(h, new THREE.ConeGeometry(1, 1, 5).rotateX(Math.PI).translate(0, -0.5, 0), grain('#f2eee2', ['#dcd6c4', '#fffaf0', '#c2bcaa']), stall), stall); }
+          for (const [x, y, z, r, e, l, , c] of stall) put('stalactitesPlage', [], x, y, z, r, [e * 2.1, l, e * 2.1], c); }
 
+        // columns grown from floor to vault, standing in the water between the walkway and the walls, clear of the wells and of each other
+        { const xs = HALL.map(p => p[0]), zs = HALL.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), dx = Math.max(...xs) - x0, dz = Math.max(...zs) - z0, COL = [];
+          for (let k = 0; k < 900 && COL.length < 20; k++) { const x = x0 + hz(k, 131) * dx, z = z0 + hz(k, 132) * dz, d = gap(x, z); if (!within(HALL, x, z) || dWall(x, z) < 1.2 || d < 2.6 || d > 17 || PU.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 2.5) || COL.some(c => Math.hypot(c[0] - x, c[1] - z) < 7)) continue;
+            COL.push([x, z]); const y0 = WATER - 2.2, e = 4 + 2.4 * hz(k, 133); put('pillarPlage', [], x, y0, z, k, [e, ceilingFn(x, z) + 1 - y0, e], [0xb0a080, 0xa08e6c, 0xbcae90][k % 3]); } }
         // the walkway: planks over the whole covered crossing, edges and piles above the water, handrails on both sides, lanterns on posts (objects: an amber glass, with no halo)
         { const mPl = h.mat('boardsQuay', { side: D, c: 0xa88862, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), a = tT + 1, n = t1 - tT - 2, POT = [], glassMat = [];
           h.ribbon(a, n, s => -(s.w + 0.9), 0.035, s => s.w + 0.9, 0.035, mPl, 8);
@@ -366,10 +400,10 @@
 
         // rays: a streaked column of daylight under each well, in the true direction of the sun; no halo nor patch on the ground (the patch is the real sun's). Two nested columns, clear of the driving view (the beach one passes over the road's edge, 6.5 m up at its lowest)
         { const SD = new THREE.Vector3(...h.TH.orb.dir).normalize(), mR = h.addMat(h.tx('rayCone'), { opacity: 0.3, polygonOffset: false }), Lr = (YT - WATER) / SD.y;
-          for (const [x, z, r] of PU) for (const f of [0.6, 0.35]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * f, r * f * 1.12, Lr, 14, 1, true), mR); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), SD); m.position.set(x, YT, z).addScaledVector(SD, -Lr / 2); h.scene.add(m); } }
+          for (const [x, z, r] of PU) for (const f of [0.6, 0.35]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * f, r * f * 1.12, Lr, 14, 1, true), mR); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), SD); m.position.set(x, YT, z).addScaledVector(SD, -Lr / 2); h.scene.add(m); INCAVE.push(m); } }
 
         // the forest above the trenches and galleries
-        for (let i = jz + 4; i < jx - 2; i += 3) if (!hall(i)) for (const sg of [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 6 + rnd() * 5)); tree(x, z, 13 + rnd() * 6, 10 + rnd() * 3, 0x3a5e2a, under(i) ? s.y + 8 : 0.3); }
+        for (let i = jz + 4; i < jx - 2; i += 3) if (!hall(i)) for (const sg of [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 6 + rnd() * 5)); tree(x, z, 13 + rnd() * 6, 10 + rnd() * 3, 0x5c8c40, under(i) ? s.y + 8 : 0.3); }
       }
 
       // (the open cenote of the first version is removed: cenote v3 without a lake)
@@ -378,12 +412,12 @@
       // at the foot of the pier ramps (before and after): stalls, coconut palms, boats; nothing empty between the beach, the pier and the town
       for (const [a, b] of [[P(3) - 2, P(4) - 4], [P(10) + 4, i11 + 2]]) for (let i = a; i < b; i += 5) for (const sg of [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 3.2)), [cx, cz] = off(i + 2, sg * (s.w + 7)); if (z < -40) continue; L.stalls.push([x, -0.05, z, face(s, sg), 1, 1, 1, PARTY[(i + (sg > 0)) % 3]]); coco(cx, cz); }
       // T-6: the convenience store at the hall exit (the author's request: an OXXO), red and yellow band
-      { const i = i20 + 28, s = S[i], [x, z] = off(i, s.w + 9), [fx, fz] = off(i, s.w + 4.42), r = face(s, 1); cube(x, 2.2, z, r, 15, 4.4, 9, 0xf4f0e8); cube(fx, 3.75, fz, r, 15.1, 1.3, 0.3, 0xd8271c); cube(fx, 2.95, fz, r, 15.1, 0.25, 0.32, 0xf2c230); cube(fx, 1.4, fz, r, 9, 2.2, 0.2, 0x2a3a4a);
+      { const i = i20 + 28, s = S[i], [x, z] = off(i, s.w + 9), r = face(s, 1); put('tiendaPlage', [], x, 0, z, r);
         const [tx, tz] = off(i, s.w + 4.0), b = boxMesh(h, h.mat('written', { emis: 1 }, 96, 28, '#d8271c', '#ffe14a', 'XOXO', 24), 6.5, 1.25, 0.12, tx, 3.75, tz); b.rotation.y = r; } // invented sign (not the real brand), flat on the façade
       // ---------- the hall (X-9): hammock fringes on both gables, piñatas under the ridge, goods on the stalls ----------
       for (const i of [i18, i20]) { const s = S[i], n = Math.round((s.w + 8) / 1.5); for (let k = -n; k <= n; k++) { if (Math.abs(k * 1.5) < s.w - 1) continue; const [x, z] = off(i, k * 1.5); cube(x, s.y + 3.7, z, face(s, 1) + 1.5708, 0.12, 1.9, 1.3, [0xf6f2e8, PINK, TEAL, YELLOW, 0xff6a2b][(k + 40) % 5]); } }
       { const pine = []; for (let i = i18 + 6; i < i20; i += 7) { const s = S[i]; pine.push([s.x, s.y + 7.6, s.z, rnd() * 6, 1.3, 1.3, 1.3, PARTY[(i / 7 | 0) % 3]]); } PINE.push(...pine);
-        each([i18, i20 - i18], 4, (s, i) => { for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) { const [x, z] = off(i + k - 1, sg * (s.w + 3.3)); cube(x, s.y + 1.05 + (k % 2) * 0.08, z, rnd() * 3, 0.7, 0.3 + (k % 2) * 0.25, 0.7, [0xd8b96a, 0x2c4fa3, 0xd8362a, 0xd8b96a, 0xf2c230][(i + k) % 5]); } }); }
+        for (let k = 6 * (Math.floor((i20 - i18) / 4) + 1); k--;) rnd(); }   // (the stalls carry their goods; these draws keep the rest of the scenery where it is)
 
       // ---------- the beach (X-6): palapas and deckchairs on the hotels' terraces, rope-tied posts on the sea side, procession boats offshore, ferry, Cozumel ----------
       each(plageT, 7, (s, i) => { if (s.k > 0.011) return; const [x, z] = off(i, s.w + 9.4); L.palapas.push([x, z, 2.3, 2.3]); for (const e of [-1.6, 1.6]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, 1) + 1.5708, 1, 1, 1, PARTY[i % 3]]); });
@@ -393,18 +427,19 @@
         for (let k = 0, a = null; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = off((i0 + k) % N, -(s.w + 0.7)), b = dPlace(x, z) > 2 && z > -40 ? [x, s.y + 1.15, z] : null; if (a && b) rope(a, b); a = b; }
         const dB = (x, z) => { let b = 1e9; for (let i = 0; i < N; i += 2) { const s = S[i], d = Math.hypot(s.x - x, s.z - z) - s.w; if (d < b) b = d; } return b; }, arc = [];
         for (let a = 0; a <= 360; a += 3) { const x = PX + Math.cos(a / 57.3) * (PL.r + 0.5), z = PZ + Math.sin(a / 57.3) * (PL.r + 0.5); if (dB(x, z) > 1.5) { arc.push([x, 1.15, z]); if (a % 6 === 0) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); } else { arc.length = 0; }
-          if (arc.length > 2 && a % 6 === 0) rope(arc.at(-3), arc.at(-1)); } }
+          if (arc.length > 2 && a % 6 === 0) rope(arc.at(-3), arc.at(-1)); }
+ }
       for (let k = 0; k < 7; k++) L.boats.push([250 + k * 22, -0.45, -96 - (k % 2) * 7, Math.PI, 1, 1, 1, PARTY[k % 3]]);
       pose('ferry', 80, -0.3, -380, 0.2); cube(300, 6, -1700, 0, 1900, 14, 80, 0x4e7a70);
-      // parked vehicles (static): mototaxis in the street, the 307's pickup
-      for (const [i, sd] of [[i12 + 10, 1], [P(15), -1], [P(16) + 6, 1], [i17 + 4, -1]]) { const s = S[i], [x, z] = off(i, sd * (s.w - 1.4)); L.motorbikes.push([x, s.y, z, face(s, sd) + 1.5708, 1, 1, 1, PARTY[i % 3]]); }
+      // scooters parked at the kerb of the street
+      for (const [i, sd] of [[i12 + 10, 1], [P(15), -1], [P(16) + 6, 1], [i17 + 4, -1]]) { const s = S[i], [x, z] = off(i, sd * (s.w + 0.6)); put('motoPlage', [], x, s.y, z, face(s, sd) + 0.35, 1, PARTY[i % 3]); }
       // midday cumulus over the land
       { const nu = []; for (let k = 0; k < 30; k++) { const a = rnd() * 3.14, r = 1300 + rnd() * 700; nu.push([300 + Math.cos(a) * r, 240 + rnd() * 220, 300 + Math.sin(a) * r, rnd() * 6, 100 + rnd() * 120, 34 + rnd() * 30, 70 + rnd() * 70]); } inst(h, h.geo('bush'), col(0xf8fbff, { emis: 1, fog: false }), nu).castShadow = false; }
       // ---------- busier beach: on the sea side, palapas with deckchairs, lanchas hauled up dry and coconut palms between the rope and the water; at the pier exit, huts, palapas, boats and coconut palms on both sides up to the town ----------
       each(plageT, 3, (s, i, k) => { const [x, z] = off(i, -(s.w + 3 + rnd() * 7)); if (z < -34 || gap(x, z) < 2.5) return;
         if (k % 12 === 9) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[k % 3]]); else if (k % 6 === 3) coco(x, z); else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, -1) + 1.5708, 1, 1, 1, PARTY[(i + k) % 3]]); } });
       for (let i = P(3) - 2; i < P(4) + 8; i += 3) for (const d of [10 + rnd() * 5, 20 + rnd() * 7, 31 + rnd() * 8, 43 + rnd() * 10]) { const s = S[i], [x, z] = off(i, s.w + d), r = rnd(); if (z < -36 || gap(x, z) < 3 || within(TOWN, x, z)) continue;
-        if (r < 0.3) coco(x, z); else if (r < 0.45) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[i % 3]]); else if (r < 0.75) { cube(x, 1.3, z, face(s, 1), 3.4, 2.6, 3, [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][i % 4]); L.palapas.push([x, z, 3.2, 3.1]); } else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, 1) + 1.5708, 1, 1, 1, PARTY[i % 3]]); } }
+        if (r < 0.3) coco(x, z); else if (r < 0.45) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[i % 3]]); else if (r < 0.75) hut(x, z, face(s, 1), [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][i % 4], i % 3); else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, 1) + 1.5708, 1, 1, 1, PARTY[i % 3]]); } }
       let POOL = null; for (let i = P(10) + 2; i < i11 + 10 && !POOL; i += 2) for (const sg of [1, -1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 24)); if (!POOL && z > -24 && gap(x, z) > 17 && !within(TOWN, x, z)) POOL = [x, z, face(s, sg), i, sg]; }
       if (POOL) { const [x, z, a, i, sg] = POOL, ca = Math.cos(a), sa = Math.sin(a), loc = (u, v) => [x + u * ca + v * sa, z - u * sa + v * ca]; L.pools.push([x, 0, z, a, 1.7, 1, 1.7]);   // resort pool: basin, deckchairs and palapas around it, coconut palms, the hotel behind
         for (let k = -3; k <= 3; k++) for (const v of [-9, 9]) { const [tx, tz] = loc(k * 3.6, v); if (gap(tx, tz) < 2.5) continue; L.deckchairs.push([tx, 0.12, tz, a + (v > 0 ? 0 : Math.PI), 1, 1, 1, PARTY[(k + 3) % 3]]); if (k % 2 === 0) L.palapas.push([...loc(k * 3.6 + 1.8, v + Math.sign(v) * 1.2), 2.1, 2.3]); }
@@ -412,10 +447,11 @@
         { const [hx, hz2] = off(i, sg * (S[i].w + 47)); if (gap(hx, hz2) > 14 && !within(TOWN, hx, hz2)) RL[1].push([hx, 0, hz2, a, 1, 1, 1, CR[2]]); } }
       const farP = (x, z) => !POOL || Math.hypot(x - POOL[0], z - POOL[1]) > 19;
       for (let i = P(10); i < i11 + 12; i += 3) for (const sg of [-1, 1]) for (const d of [9 + rnd() * 6, 19 + rnd() * 10]) { const s = S[i], [x, z] = off(i, sg * (s.w + d)), r = rnd(); if (z < -36 || gap(x, z) < 3 || within(TOWN, x, z) || !farP(x, z)) continue;
-        if (r < 0.3) coco(x, z); else if (r < 0.48) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[i % 3]]); else if (r < 0.72) { cube(x, 1.3, z, face(s, sg), 3.4, 2.6, 3, [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][i % 4]); L.palapas.push([x, z, 3.2, 3.1]); } else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, sg) + 1.5708, 1, 1, 1, PARTY[i % 3]]); } }
-      inst(h, h.geo('roofPalapa'), mThatch, L.palapas.map(([x, z, r, y]) => [x, y, z, 0, r, r * 0.6, r])).castShadow = true; L.palapas.forEach(([x, z, r, y]) => L.poles.push([x, -0.2, z, 0, 1.3, y + 0.3, 1.3]));
-      insts(h, 'deckchair', SKIN, L.deckchairs, { tintMat: 'cloth' }); insts(h, 'pickup', SKIN, L.pickups, { tintMat: 'carBody' }); insts(h, 'mototaxi', SKIN, L.motorbikes, { tintMat: 'carBody' });
-      RES.forEach(([Lg, Nv], v) => insts(h, 'resort', SKIN, RL[v], { a: [Lg, Nv], tintMat: 'stucco' })); insts(h, 'pool', SKIN, L.pools);
+        if (r < 0.3) coco(x, z); else if (r < 0.48) L.boats.push([x, -0.05, z, rnd() * 6.28, 1, 1, 1, PARTY[i % 3]]); else if (r < 0.72) hut(x, z, face(s, sg), [0x35a79a, 0xe8b84a, 0xe07a9c, 0xefe3c8][i % 4], i % 3); else { L.palapas.push([x, z, 2.1, 2.3]); for (const e of [-1.5, 1.5]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, sg) + 1.5708, 1, 1, 1, PARTY[i % 3]]); } }
+      for (const [x, z, r] of L.palapas) put('palapaPlage', [], x, -0.05, z, x, r / 2.3);
+      // deckchairs: those of the beach look at the sea (north), one in three of those out of reach of the cars with someone on it
+      L.deckchairs.forEach(([x, y, z, a, , , , c], k) => { const r = POOL && Math.hypot(x - POOL[0], z - POOL[1]) < 22 ? a : (hz(k, 3) - 0.5) * 0.5, y0 = gap(x, z) > 9 && z < 40 && z > -8 ? y : -0.05; put('loungerPlage', [], x, y0, z, r, 1, c); if (k % 3 === 0 && gap(x, z) > 12) put('bodyPlage', ['lounge', k % 4, [0x2c4f8a, 0xe8468c, 0x1f8f7a][k % 3]], x, y0, z, r + 1.5708, 1, [0xe8468c, 0xf2c230, 0x1fb5a8, 0xc68a5a][(k / 3 | 0) % 4]); });
+      RES.forEach(([Lg, Nv], v) => RL[v].forEach((p, k) => put('hotelPlage', [Lg, Nv, (k + v) % 6], p[0], p[1], p[2], p[3], 1, p[7]))); insts(h, 'pool', SKIN, L.pools);
       // =====================================================================================================================
       // Life: water, light, mechanics, living things, reactions to the raceCase. Numbers in parentheses: those of the proposal.
       // A single wind, the sea breeze, from north to south (+z). Everything advances on dt: the pause freezes everything. Randomness: hz (fixed) or Math.random, never rnd (the validated scenery does not move).
@@ -425,11 +461,13 @@
       const met = (ms, k, x, y, z, ry = 0, e = 1, ey = e, rx = 0, rz = 0, ez = e) => { D0.position.set(x, y, z); D0.rotation.set(rx, ry, rz); D0.scale.set(e, ey, ez); D0.updateMatrix(); for (const m of ms) m.setMatrixAt(k, D0.matrix); };
       const cache = (ms, k) => met(ms, k, 0, -99, 0, 0, 1e-4), upd = ms => { for (const m of ms) m.instanceMatrix.needsUpdate = true; };
       const vivid = (label, list, o, skin = SKIN) => insts(h, label, skin, list, o).map(dyn);   // a batch that moves: outside the merge, outside the re-cut
-      const AX = new THREE.Vector3(1, 0, 0), DV = new THREE.Vector3(), tense = (m, k, ax, ay, az, bx, by, bz) => { DV.set(bx - ax, by - ay, bz - az); const l = DV.length() || 1; D0.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); D0.quaternion.setFromUnitVectors(AX, DV.divideScalar(l)); D0.scale.set(l, 1, 1); D0.updateMatrix(); m.setMatrixAt(k, D0.matrix); }; // a wire stretched from a to b (1 m box along X)
       const cap = (dx, dz) => Math.atan2(-dz, dx);   // Y rotation that turns +X towards (dx, dz)
       const FLOWS = [], flows = (m, u, v) => { FLOWS.push([m.map, u, v]); return m; };   // a texture that slides (repeats per second), like the chapada water
       LIFE.push(dt => { for (const [t, u, v] of FLOWS) { t.offset.x = (t.offset.x + u * dt) % 1; t.offset.y = (t.offset.y + v * dt) % 1; } });
       const wave = (g, m, x, y, z) => { const o = dyn(new THREE.Mesh(g, m)); o.position.set(x, y, z); h.scene.add(o); return o; };
+      // EYES: every camera that drew the last frame (two in split screen); seenFrom: is one of them within d metres of the rectangle
+      let EYES = [], eyes = []; const seenFrom = (d, x0, z0, x1 = x0, z1 = z0) => !EYES.length || EYES.some(e => Math.hypot(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1)) < d), nearCave = () => seenFrom(240, -25, 360, 430, 535);
+      LIFE.push(() => { EYES = eyes; eyes = []; });
       // grains: a point cloud. spawns(k) returns [x, y, z, vx, vy, vz, life]. o = { imgSize, c, op, add, g (gravity), map, hue (tints per point), fade (the grain lights up then fades out, additively), toStack ([from, to]: the grain passes from one tint to the other as it ages), continuous }.
       // Without `continuous`, the grains wait for a burst.
       const grains = (n, spawns, o = {}) => {
@@ -438,7 +476,9 @@
         const pts = dyn(new THREE.Points(geo, new THREE.PointsMaterial({ size: o.imgSize || 0.2, color: o.c ?? 0xffffff, map: o.map || null, vertexColors: !!C, transparent: true, opacity: o.op ?? 1, depthWrite: false, blending: o.add || o.fade ? THREE.AdditiveBlending : THREE.NormalBlending }))); pts.renderOrder = 5; h.scene.add(pts);
         const launcher = k => { const r = spawns(k); Pp.set([r[0], r[1], r[2]], k * 3); Vt.set([r[3], r[4], r[5]], k * 3); Vi[k] = r[6]; A[k] = 0; };
         if (o.continuous) for (let k = 0; k < n; k++) { launcher(k); A[k] = hz(k, 71) * Vi[k]; for (let j = 0; j < 3; j++) Pp[k * 3 + j] += Vt[k * 3 + j] * A[k]; }
-        LIFE.push(dt => { for (let k = 0; k < n; k++) { if (A[k] > Vi[k]) { if (!o.continuous) { Pp[k * 3 + 1] = -999; continue; } launcher(k); } A[k] += dt; if (o.g) Vt[k * 3 + 1] -= o.g * dt; for (let j = 0; j < 3; j++) Pp[k * 3 + j] += Vt[k * 3 + j] * dt;
+        LIFE.push(dt => { if (o.continuous && (o.imgSize || 0.2) < 4) { pts.visible = seenFrom(260, Pp[0], Pp[2]); if (!pts.visible) return; }   // drawn only when near, except the tall plume
+          if (!o.continuous) pts.visible = A.some((a, k) => a <= Vi[k]);
+          for (let k = 0; k < n; k++) { if (A[k] > Vi[k]) { if (!o.continuous) { Pp[k * 3 + 1] = -999; continue; } launcher(k); } A[k] += dt; if (o.g) Vt[k * 3 + 1] -= o.g * dt; for (let j = 0; j < 3; j++) Pp[k * 3 + j] += Vt[k * 3 + j] * dt;
             if (o.fade) C[k * 3] = C[k * 3 + 1] = C[k * 3 + 2] = o.fade * Math.sin(Math.PI * Math.sqrt(Math.min(1, A[k] / Vi[k])));
             if (VA) { const u = Math.min(1, A[k] / Vi[k]) ** 1.5; C[k * 3] = VA[0].r + (VA[1].r - VA[0].r) * u; C[k * 3 + 1] = VA[0].g + (VA[1].g - VA[0].g) * u; C[k * 3 + 2] = VA[0].b + (VA[1].b - VA[0].b) * u; } }
           geo.attributes.position.needsUpdate = true; if (o.fade || VA) geo.attributes.color.needsUpdate = true; });
@@ -452,7 +492,7 @@
       // ---------- l'eau ----------
       { // the sea (PL-1, MU-1): foam rollers coming from offshore and dying on the sand line, surf, foam at the foot of the edge piles
         const plan = (lx, lz, nx = 1, nz = 1) => new THREE.PlaneGeometry(lx, lz, nx, nz).rotateX(Math.PI / 2), mEc = (label, k) => { const m = h.mat(label, { emis: 1, transparent: true, depthWrite: false, side: D, rep: [72, 1] }); m.map.offset.x = k * 0.37; return m; };
-        const swellRolls = [0, 1, 2, 3].map(k => wave(plan(1800, 1), mEc('foamWide', k), 300, -0.04, -100)), backwash = wave(plan(1800, 1), mEc('foamSea', 5), 300, -0.03, -44);
+        const swellRolls = [0, 1, 2, 3].map(k => wave(plan(1800, 1), mEc('foamWide', k), 300, -0.04, -100)), backwash = wave(plan(1800, 1), mEc('foamSea', 5), 300, -0.03, -44); backwash.frustumCulled = false; backwash.onBeforeRender = (r, sc, cam) => eyes.push(cam.position.clone()); // drawn by every view: it tells where they are
         LIFE.push(() => { swellRolls.forEach((o, k) => { const p = (TV / 15 + k / 4) % 1; o.position.z = -130 + 85 * p; o.scale.z = 4 + 7 * p; o.material.opacity = Math.min(1, p * 5, (1 - p) * 5); });
           const r = Math.sin(TV * 0.85); backwash.position.z = -44.4 + 2.1 * r; backwash.scale.z = 3.4 + 0.9 * r; });
         const pl = PIER.filter(p => p[2] < -46 && ![505, 515, 525].includes(p[0]))   /* only the edge piles: under the deck nobody sees them */, ec = dyn(inst(h, h.geo('discPlage'), h.mat('paint', { c: 0xffffff, emis: 1, transparent: true, opacity: 0.5, depthWrite: false }), pl.map(p => [p[0], -0.1, p[2], 0, 1]))); ec.castShadow = ec.receiveShadow = false;
@@ -461,22 +501,34 @@
 
       // ---------- light ----------
       // water reflections (CN-2): two layers of light meshes, additive, on the vault geometry, and one 80 cm under the pool's surface
-      if (VAULT) for (const [g, y, rep, u, v, op] of [[VAULT, 0, 0.5, 0.008, 0.014, 0.045], [VAULT, 0, 0.31, -0.011, 0.006, 0.035], [WATERTOP.geometry, -0.8, 0.9, 0.012, 0.009, 0.2]]) { const m = flows(h.addMat(h.tx('caustic'), { opacity: op }), u, v), me = new THREE.Mesh(g, m); m.map.repeat.set(rep, rep); me.position.y = y; me.renderOrder = -2; h.scene.add(me); }
+      if (VAULT) for (const [g, y, rep, u, v, op] of [[VAULT, 0, 0.5, 0.008, 0.014, 0.045], [VAULT, 0, 0.31, -0.011, 0.006, 0.035], [WATERTOP.geometry, -0.8, 0.9, 0.012, 0.009, 0.2]]) { const m = flows(h.addMat(h.tx('caustic'), { opacity: op }), u, v), me = new THREE.Mesh(g, m); m.map.repeat.set(rep, rep); me.position.y = y; me.renderOrder = -2; h.scene.add(me); INCAVE.push(me); }
+      LIFE.push(() => { const v = nearCave(); for (const o of INCAVE) o.visible = v; });   // light of the cave: not drawn from the rest of the lap
       { const water = WELL.map(([x, z, r], k) => h.emis(near(h, x, z), x, WATER + 3, z, k === 1 ? 0xffe0b0 : 0x7fe8c8, 20 + r, 2)), c0 = water.map(l => l.c.clone());   // the light the water sends back under each well: a breathing turquoise lamp (warm over the beach, the second well: sand sends it back)
         LIFE.push(() => water.forEach((l, k) => l.c.copy(c0[k]).multiplyScalar(0.75 + 0.25 * Math.sin(TV * 1.3 + k * 1.7)))); }
 
       // ---------- mechanical movement ----------
-      { // kites above the sand square (PL-4): moored to the lanchas and the lifeguard tower (the square's piers), they pull southwards; line, diamond, tail rippling
-        const ca = Math.cos(PL.a), sa = Math.sin(PL.a), A = PL.piers.filter(p => p[4] === 'lancha' || p[4] === 'torre').map(([px, pz, , , label]) => [PX + px * ca + pz * sa, label === 'torre' ? 4.3 : 1.2, PZ - px * sa + pz * ca]), n = A.length, NQ = 9;
-        const CV = [PINK, YELLOW, TEAL, 0xff6a2b, 0x7a4bd6, 0xf6f2e8], whiteN = col(0xffffff, { side: D, emis: 1 }), lc = A.map((a, k) => [0, -99, 0, 0, 1, 1, 1, CV[k % 6]]), lq = A.flatMap((a, k) => Array.from({ length: NQ }, (_, j) => [0, -99, 0, 0, 1, 1, 1, CV[(k + j) % 6]]));
-        const cloth = dyn(tinted(inst(h, h.geo('boxMesh', 3, 3, 0.05), whiteN, lc), lc)), tailEnd = dyn(tinted(inst(h, h.geo('boxMesh', 0.4, 0.4, 0.04), whiteN, lq), lq)), wire = dyn(inst(h, h.geo('boxMesh', 1, 0.04, 0.04), col(0xf6f2e8), lc));
-        LIFE.push(() => { A.forEach(([ax, ay, az], k) => { const H = 20 + (k * 5) % 10, x = ax + 2.6 * Math.sin(TV * 0.45 + k * 1.3), y = ay + H + 1.3 * Math.sin(TV * 0.8 + k), z = az + 1.6 * H + 1.6 * Math.sin(TV * 0.6 + k * 2);
-            met([cloth], k, x, y, z, 0, 1, 1, -0.5, 0.785 + 0.12 * Math.sin(TV * 1.1 + k)); tense(wire, k, ax, ay, az, x, y - 1.3, z + 0.6);
-            for (let j = 0; j < NQ; j++) met([tailEnd], k * NQ + j, x + 0.1 * (j + 1) * Math.sin(TV * 3.2 - j * 0.9 + k), y - 1.8 - j * 0.6, z + 0.9 + j * 0.33, 0, 1, 1, -0.5, TV * 2 + j); });
-          upd([cloth, tailEnd, wire]); });
+      { // kites above the sand square (PL-4): moored to the lanchas and the lifeguard tower (the square's piers), pulling southwards on the same wind. One mesh rewritten in place: each kite sweeps from side to side at the end of its line,
+        // banks into its turns and climbs on the gusts; its two-tone cloth bellies between the spars and its edges flutter; the line sags; the tail follows the path the kite has just flown (where() a little earlier) and snakes
+        const ca = Math.cos(PL.a), sa = Math.sin(PL.a), A = PL.piers.filter(p => p[4] === 'lancha' || p[4] === 'torre').map(([px, pz, , , label]) => [PX + px * ca + pz * sa, label === 'torre' ? 4.3 : 1.2, PZ - px * sa + pz * ca]);
+        const NC = 6, NL = 12, NT = 16, NV = (NC * NC + 2 * NL + NT) * 6, pos = new Float32Array(A.length * NV * 3), hue = new Float32Array(pos.length), CV = [PINK, YELLOW, TEAL, 0xff6a2b, 0x7a4bd6, 0xf6f2e8], C = new THREE.Color(); let o = 0;
+        const V = Array.from({ length: (NC + 1) ** 2 }, () => [0, 0, 0]), a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], d = [0, 0, 0], e = [0, 0, 0], tri = (p, q, r) => { for (const v of [p, q, r]) { pos[o++] = v[0]; pos[o++] = v[1]; pos[o++] = v[2]; } }, quad = (p, q, r, s) => { tri(p, q, r); tri(r, q, s); };
+        const swing = (k, t) => 0.2 * Math.sin(t * 0.37) + 0.26 * Math.sin(t * 0.6 + k * 2.1) + 0.06 * Math.sin(t * 1.6 + k * 4), where = (k, t, v) => { const [ax, ay, az] = A[k], L = 38 + (k * 7) % 17, w = swing(k, t), el = 0.6 + 0.09 * Math.sin(t * 0.93 + k * 1.7) + 0.04 * Math.sin(t * 2.3 + k * 3), hz = L * Math.cos(el); v[0] = ax + hz * Math.sin(w); v[1] = ay + L * Math.sin(el); v[2] = az + hz * Math.cos(w); return v; };
+        const fly = (k, t) => { where(k, t, a); const w = swing(k, t), bank = 1.1 * (swing(k, t + 0.15) - swing(k, t - 0.15)) / 0.3 + 0.08 * Math.sin(t * 5.3 + k), th = 0.5 + 0.12 * Math.sin(t * 1.7 + k), sw = Math.sin(w), cw = Math.cos(w), cb = Math.cos(bank), sb = Math.sin(bank);
+          const ux = -Math.sin(th) * sw, uy = Math.cos(th), uz = -Math.sin(th) * cw, nx = Math.cos(th) * sw, ny = Math.sin(th), nz = Math.cos(th) * cw, Rx = cw * cb + ux * sb, Ry = uy * sb, Rz = -sw * cb + uz * sb, Ux = ux * cb - cw * sb, Uy = uy * cb, Uz = uz * cb + sw * sb; // the kite's frame: R to its right, U to its nose (leaning into the wind), n downwind
+          for (let i = 0; i <= NC; i++) for (let j = 0; j <= NC; j++) { const f = i / NC, u = j / NC * 2 - 1, half = 3.6 * (f < 1 / 3 ? f * 3 : (1 - f) * 1.5), y = 2.6 - 7.2 * f, m = Math.abs(u), z = half * (0.25 * m * m + 0.18 * Math.sin(m * Math.PI)) + 0.32 * m * Math.sin(t * 11 - f * 7 + u * 2 + k), v = V[i * (NC + 1) + j]; // z: edges swept back, belly, ripple running down the leech
+            v[0] = a[0] + Rx * u * half + Ux * y + nx * z; v[1] = a[1] + Ry * u * half + Uy * y + ny * z; v[2] = a[2] + Rz * u * half + Uz * y + nz * z; }
+          for (let i = 0; i < NC; i++) for (let j = 0; j < NC; j++) { const q = i * (NC + 1) + j; quad(V[q], V[q + 1], V[q + NC + 1], V[q + NC + 2]); }
+          const [ax, ay, az] = A[k]; for (let q = 0; q < 2; q++) for (let i = 0; i < NL; i++) { for (let g = 0; g < 2; g++) { const f = (i + g) / NL, x = ax + (a[0] - ax) * f, y = ay + (a[1] - ay) * f - 9 * f * (1 - f) * (1 + 0.25 * Math.sin(t * 1.3 + k)), z = az + (a[2] - az) * f, p = g ? c : b, r = g ? e : d; p[0] = x - (q ? 0 : 0.06); p[1] = y - (q ? 0.06 : 0); p[2] = z; r[0] = x + (q ? 0 : 0.06); r[1] = y + (q ? 0.06 : 0); r[2] = z; } quad(b, d, c, e); }
+          const x0 = -4.6 * Ux, y0 = -4.6 * Uy, z0 = -4.6 * Uz; for (let i = 0; i < NT; i++) { for (let g = 0; g < 2; g++) { const j = i + g, p = g ? c : b, r = g ? e : d; where(k, t - j * 0.075, p); const s = 0.07 * j * Math.sin(t * 6 - j * 0.75 + k), l = i % 2 ? 0.18 : 0.48; // the ribbon with its bows: one length in two is wide
+              p[0] += x0 + s * cw + 0.12 * j * sw; p[1] += y0 - j * 0.5; p[2] += z0 - s * sw + 0.2 * j * cw; const tw = t * 2.2 + j * 0.5 + k, dx = l * Math.cos(tw), dy = 0.3 * l * Math.sin(tw); r[0] = p[0] + dx * cw; r[1] = p[1] + dy; r[2] = p[2] - dx * sw; p[0] -= dx * cw; p[1] -= dy; p[2] += dx * sw; } quad(b, d, c, e); } };
+        const ink = (n, x, k = 1) => { C.set(x).multiplyScalar(k); for (let q = 0; q < n * 6; q++) { hue[o++] = C.r; hue[o++] = C.g; hue[o++] = C.b; } };
+        for (let k = 0; k < A.length; k++) { for (let i = 0; i < NC; i++) for (let j = 0; j < NC; j++) ink(1, CV[(k + ((i < 2) === (j < NC / 2) ? 0 : 1)) % 6], j < NC / 2 ? 1 : 0.86); ink(2 * NL, 0xf6f2e8); for (let i = 0; i < NT; i++) ink(1, CV[(k + (i >> 1)) % 6]); } // four panels in two colours, one side in the shade
+        const G = new THREE.BufferGeometry(), P3 = new THREE.BufferAttribute(pos, 3); G.setAttribute('position', P3); G.setAttribute('color', new THREE.BufferAttribute(hue, 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).fill(0.577), 3)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+        const kites = dyn(new THREE.Mesh(G, h.mat('paint', { c: 0xffffff, emis: 1, vertexColors: true, side: D }))); h.scene.add(kites);
+        LIFE.push(() => { kites.visible = seenFrom(550, PX, PZ); if (!kites.visible) return; o = 0; for (let k = 0; k < A.length; k++) fly(k, TV); P3.needsUpdate = true; });
       }
       { // under the hall (HA-5): a low piñata bursts into confetti as the car passes
-        const iP = i18 + 21, sP = S[iP]; PINE.push([sP.x, sP.y + 5.4, sP.z, 0, 1.7, 1.7, 1.7, PINK]); const kP = PINE.length - 1, pine = dyn(tinted(inst(h, h.geo('buoyPlage'), col(0xffffff), PINE), PINE));
+        const iP = i18 + 21, sP = S[iP]; PINE.push([sP.x, sP.y + 5.4, sP.z, 0, 1.7, 1.7, 1.7, PINK]); const kP = PINE.length - 1, pine = dyn(tinted(inst(h, h.geo('buoyPlage'), col(0xffffff), PINE), PINE)); pine.castShadow = false;
         const conf = grains(220, () => [sP.x + rand(1.5), sP.y + 5.4 + rand(1.2), sP.z + rand(1.5), rand(7), 1 + Math.random() * 4, rand(7), 2.2], { imgSize: 0.16, hue: [[0.91, 0.27, 0.55], [0.12, 0.71, 0.66], [0.95, 0.76, 0.19], [1, 1, 1]], g: 7 });
         let bursts = 0;
         LIFE.push((dt, car) => { if (!bursts && nearby(car, iP, 9)) { bursts = 1; conf.salve(); cache([pine], kP); pine.instanceMatrix.needsUpdate = true; } else if (bursts && isFar(car, iP)) { bursts = 0; const p = PINE[kP]; met([pine], kP, p[0], p[1], p[2], p[3], p[4]); pine.instanceMatrix.needsUpdate = true; } });
@@ -513,8 +565,8 @@
         upd(oP); upd(oV);
       });
       { // flamingos (LA-1): two batches at the same ranks (standing, in flight). The group of point 38 takes off on approach, crosses the dike above the road and lands again on the other side
-        const FL = L.flamingos, PV = { feather: col(0xf0836a, { side: D }), paw: col(0xe78a8c, { side: D }), beak: col(0x2a2a2a, { side: D }) }, fA = vivid('flamingo', FL, { a: [0] }), fV = vivid('flamingoFlight', FL, {}, PV);
-        const here = FL.map(p => [p[0], p[2], p[3]]), but = (k0, i0) => Array.from({ length: 16 }, (_, j) => { const i = i0 + (hz(j, 51) * 16 | 0); return [...off(i, -(S[i].w + 15 + hz(j, 52) * 12)), 3.14 + hz(j, 53) * 0.6]; });
+        const FL = L.flamingos, fA = vivid('flamencoPlage', FL, { a: [0] }, KIT), fV = vivid('flamencoPlage', FL, { a: [1] }, KIT);
+        [...fA, ...fV].forEach(m => { m.castShadow = false; }); const here = FL.map(p => [p[0], p[2], p[3]]), but = (k0, i0) => Array.from({ length: 16 }, (_, j) => { const i = i0 + (hz(j, 51) * 16 | 0); return [...off(i, -(S[i].w + 15 + hz(j, 52) * 12)), 3.14 + hz(j, 53) * 0.6]; });
         const G = [{ k0: 16, i0: P(38), dec: car => nearby(car, P(38), 30) }].map(g => ({ ...g, de: here.slice(g.k0, g.k0 + 16), a: but(g.k0, g.i0), en: 0, t: 9, T: 4.6 }));
         const rests = k => { const p = here[k]; met(fA, k, p[0], -1.2, p[1], p[2]); cache(fV, k); }; FL.forEach((p, k) => rests(k));
         LIFE.push((dt, car) => { let ch = 0;
@@ -527,21 +579,9 @@
           if (ch) { upd(fA); upd(fV); }
         });
       }
-      { // people (RU-4, HA-3, PL-10, CN-6): two batches at the same ranks (arms by the sides, arms raised). PEOPLE = [x, y, z, rotation, mode, sample, tint, scale];
-        // mode 0: calm, an arm raised from time to time; 1: crowd, waves to the car arriving at its sample
-        const CLOTHES = [PINK, TEAL, YELLOW, 0xf6f2e8, 0xff6a2b, 0x2c4fa3, 0xd8362a, 0x7a4bd6], people = (x, y, z, r, mode = 0, i = 0, e = 1) => { if (gap(x, z) > 0.3) PEOPLE.push([x, y, z, r, mode, i, undefined, e]); };
+      {
         const ETR = [[420, -1], [430, -1], [450, -1], [460, -1], [470, -1], [480, -1], [503, -1], [425, 1], [435, 1], [445, 1], [455, 1], [475, 1], [485, 1], [495, 1]];   // street stalls [sample, side]: out of the continuous line's posts (on the right, every 10) and the grills
         for (const [i, sd] of ETR) { const s = S[i], [x, z] = off(i, sd * (s.w + 1.05)); L.stalls.push([x, s.y - 0.05, z, face(s, sd), 0.85, 0.85, 0.85, [PINK, TEAL, YELLOW, 0xf6f2e8, 0xff6a2b][(i + (sd > 0 ? 2 : 0)) % 5]]); }   // at 85%: their canvas passes under the edge of the awnings
-        for (let i = 418; i < 506; i += 4) for (const sd of [-1, 1]) { if (hz(i, sd + 70) < 0.3 || (sd > 0 && i % 10 === 0) || ETR.some(([e, c]) => c === sd && Math.abs(e - i) < 3)) continue; const s = S[i], [x, z] = off(i, sd * (s.w + 0.4 + hz(i, sd + 71) * 0.5)); people(x, s.y, z, face(s, sd) + 1.5708, 1, i, 1.15); }   // the street: at the kerb edge, between the stalls
-        each([i18, i20 - i18], 2, (s, i) => { if ((i - i18) % 4 === 0) return; for (const sg of [-1, 1]) { if (hz(i, sg + 72) < 0.5) continue; const [x, z] = off(i, sg * (s.w + 1.3 + hz(i, sg + 73) * 0.9)); people(x, s.y, z, face(s, sg) + (hz(i, sg + 74) < 0.5 ? 1.5708 : -1.5708), hz(i, sg + 75) < 0.5 ? 1 : 0, i, 1.15); } });   // the hall: sellers and customers between the roadway and the stalls, out of the post rows
-        each(plageT, 5, (s, i, k) => { const [x, z] = off(i, s.w + [2.4, 3.2, 5.6, 6.4][(k / 5 | 0) % 4]); people(x, 0.12, z, face(s, 1) + 1.5708, (k / 5 | 0) % 2, i); });                                                                               // the beach's malecón
-        const lg = PEOPLE.map((p, k) => [p[0], p[1], p[2], p[3], p[7] || 1, p[7] || 1, p[7] || 1, p[6] || CLOTHES[(k * 5 + (k >> 3)) % 8]]), PG = { low: col(0x2a3a5a), clothes: col(0xffffff), skin: col(0xc68a5a) }, gA = vivid('folk', lg, { a: [0], tintMat: 'clothes' }, PG), gB = vivid('folk', lg, { a: [1], tintMat: 'clothes' }, PG), curState = new Int8Array(PEOPLE.length).fill(-1);
-        LIFE.push((dt, car) => { let ch = 0; PEOPLE.forEach((p, k) => { const e = car ? (p[5] - car.idx + N) % N : 99, lifts = p[4] === 1 && (e < 26 || e > N - 5) ? (TV * 3 + k * 0.37) % 1 < 0.75 : p[4] === 0 && Math.sin(TV * 0.8 + k * 1.9) > 0.93;
-            if (curState[k] === +lifts) return; curState[k] = +lifts; ch = 1; const s = p[7] || 1; met(lifts ? gB : gA, k, p[0], p[1], p[2], p[3], s); cache(lifts ? gA : gB, k); }); if (ch) { upd(gA); upd(gB); } });
-        // the malecón bicycle seller (PL-10): he walks along the promenade, there and back
-        const [v0, vn] = plageT, bike = vivid('bike', [[0, -99, 0]]), cyc = vivid('folk', [[0, -99, 0, 0, 1, 1, 1, 0xf6f2e8]], { a: [0], tintMat: 'clothes' }, PG);
-        LIFE.push(() => { const T2 = vn / 2, w = (TV % (2 * T2)), u = w < T2 ? w * 2 : (2 * T2 - w) * 2, j = (v0 + Math.floor(u)) % N, f = u - Math.floor(u), a = S[j], b = S[(j + 1) % N], d = w < T2 ? 1 : -1, o = a.w + 7, x = a.x + (b.x - a.x) * f - a.tz * o, z = a.z + (b.z - a.z) * f + a.tx * o, r = cap(d * a.tx, d * a.tz);
-          met(bike, 0, x, 0.12, z, r); met(cyc, 0, x, 0.5, z, r); upd(bike); upd(cyc); });
       }
 
       // ---------- reactions to the race ----------
@@ -550,11 +590,25 @@
         let before = false; LIFE.push((dt, car) => { const va = nearby(car, N, 26); if (va && !before) conf.salve(); before = va; });
       }
       // ---------- batches: one drawing pass per shape ----------
-      inst(h, h.geo('poleWood'), mWood, L.poles); insts(h, 'coconutPalm', SKIN, L.cocos, { a: [0] }); tinted(inst(h, h.geo('bush'), grain('#ffffff', ['#e8e8e8', '#d8d8d8']), L.boxwood), L.boxwood);
-      tinted(inst(h, h.geo('canopyPlage'), grain('#ffffff', ['#e4e4e4', '#cacaca']), MANGROVE), MANGROVE);
-      insts(h, 'ceiba', SKIN, ARB[0], { tintMat: 'leafKey' }); insts(h, 'treeSelva', SKIN, ARB[1], { tintMat: 'leafKey' });
-      insts(h, 'lamppost', SKIN, L.lamp); insts(h, 'poleElec', SKIN, L.polesE); insts(h, 'benchPlage', SKIN, L.benches); insts(h, 'stallPlaya', SKIN, L.stalls, { tintMat: 'cloth' }); insts(h, 'mangroveTree', SKIN, L.mangroves);
-      insts(h, 'boatPlage', SKIN, L.boats, { tintMat: 'bandStrip' }); tinted(inst(h, h.geo('boxMesh', 1, 1, 1), mStucco, L.cubes), L.cubes); tinted(inst(h, h.geo('pennant'), h.mat('papelPicado', { side: D, alphaTest: 0.5 }), L.pennants), L.pennants).castShadow = true;
+      FILL_PLAGE({ h, S, N, P, T, IX, off, gap, face, hz, ss, put, hut, sheet, grain, coco, L, PIER, PLACE: [PX, PZ, PL], WATER, WELL, PARTY, FAC, i11, i12, i17, i18, i20, i21, tT, t1, iA, iB, jz, jx, ix, YT, SOUP }); // what fills the sides: scenery-plage-fill.js
+      inst(h, h.geo('poleWood'), mWood, L.poles);
+      // plants: the full model within about 30 m of the road, the light one beyond. A young palm that leans low never stands near the road
+      L.cocos.forEach(([x, y, z, r, t], k) => { const g = gap(x, z); put('palmPlage', [g < 9 ? (k % 2) * 2 : k % 3, g < 22 ? 0 : 1], x, y, z, r, t); });
+      for (const [x, y, z, r, w, ht, d, c] of L.boxwood) { const g = gap(x, z), near = g < 18 && w < 14, f = g < 11 ? 0 : 1; if (!near || w < 2.4) { put('shrubPlage', [near ? 0 : g < 70 ? 2 : 1], x, y, z, r, [w, ht * 0.82, d], c); continue; }
+        for (let k = 0; k < 3; k++) { const a = r + k * 2.1, q = 0.5 + 0.18 * hz(k, x), e = w * 0.46; put('shrubPlage', [k && f * 2], x + Math.cos(a) * e, y, z + Math.sin(a) * e, a, [w * q, ht * (k ? 0.45 + 0.3 * hz(x, k) : 0.82), d * q], k === 1 ? GREENS[(x * 7 | 0) % 5 + (x < 0 ? 4 : 0)] || c : c); } }
+      ARB.forEach((l, v) => { for (const [x, y, z, r, sx, sy, sz, c] of l) put(v ? 'selvaPlage' : 'ceibaPlage', [gap(x, z) < 24 ? 0 : gap(x, z) < 70 ? 2 : 1], x, y, z, r, [sx * (v ? 1.35 : 1), sy * (v ? 1.1 : 1), sz * (v ? 1.35 : 1)], c); });
+      insts(h, 'lamppost', SKIN, L.lamp); insts(h, 'poleElec', SKIN, L.polesE); insts(h, 'benchPlage', SKIN, L.benches); L.stalls.forEach((p, k) => put('puestoPlage', [k * 3 % 4], p[0], p[1], p[2], p[3], p[4], p[7]));
+      for (const p of L.boats) put('lanchaPlage', [], p[0], p[1], p[2], p[3], p[4], p[7]); tinted(inst(h, h.geo('boxMesh', 1, 1, 1), mStucco, L.cubes), L.cubes); tinted(inst(h, h.geo('pennant'), h.mat('papelPicado', { side: D, alphaTest: 0.5 }), L.pennants), L.pennants).castShadow = true;
+      flush();
+      // the edges of the sascab: damp earth and dead leaves pushed aside by the wheels. Road, rock and verge are the same beige, this dark band draws the way out. Made last: a texture uses the shared draw of chance, on which the placements above depend
+      { const mLitter = grain('#6e5c3c', ['#5e4e32', '#82704a', '#566034'], OFF, 0.45); for (const [i0, n] of [[i25 + 10, tT - i25 - 10], [t1, ix - t1 + 14]]) for (const [a, b] of [[s => -s.w, s => 0.9 - s.w], [s => s.w - 0.9, s => s.w]]) h.ribbon(i0, n, a, 0.035, b, 0.035, mLitter, 6); }
+      // sorted at the first frame of the race, once the engine has merged the scenery: the inside of the cave is drawn from its approaches only, the small signs within 300 m
+      { let L0 = null; LIFE.push((dt, car) => { if (!car) return;
+          if (!L0) { L0 = []; const root = h.scene; root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || o.userData.dyn || o.material.transparent || !o.geometry.attributes.position) return; const b = new THREE.Box3().setFromObject(o), x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, l = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z);
+            if (b.min.z > 360 && b.max.z < 535 && b.min.x > -25 && b.max.x < 430 && !(o.parent && o.parent.isGroup)) L0.push([o, 0]); else if (l > 1 && l < 45 && o.geometry.attributes.position.count < 90) L0.push([o, 1, x, z]); }); }
+          const inC = nearCave(); for (const [o, small, x, z] of L0) o.visible = small ? seenFrom(300, x, z) : inC; }); }
+      // quantities in a plain paint: the tint goes to the instances, so that the engine merges them all into one pass
+      h.scene.traverse(o => { const m = o.material; if (!o.isInstancedMesh || !o.count || o.instanceColor || o.userData.dyn || !m.userData.plain) return; for (let k = 0; k < o.count; k++) o.setColorAt(k, m.color); o.material = col(0xffffff, m.userData.plain); });
       for (const o of h.scene.children.slice(n0)) if (o.isInstancedMesh && o.count > 120 && !o.userData.dyn) {
         const cells = new Map(), M4 = new THREE.Matrix4(), C = new THREE.Color();
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M4); const k = Math.floor(M4.elements[12] / 350) + ':' + Math.floor(M4.elements[14] / 350); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }

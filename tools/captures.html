@@ -20,7 +20,7 @@
 (async () => {
   const q = new URLSearchParams(location.search), deg = +(q.get('damage') || 0), mapDef = q.get('map') || 'ville', stepSec = +(q.get('step') || 10), lapCount = +(q.get('laps') || 1), style = q.get('style') ?? 'net';
   const targets = (q.get('idx') || '').split(',').filter(Boolean).map(Number), log = t => { document.getElementById('log').textContent += t + '\n'; };
-  if (q.get('mode')) localStorage.setItem('vpr7.mode', JSON.stringify(q.get('mode')));
+  if (q.get('mode')) { localStorage.setItem('vpr7.mode', JSON.stringify(q.get('mode'))); localStorage.setItem('vpr.modeChosen', '1'); }
   const lapRun = +(q.get('lap') || 1), [LW, LH] = (q.get('size') || '960x540').split('x').map(Number), errors = [], opt = q.get('opt') ? '&opt=' + encodeURIComponent(q.get('opt')) : '';
   const opens = async (st, lw, lh) => { // a game page, driven frame by frame
     const f = document.createElement('iframe'); f.style.cssText = 'width:' + lw + 'px;height:' + lh + 'px;border:0;display:block';

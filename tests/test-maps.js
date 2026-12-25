@@ -133,13 +133,13 @@ for (const M of MAPS) {
     const k0 = traffic(T, 0)[0], s = S[(k0.idx + 20) % n]; c = newCar(T); Object.assign(c, { x: s.x - s.tz * k0.lane, z: s.z + s.tx * k0.lane, idx: (k0.idx + 20) % n, th: Math.atan2(s.tz, s.tx) });
     let hit = 0; for (let i = 0; i < 4 / H; i++) { step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, i * H); hit = Math.max(hit, c.hit); }
     assert(hit > 5 && Math.hypot(c.vx, c.vz) > 5, `${M.id} : the truck does not push the car (${hit})`);
-    // overtaking a truck close in, without touching it, fills the gauge; overtaking it wide, no; hitting it costs half of it, once per contact
+    // overtaking a truck close in, without touching it, fills the gauge; overtaking it wide, no; hitting it costs a quarter of it, once per contact
     const double = (lat, gauge = 0, turn = 0, steer = 0) => { const k = traffic(T, 0)[0], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T), th = Math.atan2(s.tz, s.tx) + turn; let h = 0, hard = 0, low = 1;
       Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, idx: i, th, vx: Math.cos(th) * v, vz: Math.sin(th) * v, nitro: gauge });
       for (let j = 0; j < 1 / H; j++) { step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, j * H, H); h = Math.max(h, c.hit); if (c.hit > 3) hard++; low = Math.min(low, c.nitro); } return [c.nitro, h, hard, low]; };
     const ras = double(3.4), wdth = double(5.5), inner = double(0, 1), scrape = double(0, 1, 0.1, -0.3); // scrape: steers back into the truck, hard hits more than 0.4 s apart in one contact
-    assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0.5, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
-    assert(scrape[2] > 1 && scrape[3] === 0.5, `${M.id} : a prolonged truck contact must halve the gauge once (gauge down to ${scrape[3]}, ${scrape[2]} hard steps)`);
+    assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0.75, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
+    assert(scrape[2] > 1 && scrape[3] === 0.75, `${M.id} : a prolonged truck contact must cost a quarter of the gauge once (gauge down to ${scrape[3]}, ${scrape[2]} hard steps)`);
   }
   // rain: drizzle (strength 1, the shiny asphalt of the city) slides a little; a downpour slows the autopilot by up to 16% without sending it into the walls, and lengthens the braking
   // with no surface declared, the road is dry everywhere (T.surf[i] === SURF.sec), except under a downpour
@@ -284,7 +284,7 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
 // solid boxes (M.obst, sim.js): a map without them has none; with one set on the autopilot's path of the widest map, the path passes 2 m clear of it, a lap on autopilot never touches it,
 // and a car sent straight at it with the wheel centred is stopped by it and never enters it
 { const M0 = MAPS.reduce((a, b) => b.W > a.W && !b.obst && !b.place ? b : a, MAPS.find(M => !M.obst && !M.place)), T0 = buildTrack(THREE, M0), i = 80, s = T0.S[i], bx = s.x - s.tz * s.dl, bz = s.z + s.tx * s.dl;
-  assert(T0.obst === null && MAPS.filter(M => M.obst).every(M => M.id === 'autoroute'), 'obst : only autoroute declares solid boxes');
+  assert(T0.obst === null && MAPS.every(M => !M.obst || M.prow), 'obst : a map puts solid boxes on its road without M.prow: their ends stop a car dead');
   const T1 = buildTrack(THREE, { ...M0, obst: [[bx / M0.sc, bz / M0.sc, 1, 2, Math.atan2(s.tx, s.tz)]] }), away = Math.abs(T1.S[i].dl - s.dl);
   assert(T1.obst[i].length === 1 && away >= 3, `obst : the autopilot's path passes ${away.toFixed(2)} m from the axis of a box 1 m wide (3 m at least)`);
   let c = newCar(T1), t = 0, hit = 0; while (c.dist < T1.n && t < 400) { step(c, autopilot(c, T1), T1, H); t += H; if (c.rub && (c.idx - i + T1.n) % T1.n < 12) hit++; } assert(c.dist >= T1.n && !hit, 'obst : the autopilot touches the box');
@@ -292,12 +292,46 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
   for (let k = 0; k < 3 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T1, H); const o = T1.obst[i][0], qx = c.x - o.x, qz = c.z - o.z; if (Math.abs(qx * o.c - qz * o.s) < o.hx && Math.abs(qx * o.s + qz * o.c) < o.hz) inside++; if (c.hit > 3) stopped++; }
   assert(stopped && !inside, `obst : a car sent at the box enters it (${inside} steps) or does not feel it (${stopped} impacts)`);
   console.log(`OK  solid boxes (${M0.id} + one box on the path): path ${away.toFixed(1)} m aside, lap without contact, head-on impact stops the car`); }
-// autoroute: collision follows the objects. Cars dropped every 40 m of the lap and steered at random for 15 s each only ever touch the road's own wall where that wall is a thing one sees:
-// the parapets of the motorway (rampe to sol), the metro tube, the banks of the cave before it (road half-width 10 m at most). Everywhere else they only meet solid boxes
-{ const M = MAPS.find(M => M.id === 'autoroute'), T = buildTrack(THREE, M), { S, n } = T, I = Object.fromEntries(Object.entries(M.key).map(([k, p]) => { let b = 0, bd = 1e9; S.forEach((s, i) => { const d = (s.x - M.pts[p][0]) ** 2 + (s.z - M.pts[p][1]) ** 2; if (d < bd) { bd = d; b = i; } }); return [k, b]; }));
-  const seen = i => (i >= I.rampe && i < I.sol) || (i >= T.t0 - 3 && i < T.t1) || (i >= I.bord && i < T.t0 && S[i].w <= 10.35); let seed = 12345, walls = 0, boxes = 0, bad = null; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let i0 = 0; i0 < n; i0 += 20) { const c = newCar(T), s = S[i0]; Object.assign(c, { x: s.x, z: s.z, y: s.y, th: Math.atan2(s.tz, s.tx), idx: i0, dist: i0, vx: s.tx * 15, vz: s.tz * 15 }); let steer = 0.6, hold = 0;
-    for (let t = 0; t < 15; t += H) { if (--hold < 0) { steer = (rnd() * 2 - 1) * (rnd() < 0.5 ? 1 : 0.4); hold = 60 + rnd() * 240; } step(c, { steer, gas: Math.hypot(c.vx, c.vz) < 22 ? 1 : 0, brake: 0, hand: false }, T, H);
-      if (c.rub) { if (Math.abs(c.d) < S[c.idx].w - 1.1 - 1e-6) boxes++; else if (seen(c.idx)) walls++; else bad = bad || [c.idx, Math.round(c.x), Math.round(c.z)]; } } }
-  assert(!bad && boxes > 1000, 'autoroute : a car touches a wall of the road where nothing stands (sample, x, z): ' + bad);
-  console.log(`OK  autoroute: ${M.obst.length} solid boxes; random drivers touch boxes (${boxes} steps) and the road's wall only on the deck, in the tube and in the cave (${walls} steps)`); }
+// autoroute: a car touches the road's own walls (the scenery draws them, edge() in scenery-autoroute.js) and the slanted boxes of `obst`, 25 degrees off the road at most, and nothing of the map's `decor` reaches into the lane: neither a wreck, nor the end of a barrier
+// (a block's corner may stand in the thickness of the barrier, 0.5 m, never inside it). The walls have no step: no more than 20 cm of width per metre of road
+{ const M = MAPS.find(M => M.id === 'autoroute'), T = buildTrack(THREE, M), { S, n } = T; let step1 = 0;
+  assert(M.decor.length > 100, 'autoroute: the decor is gone');
+  for (const [x, z, hx, hz, ry, y, label] of M.obst) { let b = null, bd = 1e9; for (const s of S) { const d = Math.hypot(s.x - x, s.z - z); if (Math.abs(s.y - y) < 4 && d < bd) { bd = d; b = s; } } assert(b && hz > hx && Math.abs(Math.sin(ry) * b.tz - Math.cos(ry) * b.tx) < Math.sin(25 * Math.PI / 180), `autoroute: ${label} at ${x}, ${z} stands across the lane`); }
+  S.forEach((s, i) => { step1 = Math.max(step1, Math.abs(s.w - S[(i + 1) % n].w) / 2);
+    for (const [x, z, hx, hz, ry, y, label] of M.decor) { if (Math.abs(y - s.y) >= 4 || Math.hypot(x - s.x, z - s.z) > Math.hypot(hx, hz) + s.w + 1) continue; const c = Math.cos(ry), q = Math.sin(ry), W = s.w + (label === 'ILOT' ? 0 : 0.5);
+      for (let k = -40; k <= 40; k++) { const d = W * k / 40, px = s.x - s.tz * d - x, pz = s.z + s.tx * d - z; assert(Math.abs(px * c - pz * q) >= hx || Math.abs(px * q + pz * c) >= hz, `autoroute: ${label} at ${x}, ${z} stands in the lane (sample ${i})`); } } });
+  assert(step1 < 0.2, `autoroute: the edge of the road has a step (${step1.toFixed(2)} m per metre)`);
+  console.log(`OK  autoroute: ${M.obst.length} solid boxes, all along the road, ${M.decor.length} things of the decor all behind the edge of the lane, which widens by ${(step1 * 100).toFixed(0)} cm per metre at most`); }
+// autoroute: a car is never stopped nor trapped. From every 20 m of the lap, at seven places across the lane, up to 60 degrees off its direction, at 5 and 30 m/s, throttle held and plain steering back to the axis:
+// it is never under 2 m/s for more than 1 s, and it has always moved on by 60 m after 10 s
+{ const T = buildTrack(THREE, MAPS.find(M => M.id === 'autoroute')), { S, n } = T; let runs = 0, slowest = 0, least = 1e9;
+  for (let i0 = 0; i0 < n; i0 += 10) for (const e of [-1, -0.7, -0.35, 0, 0.35, 0.7, 1]) for (const a of [-60, -30, 0, 30, 60]) for (const v of [5, 30]) {
+    const c = newCar(T), s = S[i0], d = e * (s.w - 1.1), th = Math.atan2(s.tz, s.tx) + a * Math.PI / 180; Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, d, th, idx: i0, dist: i0, vx: Math.cos(th) * v, vz: Math.sin(th) * v }); let still = 0; if (T.obst[i0].some(o => { const x = c.x - o.x, z = c.z - o.z; return Math.abs(x * o.c - z * o.s) < o.hx + 1.5 && Math.abs(x * o.s + z * o.c) < o.hz + 2.7; })) continue; runs++; // (not from inside a wreck)
+    for (let t = 0; t < 10; t += H) { const q = S[(c.idx + 6) % n], h = Math.atan2(q.z - c.z, q.x - c.x) - c.th; step(c, { steer: Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(h), Math.cos(h)))), gas: 1, brake: 0, hand: false }, T, H);
+      still = Math.hypot(c.vx, c.vz) < 2 ? still + H : 0; slowest = Math.max(slowest, still); assert(still < 1, `autoroute: a car is stopped at sample ${c.idx}, ${c.d.toFixed(1)} m off the axis (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
+    least = Math.min(least, c.dist - i0); assert(c.dist - i0 > 30, `autoroute: a car is trapped at sample ${c.idx} (from ${i0}, ${d.toFixed(1)} m, ${a} degrees, ${v} m/s)`); }
+  console.log(`OK  autoroute: ${runs} cars thrown at the edges, none stopped (${slowest.toFixed(2)} s under 2 m/s at most) nor trapped (${least * 2} m in 10 s at least)`); }
+// autoroute: the leap into the metro comes down in the open hole at every speed, well before the slabs of the street that hang over its far end (x = 78 in scenery-autoroute-trou.js)
+{ const T = buildTrack(THREE, MAPS.find(M => M.id === 'autoroute')), { S, n } = T, i0 = S.findIndex(s => s.tx < -0.9 && Math.abs(s.z - 220) < 3 && s.x < 176 && s.x > 170); let last = 1e9; assert(i0 > 0, 'autoroute: the street of the leap is gone');
+  for (let v = 15; v <= 60; v += 5) { const c = newCar(T), s = S[i0]; Object.assign(c, { x: s.x, z: s.z, y: s.y, d: 0, idx: i0, dist: i0, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v }); let down = null;
+    for (let t = 0; t < 6 && c.x > 78; t += 1 / 120) { const q = S[(c.idx + 8) % n], h = Math.atan2(q.z - c.z, q.x - c.x) - c.th; step(c, { steer: Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(h), Math.cos(h)))), gas: 1, brake: 0, hand: false }, T, 1 / 120); if (c.land && c.x < 150) down = c.x; }
+    assert(c.x <= 78 && down > 100, `autoroute: the leap at ${v} m/s comes down at x = ${down}`); last = Math.min(last, down); }
+  console.log(`OK  autoroute: the leap into the metro comes down ${(last - 78).toFixed(0)} m before the far slabs at least, from 15 to 60 m/s`); }
+// lune: from the floor of the crater, whatever the heading, nobody is thrown out of sight: the edge of the rim is a step, not a springboard
+{ const M = MAPS.find(M => M.id === 'lune'), T = buildTrack(THREE, M), { S } = T; let top = 0;
+  for (let i0 = 1536; i0 < 1660; i0 += 12) for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { const s = S[i0], c = newCar(T), th = Math.atan2(s.tz, s.tx) + a; Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: i0, dist: i0, th, vx: Math.cos(th) * 40, vz: Math.sin(th) * 40 });
+    for (let k = 0; k < 15 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); top = Math.max(top, c.y); } }
+  assert(top < 120, `lune: a car leaving the crater floor is thrown ${top.toFixed(0)} m up`); console.log(`OK  lune: from the crater floor, ${top.toFixed(0)} m up at most`); }
+// stade: the car climbs a rollable wall to its very edge and leans there: its centre stops 1.1 m of slope from the top, not 1.1 m of width, which left the last third of the height out of reach
+{ const T = buildTrack(THREE, MAPS.find(M => M.id === 'stade')), { S } = T, out = [];
+  for (const R of [8, 12]) { const i = S.findIndex((s, k) => s.rc === R && S[k + 20].rc === R && s.w - s.pl > 0.95 * R), s = S[i], c = newCar(T), d = s.w - 1.5, a = 0.35, th = Math.atan2(s.tz, s.tx) + a;
+    Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y + wallFace(s, d), d, th, idx: i, dist: i, hp: wallFace(s, d), vx: Math.cos(th) * 45, vz: Math.sin(th) * 45 }); let top = 0, lean = 0;
+    for (let k = 0; k < 0.2 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); const h = wallFace(S[c.idx], c.d); if (h > top) { top = h; lean = Math.atan(Math.abs(slope(S[c.idx], c.d))) * 180 / Math.PI; } }
+    assert(top > 0.8 * wallFace(s, s.w) && lean > 60, `stade: on the wall of radius ${R} the car stops at ${top.toFixed(1)} m of ${wallFace(s, s.w).toFixed(1)}, leaning ${lean.toFixed(0)} degrees`); out.push(`${top.toFixed(1)} / ${wallFace(s, s.w).toFixed(1)} m at ${lean.toFixed(0)} degrees`); }
+  console.log('OK  stade: top of the rollable walls reached, ' + out.join(', ')); }
+// the thrill of speed: only on straights of 420 m or more, unless the map says otherwise (none on a twisty map), and for a clean driver at the gold pace, lost at the first contact
+{ const L = id => { const T = buildTrack(THREE, MAPS.find(M => M.id === id)); return Array.from(longStraights(T)).filter(v => v > 0.9).length * T.len / T.n; };
+  for (const id of ['ville', 'area51', 'wangan']) assert(L(id) > 60, `thrill: no great straight on ${id}`); for (const id of ['touge', 'perse', 'stade', 'givre']) assert(L(id) === 0, `thrill: ${id} has no great straight`);
+  { const T = buildTrack(THREE, MAPS.find(M => M.id === 'area51')), own = longStraights(T).reduce((a, b) => a + b), kept = T.mapDef.thrill; delete T.mapDef.thrill; const plain = longStraights(T).reduce((a, b) => a + b); T.mapDef.thrill = kept; assert(own > 1.5 * plain, 'thrill: the settings of a map are not read'); }
+  const c = { hit: 0, rub: 0, vx: 50, vz: 0, idx: 0 }, run = (v, s) => { let f = 0; for (let t = 0; t < s; t += H) f = thrill(c, null, [v], f, H); return f; };
+  assert(run(50, 10) === 1 && run(60, 10) === 0, 'thrill: the gold pace does not fill it, or a slow lap does'); c.rub = 1; assert(thrill(c, null, [50], 1, H) === 0, 'thrill: a contact does not end it'); console.log('OK  thrill of speed: great straights and gold pace only'); }

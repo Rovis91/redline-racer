@@ -39,6 +39,16 @@ Three separate things, three kinds of file:
 
 Reuse a shape of another map before drawing a new one.
 
+What is straight (buildings, walls, furniture) is built in code. What is organic or a landmark is sculpted by a Blender script, `tools/blender/<map>.py`, which writes the generated `shapes-<map>-blender.js`, and a second `shapes-` file wraps each model (`SHAPES.sculpt`). Then:
+
+- give a repeated shape a light version for what stands far from the road;
+- draw every zone of a shape, and give a deep foot to what stands on a slope;
+- leave the materials in `h.scene.userData.skin`: `pages/gallery.html?map=<map>` shows every shape beside a person-sized post;
+- pack the finished scenery into blocks with light versions (top of `src/render/cells.js`); what the tick moves or dims stays out of them;
+- compare `node tools/plan.js <map> inventory` before and after: what breaks must not shrink without a reason.
+
+To rework only the look of a map, change `th` and the scenery, nothing else in its entry: its reference lap must stay identical.
+
 ## 4. Life
 
 Water, motion, animals, sound. One strong moment per zone beats ten details. Nothing moves or blinks at a braking point.

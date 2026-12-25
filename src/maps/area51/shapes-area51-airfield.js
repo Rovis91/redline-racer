@@ -1,24 +1,22 @@
-// Shapes specific to "area51", family "airfield": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Assemblies; zones are the shared materials of the map (MAT in scenery-area51.js).
-// Light masts, water tower and crash tender are borrowed from shapes.js (mastLighting, waterTower, tractor + trailerTank). Roadside pieces have local Z along the road.
+// Shapes specific to "area51", family "airfield": completes the shapes.js catalogue. Metres, origin on the ground, Y up. Pieces for BUILD51 (shapes-area51-build.js).
+// Light masts and water tower are borrowed from shapes.js (mastLighting, waterTower); the control tower is in shapes-area51-hall.js. Roadside pieces have local Z along the road.
 // Zones 1 and 5: tower, fire station, light masts and fuel tanks along the apron; amber and white lights low on the ground. Not a civilian airport.
 (function () {
-  const pair = f => [-1, 1].map(f);
+  const pair = f => [-1, 1].map(f), STEEL = 0xb4b8bc, IRON = 0x4a505a, RED = 0xc8402c, PALE = 0xe8e6dc;
   Object.assign(SHAPES, {
-    // foam-monitor island in the fire alley, 8 × 8 m: a kerbed concrete pad with a hazard edge, a monitor on its post aimed down the alley, two hydrant cabinets
-    ilotMousseArea51: () => [['concrete', 8, 0.5, 8, 0, 0.25, 0], ['danger', 8.2, 0.3, 0.5, 0, 0.35, 3.9], ['danger', 8.2, 0.3, 0.5, 0, 0.35, -3.9], ['danger', 0.5, 0.3, 8.2, 3.9, 0.35, 0], ['danger', 0.5, 0.3, 8.2, -3.9, 0.35, 0],
-      ['steel', 0.35, 2.4, 0.35, 0, 1.7, 0], ['red', 0.6, 0.6, 2, 0, 3, 0.5, [-0.3, 0, 0]], ['red', 1.2, 1.4, 0.8, -2.4, 1.2, -2.4], ['red', 1.2, 1.4, 0.8, 2.4, 1.2, -2.4]],
-    // control tower, ht to the cab floor: a corrugated base building, the concrete shaft, the cab with its lit glazing all round, roof, aerial mast and red light
-    tourArea51: (ht = 34) => [['tin', 24, 6, 16, 0, 3, 0], ['verriere', 24.2, 1.2, 16.2, 0, 4.4, 0], ['concrete', 9, ht, 9, 0, ht / 2, 0], ['concrete', 13, 2, 13, 0, ht - 1, 0], ['verriere', 16, 4.4, 16, 0, ht + 2.2, 0],
-      ['gray', 18, 0.8, 18, 0, ht + 4.8, 0], ['steel', 0.4, 8, 0.4, 3, ht + 9, 3], ['fire', 0.6, 0.6, 0.6, 3, ht + 13.2, 3]],
-    // approach light bar, len along Z (30 m: a full bar across the axis; 14 m: the half bars that flank the road where it runs down the approach), ht above the ground: a steel bar on three posts, five lamps
-    rampeArea51: (len = 30, ht = 1.5) => [['steel', 0.3, 0.3, len, 0, ht, 0], ...[-0.4, 0, 0.4].map(f => ['steel', 0.25, ht + 2, 0.25, 0, ht / 2 - 1, f * len]), ...[-2, -1, 0, 1, 2].map(i => ['neon', 0.7, 0.6, 0.7, 0, ht + 0.45, i * len * 0.233])],
-    // windsock: 8 m pole, amber sock blown along Z, a white band
-    mancheArea51: () => [['steel', 0.25, 8, 0.25, 0, 4, 0], ['amber', 0.9, 0.9, 3.2, 0, 7.6, 1.8, [0.15, 0, 0]], ['white', 0.95, 0.95, 0.6, 0, 7.7, 1.2, [0.15, 0, 0]]],
-    // transporter track of the antenna array, len long along Z: two rails on sleepers
-    railsArea51: (len = 40) => [...pair(sd => ['steel', 0.2, 0.25, len, sd * 0.75, 0.3, 0]), ...Array.from({ length: Math.round(len / 2.5) }, (_, i) => -len / 2 + 1.25 + i * 2.5).map(z => ['dark', 2.6, 0.18, 0.5, 0, 0.1, z])],
-    // generator set (12 × 5 × 10): container on a pad, exhaust stack, day tank
-    groupeArea51: () => [['concrete', 12, 0.4, 6, 0, 0.2, 0], ['gray', 10, 3.4, 4, 0, 2.1, 0], ['steel', 0.5, 2.4, 0.5, 3.5, 5, 0], ['white', 2, 2, 3, -3, 1.4, 4]],
-    // cryogenic plant: two white vertical tanks, pipework, a pad
-    cryoArea51: () => [['concrete', 12, 0.4, 12, 0, 0.2, 0], ...pair(sd => [0, 0.7854].map(a => ['white', 3.6, 6, 3.6, sd * 3, 3.4, 0, [0, a, 0]])).flat(), ['gray', 9, 0.5, 0.5, 0, 5, 2.4], ['gray', 3, 2, 4, 0, 1.4, -4]],
+    // foam-monitor island in the fire alley, 8 × 8 m: a kerbed concrete pad with a hazard edge, a monitor on its post aimed down the alley, two hydrants, two hose cabinets
+    ilotMousseArea51: () => BUILD51([['concrete', 8, 0.5, 8, 0, 0.25, 0], ...pair(sd => [['danger', 8.2, 0.3, 0.5, 0, 0.35, sd * 3.9], ['danger', 0.5, 0.3, 8.2, sd * 3.9, 0.35, 0]]).flat(),
+      ['o', IRON, 0.5, 0.35, 1.8, 8, 0, 1.4, 0], ['o', RED, 0.42, 0.42, 0.8, 8, 0, 2.5, 0], ['o', RED, 0.34, 0.2, 2.4, 8, 0, 3.1, 0.9, [1.27, 0, 0]], ['o', 0xe8b030, 0.6, 0.6, 0.12, 8, -0.7, 2.5, 0, [0, 0, 1.5708]], ...pair(e => [[RED, 1.2, 1.5, 0.8, e * 2.4, 1.25, -2.4], [0xf0ece0, 0.8, 0.5, 0.84, e * 2.4, 1.5, -2.4], ['o', RED, 0.26, 0.26, 1, 8, e * 2.6, 1, 2.4], ['o', RED, 0.34, 0.1, 0.3, 8, e * 2.6, 1.65, 2.4], ['o', 0xf0ece0, 0.16, 0.16, 0.9, 6, e * 2.6, 1.2, 2.4, [1.5708, 0, 0]]]).flat()]),
+    // approach light bar, len along Z (30 m: a full bar across the axis; 14 m: the half bars that flank the road where it runs down the approach), ht above the ground: a steel beam on trestles, five lamps
+    rampeArea51: (len = 30, ht = 1.5) => BUILD51([['|', STEEL, [0, ht, -len / 2], [0, ht, len / 2], 0.34], ...[-0.4, 0, 0.4].flatMap(f => pair(e => ['|', 0xd0653a, [e * (0.4 + ht * 0.18), -2, f * len], [0, ht, f * len], 0.2])), ...[-2, -1, 0, 1, 2].flatMap(i => [['o', IRON, 0.3, 0.5, 0.4, 8, 0, ht + 0.3, i * len * 0.233], [-0xfff2d0, 0.7, 0.4, 0.7, 0, ht + 0.6, i * len * 0.233]])]),
+    // windsock: 8 m pole with its lamp and footing; the sock, five rings blown along Z, orange and white, is the zone `sock` (it is taken out to swing)
+    mancheArea51: () => ({ ...BUILD51([['concrete', 1.6, 0.8, 1.6, 0, 0, 0], ['|', 0xf0ece0, [0, 0, 0], [0, 8, 0], 0.26], ...[2, 4.6].map(y => ['o', 0xd0503a, 0.17, 0.17, 1.2, 6, 0, y, 0]), [-0xff8a30, 0.3, 0.3, 0.3, 0, 8.3, 0]]), sock: BUILD51(Array.from({ length: 5 }, (_, i) => ['o', i % 2 ? 0xf4f0e6 : 0xf08a30, 0.62 - i * 0.07, 0.55 - i * 0.07, 0.86, 9, 0, 7.72 - i * 0.05, 0.75 + i * 0.84, [1.5708, 0, 0]])).grain }),
+    // generator set (12 × 5 × 10): louvred container on a pad, twin exhausts, radiator fans, day tank on its cradle, cable tray
+    groupeArea51: () => BUILD51([['concrete', 12, 1.4, 10, 0, -0.3, 1.6], [0x7c8a80, 10, 3.2, 4, 0, 2.2, 0], ...[-3.6, -1.2, 1.2].map(x => [IRON, 2, 1.8, 4.1, x, 2.2, 0]), [0x3a4048, 1.1, 2.2, 4.12, 3.8, 1.8, 0], ...pair(e => ['o', IRON, 0.3, 0.3, 2.6, 8, 3.6, 5, e * 0.9]), ...pair(e => ['o', STEEL, 1, 1, 0.5, 10, e * 1.6 - 2, 4, 0]), ['o', PALE, 1, 1, 3.4, 12, -3, 1.6, 4.4, [0, 0, 1.5708]], ...pair(e => [IRON, 0.3, 1.2, 2, -3 + e, 0.8, 4.4]), ['|', 0xe8b030, [-1.3, 1.6, 4.4], [1, 1.6, 2], 0.2], ['danger', 10.04, 0.3, 4.04, 0, 0.75, 0]]),
+    // cryogenic plant: two white vertical tanks on legs with their ladders and domes, evaporator fins, pipework, a compressor house, a pad
+    cryoArea51: () => BUILD51([['concrete', 14, 1.4, 14, 0, -0.3, 0], ...pair(sd => [['o', PALE, 1.9, 1.9, 6, 12, sd * 3, 4.4, 0], ['o', PALE, 1.9, 0.7, 0.9, 12, sd * 3, 7.8, 0], ['o', 0x3f7ab0, 1.94, 1.94, 0.6, 12, sd * 3, 6.4, 0], ...pair(a => ['|', IRON, [sd * 3 + a * 1.2, 0.3, 1.2], [sd * 3 + a * 1.2, 1.6, 1], 0.3]), ...pair(a => ['|', IRON, [sd * 3 + a * 1.2, 0.3, -1.2], [sd * 3 + a * 1.2, 1.6, -1], 0.3]), ['|', STEEL, [sd * 5, 0.4, 0], [sd * 5, 8, 0], 0.3]]).flat(),
+      ['|', STEEL, [-3, 1.4, 2.4], [3, 1.4, 2.4], 0.4], ['|', STEEL, [-3, 1.4, 2.4], [-3, 1.4, 0], 0.4], ['|', STEEL, [3, 1.4, 2.4], [3, 1.4, 0], 0.4], ...Array.from({ length: 5 }, (_, i) => [0xb8c4cc, 0.2, 3, 2, -2 + i, 1.9, 4.6]), [0xb8bcac, 5, 2.8, 4, 0, 1.6, -4.4], ['roof', 5.6, 0.3, 4.6, 0, 3.1, -4.4], [IRON, 1, 2.1, 0.12, 1, 1.4, -6.42], ['gray', 1.6, 1, 1.4, -1, 3.7, -4.4]]),
+    // taxiway board, 3 × 1.1 m, on two frangible legs, facing +Z: cells 8 and 9 of the sheet of boards
+    plaqueArea51: (k = 8) => BUILD51([...pair(e => ['|', 0xe0a83a, [e, -0.6, 0], [e, 0.6, 0], 0.14]), [IRON, 3.1, 1.3, 0.24, 0, 1.2, 0], ['s', k, 2.9, 1.1, 0, 1.2, 0.14]]),
   });
 })();

@@ -1,141 +1,134 @@
-// Placement of the scenery for "terre": adds its function to SCENERY. The shared placers come from scenery.js.
+// Placement of the scenery for "terre": adds its function to SCENERY. This file: materials, placing tools, ground, banks along the road, ford, cliffs. The rest in scenery-terre-nature.js (plants, fields, stones),
+// scenery-terre-village.js (hamlet, perched village, mill, pasture, farms) and scenery-terre-rallye.js (service park, stands, cars, helicopter).
 (function () {
-  const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
+  const { near, pt, edgePt, marker, terrain } = PLACERS;
+  window.TERRE = window.TERRE || {}; // one function per file, called with the shared context below
+  // zone of a shape → [material, colour]: the vertex colours carry the tint, so all the zones of a material share one draw pass per cell. A placement changes a colour with o.c = { zone: 0x… }
+  const SKIN = { tronc: ['nature', 0x6a4c36], pin: ['nature', 0x5e7c34], cypres: ['nature', 0x36562e], olivier: ['nature', 0x93a276], ecorce: ['nature', 0xc4b494], platane: ['nature', 0x7c9a44], buisson: ['nature', 0x6c7a3c], vigne: ['nature', 0x76983a], tige: ['nature', 0x6c7a58], lavande: ['nature', 0x8a66d0], rang: ['nature', 0x8a66d0], herbe: ['nature', 0xc8ac62],
+    gres: ['nature', 0xc07a4c], mousse: ['nature', 0x6a8a3c], laine: ['nature', 0xe4dcc8], paille: ['nature', 0xe8c464], ocre: ['ocre', 0xffffff], dessus: ['sol', 0xffffff], seche: ['seche', 0xf0e4cc], claire: ['matiere', 0xe2d2ac], calade: ['calade', 0xffffff], crepi: ['crepi', 0xe8c894], genoise: ['matiere', 0xd8a274], tuile: ['tuile', 0xffffff], loin: ['matiere', 0x9a94a8],
+    pantalon: ['matiere', 0x3a4658], chemise: ['matiere', 0xe8482a], peau: ['matiere', 0xd29c74], noir: ['matiere', 0x24222a], chapeau: ['matiere', 0xf0dca0], coque: ['matiere', 0xf4f0e0], boue: ['matiere', 0xb4824e], verre: ['matiere', 0x3a5468], jante: ['matiere', 0xb8b8b4], phare: ['matiere', 0xfff6d0], feuArriere: ['matiere', 0xc02418], blanc: ['matiere', 0xf4f0e4], bande: ['matiere', 0xf4c020], rouge: ['matiere', 0xd8301c],
+    caisse: ['matiere', 0x9a6a3a], bois: ['matiere', 0x7a5434], wood: ['matiere', 0x6e5038], volet: ['matiere', 0x7c98b4], vitre: ['matiere', 0x2e3c48], store: ['matiere', 0xc8321c], etal: ['matiere', 0xc09a5c], gonfle: ['matiere', 0xe8482a], eau: ['matiere', 0x7ca4a4], jet: ['matiere', 0xdcecf0] };
 
   Object.assign(SCENERY, {
-    // ---------- Spéciale des Ocres: an end-of-day rally special. Garrigue, umbrella pines, olives and cypresses, roadside banks, vines and lavender, ochre buttes;
-    // start service park, spectators on banks all along, banners, parked cars, the ford, the hamlet and its patch of tarmac, isolated farmhouses, a hilltop village and its chapel ----------
+    // ---------- Spéciale des Ocres: an end-of-day rally special in the ochre hills of Provence. Fluted cliffs, pinnacles and an arch outside the bends, umbrella pines, vines and lavender; start service park, spectators on the banks behind their tape,
+    // the ford, the hamlet and its patch of tarmac, a village perched on its red cliffs in the middle of the loop ----------
     terre(h) {
-      const { THREE, S, N, W, rnd } = h, [[g0, g1], [b0, b1]] = h.M.surf.zones, between = (i, a, n) => (i - a + 2 * N) % N <= n, m = i => S[(i + 2 * N) % N];
-      const iG = (pt(h, g0) + pt(h, g1)) >> 1, iB = pt(h, b0), nB = (pt(h, b1) - iB + N) % N;
-      // flatPart(i): where the ground stays level with the road (ford, hamlet with its mill and pasture, start service park); elsewhere the verges rise into banks
-      const flatPart = i => between(i, iG - 30, 60) || between(i, iB - 60, nB + 80) || between(i, -50, 130), park = i => between(i, -50, 130);
+      const pack = CELLS(h), { THREE, S, N, W } = h, [[g0, g1], [b0, b1]] = h.M.surf.zones, between = (i, a, n) => (i - a + 2 * N) % N <= n, m = i => S[(Math.round(i) + 2 * N) % N], D2 = { side: THREE.DoubleSide };
+      let sd0 = 20260; const al = () => (sd0 = sd0 * 16807 % 2147483647) / 2147483647, hsh = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }; // al: the randomness of the scenery (its own: it does not shift h.rnd)
+      const iG0 = pt(h, g0), nG = (pt(h, g1) - iG0 + N) % N, iG = (iG0 + (nG >> 1)) % N, iB = pt(h, b0), nB = (pt(h, b1) - iB + N) % N; // the ford; the hamlet
+      const V2 = { vertexColors: true }, MAT = { nature: h.mat('natureTerre', V2), matiere: h.mat('matiereTerre', V2), ocre: h.mat('ocresTerre', V2), sol: h.mat('terreOchre', V2), seche: h.mat('secheTerre', V2), crepi: h.mat('crepiTerre', { ...V2, emissive: 0x2e2418 }), /* light bounced by the ochre ground: the shaded fronts stay readable */ tuile: h.mat('tilesCanal', V2), panneau: h.mat('panneauxTerre', { ...V2, ...D2 }), calade: h.mat('calade', V2) };
+      const ZMAT = Object.fromEntries(Object.entries(SKIN).map(([z, [k]]) => [z, MAT[k]])); h.scene.userData.skin = ZMAT; // read by pages/gallery.html
+
+      // ---- placing: everything fixed goes to src/render/cells.js, in blocks with light versions; small things (o.near) go into cells of 150 m, which fill up one object after another between 200 and 120 m of the camera that draws them (a whole cell at once was seen appearing); the horizon (o.horizon) is one cell
+      const cells = new Map(), GEO = new Map(), white = new THREE.Color(1, 1, 1), COL = new Map(), col = c => COL.get(c) || COL.set(c, new THREE.Color(c)).get(c);
+      // what stands for a plant beyond 90 m (cells.js, userData.far): a bush in eight faces, a trunk in six, of its size and mean colour
+      const plain = (g, q) => { g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), A = g.attributes.color, n = q.attributes.position.count, m = [0, 0, 0]; if (A) { for (let i = 0; i < A.count * 3; i++) m[i % 3] += A.array[i] / A.count; q.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => m[i % 3]), 3)); } q.scale(s.x, s.y, s.z); q.translate(c.x, c.y, c.z); return q; };
+      const FAR = { '@buisson1': [['buisson', () => new THREE.OctahedronGeometry(0.6, 0)]], '@pin2': [['tronc', g => { g.computeBoundingBox(); const w = 0.35 / Math.max(0.35, g.boundingBox.max.x - g.boundingBox.min.x); return new THREE.CylinderGeometry(w * 0.4, w * 0.6, 1, 3, 1, true).toNonIndexed(); }]] };
+      const zonesOf = (name, a) => { const k = name + JSON.stringify(a); if (!GEO.has(k)) { const f = SHAPES[name](...a); GEO.set(k, Object.entries(PLACERS.named(name === 'modeleTerre' ? a[0] : name, Object.fromEntries(Object.entries(Array.isArray(f) ? h.zones(name, ZMAT, ...a) : f).map(([z, g]) => [z, g.index ? g.toNonIndexed() : g]))))); for (const [z, f] of FAR['@' + a[0]] || []) { const g = GEO.get(k).find(q => q[0] === z)[1]; g.userData.far = plain(g, f(g)); } } return GEO.get(k); };
+      const lay = (key, g, p, c, near, cast, horizon) => { const w = horizon ? 1e6 : near ? 150 : 420, k = [key, Math.floor(p[0] / w + 0.5), Math.floor(p[2] / w + 0.5), +near, +cast].join(); if (!cells.has(k)) cells.set(k, { key, near, cast, horizon, l: [], n: 0 }); const b = cells.get(k); b.l.push([g, p, c]); b.n += g.attributes.position.count; };
+      // put(shape, x, y, z, ry, { s: size or [x, y, z], a: settings of the shape, c: { zone: colour }, near: 1 small thing, flat: 1 no cast shadow, horizon: 1 }). A sculpted model is written '@name' (SHAPES.modeleTerre)
+      const put = (name, x, y, z, ry = 0, { s = 1, a = [], c, near = 0, flat = 0, horizon = 0 } = {}) => { const [sx, sy, sz] = s.length ? s : [s, s, s], p = [x, y, z, ry, sx, sy, sz];
+        for (const [zn, g] of name[0] === '@' ? zonesOf('modeleTerre', [name.slice(1)]) : zonesOf(name, a)) { const q = SKIN[zn]; if (!q) throw new Error('terre: zone ' + zn + ' of ' + name + ' has no skin'); lay(q[0], g, p, col(c && c[zn] !== undefined ? c[zn] : q[1]), near, !flat, horizon); } };
+      // board(row of PANNEAUX_TERRE, x, y, z, ry, w, ht): a written board, both faces, centre at y, facing +X
+      const board = (() => { const via = new Map(); return (k, x, y, z, ry, w = 3.8, ht = 0.8, near = 1) => { if (!via.has(k)) { const u = (k & 1) / 2, v = 1 - ((k >> 1) + 1) / 12, g = new THREE.BufferGeometry(), P = [], U = [], q = (s, a, b) => { P.push(s * 0.5, b - 0.5, (a - 0.5) * -s); U.push(u + a / 2, v + b / 12 * 0.95 + 0.004); };
+          for (const s of [1, -1]) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) q(s, a, b); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); via.set(k, g); }
+        lay('panneau', PLACERS.named('boardTerre', via.get(k)), [x, y, z, ry, 0.08, ht, w], white, near, false); }; })();
+      // solid('@name', { zone: colour }): a sculpted model in one coloured geometry, for what moves (worn by MAT.matiere)
+      const solid = (name, c = {}) => { const l = zonesOf('modeleTerre', [name.slice(1)]), n = l.reduce((q, [, G]) => q + G.attributes.position.count, 0), G = new THREE.BufferGeometry(); for (const [k, e] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const A = new Float32Array(n * e); let o = 0; for (const [z, q] of l) { const B = q.attributes[k].array, t = col(c[z] !== undefined ? c[z] : SKIN[z][1]); if (k === 'color') for (let i = 0; i < B.length; i++) A[o + i] = B[i] * (i % 3 ? i % 3 > 1 ? t.b : t.g : t.r); else A.set(B, o); o += B.length; } G.setAttribute(k, new THREE.BufferAttribute(A, e)); } return G; };
+      const flush = () => { const nor = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); for (const { key, near, cast, horizon, l, n } of cells.values()) {
+          if (!near && !horizon) { const by = new Map(); for (const e of l) (by.get(e[0]) || by.set(e[0], []).get(e[0])).push(e); for (const [g, L] of by) { const me = new THREE.InstancedMesh(g, MAT[key], L.length); me.castShadow = cast; me.receiveShadow = true; h.scene.add(me);
+              L.forEach(([, [x, y, z, ry, sx, sy, sz], c], i) => { me.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q4.setFromAxisAngle(up, ry), new THREE.Vector3(sx, sy, sz))); me.setColorAt(i, c); }); } continue; }
+          if (near) l.sort((a, b) => hsh(a[1][0], a[1][2]) - hsh(b[1][0], b[1][2])); const P = new Float32Array(n * 3), Q = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
+          for (const [g, [x, y, z, ry, sx, sy, sz], c] of l) { const a = g.attributes, p = a.position.array, q = a.normal.array, u = a.uv.array, k = a.color && a.color.array, cs = Math.cos(ry), sn = Math.sin(ry), nv = a.position.count;
+            for (let i = 0; i < nv; i++) { const i3 = i * 3, j = (o + i) * 3, px = p[i3] * sx, pz = p[i3 + 2] * sz; P[j] = x + px * cs + pz * sn; P[j + 1] = y + p[i3 + 1] * sy; P[j + 2] = z - px * sn + pz * cs; nor.set(q[i3] / sx, q[i3 + 1] / sy, q[i3 + 2] / sz).normalize(); Q[j] = nor.x * cs + nor.z * sn; Q[j + 1] = nor.y; Q[j + 2] = -nor.x * sn + nor.z * cs;
+              for (let e = 0; e < 3; e++) C[j + e] = (k ? k[i3 + e] : 1) * (e ? e > 1 ? c.b : c.g : c.r); U[(o + i) * 2] = u[i * 2]; U[(o + i) * 2 + 1] = u[i * 2 + 1]; } o += nv; }
+          const G = new THREE.BufferGeometry(); for (const [t, A, e] of [['position', P, 3], ['normal', Q, 3], ['color', C, 3], ['uv', U, 2]]) G.setAttribute(t, new THREE.BufferAttribute(A, e)); G.computeBoundingSphere();
+          const mt = MAT[key].clone(); mt.userData = {}; const me = new THREE.Mesh(G, mt); me.name = 'terre ' + key + (near ? ' near' : ''); me.castShadow = cast; me.receiveShadow = true; h.scene.add(me);
+          if (near) { G.userData.parts = l.map(([g, [x, y, z]]) => ({ n: g.attributes.position.count, shape: g.userData.shape, zone: g.userData.zone || key, key: [x, y, z].join() })); // the things stay separable for the destruction (damage-scenery.js)
+            const { center, radius } = G.boundingSphere, at = new THREE.Vector3(); me.onBeforeRender = (r, sc, cam) => { const d = at.setFromMatrixPosition(cam.matrixWorld).distanceTo(center) - radius; G.setDrawRange(0, 3 * Math.ceil(n / 3 * Math.max(0, Math.min(1, (200 - d) / 80)))); }; } } }; // a material of its own per cell: the merge of game.js would join the cells of one material again
+
+      // ---- the lay of the land. flatPart(i): the ground stays level with the road (ford, hamlet with its mill and pasture, service park); elsewhere the verges rise into banks
+      const flatPart = i => between(i, iG - 14, 28) || between(i, iB - 70, nB + 118) || between(i, -50, 130), park = i => between(i, -50, 130);
       const sub = S.filter((_, i) => i % 4 === 0), nearby = (x, z) => { let b = 0, bd = 1e18; for (let k = 0; k < sub.length; k++) { const d = (sub[k].x - x) ** 2 + (sub[k].z - z) ** 2; if (d < bd) { bd = d; b = k; } } return [Math.sqrt(bd), b * 4]; };
       const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-      // the hilltop village: on a flat-topped mound, at the point of the footprint farthest from the road
+      // the perched village: on a flat-topped mound, at the point inside the loop farthest from the road
       let vx = 0, vz = 0, vd = 0, bx = [1e9, 1e9, -1e9, -1e9]; for (const s of S) bx = [Math.min(bx[0], s.x), Math.min(bx[1], s.z), Math.max(bx[2], s.x), Math.max(bx[3], s.z)];
-      for (let x = bx[0]; x <= bx[2]; x += 20) for (let z = bx[1]; z <= bx[3]; z += 20) { const d = nearby(x, z)[0]; if (d > vd) { vd = d; vx = x; vz = z; } }
-      // roadside relief: earth banks at the edge of the road (up to 3.5 m, in places only), hills beyond, the village mound
-      const relief = (x, z) => { const [d, i] = nearby(x, z), w = S[i].w; if (d < w + 3) return 0; // w: the half-width where one drives (sim.js: s.w, wider at the start and at the hairpin)
-        const n1 = Math.max(0, Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + 0.5 * Math.sin(x * 0.07 + z * 0.05)), n2 = 0.5 + 0.5 * Math.sin(x * 0.011 + 2) * Math.cos(z * 0.009 + 1);
-        return (flatPart(i) ? 0 : 3.5 * n1 * ss(w + 3, w + 16, d)) + 16 * n2 * ss(50, 220, d) + 18 * (1 - ss(38, 110, Math.hypot(x - vx, z - vz))) * ss(30, 70, d); };
-      const g = terrain(h, { stepSec: 8, margin: 420, isFar: 45, waterfall: -0.1, mat: h.mat('terreOchre'), hollow: (x, z) => -relief(x, z) });
-      const occ = [], empty = (x, z, r) => occ.every(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 > (o[2] + r) ** 2), takes = (x, z, r) => empty(x, z, r) && (occ.push([x, z, r]), true); // what is already placed: nothing overlaps
-      const ground = (x, z, dy = 0) => g.hAt(x, z) + dy, chance = () => [g.box[0] + rnd() * (g.box[2] - g.box[0]), g.box[1] + rnd() * (g.box[3] - g.box[1])];
-      // the ford: the stream crosses the road at the low point of the trackPath. Over the whole wet area of the map (sim.js: surf.zones, where the car skids), dark mud and water-filled ruts, blended into dry earth at both ends;
-      // in the middle, over the full wet area (54 m), brown-green, glossy water (reflections of sun and headlights), with a line of foam at the entry and exit; on either side, the stream bed, its pebbles and reeds
-      const iG0 = pt(h, g0), nG = (pt(h, g1) - iG0 + N) % N, glassMat = { transparent: true, depthWrite: false, side: THREE.DoubleSide };
-      const water = h.mat('waterGue', { ...glassMat, opacity: 0.92, rep: [4, 1] }), waterR = h.mat('waterGue', { ...glassMat, opacity: 0.92, rep: [18, 1] }), foam = h.mat('foam', { ...glassMat, rep: [6, 1] });
+      const inside = (x, z) => { let c = false; for (let i = 0, j = sub.length - 1; i < sub.length; j = i++) { const a = sub[i], b = sub[j]; if (a.z > z !== b.z > z && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+      for (let x = bx[0]; x <= bx[2]; x += 10) for (let z = bx[1]; z <= bx[3]; z += 10) { const d = inside(x, z) ? nearby(x, z)[0] : 0; if (d > vd) { vd = d; vx = x; vz = z; } }
+      const relief = (x, z) => { const [d, i] = nearby(x, z), n1 = Math.max(0, Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + 0.5 * Math.sin(x * 0.07 + z * 0.05)), n2 = 0.5 + 0.5 * Math.sin(x * 0.011 + 2) * Math.cos(z * 0.009 + 1), rv = Math.hypot(x - vx, z - vz);
+        return (flatPart(i) ? 0 : 3.5 * n1 * ss(24, 46, d)) + 18 * n2 * ss(48, 200, d) + 26 * ss(190, 400, d) * (inside(x, z) ? 0 : 0.6 + 0.4 * Math.sin(x * 0.013 + z * 0.017)) * n2 + 30 * (1 - ss(44, 74, rv)) - 0.5 * (1 - ss(18, 26, d)) - (d > 12 && d < 60 ? 1.5 * (1 - ss(6, 13, Math.abs((x - S[iG].x) * S[iG].tx + (z - S[iG].z) * S[iG].tz))) : 0); }; // the last term: the bed of the stream
+      const n3 = (x, z) => Math.sin(x * 0.043 + 2 * Math.sin(z * 0.021)) + Math.sin(z * 0.051 + 1.7 * Math.sin(x * 0.027)); // slow field: where the grass and the bare ochre lie
+      const g = terrain(h, { stepSec: 8, margin: 420, isFar: 45, waterfall: -0.1, mat: h.mat('terreOchre'), hollow: (x, z) => -relief(x, z), layerSet: [
+        { tex: ['herbeSeche'], weight: (x, z) => ss(0.5, 1.5, n3(x, z)), noise: 0.06 }, { tex: ['sableOcre'], weight: (x, z) => ss(0.6, 1.4, -n3(x, z)) * 0.9, noise: 0.06 }, { tex: ['sableOcre'], slope: [0.05, 0.16], side: 1, noise: 0.05 },
+        { tex: ['garrigueTerre'], rep: 0.25, weight: (x, z, y, p, d) => ss(30, 60, d) * ss(-1, 0.2, n3(z * 0.7, x * 0.7)) * 0.9, noise: 0.08 }] }); // the slopes between the cliffs are never bare
+
+      // ---- the cliffs, [x, z, heading of the face (0 = +X, turning towards -Z), length, height, depth, seed, size of the ribs]: outside the bends and at the end of the straights, where the race camera looks. Pushed away from the road if a corner comes too close
+      const side = (i, sd, off, al2 = 0) => { const s = m(i), [x, z] = edgePt(s, sd, s.w + off); return [x + s.tx * al2, z + s.tz * al2, h.across(s) + (sd > 0 ? Math.PI : 0), s]; }; // a point `off` metres beyond the wall, and the heading of a front that looks at the road
+      const CL = [], ROCKS = [], cliff = (x, z, ry, L, H, D, seed, k = 1, gap = 5) => { const c = Math.cos(ry), sn = Math.sin(ry); for (let t = 0; t < 30; t++) { let lack = 0; for (let q = -L / 2; q <= L / 2; q += 5) for (const f of [D * 0.3 + H * 0.46, 0, -D]) { const X = x + f * c + q * sn, Z = z - f * sn + q * c, s = S[near(h, X, Z)]; lack = Math.max(lack, s.w + gap - Math.hypot(X - s.x, Z - s.z)); } if (lack <= 0) break; x -= c * (lack + 0.5); z += sn * (lack + 0.5); }
+        let y = 1e9; for (const q of [-0.35, 0, 0.35]) y = Math.min(y, g.hAt(x + q * L * sn, z + q * L * c)); CL.push([x, z, ry, L, H, D, y - 0.6, zonesOf('falaiseTerre', [L, H, D, seed, k])[1][1]]); put('falaiseTerre', x, y - 0.6, z, ry, { a: [L, H, D, seed, k] }); };
+      const wall = (i, sd, off, L, H, D, seed, turn = 0, k = 1, gap = 5) => { const [x, z, ry] = side(i, sd, off + D * 0.3 + H * 0.4); cliff(x, z, ry + turn, L, H, D, seed, k, gap); };
+      const lone = (x, z, ht, seed) => { ROCKS.push([x, z, ht * 0.34]); put('chemineeTerre', x, g.hAt(x, z) - 0.4, z, seed, { a: [ht, seed] }); };
+      { const V = (x, z, tx, tz) => Math.atan2(-(tz - z), tx - x); // heading from (x, z) towards (tx, tz)
+        // the end of the start straight: the big arch in front of its cliff, pinnacles around
+        cliff(478, -92, V(478, -92, 330, 0), 120, 36, 30, 3, 1.25); cliff(538, -72, V(530, -62, 540, 20), 70, 26, 24, 4); put('archeTerre', 436, g.hAt(436, 0) - 0.8, 0, V(436, 0, 300, 0), { a: [27, 25, 2] }); ROCKS.push([436, 0, 20]);
+        [[462, 14, 17, 1], [470, 28, 11, 2], [418, -34, 13, 3], [452, 26, 8, 4], [430, -44, 9, 5]].forEach(q => lone(...q));
+        wall(168, -1, 12, 64, 17, 18, 6); wall(236, 1, 16, 80, 24, 22, 7); wall(262, 1, 15, 46, 16, 16, 8); wall(312, -1, 15, 84, 27, 24, 9); wall(338, -1, 13, 56, 20, 20, 10);
+        // the red cutting: the road runs between two walls of ochre
+        wall(374, -1, 5, 66, 15, 16, 11, 0, 0.8, 3); wall(396, 1, 9, 48, 13, 15, 12, 0, 0.8, 3);
+        wall(446, -1, 15, 78, 30, 26, 13); wall(466, -1, 15, 66, 25, 24, 14); for (const [i, o, ht, q] of [[438, 13, 10, 11], [455, 12, 13, 12], [474, 13, 9, 13]]) { const [x, z] = side(i, -1, o); lone(x, z, ht, q); }
+        wall(582, 1, 16, 76, 28, 24, 15); wall(566, 1, 15, 54, 20, 20, 16); wall(612, -1, 6, 60, 16, 16, 17, 0, 0.8, 3); wall(644, -1, 16, 80, 27, 24, 18); wall(690, 1, 15, 66, 22, 20, 19); wall(738, -1, 16, 86, 30, 26, 20); wall(756, -1, 17, 50, 20, 20, 21);
+        wall(890, -1, 15, 74, 28, 24, 22); wall(912, -1, 14, 50, 19, 18, 23); wall(944, 1, 15, 70, 23, 20, 24); wall(984, -1, 16, 78, 26, 24, 25); wall(1142, 1, 15, 64, 19, 18, 26); wall(1198, -1, 16, 82, 29, 25, 27); wall(1218, -1, 16, 50, 20, 20, 28);
+        // the village stands on a crown of red cliffs
+        for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + 0.3; cliff(vx + Math.cos(a) * 64, vz - Math.sin(a) * 64, a, 66, 15 + (k % 3) * 2, 16, 40 + k, 1.2); }
+        // mid distance, then the crown on the horizon: other seeds, wide ribs
+        for (let k = 0, n = 0; k < 500 && n < 15; k++) { const x = g.box[0] + al() * (g.box[2] - g.box[0]), z = g.box[1] + al() * (g.box[3] - g.box[1]), [d, i] = nearby(x, z); if (d < 110 || d > 330 || CL.some(c => Math.hypot(c[0] - x, c[1] - z) < 110) || Math.hypot(x - vx, z - vz) < 150) continue; n++; cliff(x, z, V(x, z, S[i].x, S[i].z) + (al() - 0.5) * 0.6, 90 + al() * 80, 30 + al() * 22, 40, 60 + k, 1.9); }
+        const cx = (g.box[0] + g.box[2]) / 2, cz = (g.box[1] + g.box[3]) / 2; for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283 + al() * 0.25, r = 980 + al() * 260, s = 3.4 + al() * 1.8; put('falaiseTerre', cx + Math.cos(a) * r, 4, cz + Math.sin(a) * r, Math.PI - a + (al() - 0.5) * 0.7, { s: [s, s * (0.55 + al() * 0.35), s], a: [95, 34, 26, 80 + k % 6, 2.4], flat: 1, horizon: 1 }); }
+        for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + 0.4, r = 1500 + (k % 3) * 120; put('massifTerre', cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r, Math.PI - a, { a: [1150, 150 + (k * 47 % 90), k % 4], flat: 1, horizon: 1 }); } }
+      const inCliff = (x, z, r) => CL.some(([a, b, ry, L, H, D]) => { const dx = x - a, dz = z - b, c = Math.cos(ry), s = Math.sin(ry), f = dx * c - dz * s, q = dx * s + dz * c; return Math.abs(q) < L / 2 + r && f > -D * 1.1 - r && f < D * 0.3 + H * 0.4 + r; }) || ROCKS.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r);
+
+      // ---- the crowd's places, needed by the banks: [sample, side, number of 16 m stretches]: outside each bend, at the crest landings, along the straights
+      const crest = h.M.jumps.map(([p]) => pt(h, p)), GR = [], taken = i => GR.some(t => between(i, t[0] - 30, 60)), free = i => !between(i, iG - 22, 44) && !between(i, iB - 14, nB + 64) && !park(i);
+      const cut = i => between(i, 352, 62) || between(i, 592, 36); // the cuttings: no room between the road and the rock
+      for (const i of crest) for (const sd of [-1, 1]) GR.push([i + 22, sd, 2]);
+      for (let i = 0; i < N; i++) { const s = S[i], k = Math.abs(s.k); if (k >= 0.012 && k >= Math.abs(m(i + 1).k) && k >= Math.abs(m(i - 1).k) && free(i) && !taken(i) && !cut(i)) GR.push([i, s.k > 0 ? -1 : 1, k > 0.022 ? 3 : 2]); }
+      for (let i = 0, sd = 1; i < N; i += 26) if (free(i) && !taken(i) && !cut(i)) GR.push([i, sd = -sd, 1]);
+
+      // ---- the banks: one ribbon per side, from the edge of the drivable road (s.w, where sim.js stops the car) to the garrigue. A bank of earth that hides the wall of the engine, uneven, with dry grass on its crest; behind it the verge rises, higher where the public stands
+      const HT = h.TH.wallH + 0.08, stream = i => between(i, iG - 4, 8), street = i => between(i, iB, nB), OFF = [-0.45, 0.03, 0.5, 1.3, 3.2, 6, 10, 15, 21];
+      const rise = (i, sd) => { if (stream(i)) return -0.35; const q = Math.min(...[[iG - 14, 28], [iB - 70, nB + 118], [-50, 130]].map(([a, n]) => { const k = (i - a + 2 * N) % N; return k <= n ? 0 : Math.min(k - n, N - k); })), e = ss(0, 14, q), n = 0.5 + 0.5 * Math.sin(i * 0.11 + sd * 2) * Math.cos(i * 0.047 + sd); let b = 0.25 + 1.5 * n * n;
+        for (const [c, s2, k] of GR) if (s2 === sd) { const d = Math.abs(((i - c + N * 1.5) % N) - N / 2); b = Math.max(b, 2.3 * (1 - ss(k * 4 + 1, k * 4 + 9, d))); } return b * e; };
+      const RISE = { '-1': Array.from({ length: N }, (_, i) => rise(i, -1)), 1: Array.from({ length: N }, (_, i) => rise(i, 1)) };
+      const bank = (i, sd, j) => { const b = RISE[sd][i], q = hsh(i, sd * 3 + j); if (j === 0) return 0.02; if (j === 1) return stream(i) ? -0.2 : HT - 0.02 + (street(i) ? 0 : q * 0.2); if (j === 2) return stream(i) ? -0.35 : street(i) ? 0 : HT + 0.22 + q * q * 0.55; if (j === 3) return street(i) ? 0.05 : b < 0.02 && b >= 0 ? 0.1 : stream(i) ? -0.4 : 0.42 + b * 0.22 + q * 0.12; return [0, 0, 0, 0, 0.55, 0.9, 1, 0.8, 0][j] * b * (b < 0 ? 1.8 : 1) + (b > 0.05 ? 0.14 * Math.sin(i * 0.21 + j * 2 + sd) : 0); };
+      // height of the ground anywhere: the banks up to 21 m beyond the wall, the terrain further on
+      const ground = (x, z, dy = 0) => { const i = near(h, x, z), s = S[i], lat = -(x - s.x) * s.tz + (z - s.z) * s.tx, sd = lat < 0 ? -1 : 1, o = Math.hypot(x - s.x, z - s.z) - s.w, t = g.hAt(x, z); if (o >= 21) return t + dy; const e = i & ~1; let j = 3; while (j < 8 && OFF[j] < o) j++; if (o < 1.3) return s.y + 0.4 + dy;
+        const [xe, ze] = edgePt(S[e], sd, S[e].w + 21), ye = k => k === 8 ? g.hAt(xe, ze) - 0.5 : S[e].y + bank(e, sd, k), f = (o - OFF[j - 1]) / (OFF[j] - OFF[j - 1]); return Math.max(t, ye(j - 1) * (1 - f) + ye(j) * f) + dy; };
+      { const M2 = h.mat('vergeTerre', { ...V2, ...D2 }), TINT = [[0.44, 0.33, 0.23], [0.6, 0.48, 0.32], [0.92, 0.8, 0.5], [0.6, 0.48, 0.33], [0.72, 0.58, 0.41], [0.8, 0.65, 0.46], [0.78, 0.63, 0.44], [0.78, 0.63, 0.44], [0.78, 0.63, 0.44]], P = [], C = [], U = [], idx = [];
+        for (const sd of [-1, 1]) { const b0 = P.length / 3, rows = (N >> 1) + 1; for (let r = 0; r <= rows; r++) { const i = Math.min(r * 2, N) % N, s = S[i]; OFF.forEach((o, j) => { const [x, z] = edgePt(s, sd, s.w + o); P.push(x, j === 8 ? g.hAt(x, z) - 0.5 : s.y + bank(i, sd, j), z); const q = (j < 3 ? 0.72 : 0.85) + (j < 3 ? 0.5 : 0.28) * hsh(i + 7, j * 3 + sd); C.push(...TINT[j].map(c => c * q)); U.push(r * 4 / 8, o < 1.3 ? o / 4 : o / 8); }); }
+          for (let r = 0; r < rows; r++) for (let j = 0; j < 8; j++) { const i = r * 2; if (street(i) && j < 2) continue; const a = b0 + r * 9 + j, b = a + 9; idx.push(...(sd > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); } } // faces up: turned down, the verge shaded itself in stripes (the shadow offset follows the normal)
+        const G = new THREE.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['color', C, 3], ['uv', U, 2]]) G.setAttribute(k, new THREE.Float32BufferAttribute(A, n)); G.setIndex(idx); const F = G.toNonIndexed(); F.computeVertexNormals(); const me = new THREE.Mesh(F, M2); me.receiveShadow = me.castShadow = true; h.scene.add(me); }
+
+      // ---- the ford: the stream crosses the road at the low point. Over the whole wet area (sim.js: surf.zones, where the car skids), dark mud and ruts full of water, blended into dry earth at both ends; in the middle, brown-green water with a line of foam at the entry and the exit
+      const glassMat = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, water = h.mat('waterGue', { ...glassMat, opacity: 0.92, rep: [4, 1] }), waterR = h.mat('waterGue', { ...glassMat, opacity: 0.92, rep: [18, 1] }), foam = h.mat('foam', { ...glassMat, rep: [6, 1] });
       h.ribbon((iG0 - 9 + N) % N, nG + 18, s => -s.w, 0.025, s => s.w, 0.025, h.mat('mudGue', glassMat), 2 * (nG + 18)).renderOrder = -3; // v from 0 to 1 along the full length: the texture fades out at both ends
       h.ribbon(iG0, nG, s => -s.w - 0.5, 0.07, s => s.w + 0.5, 0.07, water, 8).renderOrder = -2; // the sheet covers the full wet area: where game.js makes the burst start. negative renderOrder: the (transparent) water is drawn before the spray; otherwise it covered it
       for (const i of [iG0 - 1, iG0 + nG - 1]) h.ribbon((i + N) % N, 2, s => -s.w - 0.5, 0.08, s => s.w + 0.5, 0.08, foam, 4).renderOrder = -1;
-      h.pose('boxMesh', waterR, marker(h, S[iG]), [0, -0.2, 0], 90, 0.3, 12); // the bed, 12 m wide, under the road sheet
-      const readQ = (sd, off, a) => { const s = S[iG], [x, z] = edgePt(s, sd, off); return [x + s.tx * a, z + s.tz * a]; }, pebbles = [], reeds = [];
-      for (let k = 0; k < 70; k++) { const sd = k & 1 ? 1 : -1, [x, z] = readQ(sd, S[iG].w + 1.5 + rnd() * 34, (rnd() < 0.5 ? -1 : 1) * (5.5 + rnd() * 2)), l = 0.5 + rnd() * 0.8; pebbles.push([x, ground(x, z, -0.25 * l), z, rnd() * 6, l, l * 0.6, l]); }
-      for (let k = 0; k < 140; k++) { const sd = k & 1 ? 1 : -1, [x, z] = readQ(sd, S[iG].w + 3 + rnd() * 32, (rnd() < 0.5 ? -1 : 1) * (6.5 + rnd() * 3)), e = 1.1 + rnd() * 1; reeds.push([x, ground(x, z, 0.6 * e), z, rnd() * 6, 1, e, 1]); }
-      for (let k = 0; k < 16; k++) { const sd = k & 1 ? 1 : -1, [x, z] = readQ(sd, S[iG].w + 0.4, -7 + k * 0.9); pebbles.push([x, S[iG].y, z, rnd() * 6, 0.5, 0.45, 0.5]); } // pebbles on the line of the edge bank, which breaks off above the bed
-      inst(h, h.geo('knoll'), h.mat('stone', { c: 0xe8e0d0 }), pebbles); inst(h, h.geo('boxMesh', 0.12, 1.2, 0.12), h.mat('foliage', { c: 0x5a7a30 }), reeds).castShadow = false;
-      // track edges, aligned with the limit where one drives (s.w, where sim.js stops the car): a bank of packed earth that rises to the height of the low wall and hides the guardrail, drops back into the garrigue;
-      // in the hamlet, a dry-stone low wall; on the stream bed, nothing (the pebbles). At the wide sections (start, hairpin), the beaten earth extends up to the bank
-      const HT = h.TH.wallH + 0.08, embankM = h.mat('embankCircuit', { side: THREE.DoubleSide }), lowwallM = h.mat('stone', { side: THREE.DoubleSide }), type = i => between(i, iG - 4, 8) ? 0 : between(i, iB, nB) ? 2 : 1;
-      for (let i0 = 0; i0 < N;) { const ty = type(i0); let n = 1; while (i0 + n < N && type(i0 + n) === ty) n++;
-        for (const sg of [-1, 1]) if (ty === 1) { h.ribbon(i0, n, s => sg * (s.w - 0.45), 0.02, s => sg * s.w, HT, embankM, 6); h.ribbon(i0, n, s => sg * s.w, HT, s => sg * (s.w + 1.4), -0.5, embankM, 6); }
-          else if (ty === 2) { h.ribbon(i0, n, s => sg * (s.w - 0.1), 0, s => sg * s.w, HT, lowwallM, 4); h.ribbon(i0, n, s => sg * s.w, HT, s => sg * (s.w + 0.55), HT, lowwallM, 4); h.ribbon(i0, n, s => sg * (s.w + 0.55), HT, s => sg * (s.w + 0.55), -0.5, lowwallM, 4); }
-        i0 += n; }
-      const wd = h.mat('terreCircuit', { transparent: true, side: THREE.DoubleSide });
-      for (let i0 = 0; i0 < N;) { if (S[i0].w < W + 0.3) { i0++; continue; } let n = 1; while (i0 + n < N && S[i0 + n].w >= W + 0.3) n++;
-        for (const sg of [-1, 1]) h.ribbon((i0 - 1 + N) % N, n + 1, sg * (W - 1.6), 0.012, s => sg * s.w, 0.012, wd, 6).renderOrder = -3; // (before the particles, like the ford water)
-        i0 += n; }
-      // the hamlet: the earth gives way to a stretch of tarmac between stone farmhouses
-      const skinM = { intoWall: h.mat('stone'), roofM: h.mat('tilesCanal'), shutter: h.mat('paint', { c: 0x6a8ab8 }) }, farm = [], cypress = [], pines = [], shafts = [], oliveTrees = [], bushes = [];
-      const cyp = (x, z) => { const e = 0.6 + rnd() * 0.5; cypress.push([x, ground(x, z, 7.3 * e), z, rnd() * 6, 0.38 * e, e, 0.38 * e]); };
-      h.ribbon(iB, nB, -W + 0.2, 0.05, W - 0.2, 0.05, h.mat('roadway', {}, '#4c4c52', '#58585e', '#e8e4d8', '#4c4c52', '#4c4c52', '#4c4c52', false), 32);
-      for (let k = 0; k < 9; k++) { const s = m(iB + 4 + Math.round(k * (nB - 8) / 8)), sd = k & 1 ? 1 : -1, [x, z] = edgePt(s, sd, W + 7 + (k % 3) * 2); farm.push([x, s.y - 0.5, z, h.across(s)]); occ.push([x, z, 9]);
-        if (k % 3 === 0) cyp(...edgePt(s, sd, W + 17)); }
-      for (let i = iB - 40; i < iB + nB + 60; i += 14) { const [x, z] = edgePt(m(i), -1, W + 2.2); shafts.push([x, ground(x, z, 3.6), z, 0, 0.5, 1.4, 0.5]); } // telephone poles along the hamlet
-      // the start service park, to the right of the start straight: two rows of marquees, a van behind each, a race car under every other one
-      const TINT = [0xe8482a, 0xf4f0e0, 0x2a62c8, 0xf4c020, 0x3a7a3a, 0xf08a2a], barnums = [], vans = [], autoList = [], auto = (x, z, a, c) => autoList.push([x, ground(x, z), z, a, 1, 1, 1, c]);
-      for (let k = 0; k < 14; k++) { const tier = k & 1, s = m(-44 + (k >> 1) * 16 + tier * 8), a = h.across(s), [x, z] = edgePt(s, 1, s.w + 8 + tier * 17), [fx, fz] = edgePt(s, 1, s.w + 15 + tier * 17);
-        barnums.push([x, s.y - 0.45, z, a - Math.PI / 2, 1, 1, 1, TINT[k % 6]]); vans.push([fx, s.y - 0.5, fz, a + Math.PI / 2 + (rnd() - 0.5) * 0.5, 1, 1, 1, TINT[(k + 1) % 6]]); occ.push([x, z, 6], [fx, fz, 4]);
-        if (k % 2 === 0) autoList.push([x, s.y - 0.45, z, a + Math.PI / 2, 1, 1, 1, TINT[(k + 2) % 6]]); }
-      // the spectators: a bank on the outside of each bend, another now and then along the straights, opposite the park and at the crest landings; straw bales at the foot, cars parked behind
-      const embank = [], bales = [], pan = [], crest = h.M.jumps.map(([p]) => pt(h, p));
-      const group = (i, sd, nbr) => { for (let k = 0; k < nbr; k++) { const t = m(i + Math.round((k - (nbr - 1) / 2) * 8)), [x, z] = edgePt(t, sd, t.w + 6.5); embank.push([x, Math.max(t.y, ground(x, z)) - 0.4, z, h.across(t) + Math.PI / 2, 1, 1, 1, i]); occ.push([x, z, 8]); }
-        for (let dk = -nbr * 4 - 1; dk <= nbr * 4 + 1; dk += 2) { const t = m(i + dk), [x, z] = edgePt(t, sd, t.w + 1.9); bales.push([x, t.y - 0.1, z, h.across(t)]); }
-        for (let dk = -nbr * 4; dk <= nbr * 4; dk += 4) { const t = m(i + dk), [x, z] = edgePt(t, -sd, t.w + 0.45); pan.push([x, t.y + 1.45, z, h.across(t) + Math.PI / 2]); } // banners opposite, above the low wall
-        for (let k = 0; k < nbr + 1; k++) { const t = m(i - nbr * 4 + k * 7), [x, z] = edgePt(t, sd, t.w + 15 + rnd() * 5); if (takes(x, z, 3.5)) auto(x, z, h.across(t) + (rnd() - 0.5), TINT[(i + k) % 6]); } };
-      const taken = i => embank.some(t => between(i, t[7] - 34, 68)), free = i => !between(i, iG - 22, 44) && !between(i, iB - 14, nB + 64) && !park(i); // neither at the ford, nor at the hamlet and its pasture, nor at the park
-      for (const i of [-30, 0, 30, 60]) group(i, -1, 3); // the earth grandstand facing the park
-      for (const i of crest) for (const sd of [-1, 1]) group(i + 22, sd, 2);
-      for (let i = 0; i < N; i++) { const s = S[i], k = Math.abs(s.k); if (k >= 0.012 && k >= Math.abs(m(i + 1).k) && k >= Math.abs(m(i - 1).k) && free(i) && !taken(i)) group(i, s.k > 0 ? -1 : 1, k > 0.022 ? 3 : 2); } // the outside: to the left of a right-hand bend
-      for (let i = 0, sd = 1; i < N; i += 20) if (free(i) && !taken(i)) group(i, sd = -sd, 1);
-      for (let i = -48; i < 80; i += 4) for (const sd of [-1, 1]) { const t = m(i), [x, z] = edgePt(t, sd, t.w + 0.45); pan.push([x, t.y + 1.45, z, h.across(t) + Math.PI / 2]); }
-      for (const i of crest) for (let dk = -44; dk < -4; dk += 4) for (const sd of [-1, 1]) { const t = m(i + dk), [x, z] = edgePt(t, sd, t.w + 0.45); pan.push([x, t.y + 1.45, z, h.across(t) + Math.PI / 2]); }
-      const crowd = h.mat('crowd', {}, '#8a5a34', '#e8482a'); crowd.map.anisotropy = 8;
-      insts(h, 'embankPublic', { embank: h.mat('terreOchre'), ribbonFn: h.mat('bannerRallye', {}, 0), crowd }, embank);
-      const pan1 = pan.filter((p, k) => !pan.slice(0, k).some(q => (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2 < 7.5 * 7.5)); // groups and rows sometimes place a banner at the same spot: only one per place, otherwise two textures fight
-      inst(h, h.geo('boxMesh', 7.6, 0.9, 0.1), h.mat('bannerRallye', { side: THREE.DoubleSide }, 2), pan1).castShadow = false; // 7.6 m every 8 m: a gap of one day, no overlap in bends
-      // crest gantries, 30 m before the end, in the special's colors: the crest reads from the relief, the gantry and the crowd, without ground marking
-      insts(h, 'gantryJump', { steelMat: h.mat('steelMat'), streamer: h.mat('bannerRallye', { side: THREE.DoubleSide, rep: [2, 1] }, 4) }, crest.map(i => { const s = m(i - 15); return [s.x, s.y, s.z, h.across(s)]; }), { a: [W] });
-      // pts 18-22: the television helicopter, hovering at 26 m above the right edge of the track, nose toward it; it sways, the rotor turns (animated below)
-      const sH = m(pt(h, 20)), [hx, hz] = edgePt(sH, 1, 5), heli = new THREE.Group(), rotor = new THREE.Group(), hy = sH.y + 26; heli.userData.dyn = 1; h.scene.add(heli); // dyn: it moves, outside the fixed scenery merge (game.js)
-      heli.position.set(hx, hy, hz); heli.rotation.y = h.across(sH) + Math.PI; rotor.position.y = 1.65; heli.add(rotor);
-      const skinH = { carBody: h.mat('paint', { c: 0xe8482a }), pane: h.mat('paneDark'), chassis: h.mat('matGray'), rotorBlade: h.mat('matGray') };
-      h.pose('chopper', skinH, heli); h.pose('rotorHeli', skinH, rotor);
-      // pts 62-68: at the hamlet entrance, a ruined windmill on the most open side; at the exit, a flock of sheep in its pasture and the shepherd, in front of the fence, waving at the cars
-      const sideOf = s => g.dAt(...edgePt(s, 1, 40)) > g.dAt(...edgePt(s, -1, 40)) ? 1 : -1, face = (s, sd) => h.across(s) + (sd > 0 ? Math.PI : 0); // facing: the +X axis of a shape turned toward the road
-      const sM = m(pt(h, 62) + 4), dM = sideOf(sM), [mx, mz] = edgePt(sM, dM, W + 26), wood = h.mat('boards'), stone = h.mat('stone'); occ.push([mx, mz, 9]);
-      inst(h, h.geo('millTower'), h.mat('stone', { side: THREE.DoubleSide, c: 0xb89a78 }), [[mx, ground(mx, mz, -0.4), mz, 0, 1.4]]); // darker stone than the farmhouses: it stands out against the sky
-      insts(h, 'millRuin', { wood, stone }, [[mx, ground(mx, mz, -0.4), mz, face(sM, dM), 1.4]]); // at scale 1.4: a 12.6 m tower
-      const sP = m(pt(h, 68) + 8), dP = sideOf(sP), along = (s, sd, off, a) => { const [x, z] = edgePt(s, sd, off); return [x + s.tx * a, z + s.tz * a]; }, P0 = W + 6, PL = 21, PA = 28; // the pasture: from P0 to P0 + PL across, PA along the road
-      const fencePts = [], flock = [], seg = 7, aTr = h.across(sP), aLg = aTr + Math.PI / 2;
-      for (let a = -PA / 2 + seg / 2; a < PA / 2; a += seg) for (const off of [P0, P0 + PL]) { const [x, z] = along(sP, dP, off, a); fencePts.push([x, ground(x, z), z, aLg]); }
-      for (let o = seg / 2; o < PL; o += seg) for (const a of [-PA / 2, PA / 2]) { const [x, z] = along(sP, dP, P0 + o, a); fencePts.push([x, ground(x, z), z, aTr]); }
-      for (let k = 0; k < 18; k++) { const [x, z] = along(sP, dP, P0 + 2 + rnd() * (PL - 4), (rnd() - 0.5) * (PA - 4)); flock.push([x, ground(x, z), z, rnd() * 6, 0.9 + rnd() * 0.25]); }
-      { const [x, z] = along(sP, dP, P0 + PL / 2, 0); occ.push([x, z, 18]); }
-      insts(h, 'fence', { wood }, fencePts, { a: [seg] }); insts(h, 'sheep', { wool: h.mat('paint', { c: 0xe4dccb }), headEl: h.mat('paint', { c: 0x2e2620 }) }, flock);
-      const [qx, qz] = along(sP, dP, P0 - 1.4, -6), shepherd = new THREE.Group(), armPart = new THREE.Group(); shepherd.userData.dyn = 1; h.scene.add(shepherd);
-      shepherd.position.set(qx, ground(qx, qz), qz); shepherd.rotation.y = face(sP, dP); shepherd.scale.setScalar(1.15); armPart.position.set(0, 1.5, -0.3); shepherd.add(armPart);
-      const skinB = { clothes: h.mat('paint', { c: 0x3a6ab0 }), skin: h.mat('paint', { c: 0xc89870 }), hat: h.mat('paint', { c: 0x2e2a24 }), wood };
-      h.pose('shepherd', skinB, shepherd); h.pose('armShepherd', skinB, armPart);
-      // in the countryside: isolated farmhouses with their cypresses, a chapel at the roadside, the village on its mound around its own mound
-      const coping = [];
-      for (let k = 0, nbr = 0; k < 900 && nbr < 9; k++) { const [x, z] = chance(), d = g.dAt(x, z); if (d < 26 || d > 70 || flatPart(nearby(x, z)[1]) || !takes(x, z, 13)) continue;
-        const a = rnd() * 6; if (nbr++ === 0) coping.push([x, ground(x, z, -0.8), z, a]); else farm.push([x, ground(x, z, -1), z, a]); for (const da of [0.6, 1.1, 3.6]) cyp(x + Math.cos(a + da) * 9, z + Math.sin(a + da) * 9); }
-      occ.push([vx, vz, 46]); coping.push([vx, ground(vx, vz, -0.3), vz, 0.4, 1.4]);
-      for (let k = 0; k < 22; k++) { const a = k * 2.4, r = 13 + k * 1.15, x = vx + Math.cos(a) * r, z = vz + Math.sin(a) * r; farm.push([x, ground(x, z, -1.2), z, a + (k & 1) * 1.57, 0.9 + rnd() * 0.3]); if (k % 4 === 0) cyp(x + 6, z + 5); }
-      insts(h, 'farm', skinM, farm); insts(h, 'chapelTerre', skinM, coping);
-      // vines and lavender: plots in rows on the slopes
-      const fields = [[], []];
-      for (let k = 0, nbr = 0; k < 1500 && nbr < 22; k++) { const [x, z] = chance(), d = g.dAt(x, z); if (d < 36 || d > 170 || !takes(x, z, 24)) continue;
-        const a = rnd() * 3.14, t = nbr++ & 1, ca = Math.cos(a), sa = Math.sin(a);
-        for (let r = -4; r <= 4; r++) for (let q = -2; q <= 2; q++) { const px = x + ca * q * 7 - sa * r * 3.4, pz = z + sa * q * 7 + ca * r * 3.4; fields[t].push([px, ground(px, pz, 0.25), pz, -a]); } }
-      inst(h, h.geo('boxMesh', 7.1, 1.1, 1.1), h.mat('foliage', { c: 0xc8e070 }), fields[0]).castShadow = false; inst(h, h.geo('boxMesh', 7.1, 0.8, 1.5), h.mat('lavender'), fields[1]).castShadow = false;
-      // spectator and service cars: one draw pass per part, the tinted body per instance
-      const skinV = { carBody: h.mat('lacquer'), pane: h.mat('paneDark'), lightRed: h.mat('lightRed', GLOW), lightWhite: h.mat('lampObj', GLOW), chassis: h.mat('matGray'), wheelPart: h.mat('wheelPart'), tire: h.mat('tire') };
-      insts(h, 'carParked', skinV, autoList, { tintMat: 'carBody' }); insts(h, 'van', skinV, vans, { tintMat: 'carBody' });
-      insts(h, 'marquee', { pole: h.mat('steelMat'), cloth: h.mat('paint') }, barnums, { tintMat: 'cloth' });
-      inst(h, h.geo('bale'), h.mat('straw'), bales.concat(Array.from({ length: 70 }, () => { const [x, z] = chance(), d = g.dAt(x, z); return d > 14 && d < 110 && empty(x, z, 2) ? [x, ground(x, z, -0.1), z, rnd() * 6] : null; }).filter(Boolean)));
-      // umbrella pines at the roadside and in groves on the slopes, olives lower down, garrigue bushes everywhere (the same crown, very small, at ground level)
-      const pine = (x, z) => { const e = 0.8 + rnd() * 0.7, r = 2.8 + rnd() * 2.2, y = ground(x, z); shafts.push([x, y + 2.6 * e, z, 0, e]); pines.push([x, y + 5.2 * e + 0.25 * r, z, rnd() * 6, r]); };
-      const oliveTree = (x, z) => { const e = 0.35 + rnd() * 0.2, r = 1.8 + rnd() * 1.4, y = ground(x, z); shafts.push([x, y + 2.6 * e, z, rnd(), e * 1.6, e, e * 1.6]); oliveTrees.push([x, y + 5.2 * e + 0.5 * r, z, rnd() * 6, r, r * 1.7, r]); };
-      for (let i = 0; i < N; i += 4) for (const sd of [-1, 1]) { const [x, z] = edgePt(S[i], sd, S[i].w + 8 + rnd() * 18), q = rnd(); if (q < 0.62 && !flatPart(i) && empty(x, z, 3) && g.dAt(x, z) > W + 6) (q < 0.4 ? pine : q < 0.52 ? oliveTree : cyp)(x, z); }
-      for (let k = 0; k < 6500; k++) { const [x, z] = chance(), d = g.dAt(x, z), b = Math.sin(x * 0.021) + Math.cos(z * 0.026) + rnd();
-        if (d > 26 && b > 0.9 && empty(x, z, 4)) (rnd() < 0.8 ? pine : oliveTree)(x, z);
-        else if (d > W + 3 && d < 190 && d > m(nearby(x, z)[1]).w + 2 && empty(x, z, 1)) { const r = 0.7 + rnd() * 1.3; bushes.push([x, ground(x, z, 0.2), z, rnd() * 6, r]); } }
-      inst(h, h.geo('pineParasol'), h.mat('foliage'), pines); inst(h, h.geo('pineParasol'), h.mat('foliage'), bushes).castShadow = false; inst(h, h.geo('pineParasol'), h.mat('foliage', { c: 0xa8c0a0 }), oliveTrees); // bushes, rows and banners cast no shadow: render time for nothing
-      inst(h, h.geo('trunk'), h.mat('trunk'), shafts); inst(h, h.geo('cedar'), h.mat('cedar', { c: 0x9ad08a }), cypress);
-      // the ochres: fallen boulders at the roadside, nearby buttes, and a crown of cliffs on the horizon, in the dust haze
-      const knolls = [], cx = (g.box[0] + g.box[2]) / 2, cz = (g.box[1] + g.box[3]) / 2;
-      for (let k = 0; k < 2000 && knolls.length < 110; k++) { const [x, z] = chance(), d = g.dAt(x, z), l = 1.2 + rnd() * 2.6; if (d > m(nearby(x, z)[1]).w + 4 && d < 60 && empty(x, z, l)) knolls.push([x, ground(x, z, -0.4), z, rnd() * 6, l, l * (0.6 + rnd() * 0.5), l * (0.7 + rnd() * 0.6)]); } // boulders, not slabs
-      const nBlocks = knolls.length;
-      for (let k = 0, nbr = 0; k < 600 && nbr < 20; k++) { const [x, z] = chance(), d = g.dAt(x, z), l = 30 + rnd() * 40; if (d > l + 40 && d < 280 && takes(x, z, l + 40)) { nbr++; knolls.push([x, ground(x, z, -6), z, rnd() * 6, l, 22 + rnd() * 26, l * (0.7 + rnd() * 0.6)]); } }
-      const nMounds = knolls.length;
-      for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + rnd() * 0.2, r = 1000 + rnd() * 450, l = 170 + rnd() * 190; knolls.push([cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r, rnd() * 6, l, 110 + rnd() * 110, l * (0.7 + rnd() * 0.6)]); }
-      // one texture, three sizes: the knolls (30-70 m) and the crown (170-360 m) repeat it around them instead of stretching it (2 and 0.7 px/m instead of 0.3 and 0.1)
-      const geoB = h.geo('knoll'); inst(h, geoB, h.mat('cliffOchre'), knolls.slice(0, nBlocks)); inst(h, geoB, h.mat('cliffOchre', { rep: [5, 1] }), knolls.slice(nBlocks, nMounds)); inst(h, geoB, h.mat('cliffOchre', { rep: [8, 1] }), knolls.slice(nMounds));
-      // the stream runs, the crowd raises its arms at times, the helicopter sways under its rotor, the shepherd waves his arm
-      return (dt, now) => { rotor.rotation.y = now * 0.025; heli.position.y = hy + Math.sin(now * 0.0011) * 0.6; heli.rotation.z = Math.sin(now * 0.0007) * 0.05; armPart.rotation.x = -2.6 + Math.sin(now * 0.008) * 0.45; water.map.offset.y -= dt * 0.25; waterR.map.offset.x += dt * 0.08; crowd.map.offset.y = Math.sin(now * 0.0023) + Math.sin(now * 0.0061) > 0.6 ? 0.5 : 0; };
+      h.pose('boxMesh', waterR, marker(h, S[iG]), [0, -0.2, 0], 90, 0.3, 14); // the bed, 14 m wide, under the road sheet
+      // the hamlet: the earth gives way to a stretch of tarmac between dry-stone walls with a pale coping; at both ends the wheels drag dirt onto it
+      const lowwallM = h.mat('secheRuban', D2), cap = h.mat('matiereTerre', { ...D2, c: 0xe6d8b4 });
+      for (const sg of [-1, 1]) { h.ribbon(iB, nB + 1, s => sg * (s.w - 0.1), 0, s => sg * s.w, HT, lowwallM, 4); h.ribbon(iB, nB + 1, s => sg * (s.w - 0.06), HT + 0.1, s => sg * (s.w + 0.62), HT + 0.1, cap, 4); h.ribbon(iB, nB + 1, s => sg * (s.w - 0.06), HT - 0.06, s => sg * (s.w - 0.06), HT + 0.1, cap, 4); h.ribbon(iB, nB + 1, s => sg * (s.w + 0.55), HT + 0.1, s => sg * (s.w + 0.55), -0.5, lowwallM, 4); }
+      for (const sg of [-1, 1]) { h.ribbon(iB, nB + 1, s => sg * (s.w + 0.5), 0.15, s => sg * (s.w + 3.9), 0.15, h.mat('calade', D2), 4); h.ribbon(iB, nB + 1, s => sg * (s.w + 3.9), 0.15, s => sg * (s.w + 3.9), -0.6, cap, 4); } // the footways
+      h.ribbon(iB, nB, -W + 0.2, 0.05, W - 0.2, 0.05, h.mat('roadwayFine', {}, '#4c4c52', '#5e5e64', '#e8e4d8', '#4c4c52', '#4c4c52', '#4c4c52', false), 32);
+      const drag = h.mat('dragTerre', glassMat); h.ribbon(iB, 12, -W + 0.2, 0.065, W - 0.2, 0.065, drag, 24).renderOrder = -3; h.ribbon((iB + nB - 12 + N) % N, 12, W - 0.2, 0.065, -W + 0.2, 0.065, h.mat('dragTerre', glassMat, 1), 24).renderOrder = -3;
+
+      // ---- what is already placed (nothing overlaps), then the other files
+      const occ = [], empty = (x, z, r) => !inCliff(x, z, r) && occ.every(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 > (o[2] + r) ** 2), takes = (x, z, r) => empty(x, z, r) && (occ.push([x, z, r]), true);
+      // off-road test for a wide piece: every point of a disc of radius r stays 1.5 m outside the wall
+      const clear = (x, z, r) => { const s = S[near(h, x, z)]; return Math.hypot(s.x - x, s.z - z) > s.w + r + 1; };
+      const ctx = { h, THREE, S, N, W, g, m, al, hsh, ss, put, solid, board, side, ground, occ, empty, takes, clear, near, between, nearby, inside, n3, MAT, crest, GR, free, park, flatPart, stream, street, cut, CL, iG, iB, nB, vx, vz, SKIN };
+      const ticks = [TERRE.village(ctx), TERRE.rallye(ctx), TERRE.nature(ctx)].filter(Boolean); flush();
+      pack({ plain: /nature|matiere/, drawn: /ocres|tiles|crepi/, block: 300, skip: m => !m.isInstancedMesh });
+      CELLS.ground(h, g, 400);
+      return (dt, now, car) => { water.map.offset.y -= dt * 0.25; waterR.map.offset.x += dt * 0.08; for (const t of ticks) t(dt, now, car); };
     },
   });
 })();

@@ -80,11 +80,11 @@ assert(c.nitro > 0.02 && c.nitro < 0.5, 'a held skid must fill the nitro gauge, 
   // manual gearbox: nitro only goes past the rev limiter on the top gear; held in 1st, it does not push past the limiter's 72 km/h
   const m1 = newCar(T); m1.manual = true; m1.nitro = 1; run(m1, { ...I(0, 1), nitro: true }, 3);
   assert(m1.gear === 0 && m1.vf * 3.6 < 80, `nitro en 1re : ${m1.vf * 3.6} km/h, the rev limiter no longer holds`);
-  // a hard impact against the wall costs half of the gauge, never more
+  // a hard impact against the wall costs a quarter of the gauge, never more, and cuts the engine for a third of a second (lighter losses: the author's request)
   const c = newCar(T); c.nitro = 1; run(c, I(0, 1), 4);
   const s = S[c.idx], th = Math.atan2(s.tz, s.tx) + 0.9, v0 = c.vf, o = W - 1.3 - c.d; c.x += -s.tz * o; c.z += s.tx * o; c.th = th; c.vx = Math.cos(th) * v0; c.vz = Math.sin(th) * v0;
   let stun = 0; for (let i = 0; i < 60; i++) { step(c, I(0, 1), T, H); stun = Math.max(stun, c.stun); }
-  assert(stun > 0 && c.nitro >= 0.5 && c.nitro < 0.8, 'a hard impact must halve the gauge: ' + c.nitro);
+  assert(stun > 0 && stun < 0.4 && c.nitro >= 0.75 && c.nitro < 1, 'a hard impact must cost a quarter of the gauge: ' + [c.nitro, stun]);
 }
 
 // ---------- Skid mode: the score (c.score), the points of the current skid (c.ongoing) and the chain multiplier (c.mult), computed apart from the physics ----------
@@ -431,12 +431,14 @@ let duoTxt;
   assert(rate.backdrop && rate.t < 30 && !rate.hit, `at 80 km/h it must fall into the pit and get out without a wall (${rate.backdrop} landings at the bottom, ${rate.t} s)`);
   assert(rate.t > ok.t + 1.5, `the failed jump must cost time: ${rate.t} s contre ${ok.t} s`);
   // drivable wall: without touching the steering in the big bend, the car climbs the wall at high speed and stays pressed against it (no flight); set on it at low speed, it comes back down to the flat
-  const iC = S.reduce((b, s, i) => s.rc && s.w > s.pl + 8 && (!S[b].rc || Math.abs(s.k) > Math.abs(S[b].k)) ? i : b, 0), sC = S[iC], ext = -Math.sign(sC.k);
+  const iC = S.reduce((b, s, i) => s.rc && s.w > s.pl + 7 && (!S[b].rc || Math.abs(s.k) > Math.abs(S[b].k)) ? i : b, 0), sC = S[iC], ext = -Math.sign(sC.k);
   assert(sC.rc && sC.w > sC.pl + 6, 'no drivable wall in the tightest bend');
   c = pose(iC - 25, 0, 55); let high = 0, flew = 0; for (let i = 0; i < 1.2 / H; i++) { step(c, I(0, 1), T, H); high = Math.max(high, c.y - S[c.idx].y); if (c.air) flew++; }
   assert(high > 2 && c.d * ext > sC.pl + 3 && !flew, `at 200 km/h the car must climb the wall (height ${high} m, gap ${c.d} m, ${flew} not in the air)`);
   c = pose(iC - 10, ext * (sC.pl + 6), 6); const h0 = c.y - S[c.idx].y; for (let i = 0; i < 4 / H; i++) step(c, I(0, 0), T, H);
   assert(h0 > 2 && Math.abs(c.d) < S[c.idx].pl + 1 && c.y - S[c.idx].y < 0.2, `at 20 km/h the car must come down from the wall (from ${h0} m to ${c.y - S[c.idx].y} m, gap ${c.d} m)`);
+  // steered hard into it, the car is held leaning at the top of the wall, never set flat on a ledge
+  for (const s of S) if (s.rc && s.w > s.pl + 0.97 * s.rc) assert(Math.abs(slope(s, s.w - 1.1)) > 1, `the top of the wall must stay steep (slope ${slope(s, s.w - 1.1)})`);
   // the big west wall is driven flat out: a driver aiming for two thirds of the wall climbs it to over 3 m, touches nothing, loses no more speed there than in the hairpin, and completes the lap within 1.5 s of the autopilot's clean lap (which stays on the flat). On Grand Vacarme the wall is the longest path: it is no faster than the tunnel string
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), wallP = c => { const a = autopilot(c, T), sp = v(c), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n]; if (!la.rc || la.w < la.pl + 11 || !S[(c.idx + 90) % n].rc) return a; // (it comes back down 180 m before the end of the wall: any later, it exits too wide and hits the straight's wall)
     const off = -(la.pl + (la.w - 1.1 - la.pl) * 0.7) * Math.sign(la.k || 1), e = wrap(Math.atan2(la.z + la.tx * off - c.z, la.x - la.tz * off - c.x) - c.th); return I(Math.max(-1, Math.min(1, e * 3)), 1); };
@@ -537,20 +539,20 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   console.log('OK  back on track and wrong way');
 }
 
-// car wear: scraping breaks nothing; a zone takes at most 0.4 per lap and never more than 0.7 outside CASSE mode; in CASSE, up to the wreck
+// car wear: scraping breaks nothing; a zone takes at most 0.2 per lap and never more than 0.7 outside CASSE mode; in CASSE, up to the wreck
 {
   const Z = [0, 0, 0, 0], Z0 = [0, 0, 0, 0];
-  assert.strictEqual(wear(Z, Z0, 1, 0, 5.9), 0, 'under 6 m/s against a wall, nothing');
-  assert(wear([0, 0, 0, 0], Z0, 0, 1, 5, 'vehicle') > 0, 'between cars, the threshold is lower (4 m/s)');
+  assert.strictEqual(wear(Z, Z0, 1, 0, 8.9), 0, 'under 9 m/s against a wall, nothing');
+  assert(wear([0, 0, 0, 0], Z0, 0, 1, 8, 'vehicle') > 0, 'between cars, the threshold is lower (7 m/s)');
   for (let i = 0; i < 30; i++) wear(Z, Z0, 1, 0, 30);
-  assert(Math.abs(Z[0] - 0.4) < 1e-9 && Z[1] === 0 && Z[2] === 0, 'one lap: 0.4 at most, on the touched zone only: ' + Z);
-  Z0[0] = Z[0]; for (let i = 0; i < 30; i++) wear(Z, Z0, 1, 0, 30);
+  assert(Math.abs(Z[0] - 0.2) < 1e-9 && Z[1] === 0 && Z[2] === 0, 'one lap: 0.2 at most, on the touched zone only: ' + Z);
+  for (let lap = 0; lap < 4; lap++) { Z0[0] = Z[0]; for (let i = 0; i < 30; i++) wear(Z, Z0, 1, 0, 30); }
   assert(Math.abs(Z[0] - 0.7) < 1e-9, 'jamais plus de 0,7 hors CASSE : ' + Z[0]);
   const W = [0, 0, 0, 0]; for (let i = 0; i < 30; i++) wear(W, [0, 0, 0, 0], 0.7, 0.7, 30, 'intoWall', true);
   assert(W[0] > 0.95 && W[3] > 0.95, "in CASSE, a hammered corner goes all the way to the wreck: " + W);
   const a = [0, 0, 0, 0], b = [0, 0, 0, 0]; wear(a, Z0, 1, 0, 14); wear(b, Z0, 1, 0, 20);
   assert(b[0] > a[0] * 2.5, 'quadratic wear: 20 m/s damages much more than 14 m/s');
-  console.log(`OK  usure : 14 m/s → ${a[0].toFixed(3)}, 20 m/s → ${b[0].toFixed(3)}; caps 0.4 per lap and 0.7`);
+  console.log(`OK  usure : 14 m/s → ${a[0].toFixed(3)}, 20 m/s → ${b[0].toFixed(3)}; caps 0.2 per lap and 0.7`);
 }
 
 // CASSE mode: damage affects driving, deterministically; an ordinary race knows nothing of it
@@ -572,13 +574,13 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   const A = raceCase(true), B = raceCase(true), O = raceCase(false), j = A.cars[0];
   { const R = newRace(T, 3, AI_LVL, 0, { light: true }); R.follows = true; let n = 0; for (let k = 0; k < 120 * 60; k++) { stepRace(R, { ...autopilot(R.cars[0], T, 1.05, R.cars), gas: 1, brake: 0 }, H); n += R.cars[0].hit > 6; } assert(n && !R.cars[0].limp && R.cars[0].light.z.every(v => !v), 'an online guest leaves the count to the host: ' + n); }
   assert.strictEqual(state(A), state(B), 'two identical races give the same light damage'); assert(O.cars.every(c => c.limp === undefined && c.pull === undefined), 'without the option, nothing');
-  assert(j.limp > 0.02 && A.cars.every(c => c.limp >= 0 && c.limp <= 0.05 && Math.abs(c.pull) <= 0.04), 'capped at 5 % and a slight pull: ' + A.cars.map(c => [c.limp, c.pull])); assert(A.cars.every(c => c.ending && !c.out), 'nobody is put out');
+  assert(j.limp > 0.002 && A.cars.every(c => c.limp >= 0 && c.limp <= 0.02 && Math.abs(c.pull) <= 0.01), 'capped at 2 % and a slight pull: ' + A.cars.map(c => [c.limp, c.pull])); assert(A.cars.every(c => c.ending && !c.out), 'nobody is put out');
   assert(newRace(T, 3, AI_LVL, 0, { light: true }).cars.every(c => c.limp === 0 && c.pull === 0), 'repaired at the next race'); assert(newRace(T, 3, AI_LVL, 0, { light: true, broken: true }).cars.every(c => c.ca && c.limp === undefined), 'CASSE keeps its own rules');
   // one hard blow on the front left, then a rival: the same rule, in steps
-  { const R = newRace(T, 3, AI_LVL, 0, { light: true }); let last = 0; for (const c of [R.cars[0], R.cars[2]]) { last = 0; for (let k = 1; k <= 8; k++) { c.lap = k; R.t += 1; c.hit = 20; c.bump = 0; c.th = 0; c.vx = c.vz = 0; lightImpact(R, c, 14, 14); assert(c.limp >= last, 'progressive'); last = c.limp; } assert(last > 0.045 && last <= 0.05 && c.pull === 0.04, 'the cap: ' + [last, c.pull]); } }
-  // top speed: never more than 5 % lost, engine or limiter, with nitro or not
+  { const R = newRace(T, 3, AI_LVL, 0, { light: true }); let last = 0; for (const c of [R.cars[0], R.cars[2]]) { last = 0; for (let k = 1; k <= 8; k++) { c.lap = k; R.t += 1; c.hit = 20; c.bump = 0; c.th = 0; c.vx = c.vz = 0; lightImpact(R, c, 14, 14); assert(c.limp >= last, 'progressive'); last = c.limp; } assert(last > 0.005 && last <= 0.02 && c.pull === 0.01, 'the cap: ' + [last, c.pull]); } }
+  // top speed: never more than 2 % lost, engine or limiter, with nitro or not
   for (const M of MAPS) { const T2 = buildTrack(THREE, M), b = T2.S.reduce((b, s, i) => Math.abs(s.sl || 0) + 3 * Math.abs(s.k || 0) + (T2.obst && T2.obst[i].length ? 1 : 0) < Math.abs(T2.S[b].sl || 0) + 3 * Math.abs(T2.S[b].k || 0) + (T2.obst && T2.obst[b].length ? 1 : 0) ? i : b, 0), s = T2.S[b];
     const top = (limp, nitro) => { const c = newCar(T2); c.limp = limp; let m = 0; for (let k = 0; k < 40 / H; k++) { const v = Math.hypot(c.vx, c.vz); Object.assign(c, { x: s.x, z: s.z, y: s.y, idx: b, d: 0, th: Math.atan2(s.tz, s.tx), yaw: 0, steer: 0, vx: v * s.tx, vz: v * s.tz, nitro, sec: 0 }); step(c, { gas: 1, steer: 0, brake: 0, nitro }, T2, H); if (k > 35 / H) m += Math.hypot(c.vx, c.vz); } return m; };
-    for (const nitro of [0, 1]) { const loss = 1 - top(0.05, nitro) / top(0, nitro); assert(loss > 0.015 && loss < 0.0505, M.id + ': top speed lost ' + loss); } }
+    for (const nitro of [0, 1]) { const loss = 1 - top(0.02, nitro) / top(0, nitro); assert(loss > 0.005 && loss < 0.0205, M.id + ': top speed lost ' + loss); } }
   console.log('OK  light damage: ' + A.cars.map(c => (c.limp * 100).toFixed(1) + ' %').join(', ') + ' of the top speed at the finish, ' + (j.ending - O.cars[0].ending).toFixed(1) + ' s over the race');
 }

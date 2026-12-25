@@ -1,32 +1,26 @@
-// Shapes specific to "volcan", family "harbour": completes the shapes.js catalogue. Metres, origin at the foot (boats: at the waterline, amidships), Y up.
-// Assemblies (boxes [zone, w, h, d, x, y, z, rotation]); X along the road or along the hull, front toward -Z (the road). Zones are keys of the map's shared materials (MAT in scenery-volcan.js):
-// red, yellow, blue, trim (paint), wood, steel, concrete, rock, net, dark, lamp. The lighthouse is posed from cylVolcan (shapes-volcan-roche.js) in scenery-volcan-port.js.
-// Zones 1 and 6: small boats painted in bright bands, crates, nets, a working quay. Not a marina.
+// Shapes specific to "volcan", family "harbour": completes the shapes.js catalogue. Metres, origin at the foot, Y up; X along the road, front toward -Z (the road). Made of the parts of VOLCAN.forge (shapes-volcan-atelier.js). The boats are sculpted (same file).
+// A working quay: crates, nets, floats, tyres, a jib crane. Not a marina.
 (function () {
-  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
+  const { hash, bx, cy, rev, qd, moved, lattice, make, model, TAU } = VOLCAN.forge, { both, range } = VOLCAN.bati;
+  const buoy = (z, r, at) => rev(z, [[-r, 0], [-r * 0.5, r * 0.87], [r * 0.5, r * 0.87], [r, 0]], 7, { at, H: r });
   Object.assign(SHAPES, {
-    // open fishing boat, L long, hull = its paint, band = the stripe under the gunwale: a raised bow, three thwarts
-    barqueVolcan: (L = 8, hull = 'red', band = 'trim') => { const w = L * 0.3;
-      return [[hull, L * 0.7, 1.1, w, 0, 0.35, 0], [hull, L * 0.24, 1.1, w * 0.72, L * 0.44, 0.5, 0, [0, 0, 0.22]], [hull, L * 0.12, 1, w * 0.86, -L * 0.4, 0.4, 0], [band, L * 0.72, 0.22, w + 0.06, 0, 0.82, 0], [band, L * 0.25, 0.22, w * 0.74, L * 0.44, 1.0, 0, [0, 0, 0.22]],
-        ...[-0.2, 0.05, 0.28].map(k => ['wood', 0.3, 0.1, w - 0.2, k * L, 0.75, 0])]; },
-    // small trawler at anchor, L long: hull with a raised bow, white wheelhouse aft, a mast with a boom
-    bateauVolcan: (L = 16, hull = 'blue', band = 'trim') => { const w = L * 0.3;
-      return [[hull, L * 0.72, 2.6, w, 0, 0.3, 0], [hull, L * 0.24, 2.8, w * 0.7, L * 0.45, 0.7, 0, [0, 0, 0.2]], [band, L * 0.74, 0.3, w + 0.08, 0, 1.4, 0], [band, L * 0.25, 0.3, w * 0.72, L * 0.45, 1.9, 0, [0, 0, 0.2]],
-        ['trim', L * 0.22, 2.4, w * 0.7, -L * 0.2, 2.8, 0], ['dark', L * 0.23, 0.8, w * 0.72, -L * 0.2, 3.3, 0], ['trim', L * 0.26, 0.2, w * 0.8, -L * 0.2, 4.1, 0],
-        ['steel', 0.25, L * 0.6, 0.25, L * 0.08, 1.6 + L * 0.3, 0], ['steel', L * 0.4, 0.15, 0.15, L * 0.26, 1.6 + L * 0.42, 0, [0, 0, 0.35]]]; },
-    // stack of fish crates, n crates: wooden boxes 1.6 m long, in two or three uneven layers
-    caissesVolcan: (n = 9, seed = 0) => Array.from({ length: n }, (_, i) => { const lay = i % 3 === 2 ? 1 : 0, k = (i - lay) / 3 * 2 | 0; return [i % 4 ? 'wood' : 'blue', 1.6, 0.9, 1.1, (k % 3 - 1) * 1.75 + 0.3 * noise(i, seed), 0.45 + lay * 0.92, ((k / 3 | 0) - 0.5) * 1.3 + 0.2 * noise(i, seed + 3), [0, 0.25 * (noise(i, seed + 7) - 0.5), 0]]; }),
-    // nets laid out to dry on the quay, w × d: a low sand-coloured heap, a row of floats, two folded piles
-    filetsVolcan: (w = 8, d = 12) => [['net', w, 0.25, d, 0, 0.12, 0], ['net', w * 0.4, 0.7, d * 0.25, -w * 0.2, 0.4, d * 0.3, [0, 0.3, 0]], ['net', w * 0.3, 0.5, d * 0.2, w * 0.25, 0.3, -d * 0.3, [0, -0.2, 0]],
-      ...Array.from({ length: 7 }, (_, i) => ['red', 0.35, 0.35, 0.35, -w / 2 + 0.6 + i * (w - 1.2) / 6, 0.4, d * 0.05 + 0.5 * noise(i, 1)])],
-    // wooden pontoon over the water, L long (along Z, away from the quay) × w wide, its deck at the origin height: planks on posts going 4 m down
-    pontonVolcan: (L = 40, w = 4) => [['wood', w, 0.4, L, 0, -0.2, L / 2], ...Array.from({ length: Math.round(L / 6) + 1 }, (_, i) => [-1, 1].map(sd => ['wood', 0.4, 5, 0.4, sd * (w / 2 - 0.2), -2.4, i * L / Math.round(L / 6)])).flat()],
-    // breakwater, L long (along Z, away from the quay) × w wide, its top at the origin height: a concrete crown on tipped basalt blocks going 14 m down
-    digueVolcan: (L = 170, w = 9) => [['concrete', w, 1.2, L, 0, -0.6, L / 2], ['concrete', w * 0.3, 1.1, L, w * 0.3, 0.55, L / 2],
-      ...Array.from({ length: Math.round(L / 6) }, (_, i) => [-1, 1].map(sd => ['rock', 5 + 2 * noise(i, sd), 15, 5.5, sd * (w / 2 + 1.6 + noise(i, sd + 4)), -8, 3 + i * 6, [0, noise(i, sd + 8), sd * 0.28]])).flat()],
-    // mooring post on the quay edge
-    bollardVolcan: () => [['steel', 0.5, 0.9, 0.5, 0, 0.45, 0], ['steel', 0.8, 0.25, 0.8, 0, 0.95, 0]],
-    // beacon on the shore road: a white post with red bands and a small lamp
-    baliseVolcan: (ht = 6) => [['trim', 0.5, ht, 0.5, 0, ht / 2, 0], ['red', 0.55, ht * 0.18, 0.55, 0, ht * 0.3, 0], ['red', 0.55, ht * 0.18, 0.55, 0, ht * 0.7, 0], ['lamp', 0.4, 0.4, 0.4, 0, ht + 0.2, 0]],
+    // stack of fish crates, n crates 1.2 m long with their rims, in uneven columns, a few askew, three colours; one open on top with its catch and ice
+    caissesVolcan: (n = 9, seed = 0) => make(range(n, i => { const col = i % Math.ceil(n / 2.4), lay = i / Math.ceil(n / 2.4) | 0, x = (col % 3 - 1) * 1.35 + 0.15 * hash(col, seed), z = ((col / 3 | 0) - 0.5) * 1, c = ['pBlue', 'pBlue', 'pOrange', 'wood'][Math.floor(hash(i, seed) * 4)], ry = 0.2 * (hash(i, seed + 7) - 0.5), y = 0.22 + lay * 0.46;
+      return moved([bx(c, 1.2, 0.42, 0.8, 0, 0, 0, null, 0.6, 'd'), bx(c, 1.28, 0.08, 0.88, 0, 0.17, 0), i > n - 4 ? [bx('trim', 1.05, 0.03, 0.66, 0, 0.215, 0), range(3, k => bx('fish', 0.7, 0.08, 0.14, 0, 0.25, (k - 1) * 0.2, [0, 0.25 * (hash(k, i) - 0.5), 0]))] : null], x, y, z, ry); })),
+    // nets laid out to mend, w x d: two heaps of net and a long roll in two colours, a cork line, floats and a coil of rope
+    filetsVolcan: (w = 8, d = 12, seed = 0) => { const N = ['net', 'pOrange', 'sail'], heap = (c, s, x, z, ry) => moved(model('cushion', { s, foot: 0.05, tint: { moss: c === 'pOrange' ? ['mSoft', 0xd0662c] : c } }), x, 0, z, ry); return make([heap('net', [w * 0.3, 1.5, d * 0.17], -w * 0.2, d * 0.28, 0.3), heap('pOrange', [w * 0.24, 1.2, d * 0.13], w * 0.26, -d * 0.05, 1), heap('sail', [w * 0.38, 0.6, d * 0.11], -w * 0.05, -d * 0.3, 0.1),
+      range(11, i => buoy(i % 3 ? 'pOrange' : 'pYellow', 0.24, [-w / 2 + 0.5 + i * (w - 1) / 10, 0.2, d * 0.09 + 0.7 * Math.sin(i * 0.9 + seed)])), range(4, i => buoy(['pRed', 'trim'][i & 1], 0.42, [w * 0.36 + 0.5 * hash(i, seed), 0.4, d * 0.24 + i * 0.75])), rev('sail', [[0, 0.7], [0.35, 0.7], [0.35, 0.4], [0.1, 0.3]], 9, { at: [-w * 0.36, 0, -d * 0.02], H: 1 })]); },
+    // pile of crab pots: netted cages in two layers, their buoys and ropes
+    casiersVolcan: (n = 8, seed = 0) => make(range(n, i => { const lay = i > n * 0.6 ? 1 : 0, k = lay ? i - Math.floor(n * 0.6) - 1 : i, x = (k % 4 - 1.5) * 1.15 + 0.5 * lay, z = (k >> 2) * 0.9, y = 0.32 + lay * 0.62; return moved([bx('net', 0.9, 0.46, 0.66, 0, 0, 0), range(4, e => bx('dark', 0.07, 0.62, 0.07, (e & 1 ? 1 : -1) * 0.48, 0, (e & 2 ? 1 : -1) * 0.35)), both(s => [bx('dark', 1, 0.06, 0.06, 0, s * 0.27, 0.35), bx('dark', 1, 0.06, 0.06, 0, s * 0.27, -0.35)])], x, y, z, 0.25 * (hash(i, seed) - 0.5)); }).concat(range(3, i => buoy(['pYellow', 'pRed', 'trim'][i], 0.22, [1.9 + 0.3 * i, 0.22, -0.7 + i * 0.4])))),
+    // breakwater, L long (along Z, away from the quay) x w wide, its top at the origin height: a concrete crown with its parapet on tipped basalt blocks going 14 m down
+    digueVolcan: (L = 170, w = 9) => make([range(Math.round(L / 10), i => [bx('paving', w, 1.6, L / Math.round(L / 10) - 0.12, 0, -0.8, (i + 0.5) * L / Math.round(L / 10)), bx('concrete', w * 0.18, 1.15, L / Math.round(L / 10) - 0.12, w * 0.4, 0.57, (i + 0.5) * L / Math.round(L / 10), null, 2)]), range(Math.round(L / 5.4), i => both(s => [0, 1].map(k => moved(model('stone0', { s: [6.5 + 2 * hash(i, s + k), 3.6 + k, 5.8], foot: k ? 0.5 : 9, tint: { rock: hash(i, k + 5) < 0.3 ? 'cliff' : 'rock' } }), s * (w / 2 + 3.4 - k * 2.2 + hash(i, s + 4)), -5.6 + k * 2.6, 3 + i * 5.4 + k * 2.4, hash(i, s + 8) * 6))))]),
+    // mooring post with its rope; a tyre fender and an iron ladder hang on the quay face (+Z)
+    bollardVolcan: () => make([rev('dark', [[0, 0.32], [0.55, 0.26], [0.6, 0.42], [0.85, 0.42], [0.92, 0]], 8, { H: 1 }), rev('sail', [[0.12, 0.42], [0.3, 0.44], [0.42, 0.3]], 8, { H: 1 }), cy('sail', [0.2, 0.3, 0.3], [2.4, -5, 4.4], 0.05, 0.05, 3), both(s => cy('steel', [2 + s * 0.25, 0.8, 1], [2 + s * 0.25, -8, 1], 0.05, 0.05, 4)), range(9, i => bx('steel', 0.5, 0.05, 0.05, 2, 0.4 - i * 0.9, 1)), [0, 1].map(k => moved(rev('tire', [[-0.2, 0.45], [-0.2, 0.75], [0.2, 0.75], [0.2, 0.45]], 9, { H: 0.1 }), 0, 0, 0).map(q => { const p = q.p.slice(); for (let i = 0; i < p.length; i += 3) { const y = p[i + 1]; p[i + 1] = p[i + 2] - 1.4 - k * 1.9; p[i + 2] = 1.1 - y; p[i] -= 2; } return { ...q, p }; }))]),
+    // jib crane of the quay, 13 m: a lattice tower on a concrete foot, cab with windows, raking lattice jib over the water (+Z), counterweight, hook and its load of crates
+    grueVolcan: () => { const jib = lattice('pYellow', 0, 0, 0, 15, 0.55, 0.22, 7, 0.07).map(q => { const p = q.p.slice(), c = Math.cos(1.05), s = Math.sin(1.05); for (let i = 0; i < p.length; i += 3) { const y = p[i + 1], z = p[i + 2]; p[i + 1] = 8.4 + y * c - z * s; p[i + 2] = 0.6 + y * s + z * c; } return { ...q, p }; }); // the jib leans 60 degrees toward the water
+      return make([bx('concrete', 3.4, 2, 3.4, 0, -0.4, 0), lattice('pYellow', 0, 0, 0.6, 7.6, 1, 0.8, 4, 0.1), rev('dark', [[7.6, 1.2], [8, 1.2], [8, 0]], 10, { H: 6 }), bx('pYellow', 2, 2.1, 2.2, 0, 9.05, -0.2, null, 9), qd('glass', 1.6, 1, [0, 9.4, 0.92], [0, 0, 1]), both(s => qd('glass', 1.6, 1, [s * 1.02, 9.4, -0.1], [s, 0, 0])), bx('concrete', 2.2, 1.3, 1.4, 0, 8.7, -2.2), jib, cy('dark', [0, 10.2, -1.6], [0, 15.8, 13.4], 0.04, 0.04, 3), cy('dark', [0, 15.7, 13.5], [0, 4.4, 13.5], 0.035, 0.035, 3), bx('dark', 0.3, 0.5, 0.3, 0, 4.2, 13.5), both(s => cy('dark', [0, 4, 13.5], [s * 0.9, 2.8, 13.5], 0.03, 0.03, 3)), bx('pBlue', 2, 1, 1.4, 0, 2.3, 13.5)]); },
+    // hand cart of the quay with two crates
+    charretteVolcan: () => make([bx('wood', 2, 0.1, 1, 0, 0.55, 0), both(s => cy('tire', [0, 0.36, s * 0.45], [0, 0.36, s * 0.55], 0.36, 0.36, 10, 2)), both(s => cy('steel', [0.9, 0.55, s * 0.35], [1.8, 0.95, s * 0.35], 0.03, 0.03, 3)), bx('pBlue', 1.1, 0.42, 0.8, -0.2, 0.82, 0), bx('pOrange', 1.1, 0.42, 0.8, -0.15, 1.26, 0)]),
   });
+  VOLCAN.forge.buoy = buoy;
 })();

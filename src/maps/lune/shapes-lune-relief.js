@@ -1,29 +1,30 @@
-// Shapes specific to "lune", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Simple shapes only, faceted (flat shading), with UVs in tiles of 8 m.
-// Art direction: faceted boulders in three sizes, angular, hard shadows; far relief as low rounded massifs, sharp at any distance. No detailed stones, nothing on the driving surface.
+// Shapes specific to "lune", family "relief": what is made of rock and dust, built in code (the boulders are sculpted: shapes-lune-atelier.js). Metres, origin at the foot, Y up. Zone nature: the colour is in the vertices.
+// Lunar relief: dust lies wherever the slope lets it (pale), bare rock shows on the steps that are too steep for it (dark). Ledges, slumps and broken outlines; no smooth cone, no single slope. Nothing on the driving surface.
 (function () {
-  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
-  // a faceted geometry from quads [a, b, c, d] (corners in order, each [x, y, z, u, v]); flat normals
-  const quads = Q => { const P = [], UV = []; for (const [a, b, c, d] of Q) for (const p of [a, b, c, a, c, d]) { P.push(p[0], p[1], p[2]); UV.push(p[3], p[4]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals(); return g; };
+  const { C, hash, lim, make } = LUNE.forge, PI = Math.PI;
+  // a surface from a grid of points at(i, j) -> [x, y, z], i 0..ni, j 0..nj, seen from above; each facet takes dust or rock from its slope, a tone of its own, and darkens towards the foot (H = height)
+  const surface = (ni, nj, at, { dust = C.dust, rock = C.rock, H = 10, seed = 0, steep = 0.76, vary = 0.16 } = {}) => { const P = [], S = [], K = [];
+    const face = (a, b, d, q) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], l = Math.hypot(nx, ny, nz); if (l < 1e-6) return;
+      const c = ny / l > steep ? dust : rock, k = 1.04 - vary * hash(q, seed); for (const p of ny < 0 ? [a, d, b] : [a, b, d]) { P.push(...p); S.push(k * (0.7 + 0.36 * lim(p[1] / H))); K.push((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); } };
+    for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1), q = i * 331 + j * 2; if (hash(q, 3) < 0.5) { face(a, b, d, q); face(a, d, e, q + 1); } else { face(a, b, e, q); face(b, d, e, q + 1); } } // the diagonal is drawn by lot: no direction of the grid shows
+    return { z: 'nature', p: new Float32Array(P), s: Float32Array.from(S), cv: K, c: 0 }; };
+  // a height w x d on the ground and ht high, from its foot to its top by the steps STEP = [[share of the way in, share of the height], ...]; n sides; jag = how broken its outline is. Its foot goes down to -foot
+  const mount = (w, ht, d, seed, STEP, n, { jag = 0.2, foot = 4, ...o } = {}) => { const R = [[0, -foot / ht], ...STEP], m = R.length - 1;
+    return make(surface(m, n, (i, j) => { const k = j % n, a = k / n * PI * 2, [u, y] = R[i], lobe = 1 + jag * (0.7 * Math.sin(a * 3 + seed * 1.7) + 0.5 * Math.sin(a * 5 + seed * 2.9)) * (1 - u) + jag * (hash(k + i * 17, seed) - 0.5) * (i && i < m ? 1 : 0.5), r = (1 - u) * lobe;
+      return [Math.cos(a) * r * w / 2, i ? y * ht * (1 + (i < m ? 0.16 : 0) * (hash(k + i * 31, seed + 5) - 0.5)) : -foot, Math.sin(a) * r * d / 2]; }, { H: ht, seed, ...o })); };
   Object.assign(SHAPES, {
-    // a solid of revolution with n flat sides: rings = [[y, radius x, radius z], …] from bottom to top; cap = closes the top (2: the bottom too, for a shape whose first ring is seen: a lying cylinder); jit = share of radius moved per vertex (rock); seed = which rock.
-    // Also the dome, the tanks, the cylinders and the dishes of the colony (shapes-lune-base.js). Faces are seen from outside; give the material DoubleSide to see the inside of an open shell
-    ringsLune: (n, rings, cap = false, jit = 0, seed = 0) => { const pt = (r, k) => { const [y, rx, rz = rx] = rings[r], a = (k % n) / n * 6.2832, j = 1 + jit * (noise(k % n, seed + r) - 0.5) * 2;
-        return [Math.cos(a) * rx * j, y, Math.sin(a) * rz * j, k / n * Math.max(1, Math.round(Math.max(rings[0][1], rings[0][2] ?? 0) * 6.2832 / 8)), y / 8]; }, Q = [];
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < n; k++) Q.push([pt(r, k), pt(r + 1, k), pt(r + 1, k + 1), pt(r, k + 1)]);
-      if (cap) { const r = rings.length - 1, y = rings[r][0]; for (let k = 0; k < n; k++) { const a = pt(r, k), b = pt(r, k + 1); Q.push([[0, y, 0, 0, 0], [b[0], y, b[2], b[0] / 8, b[2] / 8], [a[0], y, a[2], a[0] / 8, a[2] / 8], [0, y, 0, 0, 0]]); } }
-      if (cap > 1) { const y = rings[0][0]; for (let k = 0; k < n; k++) { const a = pt(0, k), b = pt(0, k + 1); Q.push([[0, y, 0, 0, 0], [a[0], y, a[2], a[0] / 8, a[2] / 8], [b[0], y, b[2], b[0] / 8, b[2] / 8], [0, y, 0, 0, 0]]); } }
-      return quads(Q); },
-    // boulder, w × h × d: one broken block, 7 sides, strongly irregular, its foot buried
-    rocherLune: (w, ht, d, seed = 0) => SHAPES.ringsLune(7, [[-2, w * 0.6, d * 0.6], [ht * 0.5, w * 0.52, d * 0.5], [ht, w * 0.3, d * 0.34]], true, 0.24, seed),
-    // rocky flank beside the ridge road, w × h × d: a scree foot, a steep face in two steps, a narrow broken top; 9 sides
-    flancLune: (w, ht, d, seed = 0) => SHAPES.ringsLune(9, [[-3, w * 0.7, d * 0.62], [ht * 0.3, w * 0.56, d * 0.52], [ht * 0.62, w * 0.5, d * 0.46], [ht * 0.7, w * 0.36, d * 0.38], [ht, w * 0.2, d * 0.26]], true, 0.18, seed),
-    // rock terrace on a crater wall, w × h × d: a wide low ledge with a flat top, 8 sides
-    terrasseLune: (w, ht, d, seed = 0) => SHAPES.ringsLune(8, [[-6, w * 0.6, d * 0.6], [ht * 0.8, w * 0.52, d * 0.52], [ht, w * 0.46, d * 0.46]], true, 0.12, seed),
-    // far ridge, L m long along X, crests up to H, D deep: a rounded massif line with a front and a back slope, one summit every 150 to 250 m, falling to the ground at both ends. A silhouette for the horizon: no detail
-    criteLune: (L, H, D, seed = 0) => { const n = Math.max(6, Math.round(L / 110)), X = k => -L / 2 + L * k / n, Y = k => k === 0 || k === n ? -8 : (k === 1 || k === n - 1 ? 0.4 : 1) * H * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(k * 1.3 + seed)) * (0.7 + 0.3 * noise(k, seed))), Z = k => D * 0.25 * (noise(k, seed + 9) - 0.5), Q = [];
-      for (let k = 0; k < n; k++) for (const sd of [1, -1]) { const a = [X(k), -8, sd * D / 2, X(k) / 16, 0], b = [X(k + 1), -8, sd * D / 2, X(k + 1) / 16, 0], c = [X(k + 1), Y(k + 1), Z(k + 1), X(k + 1) / 16, Y(k + 1) / 16], e = [X(k), Y(k), Z(k), X(k) / 16, Y(k) / 16];
-        Q.push(sd > 0 ? [b, a, e, c] : [a, b, c, e]); }
-      return quads(Q); },
+    // rocky flank beside the ridge road: a fan of scree, two steep bands with a ledge between them, a broken top
+    flancLune: (w = 30, ht = 18, d = 60, seed = 0) => mount(w, ht, d, seed, [[0.02, 0.02], [0.2, 0.2], [0.3, 0.5], [0.46, 0.56], [0.55, 0.84], [0.74, 0.9], [0.86, 1], [1, 0.94]], 15, { foot: 6 }),
+    // rock terrace on a crater wall: a short steep front and a wide top covered with dust
+    terrasseLune: (w = 30, ht = 7, d = 80, seed = 0) => mount(w, ht, d, seed, [[0.04, 0.1], [0.14, 0.62], [0.2, 0.86], [0.5, 0.94], [1, 1]], 14, { foot: 8, jag: 0.14 }),
+    // spoil heap or bank of loose regolith: one slope at the angle of rest, a rounded top. pale = 1: fresh, from deep down
+    tasLune: (w = 12, ht = 4, d = 12, seed = 0, pale = 0) => mount(w, ht, d, seed, [[0.02, 0.02], [0.4, 0.5], [0.72, 0.9], [1, 1]], 11, { foot: 2.5, jag: 0.13, steep: 0.5, dust: pale ? C.pale : 0x7e8492 }),
+    // central peak of a large crater: several summits, spurs down to the floor
+    pitonLune: (w = 200, ht = 110, d = 150, seed = 0) => make(surface(9, 26, (i, j) => { const a = (j % 26) / 26 * PI * 2, u = i / 9, spur = 0.62 + 0.38 * Math.sin(a * 5 + seed + u * 2.4) * Math.sin(a * 2 + seed * 2), r = (1 - u) * (0.8 + 0.34 * spur * (1 - u) + 0.1 * hash(j % 26 + i * 40, seed));
+      return [Math.cos(a) * r * w / 2 + u * u * w * 0.06, i ? ht * u ** 1.25 * (0.74 + 0.34 * spur + 0.12 * hash(j % 26 + i * 53, seed)) * (i === 9 ? 0.96 : 1) : -8, Math.sin(a) * r * d / 2]; }, { H: ht, seed, steep: 0.7 })),
+    // far ridge, L m long along X, crests up to H, D deep, falling to the ground at both ends: a line of massifs with shoulders, spurs and one large impact biting its crest. Drawn at any distance as sharp as near relief
+    criteLune: (L = 3000, H = 220, D = 420, seed = 0) => { const n = Math.round(L / 62), m = 7;
+      return make(surface(m, n, (i, j) => { const x = j / n, e = Math.min(1, x * 7, (1 - x) * 7), q = i / m * 2 - 1, crest = H * (0.44 + 0.3 * Math.sin(x * 11 + seed * 1.3) * Math.sin(x * 5 + seed) + 0.2 * Math.sin(x * 29 + seed * 2.1) + 0.2 * hash(j, seed)), bite = Math.abs(x - 0.3 - 0.1 * seed) < 0.035 ? 0.62 : 1;
+        const t = 1 - Math.abs(q), y = i === 0 || i === m ? -12 : crest * e * bite * t ** 0.8 * (0.8 + 0.36 * hash(j * 3 + i, seed + 2)); return [-L / 2 + L * x + 46 * (hash(j + i * 7, seed + 4) - 0.5), y, q * D / 2 * (0.7 + 0.5 * hash(j + 5, seed)) + D * 0.12 * Math.sin(x * 17 + seed)]; }, { H, seed, dust: 0x565c6a, rock: 0x3c424f, steep: 0.8, vary: 0.24 })); },
   });
 })();

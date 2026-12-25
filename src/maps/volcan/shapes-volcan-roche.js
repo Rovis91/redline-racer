@@ -1,38 +1,45 @@
-// Shapes specific to "volcan", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. Faceted (flat shading), UVs in tiles of 8 m.
-// Simple shapes return a geometry; assemblies return boxes [zone, w, h, d, x, y, z, rotation] whose zones are keys of the map's shared materials (MAT in scenery-volcan.js): rock, cliff.
-// Assemblies: X along the road, front toward -Z (the road), +Z away from it. Zones 3 and 4: charcoal basalt in large planes, red-brown scoria. Not rounded boulders, not glowing rock.
+// Shapes specific to "volcan", family "rock and relief": completes the shapes.js catalogue. Metres, origin at the foot, Y up. X along the road, front toward -Z (the road). Made of the parts of VOLCAN.forge (shapes-volcan-atelier.js).
+// Charcoal basalt in columns and stepped flows, red-brown scoria, cracked crust. Not rounded boulders, not glowing rock.
 (function () {
-  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
-  // a faceted geometry from quads [a, b, c, d] (corners in order, each [x, y, z, u, v]); flat normals
-  const quads = Q => { const P = [], UV = []; for (const [a, b, c, d] of Q) for (const p of [a, b, c, a, c, d]) { P.push(p[0], p[1], p[2]); UV.push(p[3], p[4]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals(); return g; };
+  const { hash, tone, bx, rev, make, model, moved, TAU } = VOLCAN.forge;
+  // columns(L, ht, seed, w, deep, k): a front of basalt columns L long, ht high at most, two or three ranks deep: six-sided prisms w across, only their visible faces; h(x) = share of ht at x. The heights go in groups, so that the front breaks into bays
+  const columns = (z, L, ht, seed, w = 1.7, ranks = 2, foot = 3) => { const P = {}, put = (c, ...v) => (P[c] = P[c] || []).push(...v), n = Math.round(L / w); let bay = 0;
+    for (let r = 0; r < ranks; r++) for (let k = 0; k < n; k++) { if (hash(k, seed + r) < 0.3) bay = hash(k, seed + 7 + r); const e = Math.sin((k + 0.5) / n * Math.PI) ** 0.45, h = ht * e * (r === ranks - 1 ? 0.82 + 0.18 * bay : (0.32 + 0.5 * bay) * (r ? 1.15 : 1)) + (hash(k, seed + 3) - 0.5) * w * 0.7, x0 = -L / 2 + (k + 0.5 + (r & 1) / 2) * w, z0 = r * w * 0.86 + (hash(k, seed + 11) - 0.5) * w * 0.3, a = w * 0.58 * (0.92 + 0.2 * hash(k, seed + 5));
+      const c = hash(k, seed + r * 5) < 0.3 ? 'cliff' : z, q = j => { const t = j / 6 * TAU; return [x0 + Math.sin(t) * a, z0 - Math.cos(t) * a]; }, top = h * 1, dip = (hash(k, seed + 13) - 0.5) * 0.7 * a; // corners from the one facing the road
+      for (let j = -2; j < 2; j++) { const [xa, za] = q(j), [xb, zb] = q(j + 1), ya = top + dip * j * 0.5, yb = top + dip * (j + 1) * 0.5; put(c, xa, -foot, za, xa, ya, za, xb, -foot, zb, xb, -foot, zb, xa, ya, za, xb, yb, zb); }
+      for (let j = -3; j < 3; j++) { const [xa, za] = q(j), [xb, zb] = q(j + 1), Y = i => top + dip * Math.max(-2, Math.min(2, i)) * 0.5; put(c === 'cliff' ? 'cliff' : 'lichenRock', x0, top, z0, xb, Y(j + 1), zb, xa, Y(j), za); } }
+    return Object.entries(P).map(([c, p]) => tone(c, new Float32Array(p), ht)); };
   Object.assign(SHAPES, {
-    // a solid of revolution with n flat sides: rings = [[y, radius x, radius z], …] from bottom to top; cap = closes the top; jit = share of the radius moved per vertex (rock); seed = which rock.
-    // Faces are seen from outside (rings going up); a ring that comes back down inside the previous one makes a crater
-    ringsVolcan: (n, rings, cap = false, jit = 0, seed = 0) => { const pt = (r, k) => { const [y, rx, rz = rx] = rings[r], a = (k % n) / n * 6.2832, j = 1 + jit * (noise(k % n, seed + r) - 0.5) * 2;
-        return [Math.cos(a) * rx * j, y, -Math.sin(a) * rz * j, k / n * Math.max(1, Math.round(rings[0][1] * 6.2832 / 8)), y / 8]; }, Q = [];
-      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < n; k++) Q.push([pt(r, k), pt(r, k + 1), pt(r + 1, k + 1), pt(r + 1, k)]);
-      if (cap) { const r = rings.length - 1, y = rings[r][0]; for (let k = 0; k < n; k++) { const a = pt(r, k), b = pt(r, k + 1); Q.push([[0, y, 0, 0, 0], [a[0], y, a[2], a[0] / 8, a[2] / 8], [b[0], y, b[2], b[0] / 8, b[2] / 8], [0, y, 0, 0, 0]]); } }
-      return quads(Q); },
-    // plain tapered cylinder, r0 at the foot, r1 at the top, ht high, n sides, closed on top: lighthouse, cistern, mast, post
-    cylVolcan: (r0 = 1, r1 = 1, ht = 1, n = 10) => SHAPES.ringsVolcan(n, [[0, r0], [ht, r1]], true),
-    // the black needle of La Couronne, ht high, r at the foot: a pointed spire of basalt, 7 sides, off-centre shoulders, a scree skirt
-    aiguilleVolcan: (ht = 105, r = 24, seed = 3) => SHAPES.ringsVolcan(7, [[-6, r * 1.25], [ht * 0.1, r], [ht * 0.32, r * 0.72], [ht * 0.58, r * 0.5], [ht * 0.8, r * 0.3], [ht * 0.94, r * 0.14], [ht, r * 0.04]], true, 0.2, seed),
-    // rock outcrop or fallen block, w × ht × d: one broken block, 7 sides, strongly irregular; its foot goes 0.6 × w into the ground, so that it holds on a slope
-    rocherVolcan: (w = 10, ht = 6, d = 10, seed = 0) => SHAPES.ringsVolcan(7, [[-Math.max(4, w * 0.6), w * 0.66, d * 0.66], [ht * 0.55, w * 0.5, d * 0.5], [ht, w * 0.3, d * 0.34]], true, 0.22, seed),
-    // sea stack, r at the waterline, ht above it: steep sides, a broken top; goes down 12 m under the origin (the seabed)
-    ilotVolcan: (r = 17, ht = 55, seed = 0) => SHAPES.ringsVolcan(7, [[-12, r * 1.3], [2, r], [ht * 0.5, r * 0.72], [ht * 0.85, r * 0.45], [ht, r * 0.2]], true, 0.2, seed),
-    // scoria cone, r at the foot, ht high, with its small crater: 9 sides, slightly irregular
-    coneVolcan: (r = 17, ht = 24, seed = 0) => SHAPES.ringsVolcan(9, [[-r * 0.7, r * 1.5], [ht * 0.55, r * 0.55], [ht, r * 0.3], [ht * 0.82, r * 0.14]], true, 0.12, seed),
-    // flat slab with an irregular edge, r in radius, ht thick: plate of crust, patch of cooled lava, slag field
-    dalleVolcan: (r = 10, ht = 1, seed = 0, n = 9) => SHAPES.ringsVolcan(n, [[-r * 0.3, r * 1.04], [ht, r]], true, 0.18, seed),
-    // plume of steam over a vent, ht high: a closed column that billows, narrow at the ground, three swellings, a rounded head (give a translucent material); static
-    vapeurVolcan: (ht = 26, r = 1.2, seed = 1) => SHAPES.ringsVolcan(7, [[0, r], [ht * 0.15, r * 1.8], [ht * 0.3, r * 1.3], [ht * 0.5, r * 2.8], [ht * 0.68, r * 2], [ht * 0.85, r * 3.4], [ht, r * 1.2]], true, 0.3, seed),
-    // far island on the horizon, R in radius at the waterline, H high: a closed faceted mass with a broad base, two shoulders and a broken summit. A silhouette: no detail
-    ileVolcan: (R = 600, H = 220, seed = 0) => SHAPES.ringsVolcan(9, [[-10, R, R * 0.6], [H * 0.25, R * 0.78, R * 0.46], [H * 0.6, R * 0.45, R * 0.27], [H * 0.9, R * 0.2, R * 0.12], [H, R * 0.06, R * 0.04]], true, 0.18, seed),
-    // basalt organ pipes against a wall, L long, columns up to ht: prisms 1.6 m wide of uneven height, set on two ranks; the higher rank is behind (+Z)
-    orguesVolcan: (L = 30, ht = 12) => { const n = Math.round(L / 1.7), B = [['rock', L, ht * 0.45, 3, 0, ht * 0.2, 2.2]];
-      for (let k = 0; k < n; k++) { const x = -L / 2 + 0.85 + k * 1.7, h1 = ht * (0.35 + 0.4 * noise(k, 1)), h2 = ht * (0.65 + 0.35 * noise(k, 2)); B.push([k % 3 ? 'rock' : 'cliff', 1.6, h1 + 3, 1.6, x, h1 / 2 - 1.5, 0], [k % 4 ? 'cliff' : 'rock', 1.6, h2 + 3, 1.6, x + 0.4, h2 / 2 - 1.5, 1.5]); }
-      return B; },
+    // plain tapered cylinder, r0 at the foot, r1 at the top, ht high, n sides, closed on top; z = its tint. Used for the lava lake with its own material
+    cylVolcan: (r0 = 1, r1 = 1, ht = 1, n = 10) => make(rev('rock', [[0, r0], [ht, r1], [ht, 0]], n)).mRock,
+    // plate of cooled crust, r in radius, ht thick: a cracked slab in three pieces, tilted apart
+    dalleVolcan: (r = 10, ht = 1, seed = 0, n = 7, z = 'crust') => make([0, 1, 2].map(i => { const a = i / 3 * TAU + hash(i, seed), t = moved(rev(z, [[-r * 0.3, 0.6 * r], [ht, 0.56 * r], [ht * 1.05, 0]], n, { jit: 0.2, seed: seed + i, H: ht * 2 }), Math.cos(a) * r * 0.5, 0, Math.sin(a) * r * 0.5, a); const k = (hash(i, seed + 4) - 0.5) * 0.12; for (const q of t) for (let j = 0; j < q.p.length; j += 3) q.p[j + 1] += q.p[j] * k; return t; })),
+    // field of broken pahoehoe crust, r in radius: tilted plates heaved against each other, a few standing on edge, black sand between; the skin of a lava flow
+    croutesVolcan: (r = 5, seed = 0, z = 'crust') => make(Array.from({ length: 11 }, (_, i) => { const a = i * 2.4 + seed, d = r * Math.sqrt(i / 11), w = r * (0.22 + 0.16 * hash(i, seed)), t = rev(i % 3 ? z : 'cliff', [[-w * 0.8, w * 0.96], [0.12 * w + 0.16, w], [0.12 * w + 0.24, 0]], 5 + (i & 1), { jit: 0.22, seed: seed + i, H: w * 0.4 }), kx = (hash(i, seed + 5) - 0.5) * (i % 5 === 2 ? 0.9 : 0.3), kz = (hash(i, seed + 6) - 0.5) * 0.35;
+      for (let j = 0; j < t.p.length; j += 3) if (t.p[j + 1] > 0) t.p[j + 1] += Math.max(-0.1, t.p[j] * kx + t.p[j + 2] * kz) + w * 0.1; return moved(t, Math.cos(a) * d, 0, Math.sin(a) * d, hash(i, seed + 8) * 6); })),
+    // the vent of a plume of steam (the steam itself: scenery-volcan-vie.js): a mound of red and yellowed scoria with its black throat; ht = height of the plume
+    vapeurVolcan: (ht = 12, r = 1.2, seed = 1) => make([rev('scoria', [[-1.5, r * 4.4], [0.35, r * 3], [1.1, r * 1.5], [1.3, r * 1.05]], 9, { jit: 0.2, seed, H: 1.6 }), rev('ember', [[1.3, r * 1.05], [0.5, r * 0.5], [0.4, 0]], 9, { jit: 0.2, seed, H: 1 }), [0, 1, 2, 3].map(i => moved(model('stone0', { s: [1.3, 0.8, 1.1], foot: 0.4, tint: { rock: i % 2 ? 'scoria' : 'crust' } }), Math.cos(i * 1.7 + seed) * r * 3.2, 0.25, Math.sin(i * 1.7 + seed) * r * 3.2, i))]),
+    // pressure ridge of a lava flow, L long, ht high: the crust pushed up in two rows of tilted slabs that lean on each other over a dark crack; moss on its flanks, broken slabs at its foot
+    creteVolcan: (L = 16, ht = 2.4, seed = 0, z = 'crust') => { const n = Math.round(L / 2.3), w = L / n, out = [bx('ember', L * 0.8, 0.8, 1, 0, 0, 0, null, 2, 'd')];
+      for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const e = Math.sin((k + 0.5) / n * Math.PI) ** 0.6, h = ht * e * (0.72 + 0.45 * hash(k, seed + s)), lean = 0.75 + 0.2 * hash(k, seed + s + 4), len = h / Math.cos(lean) + 1; out.push(bx(hash(k, seed + 9 * s) < 0.3 ? 'cliff' : z, w * (0.8 + 0.25 * hash(k, seed + 2)), len, 0.55, -L / 2 + (k + 0.5) * w, h - len / 2 * Math.cos(lean), s * (0.3 + len / 2 * Math.sin(lean)), [-s * lean, (hash(k, seed + s + 6) - 0.5) * 0.4, 0], ht, 'd'));
+        if (k % 3 === (s > 0 ? 1 : 0)) out.push(rev('moss', [[-0.8, 1.7], [0.35, 1.4], [0.75, 0]], 7, { at: [-L / 2 + (k + 0.5) * w, h * 0.3, s * (0.9 + h * 0.75)], jit: 0.2, seed: seed + k, H: 1 })); }
+      return make(out); },
+    // turf mound of a puffin colony, r in radius, ht high
+    butteVolcan: (r = 4, ht = 1.4, seed = 0) => make(rev('moss', [[-1.5, r * 1.15], [ht * 0.45, r * 0.86], [ht * 0.9, r * 0.5], [ht, 0]], 11, { jit: 0.1, seed, H: ht })),
+    // far island on the horizon, R in radius at the waterline, H high; z = far or farSnow (its cap): two stepped shoulders and a broken summit
+    ileVolcan: (R = 600, H = 220, seed = 0, z = 'far') => { const L = rev(z, [[-10, R], [H * 0.16, R * 0.9], [H * 0.3, R * 0.74], [H * 0.36, R * 0.62], [H * 0.62, R * 0.44], [H * 0.68, R * 0.32], [H * 0.92, R * 0.15], [H, 0]], 12, { jit: 0.16, seed, H }); for (let i = 2; i < L.p.length; i += 3) L.p[i] *= 0.6; return make(L); },
+    // basalt organ pipes against a bank, L long, columns up to ht, two ranks, fallen lengths of column at the foot
+    orguesVolcan: (L = 30, ht = 12, seed = 1) => make([columns('rock', L, ht, seed, 1.7, 2), [0, 1, 2, 3].map(i => moved(model('stone0', { s: [1.8, 1, 1.3], foot: 0.6 }), (hash(i, seed) - 0.5) * L * 0.9, 0, -1.8 - hash(i, seed + 1) * 1.4, i * 2))]),
+    // ledge of a stepped flow, L along the contour, ht high: a front of thick columns, turf lapping over its edge; the slope swallows its back (+Z)
+    gradinVolcan: (L = 26, ht = 5, seed = 0, w = 2.2) => make([columns('rock', L, ht, seed, w, 2, ht + 3), Array.from({ length: Math.round(L / 6) }, (_, i) => { const n = Math.round(L / 6), x = -L / 2 + (i + 0.5) * L / n, e = Math.sin((i + 0.5) / n * Math.PI) ** 0.45; return rev(i % 3 ? 'moss' : 'tuft', [[-1, 3.4], [0.5, 2.9], [0.95, 0]], 6, { at: [x, ht * e * 0.92, w * 2.4], jit: 0.22, seed: seed + i, H: 1 }); })]),
   });
+  // the basalt stair of the waterfall, front toward -Z, origin at the lip of the upper fall: three fronts of thick columns, each 26 to 38 m high, with a ledge of boulders and turf before the next. steps: what the water follows ([y, z, half-width]) and where it throws spray ([y, z, puffs a second])
+  const STEP = [[0, 0, 30, 34], [-30, -24, 34, 42], [-64, -52, 40, 50]]; // [top, z of the front, height, length]
+  SHAPES.cascadeVolcan = () => make(STEP.map(([y, z, ht, L], k) => [columns('rock', L, ht, k + 2, 2.6, 3, 6).map(q => { const p = q.p.slice(); for (let i = 0; i < p.length; i += 3) { const x = p[i]; if (p[i + 1] > ht * 0.72 && Math.abs(x) < 5) p[i + 1] = ht * 0.97; p[i + 1] += y - ht; p[i + 2] += z; } return { ...q, p }; }), bx('cliff', L * 0.5, ht + 5, 30, 0, y - ht / 2 - 3, z + 20, null, ht),
+    [-1, 1].map(s => [0, 1, 2].map(i => { const x = s * (7.5 + i * 3.6), e = Math.cos(x / L * Math.PI) ** 0.45; return rev(i % 2 ? 'moss' : 'tuft', [[-3, 3.6], [0.3, 3], [0.9, 0]], 7, { at: [x, y - ht * (1 - e) - 0.4, z + 6 + i], jit: 0.2, seed: i + k, H: 2 }); })), [0, 1, 2, 3].map(i => moved(model('rock' + i, { s: [5, 4, 5], foot: 3 }), (i - 1.5) * 6 + (i > 1 ? 3 : -3), y - ht - 0.5, z - 4 - 2 * hash(i, k), i))]));
+  SHAPES.cascadeVolcan.steps = { water: [[0.4, 12, 3.4], [0.3, -1.6, 3.2], [-3, -3.4, 3.2], [-29.4, -4.2, 4], [-29.6, -25.6, 4.4], [-33, -27.6, 4.4], [-63.4, -28.6, 5.2], [-63.6, -53.6, 5.4], [-67, -55.8, 5.4], [-104, -57, 6.5]], spray: [[-29, -6, 7], [-63, -31, 9], [-102, -60, 12]] };
+  SHAPES.gradinVolcan.far = (L = 26, ht = 5, seed = 0) => { const n = Math.max(4, Math.round(L / 4)), P = [], pt = k => { const e = Math.sin((k + 0.25) / (n + 0.5) * Math.PI) ** 0.45; return [-L / 2 + k * L / n, ht * e * (0.75 + 0.25 * hash(k, seed)), (k & 1) * 1.4]; };
+    for (let k = 0; k < n; k++) { const [xa, ya, za] = pt(k), [xb, yb, zb] = pt(k + 1); P.push(xa, -ht - 3, za, xa, ya, za, xb, -ht - 3, zb, xb, -ht - 3, zb, xa, ya, za, xb, yb, zb, xa, ya, za, xa, ya + 0.3, za + 5, xb, yb, zb, xb, yb, zb, xa, ya + 0.3, za + 5, xb, yb + 0.3, zb + 5); }
+    return make(tone('cliff', new Float32Array(P), ht), 'mPaint'); }; // cliff: without the grain and the lit sides of the columns, the darker tint read as flat black patches on the cone
+  VOLCAN.forge.columns = columns;
 })();

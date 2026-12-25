@@ -98,10 +98,10 @@
     const count = GAME_ASSETS.maps[MAP_DEF.th.scenery].length + (GAME_ASSETS.dependencies[MAP_DEF.th.scenery] || []).length;
     loaded = 0; await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PREPARATION DU CIRCUIT', 2));
     await document.fonts.load('12px "Press Start 2P"');
-    await nextFrame(); await nextFrame(); const api = await launchGame(); await SOUND.prepare();
+    await nextFrame(); await nextFrame(); await launchGame(); await SOUND.prepare();
     progress(1, 'PRET A ROULER', 3);
     if (/[?&]perf\b/.test(location.search)) import('../../tools/perf.js').then(m => m.runSuite());
-    await hide(); return api;
+    await hide(); // (nothing returned: this promise would keep the first map in memory for good)
   })();
   GAME_READY.catch(failed);
 })();

@@ -8,13 +8,14 @@
   const TOP = 55; // reference speed (m/s): nitro and visual effects
   // Speedometer reading (km/h) at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower;
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
-  const dialKmh = (M, v) => { const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
-  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.21; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
+  // A map that shows its true peak (shown = true) reads the true speed everywhere.
+  const dialKmh = (M, v) => { if (M.dial[0] === M.dial[1]) return v * 3.6; const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
+  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
-  //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same for all cars and all maps: a single way of turning,
+  //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same on all maps: a single way of turning, but for a car's own grip and lock (below),
   //            120 km/h at full lock: 30 m radius; a 20 m hairpin bend is taken by braking (to about 80 km/h) or by drifting.
-  //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1.
+  //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1; car.lock (1 by default) multiplies w0 alone.
   //   lift = extra yaw when off the throttle or on the brake: letting go of the throttle tightens; tv = speed lost while turning (m/s² per rad/s of yaw)
   //   Drift: button alone = rear brake (brakeRear m/s², brake lights and smoke); button + wheel = drift to that side, held as long as the button is held.
   //   It starts from the yaw we had (no corner loss on entry) and the yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out,
@@ -39,6 +40,7 @@
     snowSurf: { corner: 0.3, brakes: 0.4, trac: 0.4, gripCoef: 0.7, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.2, gl: 0.2 }, // packed: between dry and ice
     cobbles: { corner: 0.1, brakes: 0.15, trac: 0.15, gripCoef: 0.3, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.15, gl: 0.25 }, // cobbles: less grip, the car fishtails a little, it jolts
     terre: { corner: 0.05, brakes: 0.2, trac: 0.3, gripCoef: 0.6, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.5, gl: 0.5 }, // reduced traction, easy drift, the car still turns well
+    verge: { corner: 0.1, brakes: 0.2, trac: 0.3, gripCoef: 0.4, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 4, gl: 0.3 }, // the shoulder of a road (M.shoulder): it forgives a wide line, and it costs speed (0.4 g of drag)
   };
   const mixed = (a, b, f) => f <= 0 ? a : f >= 1 ? b : Object.fromEntries(Object.keys(a).map(k => [k, lerp(a[k], b[k], f)]));
   // Drying racing line (Race only: R.mo, one wetness per sample × MO.nbr bands across the asphalt, from -W to W; 1 = wet as the map says, 0 = dry line).
@@ -47,7 +49,7 @@
   //   Everything derives from the cars' positions, at the simulation step: deterministic; online, the guest recomputes it from the received state (game.js), only the host drives above.
   const MO = { nbr: 8, sec: 0.4, stepSec: 0.15, t: 0.001, pl: 0.0015 };
   const bandStrip = (T, d) => clamp((d / T.W + 1) / 2 * MO.nbr, 0, MO.nbr - 1e-6); // position in bands (real), 0 to nbr
-  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
+  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => T.verge && Math.abs(c.d) > T.S[c.idx].a ? T.verge : T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
     : c.mo && T.surf && T.surfDry[c.idx] !== T.surf[c.idx] ? mixed(T.surfDry[c.idx], T.surf[c.idx], c.mo[c.idx * MO.nbr + (bandStrip(T, c.d) | 0)]) : surf(T, c.idx);
   function dry(R, dt) {
     const mo = R.mo; if (!mo) return; const T = R.T, nbr = MO.nbr, pl = T.rainFx;
@@ -96,6 +98,10 @@
   // For the attitude of the model (game.js): the car pitches and rolls on the wall of a crater it crosses askew
   const tilt = (T, c) => { if (!T.dent || inTube(T, c, T.S[c.idx].y)) return [0, 0]; const ax = Math.cos(c.th), az = Math.sin(c.th), D = T.dent;
     return [(D(c.x + ax, c.z + az) - D(c.x - ax, c.z - az)) / 2, (D(c.x - az, c.z + ax) - D(c.x + az, c.z - ax)) / 2]; };
+  const under = (T, c) => { const s = T.S[c.idx]; return (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? T.S[(c.idx - 1 + T.n) % T.n] : s; }; // the section of ribbon under the car (c.idx is its nearest sample, which may still be ahead): past the lip of a ramp, the next slope is a cliff
+  // Height at which any car is drawn (game.js), lead = s by which the frame is ahead of the last step: on the ground, or above it when the car flies, by the rule of step(). Never smoothed: a smoothed car sinks into a road
+  // that climbs, floats over one that goes down, and lands late; the slope alone dives off the lip of a ramp before the car is in the air
+  function rideY(T, c, lead = 0) { const g = ground(T, c), y = c.y + c.vy * lead; return T.vert && y > g && (c.air || !slope(under(T, c), c.d)) ? y : g; }
   function ground(T, c, k = 0) {
     const S = T.S, N = T.n; let i = c.idx, a = S[i], b = S[(i + 1) % N], u = ((c.x - a.x) * (b.x - a.x) + (c.z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1);
     if (u < 0) { i = (i - 1 + N) % N; u = Math.max(0, u + 1); } u = Math.min(1, u); a = S[(i + k + N) % N]; b = S[(i + k + 1 + N) % N];
@@ -122,6 +128,12 @@
     // rollable walls: M.trough = [[a, b, width, radius], …] adds on each side of the flat, between points a and b, a quarter tube opening over 40 m (s.pl = half-width of the flat, s.rc = radius of the tube)
     S.forEach(s => { s.pl = s.w; s.rc = 0; });
     for (const [a, b, B, R] of M.trough || []) { const i0 = at(a), l = (at(b) - i0 + n) % n; for (let k = 0; k <= l; k++) { const f = Math.min(1, k / 20, (l - k) / 20), s = S[(i0 + k) % n]; s.rc = R; s.w = W + B * f * f * (3 - 2 * f); } }
+    // shoulder: M.shoulder = [width, surface = 'verge'] pushes the walls back by `width` metres on each side; between the asphalt (s.a, its half-width) and the wall (s.w), the car drives on that surface. The flat of the
+    // autopilot (s.pl) stays the asphalt: reference laps and rivals never use the shoulder. None in the tunnel nor along rollable walls: it closes over 60 m before them. Without the option s.a = s.w
+    S.forEach(s => s.a = s.w);
+    if (M.shoulder) { const shut = S.map((s, i) => s.rc > 0 || (M.tun && (i - at(TUN[0]) + n) % n <= (at(TUN[1]) - at(TUN[0]) + n) % n)), far = new Float32Array(n).fill(30);
+      for (let i = 0; i < 2 * n; i++) far[i % n] = shut[i % n] ? 0 : Math.min(far[i % n], far[(i - 1 + n) % n] + 1); for (let i = 2 * n; i-- > 0;) far[i % n] = Math.min(far[i % n], far[(i + 1) % n] + 1);
+      S.forEach((s, i) => { const f = Math.min(1, far[i] / 30); s.w += M.shoulder[0] * f * f * (3 - 2 * f); }); }
     // jumps: M.jumps = [[point, length, height, pit, depth], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks
     for (const [p, L, h, F = 0, P = 0] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2);
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
@@ -142,7 +154,7 @@
     // M.obst = [[x, z, half-width, half-length, ry = 0, y], …]: solid boxes standing on the drivable ground (wrecks, rubble, piers, buildings), in map metres like pts; ry turns the box like a three.js rotation.y.
     // y (altitude of its foot): given where the track passes over or under itself, the box only counts for the samples within 4 m of that altitude. T.obst[i] = the boxes within reach of sample i
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
-    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y]) => ({ x: x * SC, z: z * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
+    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
     const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + 4)) : null;
     // the autopilot's path is the least-curvature line that stays on the road, 2.1 m from the walls (or from the foot of the faces: it stays on the flat), whatever the width (outside, inside line, outside).
     // One point every 8 m, each brought back to where its 4 neighbours would want it so the line turns as little as possible; then its curvature, by the circle through 3 points.
@@ -181,12 +193,12 @@
     const road = (i, k) => { let q = mixed(SURF[sf.backdrop || 'sec'], SURF.damp, (rainFx[i] ? clamp(0.3 + (rainFx[i] - 1) * 0.35, 0, 1) : 0) * k * (M.tun ? 1 - tz(i) : 1)); for (const [z, t, f] of sz) q = mixed(q, t, z(i) * f); return q; };
     const surf = S.map((_, i) => road(i, 1)), surfDry = surf.map((q, i) => rainFx[i] ? road(i, MO.sec) : q); // surfDry: the same road on the dry line (see MO)
     // tun: the map has a tunnel, from t0 to t1; h0-h1: "hot" sector for the music; sp: the two intermediate times (sample indices)
-    KT.w0 *= CARD.grip || 1; KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard
+    KT.w0 *= (CARD.grip || 1) * (CARD.lock || 1); KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard; lock: more steering lock, all of it at low speed, nothing at vref
     // jam [pt a, pt b, f]: between these points, trucks drive at f times their speed, so they pile up there (1/f times closer together). tau[j] = cumulative time (in samples at speed 1) up to j
     let tau = null; if (M.jam) { const [a, b, f] = M.jam, z = span(at(a), at(b), 10); tau = new Float64Array(n + 1); for (let j = 0; j < n; j++) tau[j + 1] = tau[j] + 1 / (1 - (1 - f) * z(j)); }
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ lane: [-4.6, 0, 4.6][(i * 2) % 3], v: 25 + (i * 7 % 5) * 1.5, x: 0, y: 0, z: 0, th: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // camions : voir traffic()
   }
 
@@ -215,7 +227,7 @@
       const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
       c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; c.edge = 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
       c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
-      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro /= 2; c.stun = 0.8; } // a real impact halves the gauge and cuts the engine for 0.8 s
+      if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro *= SPILL; c.stun = STUN; } // a real impact takes a quarter of the gauge and cuts the engine for a moment
     }
     c.wallT = 0.4;
   }
@@ -308,7 +320,7 @@
     for (let j = -6, jm = insidePlace(T, c.x, c.z) ? 250 : 14; j <= jm; j++) { const i = (c.idx + j + n) % n, s = S[i], d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2; if (d < bd) { bd = d; b = i; } }
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
     c.idx = b;
-    const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1;
+    const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1 / Math.hypot(1, slope(s, s.w)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
     const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
@@ -344,17 +356,21 @@
       } }
     // the solid boxes of the map (M.obst): two circles per car as for the piers; a circle whose centre is already inside a box (a thin post, at speed) leaves by its nearest face
     if (T.obst) for (const o of T.obst[b]) for (const j of [-CO, CO]) {
+      const side = o.rx === null ? 0 : (c.x - o.rx) * nx + (c.z - o.rz) * nz > 0 ? 1 : -1; if (side && side * ((o.x - o.rx) * nx + (o.z - o.rz) * nz) < 0) continue; // half of a point set in the middle of the road (rx, rz: on its axis): it only pushes the cars on its own side
       const qx = c.x + Math.cos(c.th) * j - o.x, qz = c.z + Math.sin(c.th) * j - o.z, lx = qx * o.c - qz * o.s, lz = qx * o.s + qz * o.c;
       let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = CR - d;
       if (d >= CR) continue;
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + CR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + CR; } d = 1; }
-      const ax = -ex / d, az = -ez / d, Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
+      const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
+      // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > s.w - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }
-    // relief: free fall, unless the ground is there
+    // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)
     const g = ground(T, c);
     if (!T.vert) { c.y = g; return; }
-    const vy = c.vy - T.grav * (c.air && c.gk || 1) * dt, y = c.y + vy * dt, sg = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? S[(b - 1 + n) % n] : s, dv = !T.dent || inTube(T, c, sg.y) ? 0 : T.loft ? (T.dent(c.x, c.z) - T.dent(c.x - c.vx * dt, c.z - c.vz * dt)) / dt : (T.dent(c.x + c.vx * 0.05, c.z + c.vz * 0.05) - T.dent(c.x, c.z)) / 0.05, vg = sg.sl * (c.vx * sg.tx + c.vz * sg.tz) + (T.loft && dv > 0 ? dv * T.loft[0] : dv); c.land = 0; // (and the slope of craters, M.dents and M.bowls: going down one the car stays on the ground, coming out of one it is thrown up) // sg: the ribbon section under the car; vg: the vertical speed its slope gives the car (the wall does not count here: climbing it does not launch into the air)
+    const vy = c.vy - T.grav * (c.air && c.gk || 1) * dt, y = c.y + vy * dt, sg = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? S[(b - 1 + n) % n] : s, dv = !T.dent || inTube(T, c, sg.y) ? 0 : T.loft ? clamp((T.dent(c.x, c.z) - T.dent(c.x - c.vx * dt, c.z - c.vz * dt)) / dt, -1.5 * Math.hypot(c.vx, c.vz), 1.5 * Math.hypot(c.vx, c.vz)) : (T.dent(c.x + c.vx * 0.05, c.z + c.vz * 0.05) - T.dent(c.x, c.z)) / 0.05, vg = sg.sl * (c.vx * sg.tx + c.vz * sg.tz) + (T.loft && dv > 0 ? dv * T.loft[0] : dv); c.land = 0; // (and the slope of craters, M.dents and M.bowls: going down one the car stays on the ground, coming out of one it is thrown up) // sg: the ribbon section under the car; vg: the vertical speed its slope gives the car (the wall does not count here: climbing it does not launch into the air)
     const p = slope(s, c.d);
     if (y > g && (c.airT || !p)) { const was = c.air; c.y = y; c.vy = vy; c.air = y - g > DROOP;
       if (c.air && !was) c.gk = T.loft && (c.lo || dv) ? T.loft[1] : T.even ? clamp(Math.hypot(c.vx, c.vz) / T.even[0], T.even[2], 1.3) ** T.even[1] : 1; // M.evenJump: gravity of this flight, lighter for a slow car (c.gk): everyone lands in the same area
@@ -631,7 +647,7 @@
     wear(K.z, K.z0, lx, lz, f, type, broken); return { f, lx, lz, type };
   }
   // Light damage of a race, an elimination or a Tour round (opt.light): c.limp = share of the top speed lost, c.pull = steering toward the side of the hard front corner hits. It is repaired with the next race, and never puts a car out
-  const LIGHT = { speed: 0.05, pull: 0.04, step: 0.01 };
+  const LIGHT = { speed: 0.02, pull: 0.01, step: 0.0025 };
   function lightImpact(R, c, vx0, vz0) { const K = c.light, b = struck(R, c, K, vx0, vz0, false); if (!b) return;
     c.limp = LIGHT.speed * Math.min(1, Math.max(...K.z) / WEAR.cap); if (b.lx > 0 && b.lz * b.lz > 0.2 && b.f > 10) c.pull = clamp(c.pull + LIGHT.step * Math.sign(b.lz), -LIGHT.pull, LIGHT.pull); }
   function brokenImpact(R, c, vx0, vz0) {
@@ -679,7 +695,7 @@
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
         c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
-        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro /= 2; c.truckT = 0.4; c.stun = 0.8; } } // one contact halves the gauge once: it ends after 0.4 s without touching
+        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro *= SPILL; c.truckT = 0.4; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
       const dx = c.x - k.x, dz = c.z - k.z; if (!keyPress && Math.abs(dx * kx + dz * kz) < 7 && Math.abs(dz * kx - dx * kz) < 3.7 && c.vx * kx + c.vz * kz > Math.hypot(k.vx, k.vz) + 8) gains(c, NI.cam * dt);
@@ -696,16 +712,27 @@
   }
   // Medal reference lap: the flying lap of the autopilot, started with a full nitro gauge that it spends on straights (what a good lap earns). Returns its time and its trace at 20 Hz.
   function lapRef(T, dt = 1 / 120) {
-    const c = newCar(T), trace = []; let t = 0, t1 = 0, i = 0;
-    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1 && i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); }
-    return { t: t - t1, trace };
+    const c = newCar(T), trace = [], v = new Float32Array(T.n); let t = 0, t1 = 0, i = 0; // v: its speed at each sample (see thrill)
+    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1) { v[c.idx] = Math.hypot(c.vx, c.vz); if (i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); } }
+    for (let k = 1; k < 2 * T.n; k++) if (!v[k % T.n]) v[k % T.n] = v[(k - 1) % T.n]; // (samples jumped over)
+    return { t: t - t1, trace, v };
   }
+  // --- the thrill of speed (tunnel, blur, vibration: viewFrame in game.js), kept rare on purpose ---
+  // longStraights(T): 0 to 1 per sample, for everyone: the straights of THRILL.long m or more (centre line, radius over 400 m), rising from `from` to `full` m after their start, gone over the last 40 m
+  // thrill(c, T, ref, flow, dt): flow, 0 to 1, for a driver without a fault: it fills in THRILL.fill s while the car is as fast as the gold ghost would be there (ref = lapRef(T).v times what the gold lap gains on it, within 4 %), empties in THRILL.empty s when it is slower, at once on a contact
+  const THRILL = { long: 420, from: 100, full: 300, pace: 0.96, fill: 8, empty: 2.5 };
+  //   M.thrill = { long, from, full, v, shake } sets long, from and full for a map, and v = [start, full] of the effect in true km/h (otherwise a share of the top speed of the reference lap), shake = strength of the vibration (1 without it; giving it also lets the car pull away from the camera under a strong thrust)
+  function longStraights(T) { const { S, n } = T, Q = { ...THRILL, ...T.mapDef.thrill }, R = new Float32Array(n), m = T.len / n, on = i => Math.abs(S[(i + n) % n].k) < 1 / 400; let i0 = 0; while (i0 < n && on(i0)) i0++;
+    for (let i = i0; i < i0 + n; i++) { if (!on(i)) continue; let e = i; while (e < i0 + n && on(e)) e++; const L = (e - i) * m;
+      if (L >= Q.long) for (let k = i; k < e; k++) { const u = Math.min(1, Math.max(0, ((k - i) * m - Q.from) / (Q.full - Q.from))); R[k % n] = u * u * (3 - 2 * u) * Math.min(1, (e - k) * m / 40); } i = e; }
+    return R; }
+  const thrill = (c, T, ref, flow, dt) => c.hit > 2 || c.rub ? 0 : Math.min(1, Math.max(0, flow + (Math.hypot(c.vx, c.vz) >= THRILL.pace * ref[c.idx] ? dt / THRILL.fill : -dt / THRILL.empty)));
   // --- challenge by link ---
-  // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr8), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
+  // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr9), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
   // Compression: x and z as second differences (the gap to the speed of the previous point: almost always one byte), y and the heading as differences. We carry positions, never inputs:
   // the simulation does not give exactly the same result from one browser to another. The gold traces of the maps (gold-laps.js) are in the same format.
-  const CHALLENGE_V = 8, CHALLENGE_ERR = ['LIEN DE DEFI ILLISIBLE', "LIEN D'UNE AUTRE VERSION DU JEU", 'LIEN DE DEFI ABIME OU TRONQUE'];
+  const CHALLENGE_V = 9, CHALLENGE_ERR = ['LIEN DE DEFI ILLISIBLE', "LIEN D'UNE AUTRE VERSION DU JEU", 'LIEN DE DEFI ABIME OU TRONQUE'];
   const checksum = (headEl, B, n) => { let s = 7; for (let i = 0; i < headEl.length; i++) s = (s * 31 + headEl.charCodeAt(i)) & 65535; for (let i = 0; i < n; i++) s = (s * 31 + B[i]) & 65535; return s; };
   function challengeCode(mapDef, t, tr) {
     const ms = Math.round(t * 1000), B = [ms & 255, ms >> 8 & 255, ms >> 16 & 255], p = [0, 0, 0, 0], d = [0, 0];
@@ -736,7 +763,7 @@
   //   Z = wear of the zones [front, rear, side z < 0, side z > 0] from 0 to 1, modified in place; Z0 = the zones at the start of the lap; returns the wear added (all zones).
   //   Only the normal speed breaks (rubbing a wall does nothing); quadratic wear (close to the energy), a corner takes 1.3 times more, diminishing returns;
   //   outside CASSE mode, a zone never exceeds WEAR.cap and takes no more than WEAR.lapRun per lap: badly damaged, never a wreck (measures: tools/impacts.js).
-  const WEAR = { cap: 0.7, lapRun: 0.4, cutoff: { intoWall: 6, lorry: 6, vehicle: 4 }, mult: { intoWall: 1, lorry: 1.5, vehicle: 0.8 }, k: 0.75, max: 0.5, kC: 1, maxC: 0.8 }; // k, max: share of the wear from an impact and cap per impact (C: in CASSE, stronger)
+  const WEAR = { cap: 0.7, lapRun: 0.2, cutoff: { intoWall: 9, lorry: 9, vehicle: 7 }, mult: { intoWall: 1, lorry: 1.5, vehicle: 0.8 }, k: 0.4, max: 0.25, kC: 0.75, maxC: 0.6 }; // k, max: share of the wear from an impact and cap per impact (C: in CASSE, stronger)
   function wear(Z, Z0, lx, lz, vn, type = 'intoWall', broken = false) {
     const s = WEAR.cutoff[type]; if (vn <= s) return 0;
     const wx = lx * lx, wz = lz * lz, u = Math.min(1, ((vn - s) / 24) ** 2) * WEAR.mult[type] * (wx > 0.2 && wz > 0.2 ? 1.3 : 1);
@@ -747,5 +774,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

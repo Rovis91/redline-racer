@@ -52,13 +52,13 @@
     if (!still && off < 150 && fwd(i, T.t0) > fwd(T.t1, T.t0)) PING.push([i, tip]);                                                        // the radio picks up its transponder as the car passes abeam (G-04)
     if (!still && off > 20) { const arm = out(meshes.find(m => m.material === MAT.steel)), w = 0.6 + 0.3 * ((i * 7) % 5) / 5; TICK.push(dt => { arm.rotation.y += w * dt; }); } } // the cross-arm turns, one turn in 8 to 10 s (not the two masts of the lip: only their tips pulse, a pair of eyes)
   for (const { grp, pos } of REG.tourLune || []) { const top = wp(grp, pos[0], pos[1] + 46.7, pos[2]), r = new THREE.Group(), d = new THREE.Group(); light(top, 2.6, AMBER, pulse);
-    r.position.copy(wp(grp, pos[0], pos[1] + 43.6, pos[2])); r.userData.dyn = 1; scene.add(r); d.rotation.z = 1.2; d.position.x = 0.8; r.add(d); h.pose('soucoupeLune', MAT.dish, d, [0, 0, 0], 3.4, 1); h.pose('boxMesh', MAT.steel, r, [0, 0, 0], 0.5, 1.6, 0.5);
+    r.position.copy(wp(grp, pos[0], pos[1] + 43.6, pos[2])); r.userData.dyn = 1; scene.add(r); d.rotation.z = 1.2; d.position.x = 0.8; r.add(d); h.pose('soucoupeLune', MAT, d, [0, 0, 0], 3.4, 1); h.pose('boxMesh', MAT.amber, r, [0, 0, 0], 0.5, 1.6, 0.5); weld(h, r);
     TICK.push(dt => { r.rotation.y += 1.05 * dt; }); }                                                  // one turn in 6 s
   PING.push([smp(1086) - 16, wp((REG.relaisLune || [{ grp: kit }])[0].grp, 0, 6, 0)]);                  // the relay: on the approach, not at the apex
   TICK.push(() => { for (const [i, p] of PING) if (cross(i)) { snd('pingLune', p, 0.8, 400); if (Math.abs(i - (iLip - 30)) < 6) setTimeout(() => snd('pingLune', p, 0.8, 400), 100); } }); // (the two lip masts answer one after the other)
 
   // ---------- the jump (Z3-01, J-01 to J-04): the guide lights run toward the lip, the radio counts down in beeps, the altimeter beeps faster as the floor comes up, the landing thumps; the mouth beacons breathe in turn ----------
-  for (let k = 0; k < 8; k++) for (const sd of [-1, 1]) { const s = S[iLip - 74 + k * 10], [x, z] = edgePt(s, sd, s.w + 1.5), grp = new THREE.Group(); grp.position.set(x, s.y, z); kit.add(grp); h.pose('baliseLune', MAT, grp, [0, 0, 0], 3.5); // a pair of guide lights every 20 m of the run-up
+  for (let k = 0; k < 8; k++) for (const sd of [-1, 1]) { const s = S[iLip - 74 + k * 10], [x, z] = edgePt(s, sd, s.w + 1.5), grp = new THREE.Group(); grp.position.set(x, s.y, z); grp.name = 'baliseLune'; kit.add(grp); h.pose('baliseLune', MAT, grp, [0, 0, 0], 3.5); // a pair of guide lights every 20 m of the run-up
     light(V3(x, s.y + 4, z), 2.4, AMBER, t => { const u = (((t * 1.5 - k * 0.125) % 1) + 1) % 1 / 1.5; return 0.3 + 0.7 * bump(u, 0.09, 0.05, 0.3); }); } // the chase: a swell running post to post toward the lip, 1.5 times a second; no light ever goes dark
   // guidance (round 5): a soft halo on each arrow board of the bends
   for (const { grp, a } of REG.flecheLune || []) light(wp(grp, a[0] * 0.5, 4.6, 0.6), 4.5 * grp.scale.x, a[0] > 0 ? AMBER : 0x6fd8ff, () => 0.8, 2, 0.7);
@@ -74,8 +74,8 @@
   // ---------- the lander (Z1-05, Z1-06): on even laps a descent stage comes down on its flame onto the far pad, on odd laps it lifts off; a ring of grains flies out at touchdown and at lift-off ----------
   const PAD = by(LANDER[0], LANDER[1], LANDER[2], [40, 40]); add(PAD, 'padLune'); PAD.scale.setScalar(1.5); PAD.updateMatrixWorld(true);
   const padP = wp(PAD, 0, 0.6, 0), ship = new THREE.Group(), shipP = { x: padP.x, y: padP.y, z: padP.z }, sRumble = { p: shipP, sound: 'rumbleLune', r: 900, vol: 0 };
-  { ship.userData.dyn = 1; ship.position.copy(padP); ship.scale.setScalar(3); scene.add(ship); h.pose('landerLune', MAT, ship, [0, 0, 0]); weld(h, ship);
-    const cg = new THREE.CylinderGeometry(1.3, 0.15, 7, 6); cg.translate(0, -3.5, 0); const flame = new THREE.Mesh(cg, MAT.glow); flame.position.y = 1.4; ship.add(flame);
+  { ship.userData.dyn = 1; ship.position.copy(padP); scene.add(ship); h.pose('cargoLune', MAT, ship, [0, 0, 0]);
+    const cg = new THREE.CylinderGeometry(3.2, 0.4, 21, 7); cg.translate(0, -10.5, 0); const flame = new THREE.Mesh(cg, MAT.glow); flame.position.y = 2.6; ship.add(flame);
     const flare = light(shipP, 9, 0xffc070, () => 0), ev = event(60, 520), H = 170, TD = 10; let thr = 0;
     TICK.push((dt, car) => { const lap = Math.floor((car.dist || 0) / N), t = ev.t; let y = 0, want = 0, show = true;
       if (t < 0) { const next = car.idx < 60 ? lap : lap + 1; show = !!(next & 1); }                    // waiting: on its pad before a lift-off, out of sight before a descent
@@ -88,9 +88,8 @@
     let acc = 0; function ring(dt) { for (acc += dt * 40; acc > 1; acc--) { const a = Math.random() * 6.283, v = 14 + Math.random() * 14; grain(padP.x + Math.cos(a) * 6, padP.y + 0.4, padP.z + Math.sin(a) * 6, Math.cos(a) * v, 1.5 + Math.random() * 5, Math.sin(a) * v, 2.5 + Math.random() * 2.5, 0xc4c8d2, padP.y - 0.9, 3, 7); } } }
 
   // ---------- the cargo crawler (Z1-10): a slab-sided carrier creeps toward the car along the service lane on the left of the base, a steady amber light on its cab, a few grains falling off its wheels ----------
-  { const cr = new THREE.Group(), P = (m, w, ht, d, x, y, z) => h.pose('boxMesh', m, cr, [x, y, z], w, ht, d), LANE = 26.5; cr.userData.dyn = 1; scene.add(cr);
-    P(MAT.shell, 3.4, 2.6, 8.5, 0, 2.5, -1); P(MAT.amber, 3.5, 0.4, 8.6, 0, 1.4, -1); P(MAT.shell, 3, 1.8, 2.6, 0, 2.3, 4.6); P(MAT.glass, 3.1, 0.9, 1.4, 0, 2.7, 5.3); P(MAT.glow, 2.2, 0.3, 0.4, 0, 3.4, 4.6);
-    for (const sx of [-1, 1]) for (const z of [-4, -1, 2, 5]) P(MAT.tire, 0.8, 1.5, 1.5, sx * 1.75, 0.75, z); weld(h, cr);
+  { const cr = new THREE.Group(), body = new THREE.Group(), LANE = 26.5; cr.userData.dyn = 1; scene.add(cr); cr.add(body); body.rotation.y = -PI / 2; // (the model looks along +X, the group drives along +Z)
+    h.pose('chenilleLune', MAT, body, [0, 0, 0]); weld(h, cr); cr.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     const cp = V3(0, 0, 0), lp = V3(0, 0, 0), pos = (u, v) => { const i = Math.floor(u), f = u - i, a = S[i], b = S[i + 1], [ax, az] = edgePt(a, -1, a.w + LANE), [bx, bz] = edgePt(b, -1, b.w + LANE), x = ax + (bx - ax) * f, z = az + (bz - az) * f; return v.set(x, g.hAt(x, z), z); };
     light(lp, 1.8, AMBER); let u = 222, tg = 0;
     TICK.push((dt, car) => { if (car.idx > 400 && car.idx < N - 120) u = 222; else u = Math.max(120, u - 3 * dt);  // 6 m/s down the lane while the car is about; it goes back to the top of the lane while the car is away
@@ -98,7 +97,7 @@
       if (u > 120 && (tg -= dt) < 0) { tg = 0.25; grain(cp.x + jit(3), cp.y + 0.5, cp.z + jit(3), jit(2), 1 + Math.random() * 2, jit(2), 0.5, 0x8d909c, cp.y, 3, 4); } }); }
 
   // ---------- the maintenance rover (Z6-02): as the car comes up the last rise, the rover parked by the garage pulls away along the road and stops 60 m on; it is back in its place when the car has gone ----------
-  { const R = (REG.roverLune || [])[0]; if (R) { const rv = out(R.grp), i0 = PLACERS.near(h, rv.position.x, rv.position.z), s0 = S[i0], off = Math.hypot(rv.position.x - s0.x, rv.position.z - s0.z), ev = event(i0 - 85, i0 + 200), v = V3(0, 0, 0); weld(h, rv); let tg = 0;
+  { const R = (REG.roverLune || []).find(({ grp: q }) => Math.abs(PLACERS.near(h, q.position.x, q.position.z) - smp(LAP - 425)) < 6); if (R) { const rv = out(R.grp), i0 = PLACERS.near(h, rv.position.x, rv.position.z), s0 = S[i0], off = Math.hypot(rv.position.x - s0.x, rv.position.z - s0.z), ev = event(i0 - 85, i0 + 200), v = V3(0, 0, 0); for (const m of R.meshes) { m.rotation.y = -PI / 2; m.castShadow = m.receiveShadow = true; } let tg = 0;
       const pos = d => { const u = i0 + d / 2, i = Math.floor(u), f = u - i, a = S[i % N], b = S[(i + 1) % N], [ax, az] = edgePt(a, -1, off), [bx, bz] = edgePt(b, -1, off), x = ax + (bx - ax) * f, z = az + (bz - az) * f; return v.set(x, g.hAt(x, z), z); };
       TICK.push(dt => { const t = Math.max(0, ev.t), d = 60 * ss(t / 14) ; pos(d); rv.position.copy(v); const s = S[(i0 + Math.round(d / 2)) % N]; rv.rotation.y = Math.atan2(s.tx, s.tz); // 60 m in 14 s, eased at both ends
         if (t > 0.5 && t < 13 && (tg -= dt) < 0) { tg = 0.15; grain(v.x + jit(2), v.y + 0.4, v.z + jit(2), jit(2), 1 + Math.random() * 2, jit(2), 0.4, 0x8d909c, v.y, 3, 3); } }); } }

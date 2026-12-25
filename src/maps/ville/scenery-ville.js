@@ -1,129 +1,69 @@
 // Placement of the scenery for "ville": adds its function to SCENERY. The shared placers come from scenery.js.
+// The expressway runs 60 m above the lower city; an upper street follows it on both sides, on the roofs of the podiums. This file: materials, footprints, towers, horizon, sky traffic, what moves.
+// scenery-ville-street.js: pavement, shops, furniture, passers-by, gaps with a view. scenery-ville-landmarks.js: market and its dragon gate, lucky cat, guardian robot, train, footbridges, tunnel mouth and tunnel.
 (function () {
-  const { inst, near, pt, indexed, insts, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
+  const { near } = PLACERS, GROUND = -60;
+  window.VILLE = {};
 
   Object.assign(SCENERY, {
-    // ---------- Ville à plein régime (original map): lit towers on the street grid, signs, megatowers, floodlights, holograms, flying traffic ----------
     ville(h) {
-      const { THREE, scene, S, W, rnd, geo, mat, tx, addMat, clothe, box, concrete, emis, ribbon } = h, GLOWI = { emis: 1 }, beacons = [];
-      let signMats, beams, holos, MV, mvP, mvV, mvC, mvGeo, movers, beaconPts;
-    { // ground: lit street grid seen from above
-      box(5000, 1, 5000, mat('streets', { emis: 1, rep: [70, 70] }), 0, -60.5, 200);
-    }
-    {
-      const emi = (cols, p) => mat('casements', { emissive: 0xffffff, emissiveMap: tx('casementsLit', cols, p) });
-      const masts = [emi(['#ffd27a', '#ffe9b0'], 0.45), emi(['#7af0ff', '#d0f8ff'], 0.4), emi(['#ff5ad0', '#ffd27a', '#7af0ff'], 0.5), emi(['#ffd27a'], 0.12)];
-      const signs = signMats = ['ネオン', 'スピード', '危険', 'ホテル', '電脳', 'BAR', 'NOODLE', '24H'].map((txt, i) => {
-        const c = ['#ff003c', '#00f0ff', '#fcee0a', '#ff4fc8'][i % 4];
-        return mat('signboard', GLOWI, c, txt);
-      });
-      const roofs = [], machines = [], vats = [], D = new THREE.Object3D(); // roofs: slab and parapet, cold units, water tanks (no rnd draw: the city does not move)
-      const overRoof = (m, w, d, y, k) => { const c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), at = (ox, oz) => [m.position.x + c * ox + s * oz, m.position.z - s * ox + c * oz];
-        roofs.push([...at(0, 0), y + 0.6, m.rotation.y, w + 0.6, 1.2, d + 0.6]);
-        if (k >= 0) { machines.push([...at(-0.4 * w, -0.38 * d), y + 1.6, m.rotation.y]); machines.push([...at(-0.4 * w, -0.38 * d + 4), y + 1.6, m.rotation.y]); if (k % 2) vats.push([...at(0.4 * w, -0.4 * d), y + 3.4, 0]); } };
-      for (let gx = -620; gx <= 820; gx += 64) for (let gz = -260; gz <= 780; gz += 64) {
-        const x = gx + rnd() * 24 - 12, z = gz + rnd() * 24 - 12, w = 28 + rnd() * 22, d = 28 + rnd() * 22, top = 24 + rnd() * rnd() * 150;
-        const lim = (W + 4 + 0.71 * Math.max(w, d)) ** 2;
-        if (S.some((s, i) => i % 3 === 0 && (s.x - x) ** 2 + (s.z - z) ** 2 < lim)) continue;
-        const shadows = S.some((s, i) => i % 3 === 0 && (s.x - x) ** 2 + (s.z - z) ** 2 < (Math.sqrt(lim) + 60) ** 2); // only towers within 60 m of the road cast a shadow: all of them cost 1.4 ms per frame in the shadow pass (bench ?perf)
-        const H = top + 60, m = new THREE.Mesh(geo('building', w, H, d), masts[rnd() * masts.length | 0]);
-        m.position.set(x, top - H / 2, z); m.rotation.y = (rnd() - 0.5) * 0.6; m.castShadow = shadows; m.receiveShadow = true; scene.add(m);
-        overRoof(m, w, d, top, roofs.length);
-        if (rnd() < 0.55) { const h2 = 8 + rnd() * 45, tw = w * (0.4 + rnd() * 0.3), td = d * (0.4 + rnd() * 0.3), tm = box(tw, h2, td, m.material, 0, H / 2 + h2 / 2, 0, m); tm.castShadow = shadows; overRoof(m, tw, td, top + h2, -1); } // set-back floor
-        if (rnd() < 0.45) { const ah = 10 + rnd() * 35; box(0.8, ah, 0.8, concrete, w * 0.35, H / 2 + ah / 2, d * 0.35, m); beacons.push(x + w * 0.35, top + ah + 1, z + d * 0.35); } // antenna and red beacon
-        for (let k = rnd() * 4 | 0; k > 0; k--) { // 0 to 3 signs of varied sizes, horizontal or as vertical banners
-          const sm = signs[rnd() * signs.length | 0], sd = rnd() < 0.5 ? -1 : 1, y = Math.max(6, Math.min(top - 5, 6 + rnd() * 45)) - m.position.y;
-          const tall = rnd() < 0.35, sw = tall ? 5 : 10 + rnd() * 14, sh = tall ? 14 + rnd() * 10 : sw / 2, o = (rnd() - 0.5) * 0.5;
-          if (rnd() < 0.5) box(0.5, sh, sw, sm, sd * (w / 2 + 0.3), y, o * d, m); else box(sw, sh, 0.5, sm, o * w, y, sd * (d / 2 + 0.3), m);
-        }
+      const { THREE, scene, S, N, W, geo, mat, tx, addMat, box } = h, GLOWI = { emis: 1 }, DS = THREE.DoubleSide;
+      let a = 20077; const rnd = () => (a = a * 1664525 + 1013904223 >>> 0) / 4294967296; // the city's own draw: nothing else on the map moves with it
+      const facade = (label, k) => mat(label, { emissive: 0xffffff, emissiveMap: tx(label, k, 1) }, k, 0);
+      const MAT = { paintV: mat('paintVille', { side: DS }), neonV: mat('paint', { emis: 1, side: DS, vertexColors: true }), shopsV: mat('shopsVille', { emis: 1, vertexColors: true }), signsV: mat('signsVille', { emis: 1, vertexColors: true }),
+        mast: h.mat('matGray'), fleur: mat('blossomVille', { emissive: 0x24101e }), pavement: mat('pavementVille', { emissive: 0xffffff, emissiveMap: tx('pavementVille', 1), side: DS }, 0) };
+      for (let k = 0; k < 3; k++) MAT['storeys' + k + 'V'] = facade('storeysVille', k); for (let k = 0; k < 4; k++) MAT['tower' + k + 'V'] = facade('towerVille', k);
+      scene.userData.skin = MAT; // for pages/gallery.html
+      // put(shape, x, y, z, ry, scale, ...settings): a model placed once; its geometry is built once per settings, the merge of game.js does the rest
+      const CACHE = new Map(), put = (label, x, y, z, ry = 0, s = 1, ...q) => { const key = label + q.join(), Z = CACHE.get(key) || CACHE.set(key, geo(label, ...q)).get(key); return Object.entries(Z).map(([zn, g]) => { const m = new THREE.Mesh(g, MAT[zn]); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); scene.add(m); return m; }); };
+      // footprints already taken: rectangles [x, z, half-width, half-depth, rotation]; free(r) also keeps `clear` metres between the rectangle and the drivable band
+      const TAKEN = [], axes = r => { const c = Math.cos(r[4]), s = Math.sin(r[4]); return [[c, -s], [s, c]]; };
+      const touch = (p, q) => { const A = axes(p), B = axes(q), dx = q[0] - p[0], dz = q[1] - p[1]; if (Math.hypot(dx, dz) > Math.hypot(p[2], p[3]) + Math.hypot(q[2], q[3])) return false;
+        return [...A, ...B].every(([u, v]) => { const R = (r, X) => r[2] * Math.abs(X[0][0] * u + X[0][1] * v) + r[3] * Math.abs(X[1][0] * u + X[1][1] * v); return Math.abs(dx * u + dz * v) < R(p, A) + R(q, B); }); };
+      const free = (r, clear) => { if (TAKEN.some(q => touch(r, q))) return false; const [X, Z] = axes(r), nx = Math.ceil(r[2] / 2), nz = Math.ceil(r[3] / 2); // a point every 4 m at most, edges included
+        for (let i = -nx; i <= nx; i++) for (let j = -nz; j <= nz; j++) { const u = i / nx * r[2], v = j / nz * r[3], x = r[0] + X[0] * u + Z[0] * v, z = r[1] + X[1] * u + Z[1] * v, s = S[near(h, x, z)]; if (Math.hypot(s.x - x, s.z - z) < W + clear) return false; } return true; };
+      const signMats = ['ネオン', 'スピード', '危険', 'ホテル', '電脳', 'BAR', 'NOODLE', '24H'].map((txt, i) => mat('signboard', GLOWI, ['#ff003c', '#00f0ff', '#fcee0a', '#ff4fc8'][i % 4], txt)), beacons = [], ticks = [];
+      const ctx = { h, rnd, MAT, put, TAKEN, free, touch, signMats, ticks, GROUND, dir: (s, sd) => Math.atan2(sd * s.tz, -sd * s.tx) }; // dir: rotation that turns the front (+Z) of what stands on side sd towards the road
+      VILLE.landmarks(ctx); VILLE.street(ctx);
+
+      box(5000, 1, 5000, mat('streets', { emis: 1, rep: [70, 70] }), 0, GROUND - 0.5, 200); // the lower city: its lit street grid seen from above
+      // ---------- towers: six silhouettes at true storey height, taller away from the road; big signs hang on the ones close to it ----------
+      for (let gx = -640; gx <= 840; gx += 54) for (let gz = -280; gz <= 800; gz += 54) {
+        const x = gx + rnd() * 20 - 10, z = gz + rnd() * 20 - 10, s = S[near(h, x, z)], d = Math.hypot(s.x - x, s.z - z), type = [0, 1, 2, 3, 3, 4, 5, 0, 1, 3][rnd() * 10 | 0], w = 24 + rnd() * 16, dp = type === 2 || type === 5 ? w : 22 + rnd() * 12, ry = (rnd() - 0.5) * 0.5, high = 88 + rnd() * rnd() * 130 + Math.min(40, d * 0.2), seed = 1 + rnd() * 9000 | 0, k = rnd();
+        if (!free([x, z, w / 2 + 2, dp / 2 + 2, ry], 15) && !(d > 45 && free([x, z, w / 3, dp / 3, ry], 15))) continue; const shrunk = !free([x, z, w / 2 + 2, dp / 2 + 2, ry], 15), f = shrunk ? 0.62 : 1; TAKEN.push([x, z, w / 2 * f, dp / 2 * f, ry]);
+        const parts = put('cityTowerVille', x, GROUND, z, ry, 1, type, w * f, high, dp * f, seed, d > 80 ? 1 : 0), tip = parts.map(m => m.geometry.userData.tip).find(Boolean); if (d < 90) parts[0].castShadow = true;
+        const c = Math.cos(ry), sn = Math.sin(ry); if (k < 0.5) beacons.push(x + tip[0] * c, GROUND + tip[1] + 0.6, z - tip[0] * sn);
+        if (d < 170 && k > 0.35) { const tall = k > 0.7, sw = tall ? 5 : 14, sh = tall ? 14 : 7, face = Math.abs((s.x - x) * sn + (s.z - z) * c) > Math.abs((s.x - x) * c - (s.z - z) * sn), o = face ? (s.x - x) * sn + (s.z - z) * c > 0 ? 1 : -1 : (s.x - x) * c - (s.z - z) * sn > 0 ? 1 : -1; // on the wall that looks at the road, above the roofs of the upper street
+          const e = (face ? dp : w) * f / 2 * (type === 4 && face ? 0.8 : type === 2 ? 0.98 : type === 5 ? 0.9 : 1) + 0.35, y = Math.min(high * 0.52, 60 + s.y + 26) + GROUND, m = box(face ? sw : 0.5, sh, face ? 0.5 : sw, signMats[seed % 8], x + (face ? sn : c) * o * e, y, z + (face ? c : -sn) * o * e); m.rotation.y = ry; }
       }
-      for (const [l, g, mt] of [[roofs, geo('blk'), concrete], [machines, geo('clim'), mat('matGray')], [vats, geo('reservoir'), mat('steelMat')]]) {
-        const im = new THREE.InstancedMesh(clothe(g, mt), mt, l.length);
-        l.forEach(([x, z, y, ry, sx = 1, sy = 1, sz = 1], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(sx, sy, sz); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); scene.add(im);
+      { // distant megatowers, out of the fog: silhouettes pricked with windows against the horizon glow; one in three carries a narrower top
+        const far = mat('towerFar', { emis: 1, fog: false }, '#0d0820', ['#ffd27a', '#7af0ff', '#ff5ad0'], 70), im = new THREE.InstancedMesh(geo('blk'), far, 60), D = new THREE.Object3D(); let n = 0; const set = (x, y, z, w, hh) => { D.position.set(x, y, z); D.scale.set(w, hh, w); D.updateMatrix(); im.setMatrixAt(n++, D.matrix); };
+        for (let i = 0; i < 44; i++) { const t = i / 44 * 6.283 + rnd() * 0.1, rad = 1150 + rnd() * 500, hh = 200 + rnd() * rnd() * 600, w = 60 + rnd() * 90, x = 100 + Math.cos(t) * rad, z = 250 + Math.sin(t) * rad; set(x, hh / 2 - 60, z, w, hh); if (i % 3 === 0) set(x, hh - 60 + hh * 0.14, z, w * 0.5, hh * 0.28); }
+        im.count = n; scene.add(im);
       }
-    }
-    // ---------- horizon and city life ----------
-    { // distant megatowers, out of the fog: silhouettes pricked with windows against the horizon glow
-      const far = mat('towerFar', { emis: 1, fog: false }, '#0d0820', ['#ffd27a', '#7af0ff', '#ff5ad0'], 70);
-      const im = new THREE.InstancedMesh(geo('blk'), far, 44), D = new THREE.Object3D(); // a single draw pass for all 44
-      for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + rnd() * 0.1, rad = 1150 + rnd() * 500, h = 200 + rnd() * rnd() * 600, w = 60 + rnd() * 90; D.position.set(100 + Math.cos(a) * rad, h / 2 - 60, 250 + Math.sin(a) * rad); D.scale.set(w, h, w); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }
-      scene.add(im);
-    }
-    // floodlight beams sweeping the sky
-    const beamGeo = geo('beam');
-    beams = [[320, 120], [-120, 330], [520, -120], [80, 660], [-420, 60], [700, 420]].map(([x, z], i) => { const b = new THREE.Mesh(beamGeo, addMat(tx('gradient', ['#5a7cff', '#ff2bd6', '#00f0ff'][i % 3], true), { opacity: 0.5 })); b.position.set(x, -60, z); scene.add(b); return b; });
-    // giant holograms: the signs in pure light, which turn and crackle
-    holos = [[250, 150, 210], [-160, 165, 300], [450, 140, -90], [0, 185, 640], [640, 170, 520]].map(([x, y, z], i) => { const h = new THREE.Mesh(geo('hologram'), addMat(signMats[i].map, { opacity: 0.6 })); h.position.set(x, y, z); scene.add(h); return h; });
-    // traffic: flying vehicles between the towers and headlights in the streets below (one light point each)
-    MV = 110; mvP = new Float32Array(MV * 3); mvV = new Float32Array(MV * 2); mvC = new Float32Array(MV * 3); mvGeo = new THREE.BufferGeometry();
-    for (let i = 0; i < MV; i++) {
-      const air = i < 45, ax = rnd() < 0.5, v = (air ? 35 + rnd() * 60 : 14 + rnd() * 22) * (rnd() < 0.5 ? -1 : 1), cell = 5000 / 70, snap = (p, o) => o + Math.round((p - o) / cell) * cell;
-      let x = -700 + rnd() * 1600, z = -350 + rnd() * 1200;
-      if (!air) { if (ax) z = snap(z, -2300); else x = snap(x, -2500); } // on the ground: aligned with the street grid
-      mvP.set([x, air ? 25 + rnd() * 150 : -59.5, z], i * 3); mvV.set(ax ? [v, 0] : [0, v], i * 2);
-      mvC.set(air ? [[1, 1, 1], [1, 0.1, 0.2], [0.2, 0.9, 1]][i % 3] : [[1, 0.7, 0.3], [1, 1, 0.9]][i % 2], i * 3);
-    }
-    mvGeo.setAttribute('position', new THREE.BufferAttribute(mvP, 3)); mvGeo.setAttribute('color', new THREE.BufferAttribute(mvC, 3));
-    movers = new THREE.Points(mvGeo, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, fog: false })); movers.frustumCulled = false; scene.add(movers);
-    const beaconGeo = new THREE.BufferGeometry(); beaconGeo.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3));
-    beaconPts = new THREE.Points(beaconGeo, new THREE.PointsMaterial({ color: 0xff2030, size: 2, sizeAttenuation: false, fog: false })); scene.add(beaconPts);
-      // sewer grates at the edge of the carriageway: a dark plate, from which game.js sends up a steam plume tinted by the nearest neon (h.steam)
-      const plate = mat('paint', { c: 0x0e0e12 });
-      for (let i = 40; i < h.N; i += 140) { if (h.zone(i, 30) > 0) continue; const s = S[i], sd = (i / 140 | 0) & 1 ? 1 : -1, x = s.x - s.tz * sd * (W - 1.6), z = s.z + s.tx * sd * (W - 1.6); box(1.1, 0.05, 1.1, plate, x, s.y + 0.03, z); h.steam(x, s.y + 0.1, z); }
-      // ---------- landmarks of the lap (no rnd draw: the rest of the city does not move) ----------
-      const steelMat = mat('steelMat'), DS = THREE.DoubleSide;
-      { // the night market (points 13 to 16): a slab on each side of the expressway, stalls smoking, the crowd under clear umbrellas, red lanterns across the street
-        const i0 = pt(h, 13), i1 = pt(h, 16) - 10, n = i1 - i0, D0 = W + 1.6, D1 = W + 15;
-        const slab = mat('paint', { c: 0x2a2630, side: DS });
-        for (const sd of [-1, 1]) { ribbon(i0, n, sd * D0, -0.15, sd * D1, -0.15, slab, 8); ribbon(i0, n, sd * D1, -0.15, sd * D1, 1.1, concrete); ribbon(i0, n, sd * D0, -0.15, sd * D0, -2.2, concrete); ribbon(i0, n, sd * D1, -0.15, sd * D1, -2.2, concrete); }
-        let a = 77; const al = () => (a = a * 1664525 + 1013904223 >>> 0) / 4294967296; // randomness specific to the market
-        const stalls = [], people = [], parap = [], lant = [], wires = [], masts = [], cols = [0xd02030, 0xf4f0e0, 0x109a8a, 0xffb020];
-        for (let i = i0 + 3, k = 0; i < i1 - 2; i += 3, k++) for (const sd of [-1, 1]) { const s = S[i];
-          if ((k + (sd > 0 ? 1 : 0)) % 4 === 3) continue; // gaps between the stalls
-          const [x, z] = edgePt(s, sd, W + 10.5); stalls.push([x, s.y - 0.15, z, Math.atan2(-sd * s.tz, sd * s.tx), 1, 1, 1, cols[(k * 3 + (sd > 0 ? 1 : 0)) % 4]]);
-          if (k % 5 === 1) h.steam(x, s.y + 1.4, z); // steam from the stoves, a few
-        }
-        for (let i = i0 + 8, k = 0; i < i1 - 4; i += 16, k++) { const s = S[i], [x, z] = edgePt(s, k & 1 ? 1 : -1, W + 5); emis(i, x, s.y + 2.2, z, 0xff9a40, 13, 2.2); } // the stoves and bulbs of the stalls spill onto the slab, the crowd and the road edge: one side then the other
-        for (let k = 0; k < 70; k++) { const s = S[i0 + 2 + (al() * (n - 4) | 0)], sd = al() < 0.5 ? -1 : 1, [x, z] = edgePt(s, sd, W + 3.5 + al() * 4.5), ht = 1.55 + al() * 0.3;
-          people.push([x, s.y - 0.15 + ht / 2, z, al() * 6, 1, ht / 1.7, 1]); if (al() < 0.55) parap.push([x, s.y + ht + 0.2, z, 0, 0.9 + al() * 0.3]); }
-        inst(h, geo('boxMesh', 0.5, 1.7, 0.35), mat('paint', { c: 0x3a3448 }), people).userData.keep = 1; // keep: people, never broken (damage-scenery.js)
-        insts(h, 'stallStand', { counterTop: mat('boards', { c: 0x8a6a4a }), stove: mat('paint', { emis: 1, c: 0xff7a20 }), rod: steelMat, cloth: mat('paint', { side: DS }), bulbs: mat('lantern', GLOWI) }, stalls, { tintMat: 'cloth' });
-        const gp = new THREE.ConeGeometry(0.9, 0.45, 10, 1, true); gp.translate(0, -0.22, 0); // umbrella: an open cone, point up
-        inst(h, gp, new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.28, side: DS, depthWrite: false }), parap).userData.keep = 1;
-        inst(h, geo('boxMesh', 0.04, 0.9, 0.04), steelMat, parap.map(p => [p[0], p[1] - 0.6, p[2]])).userData.keep = 1;
-        // the lanterns: a wire every 7 samples between two masts, seven lanterns hanging with the sag of the wire; one line in three lights the street
-        for (let i = i0 + 2, k = 0; i < i1; i += 7, k++) { const s = S[i];
-          for (const sd of [-1, 1]) { const [x, z] = edgePt(s, sd, W + 1.9); wires.push([x, s.y + 3.9 - 0.15, z, 0, 1, 1, 1]); }
-          wires.push([s.x, s.y + 7.6, s.z, h.across(s), 2 * W + 3.8, 0.04, 0.04]);
-          for (let j = 0; j < 7; j++) { const o = (j - 3) / 3 * (W - 1), [x, z] = edgePt(s, 1, o); lant.push([x, s.y + 7.6 - 0.9 * (1 - (o / W) ** 2) - 0.5, z, h.across(s)]); }
-          if (k % 3 === 1) emis(i, s.x, s.y + 6.5, s.z, 0xff2a30, 18, 0.7); }
-        inst(h, geo('boxMesh', 0.2, 7.8, 0.2), steelMat, wires.filter(f => f[4] === 1));
-        inst(h, geo('boxMesh', 1, 1, 1), mat('matGray'), wires.filter(f => f[4] !== 1));
-        inst(h, geo('lanternStreet'), mat('paint', { emis: 1, c: 0xff2a30 }), lant);
-        inst(h, geo('boxMesh', 0.3, 0.12, 0.3), mat('paint', { emis: 1, c: 0xffd05a }), lant.map(p => [p[0], p[1] - 0.46, p[2], p[3]])); // the golden tassel under each lantern
-        box(18, 3.2, 0.4, mat('written', GLOWI, 224, 40, '#2a0408', '#ffd05a', '夜市 MARCHE DE NUIT', 26), ...(s => [s.x, s.y + 9.2, s.z])(S[i0 + 2])).rotation.y = h.across(S[i0 + 2]); // the entrance sign, placed on the first wire
-        emis(i0 + 2, S[i0 + 2].x, S[i0 + 2].y + 6.5, S[i0 + 2].z, 0xffd05a, 14, 0.8); // the entrance sign lights the road under it
+      // floodlight beams sweeping the sky (game.js turns them toward the camera of each view)
+      h.beams.push(...[[320, 120], [-120, 330], [520, -120], [80, 660], [-420, 60], [700, 420]].map(([x, z], i) => { const b = new THREE.Mesh(geo('beam'), addMat(tx('gradient', ['#5a7cff', '#ff2bd6', '#00f0ff'][i % 3], true), { opacity: 0.5 })); b.position.set(x, -60, z); scene.add(b); return b; }));
+      // giant holograms: three signs in pure light, which turn and crackle, and two carps swimming in circles over the roofs
+      const holos = [[250, 150, 210], [0, 185, 640], [640, 170, 520]].map(([x, y, z], i) => { const m = new THREE.Mesh(geo('hologram'), addMat(signMats[[0, 3, 4][i]].map, { opacity: 0.6 })); m.position.set(x, y, z); scene.add(m); return m; });
+      const kg = geo('koiVille'), kois = [[430, 92, -40, 46, 6.5, 0], [-330, 74, 215, 34, 5, 2.4]].map(([x, y, z, r, s, p]) => { const m = new THREE.Mesh(kg, addMat(tx('hologramVille'), { opacity: 0.75, vertexColors: true, depthWrite: true, side: THREE.FrontSide })); m.scale.setScalar(s); m.userData.dyn = 1; m.userData.swim = [x, y, z, r, p]; scene.add(m); return m; });
+      // traffic: points of light between the towers and in the streets below, and a dozen flying taxis near the road
+      const MV = 110, mvP = new Float32Array(MV * 3), mvV = new Float32Array(MV * 2), mvC = new Float32Array(MV * 3), mvGeo = new THREE.BufferGeometry();
+      for (let i = 0; i < MV; i++) {
+        const air = i < 45, ax = rnd() < 0.5, v = (air ? 35 + rnd() * 60 : 14 + rnd() * 22) * (rnd() < 0.5 ? -1 : 1), cell = 5000 / 70, snap = (p, o) => o + Math.round((p - o) / cell) * cell; let x = -700 + rnd() * 1600, z = -350 + rnd() * 1200;
+        if (!air) { if (ax) z = snap(z, -2300); else x = snap(x, -2500); } // on the ground: aligned with the street grid
+        mvP.set([x, air ? 45 + rnd() * 130 : -59.5, z], i * 3); mvV.set(ax ? [v, 0] : [0, v], i * 2); mvC.set(air ? [[1, 1, 1], [1, 0.1, 0.2], [0.2, 0.9, 1]][i % 3] : [[1, 0.7, 0.3], [1, 1, 0.9]][i % 2], i * 3);
       }
-      { // the tunnel entrance into a residential block, like the Chongqing metro: the expressway enters through a hole in the middle of the floors
-        const T = h.T, K = 15, a = S[T.t0], b = S[T.t0 + K], L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L; // axis: the chord of the tunnel's first 30 m, which turns
-        let dev = 0; for (let k = 0; k <= K; k++) { const s = S[T.t0 + k]; dev = Math.max(dev, Math.abs((s.z - a.z) * ux - (s.x - a.x) * uz)); }
-        const tr = W + 2 + dev, w = 2 * tr + 28, d = L + 1, high = 95, low = -60, yl = b.y - 0.3, yh = a.y + 10.3, ry = Math.atan2(ux, uz), c = (L - 1) / 2; // hole: the road passes through without touching the walls despite the bend and the descent
-        const fen = mat('casements', { emissive: 0xffffff, emissiveMap: tx('casementsLit', ['#ffd27a', '#ffe9b0'], 0.45) });
-        const blk = (x0, x1, y0, y1) => { const m = new THREE.Mesh(geo('building', x1 - x0, y1 - y0, d), fen), x = (x0 + x1) / 2;
-          m.position.set(a.x + ux * c + uz * x, (y0 + y1) / 2, a.z + uz * c - ux * x); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); };
-        blk(-w / 2, -tr, low, high); blk(tr, w / 2, low, high); blk(-tr, tr, yh, high); blk(-tr, tr, low, yl);
-        box(2 * tr, 4, 0.5, signMats[4], a.x - ux * 1.3, yh + 3, a.z - uz * 1.3).rotation.y = ry; // sign above the hole
-        emis(T.t0, a.x - ux * 3, a.y + 8, a.z - uz * 3, 0xff003c, 14, 0.9); // its red falls on the road in front of the mouth
-      }
-      h.beams.push(...beams); // game.js turns them toward the camera of each view
+      mvGeo.setAttribute('position', new THREE.BufferAttribute(mvP, 3)); mvGeo.setAttribute('color', new THREE.BufferAttribute(mvC, 3));
+      const movers = new THREE.Points(mvGeo, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, fog: false })); movers.frustumCulled = false; scene.add(movers);
+      const beaconGeo = new THREE.BufferGeometry(); beaconGeo.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3)); const beaconPts = new THREE.Points(beaconGeo, new THREE.PointsMaterial({ color: 0xff2030, size: 2, sizeAttenuation: false, fog: false })); scene.add(beaconPts);
+      const NT = 14, tg = geo('taxiVille'), taxis = Object.entries(tg).map(([zn, g]) => { const m = new THREE.InstancedMesh(g, MAT[zn], NT); m.userData.dyn = 1; m.frustumCulled = false; scene.add(m); return m; }), TD = new THREE.Object3D(), fleet = Array.from({ length: NT }, (_, i) => ({ u: rnd() * N, v: (i & 1 ? 1 : -1) * (7 + rnd() * 8), off: (i & 1 ? 1 : -1) * (5 + rnd() * 9), y: 21 + rnd() * 16 })); // they follow the expressway, 21 m up at least, one direction per side; u = sample, 2 m each
       return (dt, now) => { // signs that blink, crackle or scroll; holograms, traffic, beacons
         signMats.forEach((m, i) => { m.color.setScalar(i % 3 === 0 ? ((now / 400 + i) & 1 ? 1 : 0.25) : i % 3 === 1 && Math.random() < 0.04 ? 0.3 : 1); if (i % 2) m.map.offset.x += dt * 0.12; });
-        holos.forEach((h, i) => { h.rotation.y += dt * 0.25; h.material.opacity = 0.45 + 0.2 * Math.sin(now * 0.004 + i) - (Math.random() < 0.05 ? 0.3 : 0); });
-        for (let i = 0; i < MV; i++) {
-          let x = mvP[i * 3] + mvV[i * 2] * dt, z = mvP[i * 3 + 2] + mvV[i * 2 + 1] * dt;
-          mvP[i * 3] = x < -700 ? x + 1600 : x > 900 ? x - 1600 : x; mvP[i * 3 + 2] = z < -350 ? z + 1200 : z > 850 ? z - 1200 : z;
-        }
-        mvGeo.attributes.position.needsUpdate = true; beaconPts.visible = (now / 700 & 1) === 1;
+        holos.forEach((m, i) => { m.rotation.y += dt * 0.25; m.material.opacity = 0.45 + 0.2 * Math.sin(now * 0.004 + i) - (Math.random() < 0.05 ? 0.3 : 0); });
+        kois.forEach((m, i) => { const [x, y, z, r, p] = m.userData.swim, t = now * 0.00022 + p; m.position.set(x + Math.cos(t) * r, y + Math.sin(t * 3) * 4, z + Math.sin(t) * r); m.rotation.set(0, -t - Math.PI / 2 + Math.sin(now * 0.002 + i) * 0.18, 0); m.material.opacity = 0.7 - (Math.random() < 0.04 ? 0.35 : 0); });
+        fleet.forEach((f, i) => { f.u = (f.u + f.v * dt + N) % N; const s = S[f.u | 0], q = S[((f.u | 0) + 1) % N], t = f.u % 1, y = f.y + s.y * 0.5 + Math.sin(now * 0.001 + i * 2) * 0.8; TD.position.set(s.x + (q.x - s.x) * t - s.tz * f.off, y, s.z + (q.z - s.z) * t + s.tx * f.off); TD.rotation.y = -Math.atan2(s.tz, s.tx) + (f.v < 0 ? Math.PI : 0); TD.updateMatrix(); for (const m of taxis) m.setMatrixAt(i, TD.matrix); }); for (const m of taxis) m.instanceMatrix.needsUpdate = true;
+        for (let i = 0; i < MV; i++) { const x = mvP[i * 3] + mvV[i * 2] * dt, z = mvP[i * 3 + 2] + mvV[i * 2 + 1] * dt; mvP[i * 3] = x < -700 ? x + 1600 : x > 900 ? x - 1600 : x; mvP[i * 3 + 2] = z < -350 ? z + 1200 : z > 850 ? z - 1200 : z; }
+        mvGeo.attributes.position.needsUpdate = true; beaconPts.visible = (now / 700 & 1) === 1; for (const f of ticks) f(dt, now);
       };
     },
   });

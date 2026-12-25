@@ -38,16 +38,6 @@
       R(g, '#c8a064', 0, 0, 32, 32); for (let y = 10; y < 32; y += 7) R(g, '#bc9458', 0, y, 32, 1); for (let i = 0; i < 26; i++) R(g, rand() < 0.5 ? '#d2aa70' : '#b88e54', rand() * 32 | 0, 4 + (rand() * 28 | 0), 2 + (rand() * 3 | 0), 1);
       R(g, '#dcb880', 0, 0, 32, 3); R(g, '#a8824c', 0, 3, 32, 1); R(g, '#a07a48', 0, 29, 32, 3);
     }, 4],
-    // frieze of Immortals on gilded stone: row of guards in profile (spear, quiver, lapis or red robe), cypresses between them, band of rosettes on top (REFS §3); stretched upwards on a 3 m wall
-    frieze: () => [64, 32, (g, { R }) => {
-      R(g, STONE, 0, 0, 64, 32); R(g, '#a88a58', 0, 26, 64, 6); R(g, '#a88a58', 0, 4, 64, 1);
-      R(g, '#a88a58', 0, 0, 64, 1); for (let x = 2; x < 64; x += 6) { R(g, GOLD_COL, x, 1, 3, 3); R(g, '#a88a58', x + 1, 2, 1, 1); } // band of rosettes (no crenels: REFS §2)
-      for (let k = 0; k < 4; k++) { const x = k * 16 + 3, coat = k & 1 ? LAPIS : RED;
-        R(g, '#5a3a20', x + 1, 8, 3, 3); R(g, '#2a1a10', x, 7, 3, 2); R(g, '#2a1a10', x + 3, 10, 1, 3); // head, headdress, beard
-        R(g, coat, x, 11, 5, 11); R(g, GOLD_COL, x, 15, 5, 1); R(g, '#5a3a20', x + 1, 22, 1, 3); R(g, '#5a3a20', x + 3, 22, 1, 3); // robe, ceinture, pieds
-        R(g, '#4a3020', x + 6, 5, 1, 20); R(g, GOLD_COL, x + 5, 4, 3, 2); R(g, GOLD_COL, x - 1, 12, 2, 7); // lance, pointe, carquois
-        R(g, CYPRESS, x + 10, 10, 3, 14); R(g, CYPRESS, x + 11, 7, 1, 3); R(g, '#5a3a20', x + 11, 24, 1, 2); } // cypress
-    }],
     // tile: turquoise and lapis tiles with ivory and gold arabesques, 1 m per tile
     ceramic: () => [32, 32, (g, { R }) => {
       R(g, TEAL, 0, 0, 32, 32); for (const [x, y] of [[0, 0], [16, 16]]) R(g, LAPIS, x, y, 16, 16);
@@ -64,11 +54,6 @@
       R(g, STONE_GRAY, 0, 0, 32, 32); for (let i = 0; i < 90; i++) { const x = rand() * 30 | 0, y = rand() * 30 | 0; R(g, '#5a5448', x, y, 2, 1); R(g, '#b0a898', x, y + 1, 2, 1); }
       R(g, GOLD_COL, 0, 0, 32, 1); R(g, GOLD_COL, 0, 31, 32, 1);
     }, 2],
-    // wings of the bulls: feathers in rows, stone and gold
-    wings: () => [32, 32, (g, { R }) => {
-      R(g, '#9a9282', 0, 0, 32, 32); for (let y = 0; y < 32; y += 4) for (let x = (y & 4) * 0.5; x < 32; x += 4) { R(g, '#6a6258', x, y, 1, 4); R(g, '#c8c0b0', x + 1, y + 3, 3, 1); }
-      R(g, GOLD_COL, 0, 0, 32, 2);
-    }],
     // bazaar brick arcades: dark pointed arches (shops), tile frames, brick courses
     arcades: () => [64, 32, (g, o) => {
       const { R, veil } = o; R(g, BRICK, 0, 0, 64, 32); veil(g, 0.3, () => { for (let y = 0; y < 32; y += 2) R(g, '#5a3020', 0, y, 64, 1); });
@@ -80,12 +65,6 @@
     awning: (a, b) => [32, 16, (g, { R }) => { R(g, b, 0, 0, 32, 16); for (let x = 0; x < 32; x += 8) { R(g, a, x, 0, 4, 16); R(g, b, x + 4, 0, 4, 16); } R(g, IVORY, 0, 13, 32, 1); for (let x = 0; x < 32; x += 4) R(g, a, x, 14, 2, 2); }, 4], // 0.5 m bands: finer, they blended into white at a distance
     // nose of the grand stairs' steps, set on the roadway
     stepsPerse: () => [32, 16, (g, { R }) => { R(g, '#b8a07c', 0, 0, 32, 16); R(g, '#a88e70', 0, 9, 32, 7); R(g, '#3e342d', 0, 0, 32, 4); R(g, '#f0e0c0', 0, 4, 32, 1); for (const x of [0, 11, 22]) R(g, '#6a5a48', x, 3, 1, 13); }], // large slabs: step joints and long joints // REFS §2: low stone steps, shadow nose and light edge
-    // palace façade seen from afar (backlit): central iwan, arcades on two levels, tile frieze, flat roof
-    palace: () => [64, 32, (g, { R }) => {
-      R(g, '#b0905a', 0, 0, 64, 32); R(g, TEAL, 0, 4, 64, 2); R(g, '#8a6a40', 0, 0, 64, 2);
-      for (let y of [8, 19]) for (let x = 2; x < 64; x += 6) { if (x > 24 && x < 40) continue; R(g, '#3a2418', x, y, 4, 8); R(g, LAPIS, x, y, 4, 1); }
-      R(g, LAPIS, 25, 6, 14, 26); R(g, '#2a1a10', 27, 10, 10, 22); R(g, GOLD_COL, 25, 6, 14, 1);
-    }],
     // miniature sky: ivory cloud scrolls outlined in gold on a transparent background, for flat panels in the distance
     volute: () => [64, 32, (g, { R }) => {
       g.clearRect(0, 0, 64, 32);
@@ -115,32 +94,8 @@
     }],
     // REFS §2-3: band of eight-petalled rosettes (crowning the stairs)
     rosettes: () => [8, 32, (g, { R }) => { R(g, '#8a7050', 0, 0, 8, 32); for (let y = 4; y < 32; y += 8) { R(g, '#d8c098', 2, y - 2, 5, 5); R(g, '#d8c098', 1, y - 1, 7, 3); R(g, '#d8c098', 3, y - 3, 3, 7); R(g, GOLD_COL, 3, y, 3, 1); R(g, GOLD_COL, 4, y - 1, 1, 3); } }], // set on a vertical strip: x up the height, y along
-    // REFS §6-7: winged bull in high relief on the Gate's jamb, in profile, dark stone on gilded stone; human = bearded head with tiara (lamassu), otherwise bull's head; right = head to the right of the image
-    lamassuRelief: (human, rightDir) => [48, 64, (g, { R }) => { // to the proportions of the jamb (7.6 × 10.5 m)
-      if (rightDir) { g.translate(48, 0); g.scale(-1, 1); }
-      const S1 = '#5a524a', S2 = '#7a7064', AI = '#e0d4b8', AI2 = '#2e5e9e';
-      R(g, '#c4a478', 0, 0, 48, 64); R(g, '#8a6e48', 0, 0, 48, 2); R(g, '#8a6e48', 0, 62, 48, 2);
-      for (let r = 0; r < 7; r++) { const y = 6 + r * 3.5 | 0, x = 14 + r * 2; R(g, AI2, x - 1, y - 1, 46 - x, 4); R(g, AI, x, y, 45 - x, 2); for (let k = x + 2; k < 46; k += 4) R(g, AI2, k, y, 1, 2); } // the large light wing, feather by feather, rising backwards
-      R(g, S1, 12, 31, 33, 12); R(g, S2, 14, 33, 28, 2); R(g, S1, 44, 31, 3, 11); // corps, queue
-      for (const x of [13, 18, 35, 40]) { R(g, S1, x, 43, 4, 16); R(g, '#241f1c', x - 1, 58, 6, 3); } // pattes, sabots
-      R(g, S1, 7, 22, 9, 17); // poitrail
-      if (human) { R(g, S2, 2, 16, 9, 8); R(g, '#241f1c', 2, 23, 9, 9); for (let y = 24; y < 32; y += 2) R(g, '#7a7064', 3, y, 7, 1); R(g, '#f0b840', 1, 6, 11, 10); R(g, '#8a6a20', 1, 9, 11, 1); R(g, '#8a6a20', 1, 12, 11, 1); R(g, '#c4a478', 5, 19, 2, 1); } // frontal head, curled beard, gold horned tiara
-      else { R(g, S2, 0, 20, 10, 8); R(g, S1, 0, 25, 5, 4); R(g, '#f0b840', 4, 13, 2, 7); R(g, '#f0b840', 8, 12, 2, 8); R(g, '#c4a478', 5, 22, 2, 1); } // bull's head, gold horns
-    }],
     // REFS §1: large slab joints on the royal road's roadway, transparent elsewhere (the engine's markings remain visible); x across, y along
     joints: () => [32, 32, (g, { R }) => { g.clearRect(0, 0, 32, 32); R(g, '#7a6a58', 0, 0, 32, 1); R(g, '#7a6a58', 0, 16, 32, 1); }], // cross joints only, light: no checkerboard or patches
-    // REFS §15: mud-brick façade of a house: ochre render, two small windows with wooden grilles, low door, tile band under the roof; 8 m
-    facadeRaw: () => [32, 32, (g, { R, rand }) => { R(g, '#c49a5e', 0, 0, 32, 32); for (let i = 0; i < 40; i++) R(g, rand() < 0.5 ? '#d4aa70' : '#b08850', rand() * 32 | 0, rand() * 32 | 0, 2, 1);
-      R(g, TEAL, 0, 2, 32, 1); for (const x of [4, 22]) { R(g, '#3a2418', x, 8, 6, 7); R(g, '#8a5a30', x, 11, 6, 1); R(g, '#8a5a30', x + 3, 8, 1, 7); } R(g, '#5a3a20', 13, 20, 6, 12); R(g, '#3a2418', 14, 21, 4, 11); R(g, '#a07040', 12, 19, 8, 1); }, 8],
-    // REFS §9: Kuh-e Rahmat limestone, honey grey in horizontal strata, darker scree at the foot
-    strata: () => [64, 64, (g, { R, rand }) => { R(g, '#8a7c6c', 0, 0, 64, 64); for (let y = 0; y < 64; y += 5 + (rand() * 4 | 0)) { R(g, '#5f5046', 0, y, 64, 1); R(g, '#a8987e', 0, y + 1, 64, 1); }
-      for (let i = 0; i < 120; i++) R(g, rand() < 0.5 ? '#6e6052' : '#9a8a76', rand() * 64 | 0, rand() * 64 | 0, 2 + (rand() * 4 | 0), 1); R(g, '#5f5046', 0, 56, 64, 8); }, 40],
-    // REFS §3: panel of the lion attacking the bull, the emblem of the stairs (corner triangles)
-    lionBull: () => [32, 32, (g, { R }) => {
-      R(g, '#bca07a', 0, 0, 32, 32); R(g, '#8a7050', 0, 0, 32, 2); R(g, '#8a7050', 0, 30, 32, 2);
-      R(g, '#7a7068', 4, 14, 20, 9); R(g, '#7a7068', 22, 9, 6, 7); R(g, '#7a7068', 5, 23, 2, 6); R(g, '#7a7068', 20, 23, 2, 6); R(g, '#4a4440', 27, 7, 1, 3); R(g, '#4a4440', 23, 6, 1, 3); // the bull, horns
-      R(g, '#a87a3a', 6, 6, 12, 8); R(g, '#c8963a', 3, 3, 7, 7); R(g, '#a87a3a', 15, 12, 3, 7); R(g, '#a87a3a', 6, 13, 2, 6); R(g, '#6a4a20', 4, 4, 2, 2); // the lion rearing on its back, mane
-    }],
     // REFS §6, §8: rendered mud-brick (kahgel), ochre, scattered straw, faded courses; 4 m
     brickRaw: () => [32, 32, (g, { R, rand }) => {
       R(g, '#c49a5e', 0, 0, 32, 32); for (let y = 0; y < 32; y += 4) R(g, '#b48a52', 0, y, 32, 1);
@@ -151,11 +106,6 @@
       R(g, '#c49a5e', 0, 0, 64, 64); for (let y = 0; y < 56; y += 4) R(g, '#b48a52', 0, y, 64, 1); R(g, '#8a7c6c', 0, 56, 64, 8); R(g, '#6a5e50', 0, 56, 64, 1); R(g, '#4a4440', 0, 0, 64, 5); R(g, '#7a6e60', 0, 5, 64, 1);
       for (const x of [6, 38]) { R(g, '#3a3430', x, 18, 20, 36); R(g, '#1e1a18', x + 4, 26, 12, 28); R(g, '#4a4440', x - 3, 15, 26, 3); R(g, '#6a6056', x - 3, 14, 26, 1); R(g, '#7a6e60', x + 5, 34, 2, 10); R(g, '#7a6e60', x + 13, 34, 2, 10); } // straight cavetto cornice above the windows (the terraces made merlons); at the top, a continuous dark coping: the roofline stays straight against the sky
     }, 16],
-    // REFS §5: black-stone door surround: cavetto cornice, jambs with reliefs (the king on his throne under the parasol), dark void
-    doorStone: () => [32, 64, (g, { R }) => {
-      R(g, '#3e3834', 0, 0, 32, 64); R(g, '#141010', 8, 16, 16, 48); for (let k = 0; k < 4; k++) R(g, k & 1 ? '#5a524a' : '#2e2824', k, 4 + 2 * k, 32 - 2 * k, 2); R(g, '#6a6056', 0, 2, 32, 2);
-      for (const x of [1, 25]) { R(g, '#5a524a', x + 1, 24, 4, 3); R(g, '#7a3a2a', x + 1, 27, 4, 12); R(g, '#5a524a', x, 39, 6, 2); R(g, GOLD_COL, x, 20, 6, 2); R(g, '#5a524a', x + 2, 22, 1, 2); } // the king (red robe), the throne, the gold parasol
-    }],
     // REFS §5: cedar ceiling with painted coffers (lapis, red, gold); 6 m
     ceilingCedar: () => [32, 32, (g, { R }) => {
       R(g, '#6a4424', 0, 0, 32, 32); for (const [x, y] of [[2, 2], [18, 2], [2, 18], [18, 18]]) { R(g, '#1d3a8a', x, y, 12, 12); R(g, RED, x + 3, y + 3, 6, 6); R(g, GOLD_COL, x + 5, y + 5, 2, 2); }
@@ -189,16 +139,28 @@
     }],
     // REFS §15: plain fields in strips: wheat, alfalfa, ploughed land; 12 m
     field: (a, b) => [32, 32, (g, { R }) => { R(g, a, 0, 0, 32, 32); for (let x = 0; x < 32; x += 4) R(g, b, x, 0, 1, 32); }, 12],
-    // REFS §10: sunken flowerbed: flowers in rows (roses, marigolds), grass; 4 m
-    flowerbed: () => [32, 32, (g, { R }) => {
-      R(g, '#4a7a34', 0, 0, 32, 32); for (let y = 2; y < 32; y += 6) for (let x = (y % 12) ? 1 : 4; x < 32; x += 6) { R(g, ['#c8323c', '#f0c020', '#f4ead0', '#e87a2a'][(x + y) % 4], x, y, 2, 2); R(g, '#3a6a2a', x, y + 2, 2, 1); }
-    }, 4],
     // REFS §13: muqarnas of the portal vault: tiered cells, lapis, turquoise, ivory, gold
     muqarnas: () => [32, 32, (g, { R }) => {
       R(g, LAPIS, 0, 0, 32, 32); for (let y = 0; y < 32; y += 8) for (let x = (y & 8) ? 4 : 0; x < 32; x += 8) { R(g, TEAL, x, y, 7, 6); R(g, IVORY, x + 1, y + 6, 5, 1); R(g, '#12245a', x + 2, y + 1, 3, 4); R(g, GOLD_COL, x + 3, y, 1, 1); }
     }, 3],
     // REFS §13: inscription band of the portal, ivory letters on lapis (a motif, not text)
     inscription: () => [64, 8, (g, { R }) => { R(g, LAPIS, 0, 0, 64, 8); R(g, GOLD_COL, 0, 0, 64, 1); R(g, GOLD_COL, 0, 7, 64, 1); for (let x = 1; x < 64; x += 3) { R(g, IVORY, x, 2 + (x % 2), 1, 4 - (x % 2)); if (x % 9 === 1) R(g, IVORY, x, 2, 3, 1); } }],
+    // ---------- grounds of the sculpted shapes: pale, the tint is in the vertices ----------
+    // fine grain for everything small (leaves, wool, cloth, clay): near white, so the vertex colours stay clean; 4 m
+    grainPerse: () => [64, 64, (g, { R, rand }) => { R(g, '#ececec', 0, 0, 64, 64); for (let i = 0; i < 420; i++) R(g, ['#ffffff', '#d8d8d8', '#c4c4c4'][rand() * 3 | 0], rand() * 64 | 0, rand() * 64 | 0, 1 + (rand() * 2 | 0), 1); }, 4],
+    // earth render (kahgel): warm ochre, chopped straw, soft trowel marks, a few hairline cracks and patches of a paler coat; 4 m
+    mudPerse: () => [64, 64, (g, { R, rand, veil }) => { R(g, '#dcb47c', 0, 0, 64, 64); for (let i = 0; i < 9; i++) R(g, rand() < 0.5 ? '#e4be88' : '#d2a870', rand() * 56 | 0, rand() * 60 | 0, 8 + (rand() * 16 | 0), 2 + (rand() * 4 | 0)); for (let i = 0; i < 150; i++) R(g, ['#f0d09c', '#c49a62', '#b88c56'][rand() * 3 | 0], rand() * 64 | 0, rand() * 64 | 0, 2, 1);
+      veil(g, 0.5, () => { for (let i = 0; i < 4; i++) { let x = rand() * 64 | 0, y = rand() * 40 | 0; for (let k = 0; k < 9; k++) { R(g, '#a07a4a', x & 63, y++, 1, 1); x += (rand() * 3 | 0) - 1; } } }); }, 4],
+    // pale yellow brick of the bazaar and the caravanserai: courses of 25 x 12 cm bricks, every fourth course turned on end; 2 m
+    brickPerse: () => [64, 64, (g, { R, rand }) => { R(g, '#a8784c', 0, 0, 64, 64); for (let y = 0, r = 0; y < 64; y += 4, r++) { const w = r % 4 === 3 ? 4 : 8; for (let x = (r & 1) * w / 2 - w; x < 64; x += w) R(g, ['#d8a870', '#cc9a62', '#e0b47c', '#c08c58'][rand() * 4 | 0], x, y, w - 1, 3); } }, 2],
+    // dressed limestone: fine chisel strokes, faint beds; 4 m
+    stonePerse: () => [64, 64, (g, { R, rand }) => { R(g, '#e0d8c8', 0, 0, 64, 64); for (let i = 0; i < 260; i++) R(g, ['#f0e8da', '#cec4b2', '#bcb09c'][rand() * 3 | 0], rand() * 64 | 0, rand() * 64 | 0, 1, 1 + (rand() * 3 | 0)); for (const y of [0, 32]) R(g, '#b4a894', 0, y, 64, 1); }, 4],
+    // moucharabieh: walnut lattice of eight-pointed stars, 60 cm per star; on: a lamp shines behind it
+    latticePerse: (on = 0) => [32, 32, (g, { R }) => { R(g, on ? '#ffc860' : '#3a2416', 0, 0, 32, 32); const w = on ? '#8a5228' : '#b07a48'; for (const [x, y] of [[0, 0], [16, 0], [0, 16], [16, 16]]) { R(g, w, x, y, 16, 2); R(g, w, x, y, 2, 16); for (let k = 0; k < 8; k++) { R(g, w, x + 1 + k, y + 8 - k, 1, 2); R(g, w, x + 8 + k, y + 1 + k, 1, 2); R(g, w, x + 1 + k, y + 8 + k, 1, 2); R(g, w, x + 8 + k, y + 15 - k, 1, 2); } if (on) R(g, '#fff0b0', x + 7, y + 7, 4, 4); } }, 1.2],
+    // stone of the carved walls: large plain panel between a band of rosettes on top and a ground line below (the figures are in relief); one wall height by 4 m
+    friezeStone: () => [64, 32, (g, { R, rand }) => { R(g, '#d8b888', 0, 0, 64, 32); for (let i = 0; i < 60; i++) R(g, rand() < 0.5 ? '#e4c698' : '#c8a876', rand() * 64 | 0, 5 + (rand() * 22 | 0), 2, 1); for (const x of [0, 32]) R(g, '#b89868', x, 5, 1, 22); R(g, '#a88a58', 0, 0, 64, 5); for (let x = 2; x < 64; x += 6) { R(g, GOLD_COL, x, 1, 3, 3); R(g, '#a88a58', x + 1, 2, 1, 1); } R(g, '#b89464', 0, 27, 64, 5); R(g, '#e8d0a4', 0, 27, 64, 1); }],
+    // the thin roadway without its puddles (under the setting sun they threw back hard white patches): the same drawing, the alpha holes filled in with the paving colour
+    roadwayPerse: (...a) => { const [w, ht, drawing, ...r] = TEXTURES.roadwayFine(...a); return [w, ht, (g, o) => { drawing(g, o); g.globalCompositeOperation = 'destination-over'; o.R(g, a[0], 0, 0, w, ht); g.globalCompositeOperation = 'source-over'; }, ...r]; },
     // REFS §15: nomad black tent (goat hair), light panels
     tent: () => [16, 16, (g, { R }) => { R(g, '#242020', 0, 0, 16, 16); for (let x = 0; x < 16; x += 4) R(g, '#3a3430', x, 0, 1, 16); R(g, '#7a6a58', 0, 14, 16, 2); }],
   });

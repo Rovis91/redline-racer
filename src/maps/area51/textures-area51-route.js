@@ -40,5 +40,7 @@
       veil(g, 0.12, () => { for (let i = 0; i < 3; i++) R(g, '#7a8ea0', 4 + rand() * 50 | 0, rand() * 60 | 0, 5 + rand() * 8 | 0, 2); }); // dull sheen of oil
       R(g, '#d9a82c', 12, 40, 2, 24); veil(g, 0.4, () => { for (let i = 0; i < 20; i++) R(g, '#000', 12, 40 + rand() * 24 | 0, 2, 1); });
     }, 8],
+    // corner board: one black chevron on lit yellow, pointing to +u (a board to the left turns its own u round), a black rim
+    virageArea51: () => [32, 32, (g, { R }) => { R(g, '#14161c', 0, 0, 32, 32); R(g, '#ffe02a', 1, 1, 30, 30); g.fillStyle = '#14161c'; g.beginPath(); for (const [x, y] of [[6, 3], [16, 3], [27, 16], [16, 29], [6, 29], [17, 16]]) g.lineTo(x, y); g.fill(); }],
   });
 })();

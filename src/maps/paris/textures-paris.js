@@ -1,9 +1,9 @@
 // Textures specific to "paris": complements the catalogue in textures.js (same conventions: flat for what emits light, drawn otherwise, random via o.rand).
 Object.assign(TEXTURES, {
-  // granite setts: 4 m per tile, rows of 12 × 9 cm setts with staggered joints, uneven tints, dark joints, a few worn lighter setts
+  // granite setts: 4 m per tile, rows of 12 × 9 cm setts with staggered joints; pale and warm, joints barely darker: the dark, cold asphalt stands out on them, and the grid does not read as large blocks in 270 lines
   cobbles: () => [128, 128, (g, { R, rand }) => {
-    R(g, '#3e3c3a', 0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 3) for (let x = -(y % 6 ? 2 : 0); x < 128; x += 4) { const v = 98 + rand() * 34 | 0, u = rand() < 0.04 ? 30 : 0; R(g, `rgb(${v + u},${v - 3 + u},${v - 8 + u})`, x, y, 3, 2); }
+    R(g, '#7d7468', 0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 3) for (let x = -(y % 6 ? 2 : 0); x < 128; x += 4) { const v = 158 + rand() * 24 | 0, u = rand() < 0.04 ? 16 : 0; R(g, `rgb(${v + u},${v - 9 + u},${v - 24 + u})`, x, y, 3, 2); }
   }, 4],
   // pavement: 1 m × 50 cm slabs with staggered joints, light asphalt tint, stains and chewing gum
   slabs: () => [64, 64, (g, { R, rand }) => {
@@ -73,29 +73,12 @@ Object.assign(TEXTURES, {
       for (let i = 0; i < 10; i++) R(g, ['#5a2a3a', '#2a4a7a', '#7a6a3a'][rand() * 3 | 0], x + 1 + (rand() * 10 | 0), y0 + 4 + (rand() * 20 | 0), 1, 2); R(g, '#c8bca2', x + 5, y0 + 2, 2, 24); }
     R(g, '#a89c84', 0, 31, 64, 2); veil(g, 0.15, () => { for (let i = 0; i < 6; i++) R(g, '#000', rand() * 64 | 0, rand() * 20 | 0, 1, 10 + rand() * 20 | 0); });
   }, 8],
-  // carved stone: figures in high relief, lit from above (light top, shaded bottom), on a background of dressed stone
+  // carved stone: figures in relief, lit from above (light heads and shoulders, shade behind), on a background of dressed stone
   basRelief: () => [64, 64, (g, { R, rand, veil }) => {
     R(g, '#a89676', 0, 0, 64, 64);
-    for (let i = 0; i < 22; i++) { const x = rand() * 58 | 0, y = rand() * 54 | 0, w = 3 + rand() * 6 | 0, h = 6 + rand() * 10 | 0; R(g, '#5e5038', x + 1, y + 2, w, h); R(g, '#e8dcc0', x, y, w, h - 2); R(g, '#d4c4a2', x, y + 2, w, h - 4); }
+    for (let y = 1; y < 60; y += 21) for (let x = 1 + (rand() * 3 | 0); x < 58; x += 6 + (rand() * 3 | 0)) { const h = 15 + (rand() * 3 | 0), y0 = y + 19 - h; R(g, '#6e5e42', x + 1, y0 + 1, 5, h); R(g, '#e8dcc0', x + 1, y0, 2, 3); R(g, '#d4c4a2', x, y0 + 3, 4, 7); R(g, '#e8dcc0', x, y0 + 3, 4, 1); R(g, '#c4b490', x, y0 + 10, 1, h - 10); R(g, '#c4b490', x + 3, y0 + 10, 1, h - 10); } // a file of figures, three rows per tile
     veil(g, 0.3, () => { R(g, '#000', 0, 0, 64, 1); R(g, '#000', 0, 63, 64, 1); });
   }, 8],
-  // fine Haussmann facade (128 px, 6 px/m): the drawing of facadeParis (textures.js) runs first, unchanged, then is enlarged twice:
-  // same rnd draws (the scenery doesn't move), same lit windows. On top, drawn with rand: stone sills, light surrounds, small glazing bars,
-  // railings of the long balconies, zinc joints, ground-floor shopfronts in rusticated stone (the dark band is no longer a flat black)
-  facadeParisFine: (p, low) => { const [, , d] = TEXTURES.facadeParis(p, low); return [128, 128, (g, o) => {
-    const { R, rand, veil } = o; d(g, o); const t = document.createElement('canvas'); t.width = t.height = 64; t.getContext('2d').drawImage(g.canvas, 0, 0, 64, 64, 0, 0, 64, 64);
-    g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, 64, 64, 0, 0, 128, 128);
-    veil(g, 0.1, () => { for (let y = 22; y < 104; y += 4) R(g, '#000', 0, y, 128, 1); for (let i = 0; i < 500; i++) R(g, rand() < 0.5 ? '#fff' : '#000', rand() * 128 | 0, 18 + rand() * 86 | 0, 2, 1); }); // sills, stone grain
-    veil(g, 0.2, () => { for (let x = 1; x < 128; x += 4) R(g, '#000', x, 0, 1, 18); }); // vertical zinc joints
-    const nf = low ? 2 : 5, hf = low ? 24 : 12;
-    for (let f = 0; f < nf; f++) for (let x = 8; x < 128; x += 16) { const y = 24 + f * (low ? 36 : 16);
-      veil(g, 0.45, () => { R(g, '#f4ecd8', x - 1, y - 2, 10, 2); R(g, '#f4ecd8', x - 1, y, 1, hf); R(g, '#f4ecd8', x + 8, y, 1, hf); }); // lintel and light stone reveals
-      veil(g, 0.5, () => { R(g, '#2a2e36', x + 3, y, 2, hf); R(g, '#2a2e36', x, y + (hf >> 1), 8, 1); }); } // petits-bois
-    if (!low) for (const y of [36, 84]) { R(g, '#26262c', 0, y, 128, 1); veil(g, 0.7, () => { for (let x = 0; x < 128; x += 2) R(g, '#26262c', x, y + 1, 1, 3); }); R(g, '#26262c', 0, y + 4, 128, 1); } // balcons filants
-    R(g, '#b8ad98', 0, 104, 128, 24); veil(g, 0.25, () => { for (let y = 108; y < 128; y += 5) R(g, '#000', 0, y, 128, 1); }); // ground floor in rusticated stone
-    for (let x = 6; x < 128; x += 32) { R(g, '#2a2622', x, 108, 20, 20); veil(g, 0.35, () => R(g, '#9ab0c8', x + 2, 110, 16, 6)); R(g, '#4a4640', x + 9, 108, 2, 20); } // ground-floor bays, reflection
-    for (let x = 4; x < 128; x += 32) R(g, x % 64 > 30 ? '#c8102e' : '#1d4a3a', x, 104, 24, 4); // awning valances, as before
-  }]; },
   // tunnel of the lanes on the embankment, wall (128 px: x from 0 = top to 128 = bottom, y along the road, 16 m): the wall drawing (textures.js) runs first
   // to draw rnd as before, then covered over: painted concrete at the top, lit strip in boxed panels, bevelled cream tiles with joints, green band, grimy skirting
   wallFaceParis: (neonC, p, tiles) => { const [, , d] = TEXTURES.wallFace(neonC, p, tiles); return [128, 128, (g, o) => {
@@ -109,11 +92,11 @@ Object.assign(TEXTURES, {
     veil(g, 0.25, () => { for (let i = 0; i < 40; i++) R(g, '#000', 60 + rand() * 50 | 0, rand() * 128 | 0, 1 + (rand() * 2 | 0), 4 + (rand() * 20 | 0)); }); // coulures
     R(g, p[3], 116, 0, 12, 128);
   }]; },
-  // tunnel ceiling (128 px): the ceiling drawing runs first (rnd), then board-marked concrete slabs with joints, cable tray, damp stains
+  // tunnel vault, one tile per facet (128 px: x across, 1.6 m; y along the road, 16 m): the ceiling drawing runs first (rnd), then three courses of smoked stone with staggered joints, damp stains
   ceilingParis: pp => { const [, , d] = TEXTURES.ceiling(pp); return [128, 128, (g, o) => {
-    const { R, rand, veil } = o; d(g, o); R(g, pp[0], 0, 0, 128, 128);
-    veil(g, 0.2, () => { for (let i = 0; i < 500; i++) R(g, rand() < 0.5 ? '#000' : '#fff', rand() * 128 | 0, rand() * 128 | 0, 1 + (rand() * 3 | 0), 1); for (let y = 0; y < 128; y += 16) R(g, '#000', 0, y, 128, 1); });
-    veil(g, 0.3, () => { for (let i = 0; i < 6; i++) { const x = rand() * 110 | 0, y = rand() * 110 | 0; R(g, '#000', x, y, 10 + (rand() * 14 | 0), 6 + (rand() * 10 | 0)); } }); // damp
-    R(g, pp[3], 0, 62, 128, 3); R(g, pp[3], 56, 0, 14, 128); veil(g, 0.4, () => { for (let y = 0; y < 128; y += 8) R(g, '#000', 56, y, 14, 1); }); // central joint, cable tray and its clips
+    const { R, rand, veil } = o; d(g, o); R(g, '#4a463f', 0, 0, 128, 128);
+    for (let c = 0; c < 3; c++) for (let y = -4; y < 128; y += 8) { const v = rand() * 14 | 0; R(g, `rgb(${92 + v},${86 + v},${76 + v})`, c * 43 + 2, y + (c & 1) * 4, 40, 7); }
+    veil(g, 0.16, () => { for (let i = 0; i < 200; i++) R(g, rand() < 0.6 ? '#000' : '#fff', rand() * 128 | 0, rand() * 128 | 0, 6 + (rand() * 10 | 0), 1); });
+    veil(g, 0.25, () => { for (let i = 0; i < 5; i++) R(g, '#000', 0, rand() * 116 | 0, 128, 3 + (rand() * 7 | 0)); }); // damp
   }]; },
 });

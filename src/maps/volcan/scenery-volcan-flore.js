@@ -11,8 +11,9 @@
       const u = frac(i * 7 + k, sd + 3), v = frac(i * 7 + k, sd + 11), off = sd < 0 ? (farm ? 0.7 + u * 3.6 : 0.8 + u * u * 44) : 0.8 + u * 9, [x, z] = beside(pk + (v - 0.5) * STEP, sd, off), y = g.hAt(x, z);
       if (y < s.y - 2.5 || y > s.y + 30 || slope(x, z) > 0.75) continue;
       const t = frac(i * 7 + k, sd + 17), r = 0.5 + frac(i * 7 + k, sd + 23) * 0.6, ry = v * 6.28, c = t < 0.4 ? 'tussock' : t < 0.7 ? 'tuft' : 'scrub';
-      if (alt < 0.5) set('rocherVolcan', x, z, { m: 'lichenRock', a: [r * 2, r * 1.3, r * 2, i + k] });
-      else if (c === 'scrub') set('buissonVolcan', x, z, { ry, a: [r * 1.3, i + k, c] });
-      else set('touffeVolcan', x, z, { ry, a: [r, i + k, c] });
-      if (!(n++ % 9)) set('rocherVolcan', x + 1.5, z + 1, { m: 'lichenRock', a: [r * 1.8, r, r * 1.6, i] }); } }
+      const steep = off > 6 && slope(x, z) > 0.4; // in the rock cuts a lichen boulder is only a pale wedge between the columns
+      if (alt < 0.5) { if (!steep) set('rocherVolcan', x, z, { m: 'lichenRock', a: [r * 2, r * 1.3, r * 2, (i + k) % 4] }); }
+      else if (c === 'scrub') set('buissonVolcan', x, z, { ry, a: [Math.round(r * 5) / 4, (i + k) % 2] });
+      else set('touffeVolcan', x, z, { ry, s: r * 2, a: [0.5, (i * 3 + k) % 8, c] });
+      if (!(n++ % 9) && !steep) set('rocherVolcan', x + 1.5, z + 1, { m: 'lichenRock', a: [r * 1.8, r, r * 1.6, i % 4] }); } }
 };

@@ -7,7 +7,7 @@
   const SANS = 'italic 900 Spx "Arial Black", "Arial Bold", Arial, sans-serif', BODY = 'bold Spx Verdana, Tahoma, sans-serif';
   const ICON = { solo: 0, glisse: 1, raceCase: 2, broken: 3, elim: 4, tourAll: 2 };
   const SURFACE = { ville: 'ASPHALTE MOUILLE', touge: 'ASPHALTE', wangan: 'ASPHALTE MOUILLE', paris: 'PAVES / ASPHALTE', canal: 'ASPHALTE', stade: 'TERRE BATTUE', givre: 'NEIGE TASSEE', terre: 'TERRE', perse: 'ASPHALTE', barrage: 'BETON', chapada: 'ASPHALTE / PIERRE', plage: 'ASPHALTE', egee: 'ASPHALTE', area51: 'ASPHALTE', piliers: 'ASPHALTE / TERRE', volcan: 'ASPHALTE', lune: 'REGOLITHE', autoroute: 'ASPHALTE' };
-  G.MenuUI = ({ tr, base = 'assets/' }) => {
+  G.MenuUI = ({ tr = s => G.__menuTr(s), base = 'assets/' } = {}) => { // tr by default: the text of the map shown. Not a function of game.js, which would keep the first map in memory for good
     const cv = document.body.appendChild(document.createElement('canvas')), g = cv.getContext('2d', { willReadFrequently: true });
     cv.id = 'menu-ui'; cv.hidden = true; cv.style.cssText = 'position:fixed;inset:auto;z-index:8;image-rendering:auto;cursor:pointer';
     let W = 480, S = 2, fitKey = '', BACK = null, model = null, hits = [], last = '', t0 = 0, stepT = -9, lastStep = '', wheel = 0;
@@ -177,7 +177,7 @@
       if (m.touch && m.back && m.screen !== 'pause') { plate(W - 92, 8, 84, 30, false, t); body('RETOUR', W - 50, 19, '#fff', 9, 'center', 70); hit(W - 92, 8, 84, 30, -1); } // no Esc nor right click under a finger; the pause has its own line
       g.setTransform(1, 0, 0, 1, 0, 0); post();
     }
-    const hide = () => { if (!cv.hidden) { cv.hidden = true; last = ''; playOnly([]); } };
+    const hide = () => { if (!cv.hidden) { cv.hidden = true; model = null; last = ''; playOnly([]); } }; // (model: its actions belong to a map, which could not leave memory)
     const at = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return hits.slice().reverse().find(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h); };
     cv.addEventListener('click', e => { const h = at(e); if (!h || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (model && model.back) model.back(); });

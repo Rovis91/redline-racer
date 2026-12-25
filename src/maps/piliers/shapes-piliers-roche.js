@@ -1,58 +1,74 @@
-// Shapes specific to "piliers", family "rock": completes the shapes.js catalogue. Metres, Y up. Simple shapes only (three geometries), faceted (flat shading), with UVs in tiles of 16 m (u round the rock, v = altitude).
-// "Rock": this sandstone is stacked. Horizontal beds, vertical joints that cut the towers into square-edged columns, ledges, a wider foot. Not a smooth slope, not a cone.
+// Shapes specific to "piliers", family "rock": completes the shapes.js catalogue. Metres, Y up. Simple shapes only (three geometries), faceted (flat shading), with UVs in tiles of 16 m (u along the rock, v = altitude).
+// Quartz sandstone: what is seen is a fence of tall square-edged columns split by deep vertical joints. Each column has its own depth, its own height and its own ledges; now and then a block overhangs the one below. Never a stack of drums, never one smooth wall.
 (function () {
-  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; // fixed pseudo-random per index: no call to the shared rnd
-  // a faceted geometry from triangles of corners [x, y, z, u, v, colour]: the colour (white when absent) is read by the materials that ask for vertex colours, the rock
-  const mesh = Tr => { const P = [], UV = [], C = []; for (const p of Tr) { P.push(p[0], p[1], p[2]); UV.push(p[3], p[4]); C.push(...(p[5] || [1, 1, 1])); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; };
-  // the outline of a footprint [[east, north], …] in world axes (z = -north), cut into sides of at most `fine` metres: [x, z, outward normal x, outward normal z, metres along the outline]
-  const outline = (poly, fine) => { const V = []; let A = 0, L = 0; poly.forEach(([x, n], i) => { const [bx, bn] = poly[(i + 1) % poly.length], k = Math.max(1, Math.ceil(Math.hypot(bx - x, bn - n) / fine)); A += x * -bn - bx * -n;
-      for (let j = 0; j < k; j++) V.push([x + (bx - x) * j / k, -(n + (bn - n) * j / k)]); });
+  const noise = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }, T = 16; // noise: fixed pseudo-random per index, no call to the shared rnd
+  const MOSS = [0.42, 0.62, 0.36], GROWN = [0.6, 0.78, 0.5], GREY = [0.66, 0.73, 0.72], OCHRE = [1.04, 0.95, 0.8], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (c, k) => c.map(v => v * k);
+  // the geometry of a list of triangle corners [x, y, z, u, v, colour, rel]. userData.rel: per vertex, how many metres it stands behind the most prominent columns (clear, in scenery-piliers.js, keeps it when it cuts a face back from the road);
+  // userData.spots: where a plant can hold, { l, r: the two vertices of the edge, y, w: depth of the ledge (0 = a bare face), n: outward normal }
+  const mesh = (Tr, spots = []) => { const P = [], UV = [], C = [], rel = []; for (const p of Tr) { P.push(p[0], p[1], p[2]); UV.push(p[3], p[4]); C.push(...(p[5] || [1, 1, 1])); rel.push(p[6] || 0); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); Object.assign(g.userData, { rel, spots }); return g; };
+  const quad = (Tr, a, b, c, d) => Tr.push(a, b, c, a, c, d);
+  // the outline of a footprint [[east, north], …] in world axes (z = -north), cut into sides of about `fine` metres, unevenly: [x, z, outward normal x, outward normal z, metres along the outline]
+  const outline = (poly, fine, seed = 0) => { const V = []; let A = 0, L = 0; poly.forEach(([x, n], i) => { const [bx, bn] = poly[(i + 1) % poly.length], k = Math.max(1, Math.round(Math.hypot(bx - x, bn - n) / fine)); A += x * -bn - bx * -n;
+      for (let j = 0; j < k; j++) { const t = (j + (j ? 0.6 * (noise(j + i * 7, seed + 21) - 0.5) : 0)) / k; V.push([x + (bx - x) * t, -(n + (bn - n) * t)]); } });
     const sg = A > 0 ? 1 : -1, nrm = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [sg * dz / l, -sg * dx / l]; };
     const O = V.map((p, i) => { const a = V[(i - 1 + V.length) % V.length], b = V[(i + 1) % V.length], n1 = nrm(a, p), n2 = nrm(p, b), l = Math.hypot(n1[0] + n2[0], n1[1] + n2[1]) || 1, nx = (n1[0] + n2[0]) / l, nz = (n1[1] + n2[1]) / l;
       const c = Math.max(0.5, nx * n1[0] + nz * n1[1]), r = [p[0], p[1], nx / c, nz / c, L]; L += Math.hypot(b[0] - p[0], b[1] - p[1]); return r; }); O.per = L; return O; };
   // an irregular oval footprint w × d round the origin, n corners
   const oval = (w, d, n, seed) => Array.from({ length: n }, (_, k) => { const a = k / n * 6.2832, j = 0.8 + 0.4 * noise(k, seed); return [Math.cos(a) * w / 2 * j, Math.sin(a) * d / 2 * j]; });
-  // the stack: beds of uneven thickness from y0 to y1 over the footprint; each bed is a vertical band set back from the one below (taper = metres of widening per metre below the top) with a ledge between them, the whole standing a little outside the footprint except the top bed,
-  // and its corners move in and out by `jit` metres, the same way over four beds: that is what draws the columns (neighbouring corners share their offset: flat column faces with a step between them). cap: 1 = closed by a flat rock top; bottom: 1 = closed underneath (a mass over a void)
-  const stack = (poly, y0, y1, seed = 0, taper = 0.125, bed = 6, cap = 0, jit = 2.2, bottom = 0, fine = 10) => { const V = outline(poly, fine), n = V.length, Y = [y0], Tr = [], U = Math.max(1, Math.round(V.per / 16)), ku = U / V.per, T = 16; // rock is read from far: 16 m per tile, beds 1 to 3 m
-    for (let b = 0; Y[b] < y1 - bed * 0.5; b++) Y.push(Math.min(y1, Y[b] + bed * (0.55 + 0.9 * noise(b, seed + 3)))); Y[Y.length - 1] = y1;
-    // blocks: the beds are grouped into blocks 22 to 56 m high. A block is a vertical face; the taper is taken all at once at its foot, as a shoulder several metres wide where trees hold
-    const nb = Y.length - 1, base = [], grp = []; for (let b = 0, g0 = y0, gi = 0; b < nb; b++) { if (Y[b] - g0 > 22 + 34 * noise(gi, seed + 13)) { g0 = Y[b]; gi++; } base[b] = g0; grp[b] = gi; }
-    const ring = b => { const top = b === nb - 1, off = (y1 - base[b]) * taper + (top ? 0 : jit * 1.1 + 0.9 * noise(b, seed + 7));
-      return V.map(([x, z, nx, nz, l], j) => { const o = off + (top ? 0 : jit * (noise((j + grp[b]) >> 1, seed + grp[b] * 5) - 0.5) * 2); return [x + nx * o, z + nz * o, l * ku, o]; }); };
-    // colour per face, multiplied with the texture: each column of each block between weathered grey and fresh ochre, each bed a little off its neighbours; the ledges mossy. No two towers, and no two blocks, show the same tile
-    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), tint = (j, b) => noise((j + grp[b] * 3) >> 1, seed + b * 0.37 + 70) > 0.8 ? GROWN : mix([0.7, 0.78, 0.74], [0.98, 0.93, 0.8], Math.min(1, 0.5 * noise((j + grp[b]) >> 1, seed + grp[b] * 9 + 40) + 0.4 * noise(b, seed + 50 + (j >> 2)))), MOSS = [0.44, 0.66, 0.38], GROWN = [0.6, 0.76, 0.52]; // GROWN: one face in five is overgrown, a green patch on the rock
-    const quad = (a, b, c, d, col) => { for (const p of [a, b, c, a, c, d]) Tr.push([...p, col]); }, ledges = []; let low = null, last; // ledges: [x, y, z, width] of the steps more than 2 m wide, where a pine or a bush can hold
-    for (let b = 0; b < nb; b++) { const R = ring(b), du = noise(b, seed + 31); last = R;
-      for (let j = 0; j < n; j++) { const p = R[j], q = R[(j + 1) % n], uq = j === n - 1 ? U : q[2];
-        quad([p[0], Y[b], p[1], p[2] + du, Y[b] / T], [q[0], Y[b], q[1], uq + du, Y[b] / T], [q[0], Y[b + 1], q[1], uq + du, Y[b + 1] / T], [p[0], Y[b + 1], p[1], p[2] + du, Y[b + 1] / T], tint(j, b));
-        if (low && low[j][3] - p[3] > 2) ledges.push([(low[j][0] + p[0]) / 2, Y[b], (low[j][1] + p[1]) / 2, low[j][3] - p[3]]);
-        if (low) { const lp = low[j], lq = low[(j + 1) % n], ul = uq; quad([lp[0], Y[b], lp[1], lp[2], (Y[b] + lp[3]) / T], [lq[0], Y[b], lq[1], ul, (Y[b] + lq[3]) / T], [q[0], Y[b], q[1], uq, (Y[b] + q[3]) / T], [p[0], Y[b], p[1], p[2], (Y[b] + p[3]) / T], MOSS); } }
-      low = R; }
-    const lid = (R, y) => { for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(R.map(p => new THREE.Vector2(p[0], p[1])), [])) Tr.push(...[a, b, c].map(k => [R[k][0], y, R[k][1], R[k][0] / 8, R[k][1] / 8, MOSS])); };
-    if (cap) lid(last, y1); if (bottom) lid(ring(0), y0);
-    const G = mesh(Tr); G.userData.ledges = ledges; return G; };
+  // one column of rock. at(t, off) = the plan point [x, z] at the share t of its width (0 to 1), off metres outward; W = its width; blocks = [[y0, y1, off], …] from its foot up; lip = the offset of the most prominent rock (rel is counted from it);
+  // o.row = height of the pieces a tall face is cut into (needed where clear bends it); o.deep = depth of the joints; o.uv(x, y, z, t) = other texture coordinates; o.kink = 0: flat front; o.grown = the tint of an overgrown column; o.wet = under 1, rock darkened by water
+  const column = (Tr, spots, at, W, blocks, seed, lip, { row = 1e9, deep = 5, uv, kink = 1, u0 = 0, back = deep, grown = GROWN, wet = 1 } = {}) => {
+    const g = Math.min(0.12, (0.25 + 0.55 * noise(seed, 3)) / W), tone = noise(seed, 5) > 0.84 ? grown : mix(GREY, OCHRE, noise(seed, 8)), du = noise(seed, 31), mid = 0.35 + 0.3 * noise(seed, 12), kk = kink * (noise(seed, 14) - 0.35) * 1.3, tilt = noise(seed, 17) * 0.09; let base;
+    const pt = (t, off, y, col, m = 0, alt) => { const [x, z] = at(t, off); return [x, y, z, ...(uv ? uv(x, y, z, t) : [(u0 + t * W + (alt || 0)) / T + du, y / T]), col, lip - off + m]; };
+    blocks.forEach(([y0, y1, off], b) => { const below = blocks[b - 1], above = blocks[b + 1], n = Math.max(1, Math.ceil((y1 - y0) / row)), c = mul(mix(tone, noise(seed, b + 40) > 0.5 ? GREY : OCHRE, 0.45 * noise(seed, b + 60)), wet), hang = above && above[2] > off + 0.4;
+      for (let i = 0; i < n; i++) { const a = y0 + (y1 - y0) * i / n, z = y0 + (y1 - y0) * (i + 1) / n, sh = y => { const f = (y - y0) / (y1 - y0); return (0.84 + 0.22 * f) * (hang && f > 0.99 ? 0.62 : 1); }, ca = mul(c, sh(a)), cz = mul(c, sh(z)), tl = y => tilt * (y1 - y > 0.1 ? 1 : 0.4);
+        const F = (t, y, k, col) => pt(t, off + (t === mid ? kk : 0), y - (y === y1 && !hang ? tl(y) * W * (t - g) : 0), mul(col, k));
+        if (kink) { quad(Tr, F(g, a, 0.94, ca), F(mid, a, 1.08, ca), F(mid, z, 1.08, cz), F(g, z, 0.94, cz)); quad(Tr, F(mid, a, 1.02, ca), F(1 - g, a, 0.9, ca), F(1 - g, z, 0.9, cz), F(mid, z, 1.02, cz)); }
+        else quad(Tr, F(g, a, 1, ca), F(1 - g, a, 0.94, ca), F(1 - g, z, 0.94, cz), F(g, z, 1, cz));
+        for (const [t, e] of [[g, 0], [1 - g, 1]]) quad(Tr, F(t, a, 0.8, ca), pt(e, off - deep, a, mul(ca, 0.34), 0, e ? deep : -deep), pt(e, off - deep, z, mul(cz, 0.4), 0, e ? deep : -deep), F(t, z, 0.84, cz)); }
+      const edge = Tr.length; // the ledge on top of the block: mossy, down to the block above (or to the core)
+      const w = above ? off - above[2] : back; if (w > 0.4) { const yl = t => y1 - tilt * 0.4 * W * (t - g), q = (t, o2, y, k, m) => { const p = pt(t, o2, y, mul(MOSS, k), m); if (!uv) p[4] += w / T * (o2 === off ? 0 : 1); return p; }; quad(Tr, q(g, off, yl(g), 1.05), q(1 - g, off, yl(1 - g), 1.05), q(1 - g, off - w, y1 + 0.2, 0.8), q(g, off - w, y1 + 0.2, 0.8));
+        const A = at(0.5, 0), B = at(0.5, 1); spots.push({ l: edge, r: edge + 1, y: y1, w, top: !above, n: [B[0] - A[0], B[1] - A[1]] }); }
+      if (hang) { const o2 = above[2]; quad(Tr, pt(g, o2, y1, mul(c, 0.42)), pt(1 - g, o2, y1, mul(c, 0.42)), pt(1 - g, off - 0.2, y1, mul(c, 0.36)), pt(g, off - 0.2, y1, mul(c, 0.36))); } // the underside of an overhang, in shade
+      if (y1 - y0 > 12) { const A = at(0.5, 0), B = at(0.5, 1), k = Tr.length - (w > 0.4 ? 6 : 0) - (hang ? 6 : 0) - (kink ? 24 : 18); spots.push({ l: k, r: k + (kink ? 7 : 1), y: y1 - 2, w: 0, n: [B[0] - A[0], B[1] - A[1]] }); } });
+  };
+  // a standing mass of columns over a footprint, from y0 to y1. taper = metres of widening per metre below the top, taken at the foot of each block as a shoulder; w = width of a column; jit = how unevenly the columns stand out;
+  // low = share of the columns that stop short of the top; bulge(f) = more metres outward at the height share f (overhanging pillars); lean = [x, z] metres the top is carried away; near = 1: cut in rows for clear
+  const mass = (Tr, spots, poly, y0, y1, seed, { taper = 0.125, w = 9, jit = 5, low = 0.3, bulge, lean, near = 0, tall = 34, core = 1, uv, kink = 1, drop = 0.45, min = 1.2, deep = 5 } = {}) => {
+    const V = outline(poly, w, seed), n = V.length, H = y1 - y0, lip = min + jit, sway = (x, z, y) => lean ? [x + lean[0] * ((y - y0) / H) ** 2, z + lean[1] * ((y - y0) / H) ** 2] : [x, z], more = y => bulge ? bulge((y - y0) / H) : 0; let from = Tr.length;
+    for (let j = 0; j < n; j++) { const p = V[j], q = V[(j + 1) % n], W = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, s = seed * 31 + j * 7, own = min + jit * noise(j, seed + 2), at = (t, off) => [p[0] + (q[0] - p[0]) * t + (p[2] + (q[2] - p[2]) * t) * off, p[1] + (q[1] - p[1]) * t + (p[3] + (q[3] - p[3]) * t) * off];
+      const top = y1 - (noise(j, seed + 4) < low ? H * drop * (0.15 + 0.85 * noise(j, seed + 6)) : 5 * noise(j, seed + 9)), blocks = []; let y = y0, k = 0;
+      while (y < top - 1) { let e = Math.min(top, y + tall * (0.45 + 0.9 * noise(k + j * 5, seed + 13))); if (top - e < tall * 0.25) e = top; blocks.push([y, e, own + (y1 - y) * taper + more((y + e) / 2) + (noise(k + j * 3, seed + 15) - 0.5) * 1.6]); y = e; k++; }
+      const L = (y1 - y0) * taper; column(Tr, spots, at, W, blocks, s, lip, { row: near ? 14 : 1e9, deep, uv, kink, u0: p[4], back: own + 1 });
+      // the core seen between and above the columns: dark in the joints, lit where a column stops short
+      if (core) { const rows = near ? Math.ceil(H / 14) : Math.max(1, Math.ceil(H / 60)), c = Y => Y > top - 6 ? mix(GREY, OCHRE, 0.4 + 0.5 * noise(j, seed + 3)) : [0.3, 0.32, 0.3]; for (let i = 0; i < rows; i++) { const a = y0 + H * i / rows, b = y0 + H * (i + 1) / rows, o = Y => (y1 - Y) * taper + more(Y) + 0.4, pt = (t, Y) => { const [x, z] = at(t, o(Y)); return [x, Y, z, ...(uv ? uv(x, Y, z, t) : [(p[4] + W * t) / T, Y / T]), c(b), lip - 0.4 + 2]; }; quad(Tr, pt(0, a), pt(1, a), pt(1, b), pt(0, b)); } } }
+    if (lean) { const seen = new Set(); for (let k = from; k < Tr.length; k++) if (!seen.has(Tr[k])) { seen.add(Tr[k]); [Tr[k][0], Tr[k][2]] = sway(Tr[k][0], Tr[k][2], Tr[k][1]); } }
+    // the flat top, moss and rock
+    const O = V.map(p => { const [x, z] = sway(p[0] + p[2] * 0.5, p[1] + p[3] * 0.5, y1); return [x, z]; }); for (const t of THREE.ShapeUtils.triangulateShape(O.map(p => new THREE.Vector2(...p)), [])) Tr.push(...t.map(k => [O[k][0], y1, O[k][1], ...(uv ? [0.5, 0.995] : [O[k][0] / 8, O[k][1] / 8]), mul(MOSS, 0.9 + 0.2 * noise(k, seed)), 9])); };
+  // silhouettes of a lone pillar, 1 to 7: straight sheaf, broad table, one that overhangs, twins split to the foot, leaning blade, slender needle, natural arch. Each = [share of w and d, centre x and z, share of the height, options] per mass
+  const FORMS = [[[1, 1, 0, 0, 1, { low: 0.45 }]], [[1.15, 0.8, 0, 0, 0.86, { low: 0.2, drop: 0.25 }]], [[0.86, 0.86, 0, 0, 1, { bulge: f => 0.16 * Math.sin(Math.max(0, f - 0.25) * 3.3), low: 0.15, drop: 0.2, taper: 0 }]],
+    [[0.6, 0.8, -0.3, 0, 1, { low: 0.3 }], [0.46, 0.62, 0.42, 0.1, 0.72, { low: 0.3 }]], [[0.72, 1.05, 0, 0, 1, { lean: [0.24, 0.05], low: 0.35, drop: 0.35 }]], [[0.62, 0.62, 0, 0, 1.12, { low: 0.4, drop: 0.6 }], [0.34, 0.4, -0.44, 0.3, 0.55, { low: 0.2 }]]];
+  const pillar = (w, d, ht, seed, form, o = {}) => { const Tr = [], spots = []; FORMS[form].forEach(([kw, kd, cx, cz, kh, f], i) => { const m = Math.min(w, d), P = oval(w * kw, d * kd, 7, seed + i * 5).map(([x, n]) => [x + cx * w, n - cz * d]), H = ht * kh;
+      mass(Tr, spots, P, 0, H, seed + i * 9, { taper: 0.045, jit: m * 0.09, min: 0.6, tall: ht * 0.24, deep: m * 0.12, core: 1, ...o, ...f, uv: o.uv && o.uv(cx * w, cz * d, ht), lean: f.lean && f.lean.map(v => v * m), bulge: f.bulge && (y => f.bulge(y) * m) }); }); return mesh(Tr, spots); };
   Object.assign(SHAPES, {
-    // a rock tower over a footprint given in plan coordinates [[east, north], …], from altitude y0 to its summit y1: place it at the origin. The crown (couronnePiliers) closes it
-    stackPiliers: (poly, y0, y1, seed, taper, bed, cap, jit, bottom) => stack(poly, y0, y1, seed, taper, bed, cap, jit, bottom),
-    // the wooded crown of a tower: a low faceted dome over its footprint at altitude y (foliage)
-    couronnePiliers: (poly, y, seed = 0, dome = 5) => { const V = outline(poly, 14), n = V.length, cx = V.reduce((a, p) => a + p[0], 0) / n, cz = V.reduce((a, p) => a + p[1], 0) / n, Tr = [];
-      V.forEach((p, j) => { const q = V[(j + 1) % n], e = k => 1 + 1.5 * noise(k, seed); // overhangs the rock a little, like the trees it stands for
-        const a = [p[0] + p[2] * e(j), y - 1.5, p[1] + p[3] * e(j)], b = [q[0] + q[2] * e((j + 1) % n), y - 1.5, q[1] + q[3] * e((j + 1) % n)], ma = [(a[0] + cx) / 2, y + dome * (0.6 + 0.6 * noise(j, seed + 1)), (a[2] + cz) / 2], mb = [(b[0] + cx) / 2, y + dome * (0.6 + 0.6 * noise((j + 1) % n, seed + 1)), (b[2] + cz) / 2], c = [cx, y + dome, cz];
-        for (const t of [[a, b, mb], [a, mb, ma], [ma, mb, c]]) Tr.push(...t.map(v => [v[0], v[1], v[2], v[0] / 4, v[2] / 4])); });
-      return mesh(Tr); },
-    // a needle standing alone, w × d at the summit, ht high, origin at the centre of its base: thinner taper than a tower, beds 9 m thick, closed by a rock top
-    aiguillePiliers: (w = 40, d = 40, ht = 250, seed = 0, taper = 0.07) => stack(oval(w, d, 8, seed), 0, ht, seed, taper, 9, 1, 2.5, 0, 16),
-    // a far needle (one of the silhouettes of aiguillePiliers, 40 × 40 × 250): the same rock with the UVs of a painted pillar, u = twice round the needle, v = foot to summit (texture lointainPiliers)
-    // its beds are 27 m and its corners 32 m apart (near: 9 and 16): at 0.75 to 2.8 km a 9 m bed is two pixels, and the painted texture draws the strata; 3 times fewer triangles over about 400 needles, same top outline
-    aiguilleLointainePiliers: (seed = 0) => { const G = stack(oval(40, 40, 8, seed), 0, 250, seed, 0.07, 27, 1, 2.5, 0, 32), P = G.attributes.position, U = G.attributes.uv;
-      for (let k = 0; k < P.count; k += 3) { const a = [0, 1, 2].map(i => Math.atan2(P.getZ(k + i), P.getX(k + i))); // per triangle, so that no face runs backwards across the seam
-        for (let i = 0; i < 3; i++) { const d = a[i] - a[0]; U.setXY(k + i, (a[i] - (d > Math.PI ? 6.2832 : d < -Math.PI ? -6.2832 : 0)) / Math.PI, 0.005 + 0.99 * P.getY(k + i) / 250); } }
-      return G; },
-    // the footprint of a needle's summit, for its crown: same outline as aiguillePiliers
-    aiguilleCouronnePiliers: (w = 40, d = 40, ht = 250, seed = 0) => SHAPES.couronnePiliers(oval(w, d, 8, seed), ht, seed, Math.min(w, d) / 10),
-    // a boulder w × ht × d, origin at its foot (1.5 m buried): two thick beds, strongly broken corners
-    rocherPiliers: (w = 6, ht = 4, d = 6, seed = 0) => stack(oval(w * 0.7, d * 0.7, 7, seed), -1.5, ht, seed, 0.3 * Math.min(w, d) / (ht + 1.5), ht / 2, 1, 0.5, 0, 99),
+    // a rock tower over a footprint given in plan coordinates [[east, north], …], from altitude y0 to its summit y1: place it at the origin
+    tourRochePiliers: (poly, y0, y1, seed) => { const Tr = [], spots = []; mass(Tr, spots, poly, y0, y1, seed, { near: 1, jit: 6, low: 0.42, drop: 0.3 }); return mesh(Tr, spots); },
+    // a lone pillar, w × d at the summit, ht high, origin at the centre of its base; form 0 to 5 (FORMS)
+    aiguillePiliers: (w = 40, d = 40, ht = 250, seed = 0, form = seed % 6) => pillar(w, d, ht, seed, form, { w: Math.max(6, Math.min(w, d) * 0.24) }),
+    // the same seen from 0.75 to 2.8 km: 40 × 40 × 250, few columns, the UVs of a painted pillar: u = once round, v = foot to summit (texture lointainPiliers)
+    aiguilleLointainePiliers: (seed = 0, form = seed % 6) => { const G = pillar(40, 40, 250, seed, form, { w: 17, kink: 0, tall: 90, core: 0, uv: (cx, cz, ht) => (x, y, z) => [Math.atan2(z - cz, x - cx) / 6.2832, 0.005 + 0.99 * Math.min(1, y / ht)] }), U = G.attributes.uv;
+      for (let k = 0; k < U.count; k += 3) { const a = U.getX(k); for (let i = 1; i < 3; i++) { const d = U.getX(k + i) - a; if (Math.abs(d) > 0.5) U.setX(k + i, U.getX(k + i) - Math.sign(d)); } } return G; }, // no face runs backwards across the seam
+    // a natural arch: a wall of rock w long along X, d thick, ht high, pierced by an opening `span` wide whose vault rises to `rise`; the columns over the opening hang in the air, their undersides make the vault
+    archePiliers: (w = 110, d = 24, ht = 250, span = 46, rise = 195, seed = 3) => { const Tr = [], spots = [], vault = x => { const f = Math.abs(x + w * 0.04) / (span / 2); return f < 1 ? rise * (0.62 + 0.38 * Math.sqrt(1 - f * f)) : 0; };
+      const n = Math.round(w / 8), X = Array.from({ length: n + 1 }, (_, k) => (k / n - 0.5) * w + (k && k < n ? 3 * (noise(k, seed) - 0.5) : 0)), crest = x => ht * (0.8 + 0.2 * Math.cos((x / w + 0.12) * 4) - 0.1 * noise(Math.round(x), 5));
+      for (let k = 0; k < n; k++) { const x0 = X[k], x1 = X[k + 1], m = (x0 + x1) / 2, yb = vault(m), yt = crest(m); for (const sd of [-1, 1]) { const own = 1 + 6 * noise(k, seed + sd + 3), tp = yt - 12 * noise(k, seed + sd + 7), blocks = []; let y = yb, b = 0; while (y < tp - 1) { let e = Math.min(tp, y + 40 * (0.5 + 0.8 * noise(b + k * 3, seed + 9 + sd))); if (tp - e < 12) e = tp; blocks.push([y, e, own + (ht - y) * 0.035 + 2 * noise(b + k, seed + 11)]); y = e; b++; }
+          column(Tr, spots, (t, off) => [x0 + (x1 - x0) * t, sd * (d / 2 - 4 + off)], x1 - x0, blocks, seed + k * 5 + sd, 9, { deep: 6, back: 6 });
+          if (yb) { const o = d / 2 - 4 + blocks[0][2], c = mix([0.4, 0.4, 0.38], OCHRE, 0.15); quad(Tr, [x0, yb, 0, x0 / T, 0, c], [x1, yb, 0, x1 / T, 0, c], [x1, yb, sd * o, x1 / T, o / T, c], [x0, yb, sd * o, x0 / T, o / T, c]); } }
+        for (const [e, x] of [[-1, x0], [1, x1]]) { const nb = k + e, yn = nb < 0 || nb >= n ? 0 : vault((X[nb] + X[nb + 1]) / 2), at = (z, y) => [x, y, z, z / T, y / T, mul(OCHRE, 0.5)], hi = yn > yb ? yn : nb < 0 || nb >= n ? yt : 0; if (hi > yb) quad(Tr, at(-d / 2 - 3, yb), at(d / 2 + 3, yb), at(d / 2 + 3, hi), at(-d / 2 - 3, hi)); } // the inner faces of the two legs, and the two ends
+        const lid = [[x0, yt, -d / 2], [x1, yt, -d / 2], [x1, yt, d / 2], [x0, yt, d / 2]].map(p => [...p, p[0] / 8, p[2] / 8, MOSS]); quad(Tr, ...lid); }
+      return mesh(Tr, spots); },
+    // a rock face made of the columns given: [{ at(t, off), W, blocks, seed, back }, …] (see column), for the cut banks along the road and the mouths of the tunnel. lip = the most prominent offset. Its overgrown columns stay close to the rock: a metre from the road, plain green reads as an unfinished slab
+    falaisePiliers: (cols, lip = 0, row = 1e9) => { const Tr = [], spots = []; for (const c of cols) { const k = spots.length; column(Tr, spots, c.at, c.W, c.blocks, c.seed, lip, { back: c.back ?? 5, deep: c.deep ?? 4, wet: c.wet, row, grown: mix(GROWN, GREY, 0.65) }); for (let i = k; i < spots.length; i++) spots[i].col = c; } return mesh(Tr, spots); },
   });
 })();

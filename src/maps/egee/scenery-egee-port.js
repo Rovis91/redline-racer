@@ -23,6 +23,8 @@
   [4475, 4562, 22, 112, 262, 332].forEach((pk, i) => { for (let j = 0; j < 3; j++) set('scooterEgee', pk + j * 1.2, -1, 3.8, { ry: 0.25, skin: { ...MAT, coque: PAINT[(i + j) % 4] } }); });
   [4535, 78, 182, 408, 500].forEach((pk, i) => set('pickupEgee', pk, -1, 4.2, { ry: i & 1 ? Math.PI : 0, skin: { ...MAT, coque: PAINT[(i + 2) % 4] } }));
   for (const pk of [4490, 4660, 60, 160, 285]) plant('fleur', pk, -1, 5.4, 1.6, 1.4);
+  // the statue of the harbour at the end of the quay, facing the road
+  set('statueEgee', 112, 1, 5, { s: 1.5, y: smp(112).y });
   // where the town stops and the rock takes over (PK 540 to 650): crags in the slope, the stump of a watch tower, scree, prickly pear
   [[575, 22, 14, 9], [612, 30, 18, 12], [640, 20, 13, 8]].forEach(([pk, off, w, ht], k) => set('rocherEgee', pk, -1, off, { a: [w, ht, w * 1.3, k + 160], skin: k & 1 ? MAT.cap : MAT.roche }));
   set('tourEgee', 596, -1, 40, { a: [3.6, 3, 7, 10, 8], skin: MAT.pierre }); for (let pk = 545, k = 0; pk < 650; pk += 6, k++) { plant('caillou', pk, -1, 3 + hsh(k, 21) * 8, 0.7 + hsh(k, 22) * 1.6); if (k % 4 === 0) plant('nopal', pk + 2, -1, 3.6 + hsh(k, 23) * 3, 1.2); }

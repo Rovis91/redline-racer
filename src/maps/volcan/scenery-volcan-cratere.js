@@ -2,7 +2,7 @@
 // The rock, the trench of the galleries, their lid and headwalls are the terrain (scenery-volcan.js). The north gallery is the engine tunnel (M.tun); the south-west one is built here.
 // On the floor the drilling rig stands on the right of the road (west), the lava lake lies on its left (east); the cable climbs the south wall to the observatory on the rim, straight ahead.
 // set(), by(), slab(), strip(), line(), scatter() are described in scenery-volcan.js; the shapes in shapes-volcan-<family>.js.
-(window.VOLCAN = window.VOLCAN || {}).cratere = ({ h, set, by, slab, strip, gal, range, line, scatter, track, MAT, LAKE }) => {
+(window.VOLCAN = window.VOLCAN || {}).cratere = ({ h, set, by, slab, strip, gal, range, line, scatter, MAT, LAKE }) => {
   const pkOf = i => i / h.N * 6578, [g0, g1] = gal[1];
   // portal(i): a mouth at sample i, a plain concrete frame against the basalt headwall of the terrain (lid() of scenery-volcan.js): two piers and a deep lintel
   const portal = i => { for (const sd of [-1, 1]) slab('concrete', pkOf(i), 2.5, 9.5, 3, 0, sd * (h.S[i].w + 1.25)); slab('concrete', pkOf(i), h.S[i].w * 2 + 5, 3.2, 3, 6.3); };
@@ -23,13 +23,14 @@
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = LAKE.r + 15; set(i % 4 ? 'piquetVolcan' : 'capteurVolcan', LAKE.x + Math.cos(a) * r, LAKE.z + Math.sin(a) * r, { ry: -a }); }
   // steam vents on the floor south of the lake and west of the rig, each on its mound of scoria, each watched by a sensor; the cable of the instruments runs to them on trestles
   const VENTS = [[-196, -930, 18], [-204, -890, 13], [-186, -985, 15], [-172, -846, 20], [-40, -840, 16], [-20, -1000, 14]];
-  VENTS.forEach(([x, z, ht], i) => { set('vapeurVolcan', x, z, { m: 'steam', a: [ht, 1.3, i] }); set('rocherVolcan', x, z, { m: 'scoria', a: [6, 2, 6, i] }); set('capteurVolcan', x + 5, z + 3, {}); });
-  set('coneVolcan', 8, -900, { m: 'scoria', a: [12, 16, 2] });                                   // a spatter cone behind the vents
+  VENTS.forEach(([x, z, ht], i) => { set('vapeurVolcan', x, z, { a: [ht, 1.3, i] }); set('capteurVolcan', x + 5, z + 3, {}); });
+  set('coneVolcan', 8, -900, { a: [12, 16], ry: 2.6 });                                   // a spatter cone behind the vents
   // the cable: from the camp it comes out of the north gallery, follows the road to the junction box at the rig, then climbs the south wall on small pylons to the observatory hut on the rim, a white dome on a platform
   line(range(a0 + 4, mid - 40, 9), 1, 2, 'treteauVolcan', [], [['dark', 0.12, 0, 0.98]]);
   line([[-98, -806], [-93, -780], [-88, -754], [-84, -730], [-80, -714]], 0, 0, 'pyloneVolcan', [7], [['dark', 0.1, 0, 6.7]]);
-  set('observatoireVolcan', -80, -708, { ry: 3.14 }); set('domeVolcan', -77, -708, { dy: 0.9, m: 'trim', a: [2.8] });
+  set('observatoireVolcan', -80, -708, { ry: 3.14 }); set('coupoleVolcan', -77, -708, { dy: 0.9, a: [2.8] });
   // blocks fallen from the walls lie at the foot of the scree, largest near the wall
   [[-200, -1000, 5], [-40, -1006, 4], [-212, -856, 5], [-30, -822, 5], [-216, -946, 4]].forEach(([x, z, w], i) => set('rocherVolcan', x, z, { m: 'rock', a: [w, w * 0.7, w, i + 3] }));
   scatter(a0, a1, 'crust', 22);
+
 };
