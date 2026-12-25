@@ -5,17 +5,16 @@
   // clean road edge of the ice: an uneven line that moves by a pixel or two, never by whole teeth
   const edge = (rand, H, a, b) => { const L = []; let v = (a + b) / 2, k = 0; for (let y = 0; y < H; y++) { if (--k < 0) { k = 9 + rand() * 12; v = Math.max(a, Math.min(b, v + (rand() < 0.5 ? -1 : 1))); } L.push(v | 0); } return L; };
   Object.assign(TEXTURES, {
-    // snow of the slopes and drifts: soft blue hollows and pale humps in heaps, a few crystals catching the light
-    snowVirgin: () => [128, 128, (g, o) => {
-      const { R, rand, veil } = o; R(g, '#d6dff2', 0, 0, 128, 128);
-      veil(g, 0.3, () => { for (let i = 0; i < 46; i++) heap(o, g, rand() < 0.5 ? '#a9b9dc' : '#f0f5ff', rand() * 128 | 0, rand() * 128 | 0, 5 + rand() * 9, 14, 128, 128, 0.5); });
-      veil(g, 0.3, () => { for (let i = 0; i < 150; i++) R(g, rand() < 0.5 ? '#8fa2cc' : '#ffffff', rand() * 126 | 0, rand() * 128 | 0, 1 + (rand() * 3 | 0), 1); });
+    // snow of the slopes and drifts: soft hollows and pale humps in heaps, a few crystals catching the light. Blue on the slopes; the drifts along the road pass warmer tints, the blue sky light does the rest
+    snowVirgin: (base = '#d6dff2', hollow = '#a9b9dc', grain = '#8fa2cc') => [128, 128, (g, o) => {
+      const { R, rand, veil } = o; R(g, base, 0, 0, 128, 128);
+      veil(g, 0.3, () => { for (let i = 0; i < 46; i++) heap(o, g, rand() < 0.5 ? hollow : '#f0f5ff', rand() * 128 | 0, rand() * 128 | 0, 5 + rand() * 9, 14, 128, 128, 0.5); });
+      veil(g, 0.3, () => { for (let i = 0; i < 150; i++) R(g, rand() < 0.5 ? grain : '#ffffff', rand() * 126 | 0, rand() * 128 | 0, 1 + (rand() * 3 | 0), 1); });
       for (let i = 0; i < 46; i++) R(g, '#ffffff', rand() * 128 | 0, rand() * 128 | 0, 1, 1);
     }, 10],
-    // wall of snow cut by the plough (drawn like capWall: left of the texture = top): a white lip, then the layers of the winter, uneven and broken, darker towards the road
+    // wall of snow cut by the plough (drawn like capWall: left of the texture = top): a white lip, then packed snow in soft heaps, a little darker towards the road. No line, no seam: straight joints read as blocks of ice
     snowWallGivre: (cap, face, joint) => [64, 128, (g, o) => {
       const { R, rand, veil } = o; R(g, face, 0, 0, 64, 128); veil(g, 0.4, () => { for (let i = 0; i < 34; i++) heap(o, g, rand() < 0.5 ? joint : cap, 8 + rand() * 50 | 0, rand() * 128 | 0, 4 + rand() * 4, 9, 64, 128, 2); });
-      for (const x of [15, 24, 35, 44]) { let a = x; veil(g, 0.5, () => { for (let y = 0; y < 128; y += 3) { if (rand() < 0.4) a = Math.max(x - 2, Math.min(x + 2, a + (rand() < 0.5 ? -1 : 1))); if (rand() < 0.7) R(g, joint, a, y, 1, 3); if (rand() < 0.35) R(g, cap, a + 1, y, 1, 3); } }); }
       veil(g, 0.3, () => R(g, joint, 50, 0, 14, 128)); let e = 6; for (let y = 0; y < 128; y += 2) { if (rand() < 0.4) e = Math.max(4, Math.min(8, e + (rand() < 0.5 ? -1 : 1))); R(g, cap, 0, y, e, 2); veil(g, 0.5, () => R(g, joint, e, y, 1, 2)); }
     }],
     // packed snow of the roadway, same settings as roadway: grey-blue, ploughed clean, small discrete flecks of ice and grit that give the speed, two soft wheel tracks, a pale ploughed edge. No patch, no crack: nothing here may look like the ice
@@ -26,7 +25,7 @@
       veil(g, 0.3, () => { for (let i = 0; i < 520; i++) R(g, '#3c4c70', 10 + rand() * 106 | 0, rand() * 510 | 0, 1 + (rand() * 2 | 0), 1 + (rand() * 2 | 0)); });
       veil(g, 0.75, () => { for (let i = 0; i < 80; i++) R(g, line, 12 + rand() * 102 | 0, rand() * 510 | 0, 1, 1 + (rand() * 2 | 0)); });
       R(g, line, 9, 0, 4, 512); R(g, line, 115, 0, 4, 512); R(g, dash, 0, 0, 9, 512); R(g, dash, 119, 0, 9, 512); // snow left by the blade along the walls
-      veil(g, 0.4, () => { for (let i = 0; i < 260; i++) { const x = rand() * 8 | 0, y = rand() * 510 | 0; R(g, rand() < 0.5 ? '#a4b4d4' : '#ffffff', i & 1 ? x : 127 - x, y, 1 + (rand() * 2 | 0), 1 + (rand() * 3 | 0)); } });
+      veil(g, 0.4, () => { for (let i = 0; i < 260; i++) { const x = rand() * 8 | 0, y = rand() * 510 | 0; R(g, rand() < 0.5 ? '#c9c6c6' : '#ffffff', i & 1 ? x : 127 - x, y, 1 + (rand() * 2 | 0), 1 + (rand() * 3 | 0)); } });
       for (let y = 0; y < 512; y += 128) veil(g, 0.42, () => R(g, line, 63, y, 2, 44)); // centre dashes showing through
     }],
     // vivid ice on the roadway (14 m wide, 9 pixels per meter, 8 along the length): the calmest surface of the image, an almost plain glacier blue

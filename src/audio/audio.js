@@ -1108,6 +1108,9 @@ registerProcessor('engine', Moteur);`;
   }
   const BREAK = 1; // level of the breaks beside the blow of the car itself (impact)
   let snowBank = false; // the edge of the road is a snowdrift (givre): the car sinks into it, no sheet metal against concrete
+  function snowHit(hit, t = AC.currentTime) { // the car sinking into the drift: a muffled thump and snow being packed, nothing that rings
+    const v = Math.min(0.6, hit * 0.03), o = osc('sine', 95, t, 0.24, v * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(40, t + 0.2);
+    const f = nz(t, 0.3, v, V.impact, 'lowpass', 700, 0.7); f && f.frequency.exponentialRampToValueAtTime(180, t + 0.28); }
   function impact(hit, t = AC.currentTime) { // impact: dull thud of the body, sheet metal crumpling (saturated), a panel ringing, then debris and glass shards
     const v = Math.min(0.6, hit * 0.04), sat = shaper(6, gain(0.6, V.impact));
     const o = osc('sine', 140, t, 0.3, v * 0.55, V.impact); o && o.frequency.exponentialRampToValueAtTime(42, t + 0.25);
@@ -1207,9 +1210,9 @@ registerProcessor('engine', Moteur);`;
     k(nitroG.gain, racing && !still && car.boost > 0 ? 0.08 : 0, 0.08);
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
-    k(scrapeF.frequency, snowBank && !(rubT > 0) ? 900 : 20000, 0.05); // along a snowdrift: a muffled hiss, not metal
+    k(scrapeF.frequency, snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // along a snowdrift: a muffled hiss, not metal
     k(scrapeG.gain, rub || rubT > 0 ? 0.1 + 0.2 * r : 0, 0.05);
-    if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) { if (snowBank) breakFx('snow', hit * 2, 0, 0, t); impact(snowBank ? hit * 0.3 : hit, t); } else contact(bump, t); // a wall: the impact; another car: its own contact
+    if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) { if (snowBank) { breakFx('snow', hit * 2, 0, 0, t); snowHit(hit, t); } else impact(hit, t); } else contact(bump, t); // a wall: the impact; another car: its own contact
       if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; dip = 1; } } // the music barely reacts: a 1 dB dip, on a wall impact only, at most every 4 s. Pitch, tempo, notes and timbre never change
     // drift (car.dd, car.driftT): the tension builds over 1.5 s, plateau at 0.6 s (the nitro gauge then fills at full rate); nitro triggered (car.boost): everything opens up at once and the chorus plays as long as it pushes
     const gl = racing && car.dd ? car.driftT || 0 : 0, aim = car.boost > 0 ? 0 : clamp(gl / 1.5, 0, 1);
@@ -1273,7 +1276,7 @@ registerProcessor('engine', Moteur);`;
   // Offline (listening bench), they stay immediate: rendering does not wait for the next task
   const FILE = [], MC = new MessageChannel(); MC.port1.onmessage = () => { for (const f of FILE.splice(0)) f(); };
   const defer = f => function () { const a = arguments; if (!live) return f.apply(null, a); FILE.push(() => f.apply(null, a)); if (FILE.length === 1) MC.port2.postMessage(0); };
-  impact = defer(impact); clack = defer(clack); lever = defer(lever); backfire = defer(backfire); hiss = defer(hiss); boostFx = defer(boostFx); landing = defer(landing); breakFx = defer(breakFx); klaxon = defer(klaxon);
+  impact = defer(impact); snowHit = defer(snowHit); clack = defer(clack); lever = defer(lever); backfire = defer(backfire); hiss = defer(hiss); boostFx = defer(boostFx); landing = defer(landing); breakFx = defer(breakFx); klaxon = defer(klaxon);
   document.addEventListener('visibilitychange', () => { if (AC && live) document.hidden ? AC.suspend() : AC.resume(); }); // no choppy music or frozen engine in the background
   window.SOUND = {
     spots, brief: spotHit, spotsState: () => SPOTS.map(l => [l.sound || l.hit, l.on ? +(l.g.gain.vv || 0).toFixed(3) : null]), // scenery sources; spotsState: test tap (target level of each source)
