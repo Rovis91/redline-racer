@@ -70,15 +70,17 @@ window.DESTRUCTION.car = K => {
   const moved = [0, 0, 0], bent = (D, q, o) => { const d = cage.at(D.S, q[0], q[1], q[2], weight(q[0], q[1], q[2]), moved); return o.set(q[0] + d[0], q[1] + d[1], q[2] + d[2]); }; // a point of the body where the frame has taken it
 
   // ---------- an impact on model g ----------
-  // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap
+  // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed after the blow, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap
   function hit(g, lx, lz, f, vx = 0, vz = 0, type = 'intoWall', zs = null) {
     const D = g.userData.dmgP; if (zs) zs.forEach((v, i) => { D.z[i] = v; }); else wear(D.z, D.z0, lx, lz, f, type);
-    const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = jit(0.7) * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
+    let seed = 1 + Math.round(Math.abs(f * 1e3 + vx * 31e3 + vz * 57e3)) % 2147483646; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647; chance(); // drawn from the blow itself: online, everyone sees the same parts give way
+    const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = (chance() - 0.5) * 0.7 * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
     const px = clamp(ENCc.x + ENCt.x / 2 * clamp(lx * 1.5, -1, 1) - lz * slip, ENC.min.x, ENC.max.x), pz = clamp(ENCc.z + ENCt.z / 2 * clamp(lz * 1.5, -1, 1) + lx * slip, ENC.min.z, ENC.max.z); // a slanting blow lands on the corner
     cage.push(D.S, lx, lz, px, pz, Math.min(f, 32)); scrape(D, lx, lz, px, pz, e);
     let left = e > 0.9 ? 3 : 2; // fixings of one part that a single blow may take
-    for (const p of D.p) { if (p.off || p.gone) continue; let k = p.s.fix.length > 2 ? left : left - 1; // a mirror or a light first comes loose
-      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + Math.random() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
+    const square = type === 'vehicle' ? Math.abs(lx) : f / Math.hypot(f, vx, vz), spared = n => n === 'bonnet' ? !(f > 14 && lx > 0.5 && square > 0.9) : /^bumper/.test(n) && !(f > 12 && Math.abs(lx) > 0.35 && square > 0.72); // the bonnet only gives way to a hard blow straight on (within 30° of the perpendicular), a bumper within 50°. square: 1 = perpendicular; against a wall it is read from the speed that remains, along the wall, because sim.js has already turned the car (hence the wide limits on lx)
+    for (const p of D.p) { if (p.off || p.gone || spared(p.s.name)) continue; let k = p.s.fix.length > 2 ? left : left - 1; // a mirror or a light first comes loose
+      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + chance() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
     for (const w of D.w) w.load += e * Math.exp(-(((w.x - px) / 0.9) ** 2) - ((w.z - pz) / 0.8) ** 2);
     [Math.max(0, lx), Math.max(0, -lx), Math.max(0, -lz), Math.max(0, lz)].forEach((k, i) => { const w = D.pane[i]; if (k < 0.35 || w.lv >= 1) return; if (!w.goal) { const c = plan.cab, m = i < 2 ? [pz * 0.6, (c[i * 3][1] + roofY) / 2 - (i ? -1 : 1) * (c[i * 3][0] + c[1 + i][0]) / 2] : [clamp(px, c[3][0] + 0.4, c[0][0] - 0.4), (belt + roofY) / 2]; D.U.uPane.value.set([0, m[0] + jit(0.3), m[1] + jit(0.15), Math.random()], i * 4); }
       w.goal += k * (f / MATERIALS.glass.strength) ** 2 * 0.3; }); // cracks from two thirds of the strength of glass, broken at about twice it, or little by little
