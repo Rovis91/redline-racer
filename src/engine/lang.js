@@ -49,7 +49,7 @@
     'ARRIVEE': 'FINISH', 'TEMPS': 'TIME', 'ECART': 'GAP', 'MEILLEUR TOUR': 'BEST LAP', 'SORT A': 'OUT AT', 'SORT': 'OUT', 'EN PISTE': 'ON TRACK', 
     'HORS DELAI : SCORE NON COMPTE': 'TIME OUT : SCORE NOT COUNTED', 'HORS DELAI : SCORE NUL': 'TIME OUT : NO SCORE', 'HORS DELAI': 'TIME OUT', 'DELAI': 'TIME LIMIT', 'MURS': 'WALLS', 'PLACE': 'POS', 'ASPIRATION': 'SLIPSTREAM',
     'MAUVAIS SENS': 'WRONG WAY', 'RETOUR EN PISTE': 'BACK ON TRACK', 'TENIR': 'HOLD', 'RETOUR ARRIERE': 'BACKSPACE', 'HOME': 'HOME', 'NON COMPTE': 'NOT COUNTED',
-    'GLACE': 'ICE', 'VIRAGE DROITE': 'RIGHT TURN', 'VIRAGE GAUCHE': 'LEFT TURN', 'DUEL FINAL': 'FINAL DUEL', 'DERNIER : DOUBLE AVANT LA LIGNE': 'LAST : OVERTAKE BEFORE THE LINE', 'ELIMINE · CAMERA SUR': 'ELIMINATED · WATCHING', 'CAMERA SUR': 'WATCHING', 'ELIMINE': 'ELIMINATED', 'ELIMINATION': 'ELIMINATION',
+    'GLACE': 'ICE', 'DUEL FINAL': 'FINAL DUEL', 'DERNIER : DOUBLE AVANT LA LIGNE': 'LAST : OVERTAKE BEFORE THE LINE', 'ELIMINE · CAMERA SUR': 'ELIMINATED · WATCHING', 'CAMERA SUR': 'WATCHING', 'ELIMINE': 'ELIMINATED', 'ELIMINATION': 'ELIMINATION',
     'SUR LA GRILLE': 'ON THE GRID', 'SUR': 'OF', 'DEPART': 'START', 'PREMIER TEMPS': 'FIRST TIME SET', 'EN TETE': 'LEADING', 'NOUVEAU RECORD': 'NEW RECORD', "L'AUTRE JOUEUR ROULE ENCORE": 'THE OTHER PLAYER IS STILL DRIVING', 'VOUS': 'YOU', 'CLASSEMENT GENERAL': 'STANDINGS', 'GENERAL': 'OVERALL', 'COURSE SUIVANTE': 'NEXT RACE',
     // mode CASSE
     'CASSE': 'WRECK', "HORS D'USAGE": 'WRECKED', 'TAKEDOWNS': 'TAKEDOWNS', 'TAKEDOWN PAR': 'TAKEN DOWN BY', 'TAKEDOWN': 'TAKEDOWN', 'POINTS': 'POINTS', 'PTS': 'PTS',
@@ -73,8 +73,9 @@
   const ORD = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
   const translated = (s, language) => language !== 'en' || typeof s !== 'string' ? s : s.replace(/[À-ÖØ-Ýà-öø-ý]/g, c => c.normalize('NFD')[0]).replace(/(\d+)ER?(?![A-Z])/g, (_, n) => ORD(+n))
     .replace(EN_RX, k => EN[k]).replace(/ : /g, ': ').replace(/(\d),(\d)/g, '$1.$2'); // "3E SUR 4" -> "3RD OF 4" ; "4,2 KM" -> "4.2 KM"
+  const ordSuffix = (n, language) => translated(n + (n === 1 ? 'ER' : 'E'), language).slice(String(n).length); // the suffix of a place, drawn apart from its figure
   const HEADING_EN = { ville: ['FULL THROTTLE', 'CITY'], paris: ['FIRST', 'TRAIN'], stade: ['GRAND', 'ROAR'], givre: ['WHITE', 'NIGHT'], terre: ['OCHRE', 'STAGE'], perse: ['ROYAL', 'ROAD'],
     egee: ['AEGEAN', 'CLIFFS'], area51: ['SIGNAL', 'UNKNOWN'], piliers: ['SKY', 'PILLARS'], volcan: ['BROKEN', 'CROWN'], lune: ['LUNAR', 'OUTPOST'], autoroute: ['SUNKEN', 'HIGHWAY'] }; // titles on two lines: the word order changes
   const headingMap = (id, fr, language) => language === 'en' && HEADING_EN[id] || fr; // menu title on two lines; fr = that of the map's theme
-  Object.assign(G, { EN, EN_RX, HEADING_EN, translated, headingMap });
+  Object.assign(G, { EN, EN_RX, HEADING_EN, translated, ordSuffix, headingMap });
 })(typeof window !== 'undefined' ? window : globalThis);

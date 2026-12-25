@@ -14,9 +14,13 @@ function canvas(w = W, h = H) { // fillRect, clearRect, drawImage, translate, an
 }
 global.document = { createElement: () => { const c = { getContext: () => { const r = canvas(c.width, c.height); c.px = r.px; return r.g; } }; return c; } };
 const still = { calm: () => true }, differs = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n++; return n; };
+// the corner sign: the left one is the right one mirrored, a hairpin is not a bend and the last metres change colour
+{ const { w, h } = HUDKIT.SIGN, kit = HUDKIT.make(MAPS[0].th.hud, { ...still, red: 7000 }), shot = (...a) => { const c = canvas(w, h); kit.corner(c.g, 0, 0, ...a); assert.strictEqual(c.g.out, 0, 'the corner sign leaves its box'); return c.px; }, at = (p, x, y) => p.slice((y * w + x) * 4, (y * w + x) * 4 + 3).join();
+  for (const pin of [false, true]) { const r = shot(false, pin, false), l = shot(true, pin, false); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { assert.strictEqual(at(r, x, y), at(l, w - 1 - x, y), 'corner sign: left and right differ by more than the side'); } }
+  assert(differs(shot(false, false, false), shot(false, true, false)) > 100, 'corner sign: a hairpin looks like a bend'); assert(differs(shot(false, true, false), shot(false, true, true)) > 200, 'corner sign: the last metres do not show'); }
 let own = 0;
 for (const M of MAPS) {
-  const HU = M.th.hud, E = HU.edge, kit = HUDKIT.make(HU, { ...still, red: M.car.red }), known = HUDKIT.BARS[HU.gauge] || HUDKIT.DIALS[HU.gauge] || [undefined, 'needle', 'led', 'scope'].includes(HU.gauge);
+  const HU = M.th.hud, E = HU.edge, kit = HUDKIT.make(HU, { ...still, red: M.car.red }), known = HUDKIT.BARS[HU.gauge] || HUDKIT.DIALS[HU.gauge] || [undefined, 'scope'].includes(HU.gauge);
   assert(known, M.id + ': unknown gauge ' + HU.gauge); assert(E || HU.style, M.id + ': no panel style'); for (const k of E ? [E.top, E.bottom] : []) assert(!k || HUDKIT.FRIEZES[k], M.id + ': unknown frieze ' + k);
   if (E) { const c = canvas(132, 50); kit.panel(c.g, 0, 0, 132, 50); assert.strictEqual(c.g.out, 0, M.id + ': the panel leaves its rectangle'); // the rows of the texts (5 to 46) show nothing but the background
     const bg = canvas(1, 1); bg.g.fillStyle = HU.backdrop; bg.g.fillRect(0, 0, 1, 1); for (let y = 5; y < 46; y++) for (let x = 6; x < 126; x++) { const k = (y * 132 + x) * 4; assert(Math.abs(c.px[k] - bg.px[0]) + Math.abs(c.px[k + 1] - bg.px[1]) + Math.abs(c.px[k + 2] - bg.px[2]) < 40, M.id + ': the edge runs into the texts, row ' + y); } }
@@ -25,5 +29,5 @@ for (const M of MAPS) {
   for (const [a, b] of [[0, 0.2], [0.2, 0.4], [0.4, 0.6], [0.6, 0.8], [0.8, 1]]) assert(differs(shot(a), shot(b)) > 25, M.id + ': the revs do not show between ' + a + ' and ' + b);
   shot(1.04); assert(differs(shot(0.86), shot(0.99)) > 25, M.id + ': the red zone does not show');
 }
-assert(own >= 10); for (const s of MAPS.flatMap(m => m.th.hud.jp || [])) assert([...s].every(k => k.codePointAt(0) >= 0x3000) || HUDKIT.drawn(s), s + ': no font of the game has these letters');
+assert.strictEqual(new Set(MAPS.map(m => m.th.hud.gauge)).size, MAPS.length, 'two maps share a rev counter'); for (const s of MAPS.flatMap(m => m.th.hud.jp || [])) assert([...s].every(k => k.codePointAt(0) >= 0x3000) || HUDKIT.drawn(s), s + ': no font of the game has these letters');
 console.log('hud OK, ' + own + ' rev counters of their own');
