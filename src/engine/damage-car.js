@@ -1,7 +1,7 @@
 // Damage of the cars: the body that bends, the parts that work loose, flap, drag and fall, scratches and bare metal, windows, crooked and flat wheels, smoke and fire of a dying engine, oil, wrecks that roll. Purely visual and sound (driving and times know nothing of it: ghosts, medals and network untouched). See destruction.js for the context K.
 // The body, its parts, their fixings and its frame come from damage-body.js. One geometry for all the cars; what differs between them is in uniforms (U below): the nodes of the frame, the pose of each part, the windows, the wear texture.
 // A part never leaves the mesh of its car: hanging or lying on the road 300 m behind, it is a pose in the vertex shader, so it costs no draw call, and no mesh is made during a race.
-// An impact does two things: it wears the four zones (z = [front, rear, side z < 0, side z > 0], the model of sim.js, wear(), with its caps: engine, oil, fire), and it strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always makes it worse.
+// An impact does two things: it wears the four zones (z = [front, rear, side z < 0, side z > 0], the model of sim.js, wear(), with its caps: engine, oil, fire), and it strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always makes it worse. The bonnet and the bumpers only feel hard blows straight on (spared).
 // Per model (g.userData.dmgP): z, z0 = the zones at the start of the lap; ph / fe = headlight / light broken on each side [z < 0, z > 0]: its dynamic light goes out (viewFrame of game.js).
 window.DESTRUCTION.car = K => {
   const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
@@ -70,15 +70,17 @@ window.DESTRUCTION.car = K => {
   const moved = [0, 0, 0], bent = (D, q, o) => { const d = cage.at(D.S, q[0], q[1], q[2], weight(q[0], q[1], q[2]), moved); return o.set(q[0] + d[0], q[1] + d[1], q[2] + d[2]); }; // a point of the body where the frame has taken it
 
   // ---------- an impact on model g ----------
-  // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap
-  function hit(g, lx, lz, f, vx = 0, vz = 0, type = 'intoWall', zs = null) {
+  // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed after the blow, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap; along: the speed that remains along what was hit
+  function hit(g, lx, lz, f, vx = 0, vz = 0, type = 'intoWall', zs = null, along = Math.hypot(vx, vz)) {
     const D = g.userData.dmgP; if (zs) zs.forEach((v, i) => { D.z[i] = v; }); else wear(D.z, D.z0, lx, lz, f, type);
-    const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = jit(0.7) * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
+    let seed = 1 + Math.round(Math.abs(f * 1e3 + vx * 31e3 + vz * 57e3)) % 2147483646; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647; chance(); // drawn from the blow itself: online, everyone sees the same parts give way
+    const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = (chance() - 0.5) * 0.7 * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
     const px = clamp(ENCc.x + ENCt.x / 2 * clamp(lx * 1.5, -1, 1) - lz * slip, ENC.min.x, ENC.max.x), pz = clamp(ENCc.z + ENCt.z / 2 * clamp(lz * 1.5, -1, 1) + lx * slip, ENC.min.z, ENC.max.z); // a slanting blow lands on the corner
     cage.push(D.S, lx, lz, px, pz, Math.min(f, 32)); scrape(D, lx, lz, px, pz, e);
     let left = e > 0.9 ? 3 : 2; // fixings of one part that a single blow may take
-    for (const p of D.p) { if (p.off || p.gone) continue; let k = p.s.fix.length > 2 ? left : left - 1; // a mirror or a light first comes loose
-      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + Math.random() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
+    const square = type === 'vehicle' ? Math.abs(lx) : f / Math.hypot(f, along), straight = Math.abs(lx) > 0.5 && square > 0.9, spared = n => n === 'bonnet' ? !(straight && lx > 0 && f > 14) : /^bumper/.test(n) && !(straight && f > 12); // the bonnet and the bumpers only give way to a hard blow straight on, within 26° of the perpendicular. square: 1 = perpendicular; against a wall it is read from the speed that remains along it, because sim.js has already turned the car (hence the wide limits on lx)
+    for (const p of D.p) { if (p.off || p.gone || spared(p.s.name)) continue; let k = p.s.fix.length > 2 ? left : left - 1; // a mirror or a light first comes loose
+      p.s.fix.map((q, i) => [Math.hypot(q[0] - px, (q[2] - pz) * 0.9), i]).sort((a, b) => a[0] - b[0]).forEach(([d, i]) => { if (p.off || p.gone || p.load[i] >= p.s.str[i]) return; p.load[i] += e * Math.exp(-d * d) * (0.8 + chance() * 0.4) + e * e * 0.05; if (p.load[i] >= p.s.str[i]) { if (k-- > 0) gives(D, p, i, zs, vx, vz); else p.load[i] = p.s.str[i] * 0.95; } }); }
     for (const w of D.w) w.load += e * Math.exp(-(((w.x - px) / 0.9) ** 2) - ((w.z - pz) / 0.8) ** 2);
     [Math.max(0, lx), Math.max(0, -lx), Math.max(0, -lz), Math.max(0, lz)].forEach((k, i) => { const w = D.pane[i]; if (k < 0.35 || w.lv >= 1) return; if (!w.goal) { const c = plan.cab, m = i < 2 ? [pz * 0.6, (c[i * 3][1] + roofY) / 2 - (i ? -1 : 1) * (c[i * 3][0] + c[1 + i][0]) / 2] : [clamp(px, c[3][0] + 0.4, c[0][0] - 0.4), (belt + roofY) / 2]; D.U.uPane.value.set([0, m[0] + jit(0.3), m[1] + jit(0.15), Math.random()], i * 4); }
       w.goal += k * (f / MATERIALS.glass.strength) ** 2 * 0.3; }); // cracks from two thirds of the strength of glass, broken at about twice it, or little by little
@@ -184,7 +186,7 @@ window.DESTRUCTION.car = K => {
     hP.fill(0); hGeo.attributes.position.clearUpdateRanges(); hGeo.attributes.position.needsUpdate = true; }
   // the strongest impact of the step (wall, truck, other car) damages the model of its car
   function impact(m) { const c = m.car, D = model(c).userData.dmgP; if (m.force <= 3 || K.time - D.t < 0.15) return; D.t = K.time; // a contact that lasts counts only once
-    const fx = Math.cos(c.th), fz = Math.sin(c.th); hit(model(c), m.dx * fx + m.dz * fz, m.dz * fx - m.dx * fz, m.force, c.vx, c.vz, m.source === 'vehicle' ? 'vehicle' : 'intoWall', c.ca ? c.ca.z : null); } // shortcut: a truck wears the car like a wall (WEAR has a 'lorry' entry: use it when its look must differ)
+    const fx = Math.cos(c.th), fz = Math.sin(c.th); hit(model(c), m.dx * fx + m.dz * fz, m.dz * fx - m.dx * fz, m.force, c.vx, c.vz, m.source === 'vehicle' ? 'vehicle' : 'intoWall', c.ca ? c.ca.z : null, Math.abs(c.vx * m.dz - c.vz * m.dx)); } // shortcut: a truck wears the car like a wall (WEAR has a 'lorry' entry: use it when its look must differ)
   function follow(c) { const D = model(c).userData.dmgP, lap = Math.floor(c.dist / T.n); D.c = c; if (lap !== D.lap) { D.lap = lap; D.z0 = D.z.slice(); } } // at each simulation step, before the impacts; new lap: each zone may take 0.4 again
   const level = c => { const z = model(c).userData.dmgP.z; return Math.min(1, z[0] * 0.6 + (z[1] + z[2] + z[3]) * 0.2); }; // for the sound: the front (the engine) counts the most
   function frame(dt, cars) {

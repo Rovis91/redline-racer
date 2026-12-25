@@ -98,6 +98,10 @@
   // For the attitude of the model (game.js): the car pitches and rolls on the wall of a crater it crosses askew
   const tilt = (T, c) => { if (!T.dent || inTube(T, c, T.S[c.idx].y)) return [0, 0]; const ax = Math.cos(c.th), az = Math.sin(c.th), D = T.dent;
     return [(D(c.x + ax, c.z + az) - D(c.x - ax, c.z - az)) / 2, (D(c.x - az, c.z + ax) - D(c.x + az, c.z - ax)) / 2]; };
+  const under = (T, c) => { const s = T.S[c.idx]; return (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? T.S[(c.idx - 1 + T.n) % T.n] : s; }; // the section of ribbon under the car (c.idx is its nearest sample, which may still be ahead): past the lip of a ramp, the next slope is a cliff
+  // Height at which any car is drawn (game.js), lead = s by which the frame is ahead of the last step: on the ground, or above it when the car flies, by the rule of step(). Never smoothed: a smoothed car sinks into a road
+  // that climbs, floats over one that goes down, and lands late; the slope alone dives off the lip of a ramp before the car is in the air
+  function rideY(T, c, lead = 0) { const g = ground(T, c), y = c.y + c.vy * lead; return T.vert && y > g && (c.air || !slope(under(T, c), c.d)) ? y : g; }
   function ground(T, c, k = 0) {
     const S = T.S, N = T.n; let i = c.idx, a = S[i], b = S[(i + 1) % N], u = ((c.x - a.x) * (b.x - a.x) + (c.z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1);
     if (u < 0) { i = (i - 1 + N) % N; u = Math.max(0, u + 1); } u = Math.min(1, u); a = S[(i + k + N) % N]; b = S[(i + k + 1 + N) % N];
@@ -770,5 +774,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, ground, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);
