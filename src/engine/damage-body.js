@@ -10,7 +10,7 @@
   const STEER = 0.45; // rad: how far the front wheels turn, as drawn by game.js
   const REACH = 0.42; // m: the furthest a point of the body moves
   const LACKS = { bonnet: /^molab$/, boot: /^(buggy|pickup|bison|molab)$/, doors: /^(buggy|molab)$/ }; // open beds, bare engine, sealed pod: the profile alone does not tell
-  const NAMES = ['body', 'bumperF', 'bumperR', 'bonnet', 'boot', 'doorL', 'doorR', 'wingFL', 'wingFR', 'wingRL', 'wingRR', 'spoiler', 'roof', 'mirrorL', 'mirrorR', 'lampL', 'lampR', 'tailL', 'tailR'], N_PARTS = NAMES.length; // L: z < 0
+  const NAMES = ['body', 'bumperF', 'bumperR', 'bonnet', 'boot', 'doorL', 'doorR', 'wingFL', 'wingFR', 'wingRL', 'wingRR', 'spoiler', 'roof', 'mirrorL', 'mirrorR', 'lampL', 'lampR', 'tailL', 'tailR', 'board'], N_PARTS = NAMES.length; // L: z < 0
 
   function breakable(THREE, VO) {
     const p = VO.plan, [xr, xf, zr, zf, r, tw] = VO.wheels, W = p.w / 2, low = p.low, ra = p.ra, cab = p.cab, xs = p.aboveBody.map(q => q[0]), nose = Math.max(...xs), tail = Math.min(...xs), roofY = Math.max(...cab.map(q => q[1])), belt = Math.min(cab[0][1], cab[3][1]);
@@ -35,6 +35,7 @@
       else if (o.zn === 'blackM' && cx < tail + 0.4 && cy < low + 0.45) o.part = id('bumperR');
       else if (Math.max(...o.s) < 0.2 && Math.abs(cz) > W - 0.22 && Math.abs(cx - cab[0][0]) < 0.35 && cy > belt) o.part = id('mirror' + LR(o));
       else if (cx < Math.min(xr + 0.4, cab[2][0] - 0.05) && cy > top(cx) + 0.04 && o.s[0] < 0.6) o.part = id('spoiler');
+      else if (o.zn === 'carBody' && o.lo[1] > roofY + 0.1 && o.s[0] > 1.5 && o.s[1] < 0.1) o.part = id('board'); // a surfboard on the roof: held by its two straps only
       else if (o.lo[1] > roofY - 0.07) o.part = id('roof');
       else if (isBox(o)) o.part = id((cx > 0 ? 'wingF' : 'wingR') + LR(o)); }
 
@@ -117,7 +118,8 @@
     //   the last two fixings carry the part: once both are gone, it falls, whatever is left of the first
     const parts = []; NAMES.forEach((name, i) => { const [a, b] = box[i]; if (!i || a[0] > b[0]) return; const c = a.map((v, k) => (v + b[k]) / 2), h = a.map((v, k) => (b[k] - v) / 2), s = Math.sign(c[2]) * (Math.abs(c[2]) > 0.05), [x0, y0, z0] = a, [x1, y1, z1] = b;
       const P = { i, name, side: s, c, h, max: 1.1 }, set = (how, fix, str, axis) => parts.push(Object.assign(P, { how, fix, str, axis }));
-      if (name === 'bonnet') set('flap', [[x1, c[1], 0], [x0, y1, z0], [x0, y1, z1]], [0.34, 0.75, 0.75], [0, 0, 1]);
+      if (name === 'board') { P.max = 0.5; set('flap', [[x0 + 0.4, y0, c[2]], [x1 - 0.5, y0, c[2]]], [0.55, 0.35], [0, 1, 0]); } // one strap gone, it slews round the other
+      else if (name === 'bonnet') set('flap', [[x1, c[1], 0], [x0, y1, z0], [x0, y1, z1]], [0.34, 0.75, 0.75], [0, 0, 1]);
       else if (name === 'boot') set('flap', [[x0, c[1], 0], [x1, c[1], z0], [x1, c[1], z1]], [0.34, 0.75, 0.75], [0, 0, -1]);
       else if (/^(door|wing)/.test(name)) { const z = s * Math.min(Math.abs(z0), Math.abs(z1)); if (name[0] === 'w') P.max = name[4] === 'R' ? 0.22 : 0.45; /* a rear wing open wider hides its wheel */ set('flap', [[x0, c[1], z], [x1, y0, z], [x1, y1, z]], [0.36, 0.7, 0.8], [0, s, 0]); }
       else if (/^bumper|spoiler|roof/.test(name)) { const x = c[0], L = 2 * h[2]; P.max = name[0] === 'b' ? Math.asin(Math.min(0.9, Math.max(0.05, (y0 - 0.03) / L))) : 0.16; set('hang', [[x, c[1], 0], [x, c[1], z0], [x, c[1], z1]], name === 'roof' ? [0.3, 0.45, 0.5] : [0.4, 0.62, 0.62], [1, 0, 0]); }
