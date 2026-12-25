@@ -25,6 +25,7 @@
       "src/render/scenery.js",
       "src/render/crowd.js",
       "src/render/cells.js",
+      "src/render/hud.js",
       "src/engine/lang.js",
       "src/render/menu-ui.js",
       "src/engine/devices.js",
