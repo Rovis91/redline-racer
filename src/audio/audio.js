@@ -429,7 +429,7 @@
   // race finish: a cymbal hit, a held chord, then a phrase according to position (rising fanfare for the first, short rise for the podium, fall for the last)
   const arrival = pos => { if (!AC) return; const t = AC.currentTime; crash(t, 0.7); for (const n of [57, 64, 69, 73]) osc('triangle', hz(n), t, 1.8, 0.1, uiF);
     (pos === 1 ? [69, 73, 76, 81, 85, 88, 93] : pos < 4 ? [69, 73, 76, 81] : [69, 64, 60, 57]).forEach((n, i, a) => osc('square', hz(n), t + 0.15 + i * 0.1, i === a.length - 1 ? 0.9 : 0.4, 0.12, uiF)); };
-  const stinger = up => AC && (up ? [69, 73, 76, 81, 85] : [69, 64, 60, 57]).forEach((n, i) => osc('square', hz(n), AC.currentTime + i * 0.09, 0.5, 0.12, uiF));
+  const stinger = (up, v = 1) => AC && (up ? [69, 73, 76, 81, 85] : [69, 64, 60, 57]).forEach((n, i) => osc('square', hz(n), AC.currentTime + i * 0.09, 0.5, 0.12 * v, uiF));
 
   // ---------- sequencer ----------
   function schedMenu(s, t) {
@@ -535,7 +535,7 @@
     else swF.frequency.setTargetAtTime(sec.lo && !big ? 400 * 30 ** pos : 20000, t, 0.25); // filtered section: the low-pass opens over the course of the section
   }
   const justTune = (n, ok) => ok.has(((n % 12) + 12) % 12) ? n : ok.has(((n - 1) % 12 + 12) % 12) ? n - 1 : n + 1; // note set to the scale and chord of the bar: never a wrong bass note
-  const lvl = () => menu ? (MENU[M.id] || MENU.ville).v : ST[station].vol == null ? 1 : ST[station].vol; // station level: set per bar so that all come out at the same volume
+  const lvl = () => menu ? (MENU[M.id] || MENU.ville).v * 0.5 : ST[station].vol == null ? 1 : ST[station].vol; // station level: set per bar so that all come out at the same volume; the menu music plays at half its own, behind the first screens
   // guitar amp of each part (timbres bus: 'fuzz'): st.fz its attack (1 = the original saturation), st.mx its output level
   function retune(t, retain) { // guard: the editor changes a setting while listening, the sequencer does not restart from the beginning // (re)sets the sequencer, the bus and the mix slices to the station or to the menu loop
     const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = 60 / (menu ? MENU.bpm : st.bpm) / 4; if (!retain) { t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro

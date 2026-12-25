@@ -1269,7 +1269,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const homeAct = a => { // a: 'v' up / down, 'h' left / right, 'ok' confirm, '' other key (it only opens the sound)
     aMenu = true;
     if (a === 'v' || a === 'h') choosesLang(language === 'en' ? 'fr' : 'en');
-    else if (a === 'ok') { SOUND.stinger(true); enter(); choice = true; csel = two() ? 1 : 0; if (Q.get('room') && !NET.role) { csel = 2; joins(Q.get('room')); } } // came in through a lobby link: join it
+    else if (a === 'ok') { SOUND.stinger(true, 0.25); enter(); choice = true; csel = two() ? 1 : 0; if (Q.get('room') && !NET.role) { csel = 2; joins(Q.get('room')); } } // came in through a lobby link: join it
   };
   // Game choice, between the home screen and the main menu: solo (all modes, one view), split screen (2 to 4 players), online. Esc returns to it from the menu, and goes back from there to the language.
   let choice = false, csel = 0;
@@ -1607,7 +1607,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const endUI = () => ses.raceEnd && state === 'race' && !demo && !AUTO; // a finish screen is up (menu-ui.js draws them all). cup: La Tournée is over and its trophy is shown
   const mainMenu = () => { toMenu(); choice = true; csel = two() ? 1 : 0; };
   const showCup = () => { cup = true; fsel = 0; tEnd = performance.now(); SOUND.stinger(ses.tnEnd.tier <= 3); };
-  const endItems = () => cup ? [['MENU PRINCIPAL', mainMenu]] : ses.tnEnd ? ses.tnEnd.finished ? [[ses.tnEnd.tier > 3 ? 'CLASSEMENT FINAL' : 'REMISE DU TROPHEE', showCup]] : [['COURSE SUIVANTE', () => start()], ['CARTES', () => toMenu()]]
+  const endItems = () => cup ? [['MENU PRINCIPAL', mainMenu]] : ses.tnEnd ? ses.tnEnd.finished ? [[ses.tnEnd.tier > 3 ? 'CLASSEMENT FINAL' : 'REMISE DU TROPHEE', showCup]] : [['COURSE SUIVANTE', () => start()], ['QUITTER', () => toMenu()]] // (its progress is kept)
     : guest() ? [['QUITTER LE SALON', quitsLounge]] : online() ? [['REJOUER', () => start()], ['CARTES', () => toMenu()]] : [['NOUVELLE CARTE', () => { toMenu(); quick = true; }], ['MENU PRINCIPAL', mainMenu]];
   const hostPicks = () => "L'HOTE CHOISIT LA CARTE ET LANCE" + (PER.touch ? '' : '   ECHAP : QUITTER LE SALON'); // a guest's rows are never on: Enter must not leave the room
   const endOk = act => { if (performance.now() - tEnd > 1500) { SOUND.beep(660); act(); } };
@@ -1622,8 +1622,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DEFI : ' + fmt(CHALLENGE_DEF.t) + ' A BATTRE' : quick ? modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : '') + " · " + (PER.touch ? '' : 'ENTREE : ') + "C'EST PARTI" : '');
       return { screen: s, step: mstep, sel: mpick, row: mrow, mode: Math.max(0, ml.indexOf(mode)), note, go: mode === 'tourAll' && t ? 'REPRENDRE' : 'DEMARRER',
         list: wheelMaps().map(c => c === TOUR ? { id: 'tour', tour: true, label: 'LA TOURNEE', sub: 'TOUTES LES CARTES EN UNE NUIT', tourIds: EVENING.map(m => m.id),
-          facts: [['CARTES', '' + EVENING.length], ['MANCHES', 'UNE COURSE PAR CARTE, DU SOIR A MIDI'], ['TROPHEE', r ? MEDN[3 - r] : 'PAS ENCORE'], ['', t ? 'MANCHE ' + (t.handle + 1) + '/' + EVENING.length + ' · ' + t.pts[0] + ' PTS' : 'POINTS CUMULES, UN TROPHEE PAR DIFFICULTE']] }
-          : { id: c.id, label: c.label, sub: c.th.hud.over[1] || '', hour: c.hour, record: recordOf(c.id) }),
+          facts: [['MANCHES', t ? t.handle + 1 + '/' + EVENING.length + ' · ' + t.pts[0] + ' PTS' : '' + EVENING.length], ['TROPHEE', r ? MEDN[3 - r] : 'PAS ENCORE']] }
+          : { id: c.id, label: c.label, record: recordOf(c.id) }),
         modes: ml.map(modeUI), opts: R.map(([, l, v]) => [typeof l === 'function' ? l() : l, v()]),
         foot: (fm => fm === 'tourAll' ? EVENING.length + ' MANCHES · ' + tnLaps + ' TOURS' : two() ? "RIEN N'EST ENREGISTRE" : USING_AI.includes(fm) ? '' : 'SEUL EN PISTE')(mstep === 'setup' ? ml[mrow] : mode), // that of the mode shown
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else if (mstep === 'setup') uiSel(mrow, i, j => { mrow = j; }, () => mapsAct('ok')); else uiSel(mpick, i, pickTo, () => mapsAct('ok')); },
