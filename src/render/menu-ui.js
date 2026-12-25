@@ -142,7 +142,7 @@
       clip(0, 0, edge, H, () => {
         if (e < 1) for (let d = -5; d <= 5; d++) { const i = ((Math.round(wheel) + d) % n + n) % n; let o = i - wheel; if (o > n / 2) o -= n; if (o < -n / 2) o += n; const a = Math.abs(o); if (a > 4.6) continue;
           const on = i === m.sel, x = Math.round(14 + a * a * 4 + (on ? 10 : 0) - e * 260 - slide(a) * 200), y = Math.round(122 + o * 30), r = L[i], far = Math.max(0, a - 2) * 0.3, dim = c => far ? mix(c, K1, far) : c;
-          plate(x, y, 184, 26, on); g.drawImage(thumb(r.id), x + 9, y + 4); if (far) R(dith('', K0, far), x + 9, y + 4, 32, 18); label(r.label, x + 46, y + 6, 118, on, on ? {} : { dim }); if (!on && (far || r.tour)) tx(r.label, x + 46, y + 6, 'T', dim(r.tour ? RL : IV), { max: 118 });
+          plate(x, y, 184, 26, on); g.drawImage(thumb(r.id), x + 9, y + 4); if (far) R(dith('', K0, far), x + 9, y + 4, 32, 18); tx(r.label, x + 46, y + 6, 'T', on ? HOT : dim(r.tour ? RL : IV), { max: 118 });
           tx(String(i + 1).padStart(2, '0'), x + 179, y + 10, 's', on ? '#ffffff' : dim(AM), { al: 2, raw: 1 }); hit(x, y, Math.min(184, edge - x), 26, i); }
         if (e > 0) drawSetup(m, e); });
       const x = Math.round(RX() + slide(1) * 300), w = RW(), vh = Math.round(126 - 72 * e), cy = 16 + vh + 11, id = c.tour ? tourOf(c) : c.id; frame(x, 16, w, vh); show(id, x, 16, w, vh); card(x - 5, cy, w + 10, 257 - cy);
