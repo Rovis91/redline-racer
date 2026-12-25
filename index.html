@@ -17,14 +17,14 @@
   @font-face { font-family: "Press Start 2P"; font-display: swap; src: url(assets/fonts/press-start-2p-latin-400-normal.woff2) format("woff2"); }
   @font-face { font-family: DotGothic16; font-display: swap; src: url(assets/fonts/dotgothic16-game.woff2) format("woff2"); }
   /* loading screen: the menus' look (src/render/menu-ui.js): the start line dimmed, a black dashboard band between two red lines, the logo in big pixels, lamps that light up */
-  #loading { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: #110000 url(assets/start-line.webp) center / cover; color: #ffeecc; font: 12px "Press Start 2P", monospace; }
+  #loading { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding-top: 4vh; overflow: hidden; background: #110000 url(assets/start-line.webp) center / cover; color: #ffeecc; font: 12px "Press Start 2P", monospace; }
   #loading[hidden] { display: none; }
   #loading::before { content: ""; position: absolute; inset: 0; background: rgba(17,0,0,.74); }
   #loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16; background: repeating-linear-gradient(0deg, transparent 0 3px, #000 3px 4px); }
-  .loading-band { position: relative; width: 100%; padding: 3vh 0; background: #110000; border: solid #ee2200; border-width: 4px 0; text-align: center; animation: boot-in 300ms steps(8) both; }
-  #loading-title { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 3vw; margin: 0; min-height: clamp(44px, 9vw, 102px); font: inherit; }
-  #loading-title canvas { position: static; width: auto; height: clamp(44px, 9vw, 102px); }
-  .loading-console { position: relative; width: min(480px, 76vw); margin-top: 5vh; text-align: center; }
+  .loading-band { position: relative; width: 100%; padding: 2.5vh 0; background: #110000; border: solid #ee2200; border-width: 4px 0; text-align: center; animation: boot-in 300ms steps(8) both; }
+  #loading-title { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 3vw; margin: 0; min-height: clamp(44px, min(9vw, 14vh), 102px); font: inherit; }
+  #loading-title canvas { position: static; width: auto; height: clamp(44px, min(9vw, 14vh), 102px); }
+  .loading-console { position: relative; width: min(480px, 76vw); margin-top: 3.5vh; text-align: center; }
   .loading-track { position: relative; height: 14px; padding: 3px; background: #332222; border: 2px solid; border-color: #887755 #110000 #110000 #887755; }
   .loading-track::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 10px, #110000 10px 13px); } /* the gaps between the lamps */
   #loading-fill { display: block; height: 100%; background: linear-gradient(90deg, #ffdd77 50%, #ffaa00 50% 75%, #ee2200 75%); transform: scaleX(0); transform-origin: left; transition: transform 150ms ease-out; }
@@ -39,6 +39,9 @@
   #loading-count { display: none; }
   #loading-retry { margin-top: 18px; padding: 12px 22px; border: 2px solid; border-color: #ff7744 #880000 #880000 #ff7744; background: #ee2200; color: #fff; font: inherit; cursor: pointer; }
   #loading-retry:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #loading-controls { inset: auto auto 2vh 50%; width: auto; height: auto; transform: translateX(-50%); z-index: 21; pointer-events: none; } /* above the loading screen, not in it: it may stay a moment over the starting grid */
+  #loading-controls[hidden] { display: none; }
+  @media (max-height: 480px) { #loading { padding-top: 0; } .loading-console { margin-top: 2vh; } .loading-line { margin-top: 8px; } #loading-circuit { margin-top: 5px; } } /* a phone: the room goes to the controls */
   @keyframes boot-in { from { transform: translateX(-100%); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .loading-band { animation: none; } #loading-fill { transition: none; } .loading-dots i { animation-duration: 4s; } }
   :root { --safe-l: env(safe-area-inset-left); --safe-r: env(safe-area-inset-right); } /* the notches, read by game.js for the HUD and the menus */
@@ -58,9 +61,11 @@
     <button id="loading-retry" type="button" hidden>REESSAYER</button>
   </div>
 </div>
+<canvas id="loading-controls" role="img" hidden></canvas>
 <div id="rotate" role="status" hidden></div>
 <script defer src="src/data/map-assets.js"></script>
 <script defer src="src/render/pixel-font.js"></script>
+<script defer src="src/render/controls.js"></script>
 <script defer src="src/engine/loader.js"></script>
 </body>
 </html>

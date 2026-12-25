@@ -27,6 +27,7 @@
       "src/render/cells.js",
       "src/render/hud.js",
       "src/engine/lang.js",
+      "src/render/map-icons.js",
       "src/render/menu-ui.js",
       "src/engine/devices.js",
       "src/engine/network.js"

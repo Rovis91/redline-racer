@@ -26,8 +26,24 @@
     animation = overlay.animate([{ opacity: from }, { opacity: to }], { duration: reduced.matches ? 0 : ms, easing: 'ease-out', fill: 'forwards' });
     return animation.finished.catch(() => {});
   };
+  // The controls: long enough to be read once per language and way of playing. A race that loads faster than that keeps them over the starting grid, and never waits for them.
+  const card = document.getElementById('loading-controls'), READ = 3000, GRID = 2500, read = {}; let cardKey = '', cardSince = 0, cardOff = 0;
+  const cardFit = () => { // whole pixels of the screen
+    const room = Math.min(innerHeight * 0.96 - document.querySelector('.loading-console').getBoundingClientRect().bottom, innerHeight * 0.55), k = Math.min(innerWidth * 0.96 / card.width, room / card.height) * devicePixelRatio, z = (k < 1 ? k : Math.floor(k)) / devicePixelRatio;
+    card.style.width = card.width * z + 'px'; card.style.height = card.height * z + 'px'; card.hidden = room < 40;
+  };
+  addEventListener('resize', () => { if (!overlay.hidden && overlay.getAttribute('aria-busy') === 'true') cardFit(); });
+  const cardShow = () => {
+    const fr = language() === 'fr', split = !!window.__g && __g.views.length > 1, touch = !split && (window.__glass ? __glass.on : matchMedia('(pointer: coarse)').matches); // (before the game exists, a guess)
+    clearTimeout(cardOff); cardKey = [fr, touch, split].join(); cardSince = performance.now(); CONTROLS.draw(card, { fr, touch, split }); card.setAttribute('aria-label', fr ? 'COMMANDES' : 'CONTROLS');
+    card.style.zIndex = ''; cardFit();
+  };
+  const cardHide = linger => {
+    const left = READ - (read[cardKey] = (read[cardKey] || 0) + performance.now() - cardSince); clearTimeout(cardOff);
+    if (linger && left > 500) { read[cardKey] = READ; card.style.zIndex = 7; /* under the menus */ cardOff = setTimeout(() => { card.hidden = true; }, Math.min(left, GRID)); } else card.hidden = true;
+  };
   const beginRace = async map => {
-    raceLoading = true; revision++; if (animation) animation.cancel(); overlay.hidden = false; retry.hidden = true; overlay.setAttribute('aria-busy', 'true');
+    raceLoading = true; revision++; if (animation) animation.cancel(); overlay.hidden = false; retry.hidden = true; overlay.setAttribute('aria-busy', 'true'); cardShow();
     document.getElementById('loading-circuit').textContent = text(map.label); window.__maps[map.id] ? progress(1, 'PRET A ROULER', 3) : progress(0.3, 'PREPARATION DU CIRCUIT', 2); // already built: nothing to wait for
     await nextFrame(); await nextFrame();
   };
@@ -53,16 +69,16 @@
     await previewAnimation.finished.catch(() => {});
     if (current === previewRevision) { preview.hidden = true; previewAnimation.cancel(); }
   };
-  const hide = async () => {
+  const hide = async failed => { // failed: the map did not load, no grid to show the controls over
     const current = revision;
     if (raceLoading) await SOUND.readyMs;
     await nextFrame(); await nextFrame();
     if (current !== revision) return;
     overlay.setAttribute('aria-busy', 'false'); await fade(1, 0, 180);
-    if (current === revision) { overlay.hidden = true; animation.cancel(); raceLoading = false; }
+    if (current === revision) { cardHide(raceLoading && !failed); overlay.hidden = true; animation.cancel(); raceLoading = false; }
   };
   const failed = error => {
-    revision++; if (animation) animation.cancel(); overlay.hidden = false; overlay.setAttribute('aria-busy', 'false');
+    revision++; if (animation) animation.cancel(); overlay.hidden = false; overlay.setAttribute('aria-busy', 'false'); card.hidden = true;
     status.textContent = text('CHARGEMENT IMPOSSIBLE'); status.nextElementSibling.hidden = true; /* the dots */ retry.textContent = text('REESSAYER'); retry.hidden = false; retry.focus(); console.error(error);
   };
   retry.addEventListener('click', () => location.reload());
@@ -76,6 +92,7 @@
     title.replaceChildren(...[['REDLINE', HOT, '#880000'], ['RACER', FIRE, '#110000']].map(([s, c, sh]) => PIXEL.text(s, 'X', c, '#110000', sh).c)); }
   window.GAME_READY = (async () => {
     for (const node of document.querySelectorAll('[data-boot-text]')) node.textContent = text(node.dataset.bootText);
+    cardShow();
     let loaded = 0; const core = [...GAME_ASSETS.core, 'src/engine/game.js']; progress(0, 'MISE EN ROUTE', 1);
     await scripts(core, () => progress(++loaded / core.length * 0.2, 'MISE EN ROUTE', 1));
     document.getElementById('loading-circuit').textContent = text(MAP_DEF.label);

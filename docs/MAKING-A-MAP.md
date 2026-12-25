@@ -62,7 +62,7 @@ Water, motion, animals, sound. One strong moment per zone beats ten details. Not
 
 ## Declaring the map
 
-An entry in the `MAPS` array of `src/data/maps.js` (copy the theme of a close map: the engine expects its base fields), with its place in `EVENING`, its files in `src/data/map-assets.js`, an English title in `src/engine/lang.js`, its landscape and surface in `src/render/menu-ui.js`. Then rebuild what is generated from the layout: `node tools/build-gold-laps.js <map>`, `node tools/build-menu-cards.js`, `node tools/build-menu-previews.js <map>`, then the same with `--clips` for the menu video. The tests say what is missing, except the video.
+An entry in the `MAPS` array of `src/data/maps.js` (copy the theme of a close map: the engine expects its base fields), with its place in `EVENING`, its files in `src/data/map-assets.js`, an English title in `src/engine/lang.js`, its landscape and surface in `src/render/menu-ui.js`, its small picture in `src/render/map-icons.js`. Then rebuild what is generated from the layout: `node tools/build-gold-laps.js <map>`, `node tools/build-menu-cards.js`, `node tools/build-menu-previews.js <map>`, then the same with `--clips` for the menu video. The tests say what is missing, except the video.
 
 ## Looking at it
 
