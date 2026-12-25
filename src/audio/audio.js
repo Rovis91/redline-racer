@@ -511,7 +511,7 @@
         const PL = PATCH[st.l.p], tied = PL.leg && voiceL && voiceL.pn === st.l.p && voiceL.ending > tl - 0.03 && voiceL.ending < tl + 1; playNote('l', t, S16 * n); // with no silence between two notes, a tied voice does not re-attack
         // ornaments: on a long note, sometimes a leaning note just before (the neighbour above, or below, taken from the scale and chord), or a note attacked from below (a guitar pulls its string a half-tone)
         const gt = PL.smp === 'gtDist' || PL.bus === 'sat' || PL.bus === 'fuzz', orn = !tied && !PL.sing && n >= 3 && Math.random() < 0.2 * J;
-        if (orn && Math.random() < 0.5) { const ok = pr.OK[bar % pr.OK.length], dir = Math.random() < 0.65 ? 1 : -1; let g = No + dir; while (!ok.has(((g % 12) + 12) % 12)) g += dir; tone(st.l.p, hz(g), tl - 0.06, 0.055, lv * 0.7, strip.l.in, 0, ex * 0.85); } // the neighbour taken from the scale and chord
+        if (orn && Math.random() < 0.5) { const ok = pr.OK[bar % pr.OK.length], dir = Math.random() < 0.65 ? 1 : -1; let g = No + dir; while (!ok.has(((g % 12) + 12) % 12)) g += dir; tone(st.l.p, hz(g), Math.max(0, tl - 0.06), 0.055, lv * 0.7, strip.l.in, 0, ex * 0.85); } // the neighbour taken from the scale and chord
         const sc = PL.sing || tied ? 0 : orn ? (gt ? 100 : 60) : n >= 3 && Math.random() < 0.5 ? 20 + 30 * Math.random() : 0;
         voiceL = tied ? voiceL.tieNext(hz(No), tl, ld, lv * ex) : tone(st.l.p, hz(No), tl, ld, lv, strip.l.in, PL.leg ? 0 : lastN && hz(lastN), ex, sc); lastN = No; // a sung voice attacks in tune: from below, it sounded out of tune
       } }
