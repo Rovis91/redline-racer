@@ -13,7 +13,7 @@
     stone: { strength: 20, dust: [0.66, 0.58, 0.46], sound: { tones: ['sine', [90, 150], 0.15, 0.35], noise: ['lowpass', 1500, 0.7, 0.25, 0.9], bits: [10, 0.55, 900, 3, 0.05, 4.8] }, fragment: { size: [0.18, 0.14, 0.16], color: 0x8a7a64, lie: 0.07, n: 16 } },
     fabric: { strength: 3, dust: [0.7, 0.66, 0.6], sound: { noise: ['bandpass', 700, 0.6, 0.22, 1.8], bits: [4, 0.25, 500, 1, 0.09, 3.6] }, fragment: { size: [0.26, 0.015, 0.2], color: 0xb8433a, lie: 0.01, n: 8 } },
     plastic: { strength: 2, dust: [0.6, 0.58, 0.55], sound: { tones: ['triangle', [240, 390], 0.07, 0.6], noise: ['bandpass', 900, 1.2, 0.12, 1.6], bits: [4, 0.35, 800, 5, 0.05, 6.5] }, fragment: { size: [0.14, 0.02, 0.1], color: 0xd8d4c8, lie: 0.01, n: 6 } },
-    snow: { strength: 3, dust: [0.92, 0.94, 0.98], sound: { noise: ['lowpass', 900, 0.7, 0.3, 2], bits: [14, 0.3, 1900, 1.5, 0.04, 2.1] }, fragment: { size: [0.16, 0.12, 0.14], color: 0xeef3fa, lie: 0.05, n: 14 } },
+    snow: { strength: 3, dust: [0.92, 0.94, 0.98], sound: { noise: ['lowpass', 700, 0.7, 0.3, 2.3], bits: [18, 0.3, 850, 0.9, 0.05, 1.8] }, fragment: { size: [0.16, 0.12, 0.14], color: 0xeef3fa, lie: 0.05, n: 14 } },
     plants: { strength: 2, dust: [0.35, 0.45, 0.2], sound: { noise: ['bandpass', 2600, 0.8, 0.25, 0.8], bits: [12, 0.35, 3200, 2, 0.05, 1.6] }, fragment: { size: [0.14, 0.012, 0.07], color: 0x4c7a34, lie: 0.008, n: 20 } }
   };
   const MOVING = 64; // pieces in flight at once, fragments of all materials and scenery bodies (K.busy()) together, half in split screen (budget of the destruction): beyond, the oldest fragment lies down at once, where its flight was taking it
