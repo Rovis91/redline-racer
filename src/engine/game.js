@@ -1541,11 +1541,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     R(hg, HU.backdrop, x, y, w, h);
     if (HU.style === 'cyber') { R(hg, Y, x, y, 2, h); R(hg, Y, x, y, w, 1); R(hg, C, x + w - 8, y + h - 1, 8, 1); } // barres jaunes, coin cyan
     else if (HU.style === 'plate') { rackFrame('#2a7a4a', x, y, w, h); rackFrame('#2a7a4a', x + 1, y + 1, w - 2, h - 2); corners(x, y, w, h); } // enamelled street plate: blue, green frame, rounded corners
-    else if (HU.style === 'blk') R(hg, C, x, y + h - 2, w, 2); // underlined block
     else if (HU.style === 'panelBoard') { for (let j = 1; j < h; j += 2) R(hg, 'rgba(255,255,255,.05)', x, y + j, w, 1); rackFrame(C, x, y, w, h); } // tableau d'affichage de stade : trame de lignes, cadre
     else if (HU.style === 'rally') { for (let i = 0; i < w; i += 8) R(hg, (i >> 3) % 2 ? '#16161c' : C, x + i, y, Math.min(8, w - i), 3); R(hg, C, x, y + h - 1, w, 1); } // roadworks band on top, like on the special-stage signs
-    else if (HU.style === 'givre') { R(hg, C, x, y, w, 1); R(hg, C, x, y + h - 1, w, 1); for (const [a, b] of [[0, 1], [1, 0], [0, 2], [2, 1], [3, 0], [1, 3]]) { R(hg, '#e8f4ff', x + a, y + 1 + b, 1, 1); R(hg, '#e8f4ff', x + w - 1 - a, y + h - 2 - b, 1, 1); } } // two lines, and frost caught at the corners
-    else { R(hg, C, x, y, w, 1); R(hg, C, x, y + h - 1, w, 1); } // deux traits
   };
   const corners = (x, y, w, h) => { for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) for (const [u, v] of [[x + a, y + b], [x + w - 1 - a, y + b], [x + a, y + h - 1 - b], [x + w - 1 - a, y + h - 1 - b]]) hg.clearRect(u, v, 1, 1); }; // rounded corners: three pixels removed from each corner
   const tag = (s, cx, y, bg) => { castiron('8px ' + PS); const w = hg.measureText(tr(s)).width + 12; R(hg, bg, Math.round(cx - w / 2), y, w, 14); txt(s, cx, y + 3, 8, '#08080c', 'center'); };
@@ -1696,16 +1693,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(car.gear + 1), 138, HH - 75, 16, car.shiftT > 0 ? '#ffffff' : Y, 'right', 1); // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
-    if (KIT.gauge) KIT.gauge(hg, 12, HH - 60, rpm, load, car.steer, vu); else if (HU.gauge === 'needle') { // needle rev counter: half dial graduated every 1,000 rpm, red zone, needle in large pixels that quivers at full load
-      const ox = 75, oy = HH - 12, ro = 46, ang = f => Math.PI * (1 + f), pt = (a, q, c, t = 1) => R(hg, c, Math.round(ox + Math.cos(a) * q) - (t >> 1), Math.round(oy + Math.sin(a) * q) - (t >> 1), t, t);
-      for (let f = 0; f <= 1.001; f += 0.01) pt(ang(f), ro + 1, f > 0.88 ? RD : C);
-      for (let k = 0; k * 1000 <= CARD.red; k++) { const f = k * 1000 / CARD.red; for (let q = ro - (k % 2 ? 3 : 6); q <= ro; q++) pt(ang(f), q, f > 0.88 ? RD : '#e8e8e4'); }
-      const a = ang(clamp(rpm, 0, 1.04) + (Math.random() - 0.5) * 0.012 * load); for (let q = 0; q < ro - 4; q++) pt(a, q, rpm > 0.92 ? RD : Y, 2);
-      R(hg, '#e8e8e4', ox - 2, oy - 2, 5, 5);
-    } else if (HU.gauge === 'led') { // LED bar, American digital dashboard: segments rising in a curve, green, yellow, red; the top lights up with the music
-      for (let i = 0; i < 24; i++) { const fr = (i + 0.5) / 24, h = 6 + Math.round(30 * fr * fr), on = fr <= rpm, a = SOUND.ana ? fft[1 + (i >> 1)] / 255 : 0;
-        R(hg, !on ? '#1c1c2c' : fr > 0.88 ? RD : fr > 0.66 ? Y : '#40ff80', 12 + i * 5, HH - 12 - h, 4, h); if (on && a > 0.6) R(hg, '#ffffff', 12 + i * 5, HH - 12 - h, 4, 1); }
-    } else for (let i = 0; i < EQN; i++) { // equaliser
+    if (KIT.gauge) KIT.gauge(hg, 12, HH - 60, rpm, load, car.steer, vu); else for (let i = 0; i < EQN; i++) { // equaliser
       const fr = (i + 0.5) / EQN, on = fr <= rpm, a = SOUND.ana ? fft[1 + i] / 255 : 0.5;
       const L = clamp(on ? (0.3 + 0.7 * fr) * (0.65 + 0.35 * a) + 0.1 * load : 0.22 * a, 0, 1), rows = Math.round(L * EQR);
       peak[i] = Math.max(peak[i] - dt * 0.9, L);

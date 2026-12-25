@@ -18,6 +18,10 @@
     lava: [['......o............o....', '.oo..oyo....oo....oyo..o', 'oyyooyyyoooyyyooooyyyoyy'], { o: '#e8501c', y: '#ffc04a' }],
     vine: [['ggggggggggggggggggggggggggggggggggggggg', 'gGgg.gGggggg.ggGgg.gggGgggg.gggGgg.gggg', '.g.G..gG.g.G..gg.G..g..gG..G.gg.g.G.G..', '...g...G...g....g..G......G...g.....g..'], { g: '#5fa045', G: '#a4d45c' }],
     truss: [['wwwwwwwwwwww', 's....ss....s', '.s..s..s..s.', '..ss....ss..'], { s: '#8a929c', w: '#ffffff' }],
+    pines: [['   g       g       ', '  ggg  g  ggg  g   ', ' ggggggggGgggggggg ', 'gGggGggGggGggGggGgg'], { g: '#2f7a50', G: '#1c4a34' }],
+    rail: [['wwwwwwwwwwwwwwww', 'sspsssssssspssss', '..p........p....'], { w: '#f4f0e0', s: '#8a929c', p: '#ff8c1a' }],
+    snow: [['wwwwwwwwwwwwwwwwwwwwwww', 'wwwbwwwwwwbwwwwwwwwbwww', 'bwb.bwwbbw..bwwbwwb.bwb', '.w...wb..b...wb.bw...b.'], { w: '#ffffff', b: '#a8d8f4' }],
+    kerb: [['ppppppppwwwwwwww', 'ppppppppwwwwwwww', 'ddddddddssssssss'], { p: '#e83f8c', w: '#fff0e0', d: '#98265c', s: '#b0a098' }],
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
   };
   function edge(g, E, w, h) {
@@ -40,7 +44,7 @@
 
   // ---------- rev counters, in a box of 126 × 49 (W × H), foot of the drawing at the bottom ----------
   const W = 126, H = 49, RED = 0.88; // RED: start of the red zone, the same on every map
-  // columns: n of them, w wide, on a step of W / n; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, colour, i, red): one column (red: in the red zone). Lit whole, from left to right
+  // columns: n of them, w wide, evenly spaced from x (0) to W; paint(g): what stands behind them; off: colour unlit; top(f): height; skin(g, x, y, w, h, on, colour, i, red): one column (red: in the red zone). Lit whole, from left to right
   const pebble = i => (i * 7 + 3) % 5;
   const BARS = {
     bamboo: { n: 18, w: 5, off: '#36563e', top: (f, i) => 14 + 30 * f * f + pebble(i) % 3, skin: (g, x, y, w, h, on, c, i) => { // stalks with their knots, a leaf at the tip
@@ -54,7 +58,20 @@
     glyphs: { n: 9, w: 13, off: '#6a6e58', top: f => 24 + 22 * f, skin: (g, x, y, w, h, on, c, i, red) => { // standing stones with a sign nobody can read, lit one after the other
       R(g, on ? red ? '#9a2a18' : '#8a6a2c' : '#33362a', x, y + 1, w, h - 1); R(g, on ? '#ffe9a0' : '#43463a', x + 1, y, w - 2, 1); R(g, 'rgba(0,0,0,.4)', x + w - 1, y + 2, 1, h - 2);
       SIGNS[i].forEach((r, j) => { for (let q = 0; q < 4; q++) if (r >> 3 - q & 1) R(g, c, x + 2 + q * 2, y + 4 + j * 2, 2, 2); }); R(g, c, x + 2, H - 7, w - 5, 5); } },
+    // the last sunset over the canal: a row of palm trees that catch the light
+    palms: { n: 13, w: 9, off: '#241230', top: (f, i) => 17 + 25 * f + pebble(i) * 0.7, paint: g => { ['#3a1a40', '#4e2044', '#642844', '#7c3244'].forEach((c, j) => R(g, c, 0, j * 12, W, 13)); for (let j = 0; j < 20; j++) if (j % 5 !== 4 || j < 8) { const w = Math.round(Math.sqrt(400 - (19 - j) ** 2)); R(g, '#a84a40', 63 - w, 29 + j, w * 2, 1); } },
+      skin: (g, x, y, w, h, on, c) => { for (let q = 4; q < h; q++) R(g, on && q % 3 === 0 ? '#c8641e' : c, x + 4 + (q < 9), y + q, 2, 1); ['.hh...hh.', 'cccc.cccc', 'c..ccc..c', '..ccccc..', '.cc.c.cc.', '.c..c..c.'].forEach((r, j) => { for (let i = 0; i < w; i++) if (r[i] !== '.') R(g, on && r[i] === 'h' ? '#fff0c0' : c, x + i, y + j, 1, 1); }); } },
+    // the packed stand: seated in the dark, then on their feet with their arms up
+    crowd: { n: 13, w: 9, off: '#3e3a50', top: f => 16 + 32 * f, skin: (g, x, y, w, h, on, c, i, red) => { for (let q = y + 3, j = 0; q < H; q += 11, j++) { const shirt = !on || red ? c : ['#ffc21a', '#40c8ff', '#ffffff', '#5ad860', '#ff8a2a'][(i * 2 + j * 3) % 5], skin = on ? ['#f0b888', '#8a5638', '#d89868'][(i + j) % 3] : '#57506a';
+      R(g, shirt, x + 2, q + 5, 5, Math.min(5, H - q - 5)); R(g, skin, x + 3, q + 1, 3, Math.min(4, H - q - 1)); if (on) for (const a of [0, 7]) { R(g, skin, x + a, q - 2, 2, 2); R(g, shirt, x + a, q, 2, Math.min(6, H - q)); } } } },
+    // northern lights over the closed pass
+    aurora: { n: 21, w: 6, off: '#1c2c54', top: (f, i) => 28 + 19 * f - pebble(i) * 0.6, paint: g => { R(g, '#0a1230', 0, 0, W, H); for (let i = 0; i < 16; i++) R(g, '#8fa8d8', i * 37 % W, i * 11 % 30, 1, 1); for (let i = 0; i < W; i++) { const a = Math.abs((i + 9) % 42 - 21), b = Math.abs((i + 30) % 29 - 14), p = Math.round(Math.min(37 + a * 0.6, 39 + b * 0.6)); R(g, '#e8f4ff', i, p, 1, 3 + i % 3); R(g, '#5a7cb0', i, p + 3 + i % 3, 1, H); } },
+      skin: (g, x, y, w, h, on, c, i, red) => { const foot = 34 + Math.round(2 * Math.sin(i * 0.8)), n = foot - y; [[0, 0.25, '#8a6af0'], [0.25, 0.55, '#38b8c8'], [0.55, 0.9, '#50f0a0'], [0.9, 1, '#e0fff0']].forEach(([a, b, l]) => { const t = y + Math.round(n * a); R(g, !on || red ? c : l, x, t, w - 1, y + Math.round(n * b) - t); }); if (on) R(g, 'rgba(255,255,255,.25)', x + 1 + i % 3, y + 3, 1, n - 3); } },
+    // the rally car's dust, longer and higher with the revs
+    dust: { n: 17, w: 6, x: 25, off: '#5a3a22', top: (f, i) => 9 + 32 * f + pebble(i), paint: g => { rows(g, COUPE, { b: '#7cc4e8', B: '#3f7ea4', k: '#16161c', y: '#ffc83a', w: '#e8f4ff', g: '#8a8a90' }, 0, H - COUPE.length, 24); },
+      skin: (g, x, y, w, h, on, c, i, red) => { const dark = on ? red ? '#a02c18' : '#b87434' : '#432a1a', pale = on ? red ? '#ff9070' : '#ffd898' : c; for (let q = H - 3 + i % 2 * 3, j = i; q > y + 3; q -= 6, j++) for (const [r, l, o] of [[5, dark, 0], [4, c, 0], [2, pale, 1]]) for (let v = -r; v <= r; v++) { const u = Math.round(Math.sqrt(r * r - v * v)); R(g, l, x + 3 + j % 2 - o - u, q + v - o, u * 2 + 1, 1); } } }, // puffs
   };
+  const COUPE = ['........bbbbbbbb.....yyy', '.......bwwwwkwwwb.....y.', '......bwwwwwkwwwwb....y.', '..bbbbbbbbbbbbbbbbbbbbbb', 'ybbbbbbbbbbyybbbbbbbbbbb', 'ybbbbbbbbbbyybbbbbbbbbbB', 'BBkkkkBBBBBBBBBBBkkkkBBB', '.kkggkkBBBBBBBBBkkggkkB.', '.kggggk.........kggggk..', '.kkggkk.........kkggkk..', '..kkkk...........kkkk...'];
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
   // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; over(g, d, v): each frame, above the needle (below it in the red zone)
   const at = (d, f) => d.a + (d.b - d.a) * f, put = (g, d, f, q, c, t = 1) => { const a = at(d, f); R(g, c, Math.round(d.x + Math.cos(a) * q) - (t >> 1), Math.round(d.y + Math.sin(a) * q) - (t >> 1), t, t); };
@@ -75,6 +92,12 @@
     wheel: { ...HALF, y: 45, steps: 21, pointer: 1, needle: '#ffffff', paint: (g, d) => { R(g, '#0c1430', 0, 0, W, 43); R(g, '#0a1a34', 0, 43, W, 6); for (let i = 0; i < W; i += 6) { const h = 3 + pebble(i) * 2; R(g, '#1a2148', i, 43 - h, 6, h); }
         cabins(g, d, (i, f) => f > RED ? ['#8a2c34', '#4a2030'] : ['#46507e', '#283058']); for (const s of [-1, 1]) for (let q = 0; q < 10; q++) R(g, '#ffffff', d.x + s * q - (s < 0 ? 1 : 0), d.y + (q >> 2), 2, 2); },
       lit: (g, d, k) => cabins(g, d, (i, f) => f > RED ? [k.r, '#8a1c2c'] : [['#ff5a9a', '#8c3460'], ['#5ad0ff', '#2f6e94'], ['#ffe08a', '#8c7c50']][i % 3]) },
+    // Karasu, the crow: it sits in front of the moon, and its eye turns red with the needle
+    crow: { ...HALF, r: 42, pointer: 1, q0: 12, needle: '#1a1420', paint: (g, d, k) => { half(g, d, d.r, '#f0dfa6'); for (const [x, y, w] of [[-30, 14, 9], [-14, 33, 7], [12, 29, 11], [24, 12, 7], [-19, 22, 4]]) { half(g, { x: d.x + x, y: d.y - y }, w >> 1, '#dcc786'); R(g, '#dcc786', d.x + x - (w >> 1), d.y - y, w, 2); } for (const q of [1, 2]) arc(g, d, k.c, k.r, d.r + q); ticks(g, d, '#4a3a30', '#c01828');
+        R(g, '#1a1420', 0, 46, W, 2); for (let i = 3; i < W; i += 7) { R(g, '#1f4a34', i, 44 + i % 2, 5, 1); R(g, '#2f7a50', i + 1, 45 + i % 2, 5, 1); } rows(g, CROW, { k: '#120e18', b: '#3a3450', g: '#e0a030' }, d.x - 13, d.y - CROW.length, 26); },
+      over: (g, d, v, k) => R(g, v.f > RED ? k.r : '#ffffff', d.x - 7, d.y - 16, 2, 2) },
+    // the glass canopy of a metro entrance: the panes light up one by one
+    canopy: { ...HALF, steps: 15, paint: (g, d) => panes(g, d, () => ['#2c4488', '#24386e'], ['#8a3a48', '#6c2e40']), lit: (g, d, k) => panes(g, d, () => ['#ffe6a0', '#ffc04a'], [k.r, '#d03a34']) },
     orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#44444f'); }, // the moon, and the capsule that goes round it with the revs
       lit: (g, d, k) => trail(g, d, f => f > RED ? k.r : k.c), over: (g, d, v, k) => { const a = at(d, v.f), x = Math.round(d.x + Math.cos(a) * d.r), y = Math.round(d.y + Math.sin(a) * d.r); R(g, '#101018', x - 4, y - 4, 9, 9); R(g, '#f4f4f0', x - 3, y - 3, 7, 7); R(g, v.f > RED ? k.r : k.c, x - 1, y - 1, 3, 3); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
@@ -84,6 +107,10 @@
     if (t < 0 || t > 1 || l > (t < 0.7 ? 2 + 3 * t : 4.1 * Math.sqrt((1 - t) / 0.3))) continue; const c = (i + 0.5) / 13 > RED ? red : tint(i); R(g, l < 0.6 && t < 0.62 ? c[2] : t > 0.62 && t < 0.88 && l < 2.2 ? c[1] : c[0], x, y, 1, 1); } };
   const GOD = ['........yyyyyyyyyyy', '......yyyttyyyyyttt', '.....yyyyttyyyyyttt', '....Ggyyyyyyyyyyyyy', '...GGGGGGGggggggggg', '..GgkkkkkkkGggggggg', '..gkwwwwwwwkggggggg', '..gkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yyggkwwwwwkgggggGgg', '...ggkkkkkggggGkkGg', '..ggggggggggggggggg', '..Gkkkkkkkkkkkkkkkk', '..gkwwkrrrrwwkrrrrr', '..gkwwkrrrrwwkrrrpp', '..ggkwkrrrrkwkrrrpp', '...gGkkrrrrrkrrrrpp', '....ggkkkkkkkkkkkpp', '.....gGggggggggggpp', '......GGggggggggGpp', '........GGGGGGG..pp', '................pp.', '...............pp..'].map(r => r + [...r.slice(0, 18)].reverse().join('')); // drawn: the left half and the middle column
   const god = (g, d) => rows(g, GOD, { g: '#3fae5c', G: '#1d6a44', y: '#ffc83a', t: '#35d0c0', w: '#ffffff', k: '#10222a', r: '#8a1c2c', p: '#ff5a8a' }, d.x - 18, d.y - GOD.length + 1, 37);
+  const CROW = ['.....kkkkk................', '....kkkkkkk...............', '..ggkkkkkkkk..............', 'ggggkkkkkkkkk.............', '..ggkkkkkkkkkk............', '.....kkkkkkkkkkk..........', '.....kkkkbkkkkkkkk........', '.....kkkkkbbkkkkkkkk......', '.....kkkkkkkbbkkkkkkkk....', '......kkkkkkkkbbbkkkkkkk..', '.......kkkkkkkkkkkkkkkkkkk', '........kkkkkkkkkkkk..kkkk', '..........kkkkkkkk......kk', '...........kk..kk.........', '...........kk..kk.........', '..........gg..gg..........', '.........ggg.ggg..........'];
+  // a fan of panes between iron ribs: [outer pane, inner pane], and those of the red zone
+  const panes = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, s = a / PI * d.steps, i = Math.min(d.steps - 1, Math.floor(s)), m = Math.abs(s - i - 0.5), l = (0.5 - m) * PI / d.steps * q;
+    if (q < 9 || q > 45 - 12 * m * m) continue; const c = (i + 0.5) / d.steps > RED ? red : tint(i); R(g, l < 0.7 || q < 11 || Math.abs(q - 26) < 0.8 || q > 43.5 - 12 * m * m ? '#3fa066' : c[q > 26 ? 0 : 1], x, y, 1, 1); } half(g, d, 5, '#fff0c0'); };
   const cabins = (g, d, tint) => { for (let i = 0; i < d.steps; i++) { const f = (i + 0.5) / d.steps, [cabin, spoke] = tint(i, f); for (let q = 8; q < d.r - 3; q++) put(g, d, f, q, spoke); put(g, d, f, d.r, cabin, 4); } };
   const trail = (g, d, c) => { for (let k = 0; k < 25; k++) { const f = (k + 0.5) / 25; put(g, d, f, d.r - 1, c(f), 4); } };
 
@@ -99,13 +126,13 @@
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
     const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
-    const bars = lit => sheet(W, H, g => { for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, Math.round(i * W / B.n), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
+    const col = i => (B.x || 0) + Math.round(i * (W - (B.x || 0)) / B.n), bars = lit => sheet(W, H, g => { if (!lit && B.paint) B.paint(g); for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, col(i), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
     if (B) { off = bars(false); on = bars(true); }
     if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
     // rpm: 0 to 1 and a little over · load: how hard the engine pulls · turn: steering of the car (-1 to 1) · vu: the view, which keeps the water level
     const gauge = (B || D || HU.gauge === 'scope') && ((g, x, y, rpm, load, turn, vu) => {
       const f = Math.max(0, Math.min(1, rpm));
-      if (B) { const n = Math.round(f * B.n), w = Math.round(n * W / B.n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
+      if (B) { const n = Math.round(f * B.n), w = n && col(n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
       if (!D) { // scope: a signal received from the left, up to the revs; beyond, the line is flat
         const t = calm() ? 0 : performance.now() / 260; for (let k = 0; k <= 4; k++) R(g, '#123a22', x, y + 4 + k * 10, W, 1); R(g, '#5a2420', x + Math.round(W * RED), y + 2, W - Math.round(W * RED), 45);
         R(g, '#0f4a28', x, y + 6, Math.round(f * W), 37); for (let i = 0; i < 63; i++) { const q = (i + 0.5) / 63, a = q > f ? 0 : Math.round((5 + 17 * q) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 - t) * Math.cos(i * 0.21 + t * 0.4)))); R(g, q > f ? '#2a7a48' : q > RED ? HU.r : HU.c, x + i * 2, y + 24 - a, q > f ? 2 : 1, a * 2 + 1); }
