@@ -9,9 +9,9 @@
     bridgeStone: W => [...pair(sd => ['stone', 0.7, 1.9, 15, sd * (W + 0.9), 0.65, 0]), ...pair(sd => ['stone', 0.9, 0.2, 15.4, sd * (W + 0.9), 1.7, 0]),
       ...pair(sd => ['stone', 0.6, 2.6, 15, sd * (W + 0.3), -1.4, 0]), ['stone', 2 * W + 1, 0.8, 15, 0, -1.0, 0], ...pair(sd => ['stone', 2 * W + 3, 9, 3, 0, -5, sd * 9])],
     // Japanese slope sign: yellow diamond (drawn on a square plate in alphaTest, the text stays upright), white plate beneath (face toward Z, the approaching car)
-    signSlope: () => [['pole', 0.09, 2.9, 0.09, 0, 1.45, 0], ['plate', 1.2, 1.2, 0.05, 0, 2.6, 0.06], ['under', 1.0, 0.42, 0.05, 0, 1.8, 0.06]],
+    signSlope: () => [['pole', 0.09, 4.5, 0.09, 0, 0.65, 0], ['plate', 1.2, 1.2, 0.05, 0, 2.6, 0.06], ['under', 1.0, 0.42, 0.05, 0, 1.8, 0.06]],
     // panneau touristique brun, deux poteaux (face vers Z)
-    signView: () => [...pair(sd => ['pole', 0.1, 2.6, 0.1, sd * 1.1, 1.3, 0]), ['plate', 2.6, 1.0, 0.06, 0, 2.2, 0.06]],
+    signView: () => [...pair(sd => ['pole', 0.1, 5, 0.1, sd * 1.1, 0.1, 0]), ['plate', 2.6, 1.0, 0.06, 0, 2.2, 0.06]],
     // mountain shrine: stone steps climbing the slope between two kerbs, terrace, small oratory under a curved gable roof; its torii, lanterns and foxes are sculpted (placed by scenery-touge.js)
     shrine: () => [...Array.from({ length: 20 }, (_, k) => ['stairStep', 0.46, 1.6, 2.6, 1.6 + k * 0.45, 0.22 + k * 0.22 - 0.5, 0]), ...pair(sd => ['stairStep', 9.3, 0.5, 0.4, 6, 2.2, sd * 1.5, [0, 0, 0.455]]),
       ['stairStep', 7, 2.4, 7.5, 13.9, 3.3, 0], ['stairStep', 3.8, 0.5, 4.2, 14.4, 4.7, 0], ['wood', 2.8, 2.3, 3.2, 14.6, 6.1, 0], ['fire', 0.08, 1.5, 1.5, 13.17, 6.1, 0], ...[-0.4, 0, 0.4].map(z => ['wood', 0.1, 1.5, 0.07, 13.14, 6.1, z]), ...pair(sd => ['wood', 0.2, 2.5, 0.2, 12.6, 6.1, sd * 1.5]),

@@ -1,4 +1,4 @@
-// node test-hairpins.js — touge: every tight bend goes round without touching a wall and without a drift, at speeds a player really arrives with (the dial reads far lower than the true speed: 40 on the dial is 115 km/h true).
+// node test-hairpins.js — plage: the end of the pier, that the author could not take, goes round in the middle of the road at 50 on the dial. touge: every tight bend goes round without touching a wall and without a drift, at speeds a player really arrives with (the dial reads far lower than the true speed: 40 on the dial is 115 km/h true).
 //   from the outer half of the road, light throttle, wheel at full lock from a turn-in point until the car faces the exit. What counts is how early or late one may turn in: the length of road over which it works.
 //   slower, the car turns tighter than any of these bends: the wheel follows the middle of the road, on light throttle.
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
@@ -22,3 +22,7 @@ for (const b of bends) { const name = `touge, bend at sample ${b.i} (${b.r.toFix
   const room = [40, 50].map(d => { let k = 0; for (let at = -20; at < 30; at++) if (drive(b, trueOf(d), at)) k++; return k * 2; }); report.push([b.i, b.r.toFixed(1), room.join(' / ')]);
   if (!process.env.SHOW) assert(Math.min(...room) >= (b.a > 150 ? 12 : 6), name + `turn-in room ${room} m at 40 and 50 on the dial`); }
 console.log(`OK  hairpins (touge): 40 and 50 on the dial = ${(trueOf(40) * 3.6).toFixed(0)} and ${(trueOf(50) * 3.6).toFixed(0)} km/h true; turn-in room at full lock: ` + report.map(r => `@${r[0]} R ${r[1]} m: ${r[2]} m`).join(', '));
+// plage: the head of the pier, the wheel following the middle of the road, throttle only to hold the speed, no brake
+{ const M = MAPS.find(m => m.id === 'plage'), T = buildTrack(THREE, M), { S, n } = T, v = M.dial[1] / 3.6 * (50 / M.dial[0]) ** (2 / 3), i0 = 200, s = S[i0], c = newCar(T); Object.assign(c, { idx: i0, dist: i0, x: s.x, z: s.z, y: s.y, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, gear: 2, lastGear: 2 }); let t = 0;
+  for (; t < 30 && c.idx < 330; t += H) { const sp = Math.hypot(c.vx, c.vz), a = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n]; step(c, { steer: clamp(3 * wrap(Math.atan2(a.z - c.z, a.x - c.x) - c.th), -1, 1), gas: sp < v ? 0.6 : 0, brake: 0, hand: false }, T, H); assert(!c.rub, `plage, end of the pier: touches at sample ${c.idx} at ${Math.round(sp * 3.6)} km/h true`); }
+  assert(t < 30, 'plage, end of the pier: not crossed'); console.log(`OK  hairpin (plage, end of the pier): 50 on the dial = ${Math.round(v * 3.6)} km/h true, held in the middle of the road`); }

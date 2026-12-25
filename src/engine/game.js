@@ -371,13 +371,14 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const NIGHT_COL = TH.headlights / 2.6; // strength of car lights: full at night, weak at dawn and dusk
   let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; th.headlightsTunnel: the same under the tunnel; without them, headlightsV = TH.headlights and nightV = NIGHT_COL
   const SUNC = new THREE.Color(TH.sun[0]).multiplyScalar(TH.sun[1]);
+  let FARL = null; // th.farLights: the lights beyond the pool, laid once and for all on a top-down image (see there)
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
    
     uHP: { value: new V3() }, uHD: { value: new V3(1, 0, 0) }, uHC: { value: new THREE.Color(0xfff2d0).multiplyScalar(TH.headlights * 1.1 * BRIGHT_GAIN) }, uBox: { value: new Float32Array(48) }, uNB: { value: 1 }, // uBox: 3 shadow boxes (the view's car, then its two nearest cars), uNB of them in use
     uOP: { value: new Float32Array(6) }, uOD: { value: new Float32Array(6) }, uOC: { value: new Float32Array(6) }, uNO: { value: 0 }, // headlight beams of the two nearest vehicles (origin, direction, colour), uNO of them in use
    
-    uSunD: { value: SD }, uCam: { value: new V3() }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uHz: { value: new THREE.Color() }, uInT: { value: null }, uInB: { value: new THREE.Vector4() }, uInP: { value: new THREE.Vector4(0, 1, 1, 1) }, uFogOC: { value: new THREE.Color() }, uFogOR: { value: new THREE.Vector2() }, uN: { value: 0 }, uRes: { value: new THREE.Vector2() } };
+    uSunD: { value: SD }, uCam: { value: new V3() }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uHz: { value: new THREE.Color() }, uInT: { value: null }, uInB: { value: new THREE.Vector4() }, uInP: { value: new THREE.Vector4(0, 1, 1, 1) }, uFaT: { value: null }, uFaB: { value: new THREE.Vector4() }, uFaC: { value: new V3(0, 0, 1) }, uFaH: { value: new THREE.Vector3() }, uFogOC: { value: new THREE.Color() }, uFogOR: { value: new THREE.Vector2() }, uN: { value: 0 }, uRes: { value: new THREE.Vector2() } };
   const LU_V = `{ vec4 lw = vec4(transformed, 1.);
     #ifdef USE_INSTANCING
       lw = instanceMatrix * lw;
@@ -400,13 +401,19 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
       float luIn(vec3 p) { vec4 t = texture2D(uInT, (p.xz - uInB.xy) * uInB.zw); float y = p.y - uInP.x; return t.r * step(y, t.g) * step(t.b, y); }
       vec3 luEye(vec3 c, float k) { vec3 t = min(c * uInP.y, 1.); return mix(c, uInP.z > 1. ? 1. - pow(1. - t, vec3(1. / uInP.z)) : t / uInP.z, k); } // the final pass exposes the whole image for the outside (expo): undone here for what is indoors
     #endif
-    float luOmbre(vec3 p, vec3 d, int i0) { // 0 if a car's box (from box i0 on: 0 = the view's car, then its two nearest cars) cuts the segment p → p + d; a point inside a box or on its surface is not shadowed
+    #ifdef FAR_LIT
+      uniform sampler2D uFaT; uniform vec4 uFaB; uniform vec3 uFaC, uFaH; // (corner, 1 / size) of the image; circle of the pool (centre, radius); (lowest ground, range of heights, gain)
+      vec3 luFar(vec3 p) { vec4 t = texture2D(uFaT, (p.xz - uFaB.xy) * uFaB.zw); float y = p.y - uFaH.x - t.a * uFaH.y; // y: height above the ground of the lamps
+        return t.rgb * t.rgb * (uFaH.z * smoothstep(.55, .95, distance(p.xz, uFaC.xy) / uFaC.z) * smoothstep(-6., -2., y) * smoothstep(13., 7., y)); }
+    #endif
+    float luOmbre(vec3 p, vec3 d, int i0) { // 0 if a car's box (from box i0 on: 0 = the view's car, then its two nearest cars) cuts the segment p → p + d, up to 1 where it only grazes the box: a soft edge. A point inside a box or on its surface is not shadowed
+      float s = 1.;
       for (int k = i0; k < uNB; k++) {
         vec3 o = (uBox[k] * vec4(p, 1.)).xyz, iv = 1. / (mat3(uBox[k]) * d + 1e-5), t0 = (-1. - o) * iv, t1 = (1. - o) * iv, mn = min(t0, t1), mx = max(t0, t1);
         float a = max(max(mn.x, mn.y), mn.z), b = min(min(mx.x, mx.y), mx.z);
-        if (a < b && a > .005 && b < 1.) return 0.; // b < 1: a light inside a box shines out of it (the headlights of a nearby vehicle)
+        if (a < b && a > .005 && b < 1.) { vec3 q = abs(o + mat3(uBox[k]) * d * (a + b) * .5); s *= smoothstep(.35, 0., 1. - max(max(q.x, q.y), q.z)); } // b < 1: a light inside a box shines out of it (the headlights of a nearby vehicle). q: middle of the crossing
       }
-      return 1.;
+      return s;
     }
     vec3 luPhare(vec3 n, vec3 o, vec3 hd, vec3 c, float retro, int i0) { // a headlight beam on the pixel: wide, horizontal cut-off (dipped beam); retro: share returned by reflectors and signs, even above the cut-off; i0: first shadow box that cuts it
       vec3 hv = vLw - o; float f = dot(hv, hd);
@@ -439,6 +446,9 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
         dif += uLC[i] * (a * a * max(dot(n, l), 0.));
         if (g > 0.) spe += uLC[i] * (a * mix(pow(max(dot(n, normalize(l + v)), 0.), 24.), pow(max(dot(rh, normalize(l.xz + 1e-4)), 0.), 40.), plat));
       }
+      #ifdef FAR_LIT
+        dif += luFar(vLw);
+      #endif
       if (g > 0.) { float so = 1.; // the sun's streak stops in the shade (same shadow read as three's own lighting)
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && (defined(LAMBERT) || defined(PHONG))
         if (plat > 0.) so = // even on a mesh that takes no shadow itself (a water plane over the road)
@@ -456,8 +466,8 @@ getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, dir
         gl_FragColor.rgb *= 1. - .3 * mo.g * mo.r; // th.wetVisible: wet asphalt is darker (rain alone does not darken it: rendering of rain maps unchanged)
       #endif
       if (n.y > .5) for (int k = 0; k < uNB; k++) { // contact shadow: the ground just under a shadow box is darker, fading out around its footprint and as the car leaves the ground. Before the dynamic light: the car's own lights still reach under it
-        vec3 o = (uBox[k] * vec4(vLw, 1.)).xyz; // box space: the footprint is |x|, |z| < 1, the underside y = -1 (above -.75 it is the car itself)
-        gl_FragColor.rgb *= 1. - .6 * step(o.y, -.75) * smoothstep(-2.2, -1.1, o.y) * smoothstep(1.3, .8, abs(o.x)) * smoothstep(1.4, .7, abs(o.z));
+        vec3 o = (uBox[k] * vec4(vLw, 1.)).xyz; // box space: the footprint is |x|, |z| < 1, the underside y = -1 (above it, the car itself)
+        gl_FragColor.rgb *= 1. - .6 * step(o.y, -1.) * smoothstep(-2.4, -1.3, o.y) * smoothstep(1.3, .8, abs(o.x)) * smoothstep(1.4, .7, abs(o.z));
       }
       gl_FragColor.rgb += 1. - exp(-1.3 * (diffuseColor.rgb + .07) * dif) + spe * (g * (.12 + pow(1. - max(dot(n, v), 0.), 3.))); // even dark asphalt responds; light tones saturate gently
       #ifdef INDOOR
@@ -495,6 +505,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (ind) sh.fragmentShader = `#define INDOOR
 ` + (m.isMeshBasicMaterial ? `` : `#define IN_LIT
 `) + sh.fragmentShader;
+      if (FARL && readQ) sh.fragmentShader = '#define FAR_LIT\n' + sh.fragmentShader;
       if (limp) { sh.vertexShader = 'attribute float mou; varying float vMou;\n' + sh.vertexShader.replace('#include <fog_vertex>', 'vMou = mou;\n#include <fog_vertex>'); sh.fragmentShader = 'varying float vMou;\n' + sh.fragmentShader; }
       if (opaque) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', (limp ? `gl_FragColor.a = 1. - ${WATER.toFixed(2)} * clamp(vMou * .3 + (1. - diffuseColor.a) * min(vMou, 1.), 0., 1.);` : 'gl_FragColor.a = 1.;') + '\n#include <fog_fragment>');
       // textures without perspective correction: vAf = uv × w, interpolated then divided by interpolated w, gives back the affine interpolation on screen
@@ -511,7 +522,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (m.userData.mo) sh.fragmentShader = '#define MOUILLE\n' + (MV ? '#define MOUVIS\n' : '') + sh.fragmentShader; // at the top, before LU_H which uses it
       sh.fragmentShader = '#undef OPAQUE\n' + sh.fragmentShader; // r151+ forces the alpha of opaques to 1 before fog_fragment: the puddles (texture alpha) and the wetness read it
     };
-    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
+    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (FARL ? 'fa' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
   };
   const gloss = (m, g) => { m.userData.gloss = g; return m; }, retroRefl = (m, r = 1.5) => { m.userData.retroRefl = r; return m; };
 
@@ -788,6 +799,21 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
           D[o] = Math.max(D[o], l * clamp((r - d) / px + 0.5, 0, 1)); D[o + 1] = Math.max(D[o + 1], s.y + ht - y0); D[o + 2] = Math.min(D[o + 2], s.y - 3 - y0); } }
       INDOOR = new THREE.DataTexture(Uint16Array.from(D, THREE.DataUtils.toHalfFloat), w, h, THREE.RGBAFormat, THREE.HalfFloatType); INDOOR.minFilter = INDOOR.magFilter = THREE.LinearFilter; INDOOR.needsUpdate = true;
       LUX.uInT.value = INDOOR; LUX.uInB.value.set(x0, z0, 1 / (w * px), 1 / (h * px)); const dj = T.tun && TH.tun.day || 0; LUX.uInP.value.set(y0, 1, 1, 0.25 * TH.hemi[2] / (TH.hemi[2] + 0.5 * TH.sun[1]) * (1 - dj) + dj); } } // w: what a lit surface keeps indoors, a quarter of the sky light and no sun (th.tun.day: all of it)
+  // ---------- th.farLights: the pool only holds NL lights, a few bays of a place full of lamps: they were seen coming on one by one ahead of the car ----------
+  // Every fixed light is laid once on a top-down image of the map (rgb = square root of what it gives the ground, a = height of that ground). The pool keeps the lights of a circle just ahead of the car; from its middle to its edge they fade out as the image fades in, pixel by pixel at the same distance.
+  // shortcut: the image knows neither the direction of the light nor a broken lamp, one height per point; seen from beyond the pool it does not show
+  if (TH.farLights && BRIGHTS.length > NL) { const AHEAD = 8, SPAN = 6, slots = NL - 5 - (CARD.look.neon ? 3 : 0), GAIN = 4; // slots: what the cars and the bursts leave (see viewFrame, put)
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; for (const l of BRIGHTS) { const y = S[l.i].y; x0 = Math.min(x0, l.x - l.r); x1 = Math.max(x1, l.x + l.r); z0 = Math.min(z0, l.z - l.r); z1 = Math.max(z1, l.z + l.r); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const px = Math.max(1, (x1 - x0) / 1024, (z1 - z0) / 1024), w = Math.ceil((x1 - x0) / px) + 1, h = Math.ceil((z1 - z0) / px) + 1, range = Math.max(1, y1 - y0), F = new Float32Array(w * h * 3), D = new Uint8Array(w * h * 4), best = new Float32Array(w * h);
+    for (const l of BRIGHTS) { const gy = S[l.i].y, up = Math.max(1, l.y - gy), cx = (l.x - x0) / px, cz = (l.z - z0) / px, R = l.r / px; // the same falloff as LU_F, on flat ground
+      for (let j = Math.max(0, Math.floor(cz - R)); j <= Math.min(h - 1, cz + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(w - 1, cx + R); i++) { const d2 = ((i + 0.5 - cx) ** 2 + (j + 0.5 - cz) ** 2) * px * px + up * up, a = 1 - d2 / (l.r * l.r), o = j * w + i; if (a <= 0) continue;
+        const v = a * a * up / Math.sqrt(d2) * BRIGHT_GAIN; F[o * 3] += l.c.r * v; F[o * 3 + 1] += l.c.g * v; F[o * 3 + 2] += l.c.b * v; if (v > best[o]) { best[o] = v; D[o * 4 + 3] = Math.round((gy - y0) / range * 255); } } }
+    for (let o = 0; o < w * h; o++) for (let c = 0; c < 3; c++) D[o * 4 + c] = Math.min(255, Math.round(Math.sqrt(F[o * 3 + c] / GAIN) * 255));
+    const im = new THREE.DataTexture(D, w, h); im.minFilter = im.magFilter = THREE.LinearFilter; im.needsUpdate = true;
+    LUX.uFaT.value = im; LUX.uFaB.value.set(x0, z0, 1 / (w * px), 1 / (h * px)); LUX.uFaH.value.set(y0, range, GAIN);
+    // radius of the circle at each sample: never more lights inside than slots; least value around, then mean of those: it slides without ever passing the true one
+    const raw = S.map((_, i) => { const c = S[(i + AHEAD) % N]; return Math.min(400, BRIGHTS.map(l => Math.hypot(l.x - c.x, l.z - c.z)).sort((a, b) => a - b)[slots]); }), around = (A, f) => A.map((_, i) => { let v = f ? 0 : 1e9; for (let d = -SPAN; d <= SPAN; d++) { const q = A[(i + d + N) % N]; v = f ? v + q / (2 * SPAN + 1) : Math.min(v, q); } return v; });
+    FARL = { ahead: AHEAD, R: around(around(raw), 1) }; }
   // rain: sharp streaks that lengthen and rush towards the camera with speed, leaning with the wind; bright head, tail fading out (additive blend, no blur)
   // strength 1 = 400 drops; beyond that (downpour, rain zones > 1), more drops, longer; and impacts that splash back onto the roadway in front of the car
   const RN = 2400, rainP = new Float32Array(RN * 3), rainGeo = new THREE.BufferGeometry();
@@ -864,7 +890,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     return Object.assign(m, { envMap: CUBE.texture, combine: THREE.AddOperation, reflectivity: 1 });
   };
   reflects(carMat);
-  // car footprint: the dynamic light's shadow box (BOX) and the ghost take its dimensions
+  // car footprint: the dynamic light's shadow box (BOX) and the ghost take its footprint
   const ENC = new THREE.Box3().setFromObject(carG), ENCt = ENC.getSize(new V3()), ENCc = ENC.getCenter(new V3());
 
   // light trails from the tail lights: two ribbons drawn over the last positions of the lights. TAIL: middle [x, y, z] of the lights on the right side of this model
@@ -1847,7 +1873,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     renderer.autoClear = true; scene.overrideMaterial = null; S.map.scissorTest = false; for (const o of caches) o.visible = true;
   }
 
-  const RED = new THREE.Color(0xff1828), ETIN = new THREE.Color(0xff8a20), BLUE = new THREE.Color(0x3a9cff), HEADLIGHT = new THREE.Color(0xfff2d0), NEONC = new THREE.Color(L.neon || 0), BOX = new THREE.Matrix4().makeScale(ENCt.x / 2, ENCt.y / 2, ENCt.z / 2).setPosition(ENCc), boxM = new THREE.Matrix4(); // BOX: encloses the whole body, for the shadow (a point inside or above it is not shaded)
+  const RED = new THREE.Color(0xff1828), ETIN = new THREE.Color(0xff8a20), BLUE = new THREE.Color(0x3a9cff), HEADLIGHT = new THREE.Color(0xfff2d0), NEONC = new THREE.Color(L.neon || 0), ROOF = Math.max(...VO.plan.cab.map(p => p[1])), SILL = 0.12, BOX = new THREE.Matrix4().makeScale(ENCt.x / 2, (ROOF - SILL) / 2, ENCt.z / 2).setPosition(ENCc.x, (ROOF + SILL) / 2, ENCc.z), boxM = new THREE.Matrix4(); // BOX: for the shadow, from just above the ground (a car ahead still hides the road from the headlights) to the roof. Neither the aerial (it would cast a wall) nor the ground under the car (inside the box, it would stay lit: a bright rectangle)
   const TRB = ST && ST.shakes * ST.aa || SHAKES;
   // continuous altitude along the track: read sample by sample, it made the car and the camera jump at each step, all the more visible when driving slowly
   // (the computation is in sim.js: ground(), which adds the wall's height on a drivable wall; car.y is this ground, or the flight height)
@@ -2069,7 +2095,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const ax = Math.cos(c.th), az = Math.sin(c.th), y = c.y, av = c.lane === undefined ? 1.9 : 10, ar = c.lane === undefined ? 3.4 : 7; // a truck is longer
       const dv = c.lane === undefined ? model(c).userData.dmgP : null, kp = dv ? 1 - (dv.ph[0] + dv.ph[1]) / 2 : 1, kf = dv ? 1 - (dv.fe[0] + dv.fe[1]) / 2 : 1; // its headlights and broken lights
       if (c.lane === undefined) { const g = model(c); g.updateMatrixWorld(); boxM.copy(g.matrixWorld).multiply(BOX); }
-      else boxM.makeRotationY(-c.th).setPosition(c.x + ax * 1.5, y + 1.9, c.z + az * 1.5).scale(tmp.set(8.3, 1.9, 1.3)); // a truck: 16.6 m long between its lights (10 m ahead, 7 behind), 3.8 high
+      else boxM.makeRotationY(-c.th).setPosition(c.x + ax * 1.5, y + 2, c.z + az * 1.5).scale(tmp.set(8.3, 1.8, 1.3)); // a truck: 16.6 m long between its lights (10 m ahead, 7 behind), 3.8 high
       boxM.invert().toArray(LUX.uBox.value, 16 * nb++); // its shadow box, under the fixtures and in the view's headlights
       if (kp > 0 && d2(c) < 22500) { const o = 3 * no++, m = 0.5 * headlightsV * kp; LUX.uOP.value.set([c.x + ax * av, y + 0.7, c.z + az * av], o); LUX.uOD.value.set([ax, 0, az], o); LUX.uOC.value.set([HCB.r * m, HCB.g * m, HCB.b * m], o); } // its beam, level with the road, where it points, at half the strength of the view's (three beams overlap on the road); beyond 150 m it reaches nothing in view
       put(c.x - ax * ar, y + 0.7, c.z - az * ar, RED, 9, (c.lane === undefined && model(c).userData.fr ? 2.4 : 1.4) * nightV * kf);
@@ -2077,9 +2103,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     LUX.uNO.value = no;
     // fixed fixtures: the nearest along the track (those ahead count double), faded at the end of the list so that none lights up all at once
-    if (car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
-    const LS = vu.brights, ns = NL - nl, dm = LS.length > ns ? LS[ns].d : 1e9;
-    for (let k = 0; k < ns && k < LS.length; k++) { const e = LS[k], l = e.l; put(l.x, l.y, l.z, l.c, l.r, Math.min(1, (dm - e.d) / (dm * 0.3 + 0.01)) * (l.tun && TH.alarm ? 0.5 + pulse : 1)); }
+    if (!FARL && car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
+    if (FARL) { const s = S[car.idx], u = clamp(((car.x - s.x) * s.tx + (car.z - s.z) * s.tz) * N / T.len, 0, 1), a = S[(car.idx + FARL.ahead) % N], b = S[(car.idx + FARL.ahead + 1) % N], C = LUX.uFaC.value.set(lerp(a.x, b.x, u), lerp(a.z, b.z, u), lerp(FARL.R[car.idx], FARL.R[(car.idx + 1) % N], u));
+      for (const l of BRIGHTS) { const k = clamp((0.95 - Math.hypot(l.x - C.x, l.z - C.y) / C.z) / 0.4, 0, 1); if (k > 0) put(l.x, l.y, l.z, l.c, l.r, k * k * (3 - 2 * k) * (l.tun && TH.alarm ? 0.5 + pulse : 1)); } }
+    else { const LS = vu.brights, ns = NL - nl, dm = LS.length > ns ? LS[ns].d : 1e9;
+    for (let k = 0; k < ns && k < LS.length; k++) { const e = LS[k], l = e.l; put(l.x, l.y, l.z, l.c, l.r, Math.min(1, (dm - e.d) / (dm * 0.3 + 0.01)) * (l.tun && TH.alarm ? 0.5 + pulse : 1)); } }
     LUX.uN.value = nl; LUX.uNB.value = nb;
     // rain: each drop recedes at the car's speed, its streak stretches by as much
     const NG = TH.snowSurf || 0, pl = (NG || rainAt(car.idx)) * (1 - lm), gl = NG ? 0.2 : 1.9 * Math.max(1, 0.4 + 0.6 * pl), nr = Math.min(RN, Math.round(400 * pl ** 1.5)); rain.visible = pl > 0.02; splash.visible = !NG && rain.visible; // th.snowSurf = strength of the flakes: the same particles, falling at 4 m/s, with no impact or rain noise
