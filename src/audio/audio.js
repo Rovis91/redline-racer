@@ -1,4 +1,4 @@
-// Redline Racer — audio: the music, the engines and the places are synthesised (original, adaptive soundtrack), the blows, the tyres, the nitro and the crowds are recordings. Each map's stations: RADIO in maps.js.
+// Redline Racer — audio: the music, the engines and the places are synthesised (original, adaptive soundtrack), except the stations played from a file (schedFile), the blows, the tyres, the nitro and the crowds are recordings. Each map's stations: RADIO in maps.js.
 // Interface (window.SOUND): init() on the first gesture · frame(dt, e) every frame · quitGame() / reprendre(m) around a map change in the menu · setStation(i), drawStation(), toggleMusic(), mapDef(M), volume(family, v) ·
 // beep(f), radio(syllables, pitch, rate), crash(), stinger(rec), thunder() · music editor: audition, resync(), note(portion, n), backdrop, stepSec, timbres, kits · read by the game: station, name, fq, genre, musicOn, beat, pulse, ana · listening bench and measure:
 // init(offline context), pump(), readyMs, live, vol, stations, raceEvent(), monitor(gain), vu, and the one-shot sounds clack(), lever(), impact(v), hiss(),
@@ -345,6 +345,10 @@
   const smp = {};
   // a station's kit: its drum machine, completed by its own sounds (st.drumset: snare, hi-hat…), redone if the editor changes either
   const kitOf = st => { if (!st.drumset) return KIT[st.kit] || KIT.k909; const de = st.kit + JSON.stringify(st.drumset); return st.Kb && st.Kb.de === de ? st.Kb : (st.Kb = { ...(KIT[st.kit] || KIT.k909), ...st.drumset, de }); };
+  // stations played from a file (st.file, src/audio/tracks/, packed by tools/music.py): decoded only for the map in play (~25 MB each)
+  const tracks = {}, tracksP = {};
+  const loadTrack = n => tracksP[n] || (tracksP[n] = new Promise(ok => { if (typeof document === 'undefined') return ok(); const s = document.createElement('script'); s.src = HERE + 'tracks/' + n + '.js'; s.onload = s.onerror = ok; document.head.appendChild(s); })
+    .then(() => AC.decodeAudioData(Uint8Array.from(atob(window.TRACKS[n]), ch => ch.charCodeAt(0)).buffer)).then(b => { delete window.TRACKS[n]; if (tracksP[n]) tracks[n] = b; }).catch(() => { delete tracksP[n]; })); // not arrived: the station stays silent, the next loadRadios tries again
   // sampled instruments (smp timbre, see instruments.js): decoded only for the stations in play (decoded, an instrument weighs ~6 MB)
   const ins = {}, insP = {};
   // the notes (instruments-notes.js, 3.7 MB compressed) arrive at the first station, not at start-up: in the meantime the timbres play their oscillators (o)
@@ -355,8 +359,10 @@
     if (AC && !window.INS) return notes().then(() => window.INS && loadRadios(...recent)); // the stations may have changed during the download
     if (!AC) return Promise.resolve(); const j = JSON.stringify(radios), labels = new Set(Object.keys(PATCH).filter(k => PATCH[k].smp && j.includes('"' + k + '"')).map(k => PATCH[k].smp));
     if (radios.length === 1) for (const n of Object.keys(ins)) if (!labels.has(n)) { delete ins[n]; delete insP[n]; }
-    return Promise.all([...labels].filter(n => INS[n]).map(n => insP[n] || (insP[n] = Promise.all(Object.entries(INS[n]).map(([m, b64]) => new Promise(ok => // a decoding already started is awaited, not restarted
-      AC.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok)))))));
+    const files = new Set(radios.flat().map(x => x.file).filter(Boolean));
+    if (radios.length === 1) for (const n of Object.keys(tracksP)) if (!files.has(n)) { delete tracks[n]; delete tracksP[n]; }
+    return Promise.all([...files].map(loadTrack).concat([...labels].filter(n => INS[n]).map(n => insP[n] || (insP[n] = Promise.all(Object.entries(INS[n]).map(([m, b64]) => new Promise(ok => // a decoding already started is awaited, not restarted
+      AC.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok))))))));
   }
   function hitS(name, t, vol, dur = 0, rate = 1, dest = drumG) { // dur: cuts the sound with a fade (the 808 kick rings 1.5 s); rate: playback pitch
     const b = smp[name]; if (!b || vol < 0.002) return !!b;
@@ -445,6 +451,17 @@
     if (q === 0 || resumed) { const n = 16.5 - q; resumed = false; for (const x of ch) tone(mn.pad, hz(x), t, S16 * n, 0.05 * (PATCH[mn.pad].lv || 1), strip.d.in); osc('sine', hz(ch[0] - 24), t, S16 * Math.max(1, n - 2.5), 0.2, duckG); }
     if (a !== '.') tone(mn.arp, hz(ch[+a] + 12 + mn.oct + (bar & 1 ? 12 : 0)), t, 0.9, 0.05 * (PATCH[mn.arp].lv || 1), strip.a.in);
   }
+  // A station played from a file: the sequencer only starts the passes of the track, each on the bar line where the previous one ends (its tail rings on underneath).
+  // Silent during the countdown, it starts on GO. Last lap: a semitone higher, hence 6% faster (tempoFile keeps the beat grid on it).
+  let track = null, fileIn, counting = false; // track: { src the current pass, g, rate, end the step where the next pass starts }
+  const step16 = st => 15 / st.bpm / (st.file ? 2 ** (TR / 12) : 1);
+  function schedFile(st, s, t) {
+    if (!tracks[st.file] || counting || (track && s < track.end)) return;
+    if (!track) { track = { g: gain(1, fileIn), rate: 2 ** (TR / 12) }; t0 = t; }
+    const src = track.src = AC.createBufferSource(); src.buffer = tracks[st.file]; src.playbackRate.value = track.rate; src.connect(track.g); src.start(t); track.end = s + st.bars * 16;
+  }
+  function stopFile(t) { if (!track) return; track.g.gain.setTargetAtTime(0, t, 0.02); track.src.stop(t + 0.3); track = null; }
+  function tempoFile(t) { const st = ST[station], k = step16(st) / S16; if (!st.file || menu) return; S16 *= k; t0 = t - (t - t0) * k; nextT = t + (nextT - t) * k; if (track) { track.rate = 2 ** (TR / 12); track.src.playbackRate.setValueAtTime(track.rate, t); } }
   // A sixteenth-note step. The station gives a form (a sequence of 4-bar sections: intro, verses, chorus, break, rise…); each
   // section says which parts play and with which pattern variant (format: see RADIO in maps.js). The race adds to it: nothing but the
   // countdown tick; in the hot sector and on the last sector (big), parts marked "!" come in.
@@ -455,7 +472,8 @@
   const DR = {};
   function sched(s, t) {
     if (menu) return schedMenu(s, t);
-    const st = ST[station], K = kitOf(st); t += (s & 1) * (st.sw || 0) * S16; // swing: the odd sixteenth notes drag
+    const st = ST[station]; if (st.file) return schedFile(st, s, t);
+    const K = kitOf(st); t += (s & 1) * (st.sw || 0) * S16; // swing: the odd sixteenth notes drag
     const bar = s >> 4, q = s % 16, d = drums, fmi = (bar >> 2) % st.form.length, nxt = st.form[(fmi + 1) % st.form.length];
     if ((q === 0 && ((bar & 3) === 0 || mix > 0.5 || ending || boostL)) || (boostL && !bigS && q % 4 === 0)) { const b = !entering && (mix > 0.5 || ending || boostL); if (bigS && !b) exitAt = bar >> 2; bigS = b; } // the nitro is an action: it opens the chorus from the next beat // the hot-sector chorus comes in at the next bar and only restarts at the end of a section: never in the middle of a bar
     const big = bigS;
@@ -545,11 +563,11 @@
   const lvl = () => menu ? (MENU[M.id] || MENU.ville).v * 0.5 : ST[station].vol == null ? 1 : ST[station].vol; // station level: set per bar so that all come out at the same volume; the menu music plays at half its own, behind the first screens
   // guitar amp of each part (timbres bus: 'fuzz'): st.fz its attack (1 = the original saturation), st.mx its output level
   function retune(t, retain) { // guard: the editor changes a setting while listening, the sequencer does not restart from the beginning // (re)sets the sequencer, the bus and the mix slices to the station or to the menu loop
-    const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = 60 / (menu ? MENU.bpm : st.bpm) / 4; if (!retain) { t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
+    const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = menu ? 15 / MENU.bpm : step16(st); if (!retain) { stopFile(t); t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
     if (!AC) return;
     // The race themes retain their drum transients; the older stations and the menu loop go through the hard compression they were mixed with. It works on the music alone:
     // on the master, a loud station pulled the engine down with it, by 6 to 15 dB. trim: takes back the gain the compressor adds by itself
-    const soft = !menu && st.raceTheme, compression = soft ? [0, 1, 0, 0.003, 0.25] : [-24, 12, 30, 0.003, 0.25];
+    const soft = !menu && (st.raceTheme || st.file), compression = soft ? [0, 1, 0, 0.003, 0.25] : [-24, 12, 30, 0.003, 0.25];
     musTrim.gain.cancelScheduledValues(t); musTrim.gain.setValueAtTime(soft ? 1 : 0.7, t);
     for (const [i, parameter] of ['threshold', 'ratio', 'knee', 'attack', 'release'].entries()) {
       musComp[parameter].cancelScheduledValues(t);
@@ -832,11 +850,12 @@
   // A turntable = the chain from chain() and the sequencer state. The 'home' turntable lives in the module's variables; during a transition,
   // the second one is stored in dk.B and takes their place while its steps are written (stash / pose).
   const stash = () => ({ ST, station, S16, t0, nextT, stp, strip, was, drumF, drumG, kdrv, swF, busDry, busDrv, duckG, bsat, fuzz, acid, dly, dlyFb, echoIn, choIn, revIn, mrevG, drumRv,
-    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering });
+    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering, track, fileIn });
   const pose = d => ({ ST, station, S16, t0, nextT, stp, strip, was, drumF, drumG, kdrv, swF, busDry, busDrv, duckG, bsat, fuzz, acid, dly, dlyFb, echoIn, choIn, revIn, mrevG, drumRv,
-    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering } = d);
+    eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering, track, fileIn } = d);
   // each map's station in MULTI-PISTE: club tracks with a steady kick drum, easy to line up with one another
-  const DJS = { ville: 1, touge: 0, wangan: 0, paris: 0, canal: 1, stade: 2, givre: 1, terre: 2 }, djSt = m => Math.min(DJS[m.id] || 0, m.radio.length - 1);
+  // By name; elsewhere, the first station played by the sequencer: a file cannot follow the shared tempo.
+  const DJS = ['NEON CITY FM', 'KARASU SPEED', 'BAY 138', 'FILTRE FM', '808 BOULEVARD', 'KOP 170', 'POLAIRE 118', 'GARRIGUE FM'], djSt = m => { const i = m.radio.findIndex(s => DJS.includes(s.name)); return i < 0 ? m.radio.findIndex(s => !s.file) : i; };
   // mixer(M2, dur), SOUND.mix: the transition to map M2's station, finished after dur seconds. On the grid of the old track (A):
   //   turntable B starts at the next bar, locked to A's tempo and beats, without its bass (low cut), and fades in;
   //   halfway, the bass is swapped (A's low end leaves, B's arrives); A closes (a falling high cut), then A stops
@@ -847,7 +866,7 @@
     if (!AC || menu) return mapDef(M2, djSt(M2));
     if (dk) endMix();
     const now = AC.currentTime, A = stash(), tS = nextT + ((16 - stp % 16) % 16) * S16, tE = Math.max(now + dur, tS + 8 * S16), L = tE - tS, bA = 60 / S16 / 4;
-    loadRadios(ST, M2.radio); chain(); ST = M2.radio; station = djSt(M2); entering = true; retune(tS); tuneG.gain.value = lvl(); S16 = A.S16; // turntable B, built in the module's variables
+    loadRadios(ST, M2.radio); chain(); track = null; ST = M2.radio; station = djSt(M2); entering = true; retune(tS); tuneG.gain.value = lvl(); S16 = A.S16; // turntable B, built in the module's variables
     const bB = ST[station].bpm, B = stash(); pose(A);
     const lin = (p, pts) => { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); for (const [u, v, ex] of pts) p[ex ? 'exponentialRampToValueAtTime' : 'linearRampToValueAtTime'](v, tS + u * L); };
     const tX = 0.5; // bass swap
@@ -864,6 +883,7 @@
   function endMix() { // turntable B becomes the home turntable (forced: cut short, and the old one falls silent at once)
     const now = AC.currentTime, A = stash(), d = dk; dk = null; pose(d.B); entering = false; S16 = 60 / ST[station].bpm / 4;
     for (const [p, v] of [[A.fad.gain, 0], [fad.gain, 1], [djF.frequency, 10], [djL.frequency, 20000], [mixDry.gain, 1], [mixW.gain, 0]]) { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, 0.05); }
+    if (A.track) A.track.src.stop(now + 6);
     if (live) setTimeout(() => A.fad.disconnect(), 6000); // the old turntable's echoes have died out
     M = d.M2; TH = M.th; mixDone = M; buildAmb();
   }
@@ -1023,6 +1043,7 @@ registerProcessor('engine', Moteur);`;
     fad = gain(1, musIn); eqH = filt('highshelf', 5000, 0.7, fad); eqM = filt('peaking', 1000, 0.9, eqH); eqL = filt('lowshelf', 130, 0.7, eqM); hpF = filt('highpass', 20, 0.9, eqL); djF = filt('highpass', 10, 0.7, hpF); djL = filt('lowpass', 20000, 0.7, djF); secG = gain(1, djL); dipG = gain(1, secG); tuneG = gain(1, dipG); // station colour; section level; slight dip on a wall impact
     drumF = gain(1, tuneG); drumG = gain(1, drumF); kdrv = shaper(3, gain(0.8, drumG)); // drumF: drum fades at entries and exits
     { const pn = AC.createStereoPanner(); pn.pan.value = 0.2; pn.connect(drumG); const pk = filt('peaking', 3800, 1, pn); pk.gain.value = -3; const hs = filt('highshelf', 8000, 0.7, pk); hs.gain.value = -6; hatG = gain(0.7, hs); } // hi-hats: their slice, lower, highs softened, a bit to the right (centred and bright, they covered everything)
+    { const high = filt('highshelf', 500, 0.7, tuneG); high.gain.value = -4; fileIn = filt('lowshelf', 150, 0.7, high); fileIn.gain.value = 5; } // files are finished mixes: they come in through the exact inverse of musLow and musHigh
     swF = filt('lowpass', 20000, 0.7, tuneG); busDry = gain(1, swF); busDrv = gain(0, swF);
     duckG = gain(1, busDry); duckG.connect(gain(2.5, shaper(4, busDrv))); // everything except the drums goes through this pumped bus
     bsat = shaper(5, gain(0.5, duckG));
@@ -1246,9 +1267,11 @@ registerProcessor('engine', Moteur);`;
     if (near && !wasNear) riser(t, clamp((N - a0) * 2 / Math.max(sp, 20), 0.5, 3));
     if (TH.alarm && inside && !wasIn && racing) for (let i = 0; i < 6; i++) osc('square', i % 2 ? 660 : 880, t + 0.25 + i * 0.18, 0.16, 0.07, strip.a.in); // alarm siren at the entry
     wasNear = near; wasIn = inside;
+    counting = state === 'count'; if (counting) stopFile(t);
     if (racing && !drums && !menu) {
+      stopFile(t); S16 = step16(ST[station]);
       nextT = Math.max(nextT, t);
-      stp = ST[station].raceTheme ? 0 : 64; // the new themes open with their pre-intro; older stations open on the first verse
+      stp = ST[station].raceTheme || ST[station].file ? 0 : 64; // the new themes open with their pre-intro; older stations open on the first verse
       if (!stp) t0 = nextT;
       for (const p of 'kbdcgal') was[p] = true;
       bigS = false;
@@ -1256,7 +1279,7 @@ registerProcessor('engine', Moteur);`;
     // over the laps of race mode (e.lapRun, e.lapCount): first lap sober, then the full arrangement, and the last lap a semitone higher; crossing the line is a race event, marked by the cymbal
     const nl = !e.lapCount ? 1 : e.lapRun <= 0 ? 0 : e.lapRun >= e.lapCount - 1 ? 2 : 1;
     if (racing && e.lapCount && e.lapRun !== lapN) { if (lapN >= 0 && e.lapRun > lapN) crash(t, 0.5); lapN = e.lapRun; } if (!racing) lapN = -1;
-    lap = racing ? nl : 1; TR = lap === 2 ? 1 : 0;
+    lap = racing ? nl : 1; { const tr = lap === 2 ? 1 : 0; if (tr !== TR) { TR = tr; if (racing) tempoFile(t); } } // past the finish, a file keeps the speed it had
     drums = racing ? 1 : 0; ending = racing && !inside && car.idx >= T.h1 && car.dist > 0;
     mix += ((racing ? e.hot : 0) - mix) * Math.min(1, dt * 3);
     inten += (r - inten) * Math.min(1, dt * 2); driftL += ((car.drift ? 1 : 0) - driftL) * Math.min(1, dt * 6);

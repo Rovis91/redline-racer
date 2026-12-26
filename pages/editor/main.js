@@ -17,7 +17,7 @@ $('undo').onclick = () => popTo(hist, future); $('redo').onclick = () => popTo(f
 
 // stations: the one the game has saved must not move
 const selSt = $('station'), radios = Object.entries(localStorage).filter(x => x[0].startsWith('vpr.radio'));
-MAPS.forEach((m, ci) => { const g = el('optgroup'); g.label = m.label; m.radio.forEach((s, si) => { if (!MUS.originName[s.name]) return; const o = new Option('', ci + ':' + si); o.dataset.label = s.name; o.dataset.txt = `${s.name} · ${s.genre.toLowerCase()}`; g.append(o); }); if (g.children.length) selSt.append(g); }); // a station declared outside RADIO has no original values: the editor does not offer it
+MAPS.forEach((m, ci) => { const g = el('optgroup'); g.label = m.label; m.radio.forEach((s, si) => { if (s.file || !MUS.originName[s.name]) return; const o = new Option('', ci + ':' + si); o.dataset.label = s.name; o.dataset.txt = `${s.name} · ${s.genre.toLowerCase()}`; g.append(o); }); if (g.children.length) selSt.append(g); }); // a station declared outside RADIO has no original values: the editor does not offer it
 function goTo(v) {
   if (tSave) writeLS();
   const [ci, si] = v.split(':').map(Number); if (SOUND.stations !== MAPS[ci].radio) SOUND.mapDef(MAPS[ci]); if (SOUND.station !== si) SOUND.setStation(si);

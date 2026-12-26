@@ -17,7 +17,7 @@ An arcade racing game in the browser: solo, split screen, or online peer-to-peer
 | `src/engine/` | simulation, session, rendering, damage, online, input, language |
 | `src/render/` | shared textures, shapes, scenery placers, cars, crowd, menu |
 | `src/maps/<map>/` | textures, shapes and scenery of one map |
-| `src/audio/` | sound engine and generated samples |
+| `src/audio/` | sound engine, generated samples, stations played from a file (`tracks/`) |
 | `assets/` | fonts, pictures, menu videos, drum samples and recorded effects |
 | `pages/` | web tools: sound bench, music editor, gamepad check, gallery of the shapes of a map |
 | `tests/`, `tools/` | Node tests; benches, captures and generators, each with its usage at the top |

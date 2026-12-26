@@ -600,8 +600,9 @@
     // a finished car eases off: it completes its lap at idle instead of accelerating flat out
     const circuit = R.elim || R.broken ? cars.filter(c => !c.out) : cars; // the cars still racing: the only ones that touch, slipstream and avoid each other
     const others = trucks.length ? [...circuit, ...trucks] : circuit, around = trucks.length ? [...cars, ...trucks] : cars; // what the autopilot keeps clear of; what a car put back on the road keeps clear of
-    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), others, c.sty && !c.ending ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : null) : inps[i]);
-    if (R.broken) ins.forEach((p, i) => { if (ia[i] && !cars[i].out && !cars[i].ending) seek(cars[i], circuit, p, i === R.h + 1 ? 1.4 : 0.8, R); }); // the hothead (2nd rival) more than the others
+    const byTruck = c => R.broken && trucks.some(o => { const g = ahead(c, o, T.n); return g > -6 && g < 40; }); // CASSE: near a truck, a rival drives as in a race (no style) and seeks no contact: otherwise they pin each other against the truck and follow it for a lap
+    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
+    if (R.broken) ins.forEach((p, i) => { if (ia[i] && !cars[i].out && !cars[i].ending && !byTruck(cars[i])) seek(cars[i], circuit, p, i === R.h + 1 ? 1.4 : 0.8, R); }); // the hothead (2nd rival) more than the others; not near a truck
     for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
     cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, around, dt); });
     // car-to-car impacts first, then step(): walls have the last word, no car can be pushed off track

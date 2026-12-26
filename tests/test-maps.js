@@ -237,6 +237,10 @@ for (const M of MAPS) {
     const w = s.name + ' : ';
     assert(!seen.has(s.name) && !seen.has(s.genre), w + 'name or genre duplicated'); seen.add(s.name); seen.add(s.genre);
     assert(s.bpm >= 80 && s.bpm <= 180 && s.name.length <= 13, w + 'tempo or name too long for the HUD');
+    if (s.file) { // a finished track: its length in bars is the one its loop is cut on, so the packed audio must last that long, plus a tail of 3 s at most
+      const ogg = Buffer.from(require('fs').readFileSync(__dirname + '/../src/audio/tracks/' + s.file + '.js', 'utf8').match(/= '([A-Za-z0-9+/=]+)'/)[1], 'base64');
+      const seconds = Number(ogg.readBigUInt64LE(ogg.lastIndexOf('OggS') + 6)) / 48000, loop = s.bars * 240 / s.bpm; // Ogg: the last page carries the length in samples
+      assert(s.bars >= 32 && seconds >= loop && seconds < loop + 3 && s.vol > 0, w + `file of ${seconds.toFixed(1)} s for a loop of ${loop.toFixed(1)} s`); continue; }
     assert(s.form.length * 4 >= 32 && new Set(s.form).size >= 5, w + 'form too short or too few sections');
     assert(s.sec[s.hot] && s.sec.e, w + 'chorus or variation missing');
     if (s.raceTheme) {
@@ -350,6 +354,9 @@ for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T
     const kept = T.trucks; T.trucks = []; const free = run(race(), 600); T.trucks = kept; const worst = R => Math.max(...R.cars.map(c => c.ending));
     assert(R.done && worst(R) < 1.08 * worst(free), `${id}, ${D.label}: the trucks hold the race up (${worst(R)} s, ${worst(free)} s without them)`); assert(Math.max(...hits.slice(1)) < 5, `${id}, ${D.label}: rivals against trucks ${hits}`); assert(met.size, `${id}: no truck met`);
     console.log(`OK  ${id}, ${D.label}: last car ${worst(R).toFixed(0)} s (${worst(free).toFixed(0)} s without trucks), contacts with a truck ${hits.join('/')}, ${met.size} trucks passed`); }
+  // CASSE: the rivals must not pin each other against a truck and follow it (they did, for a lap, 749 s for the last car)
+  if (id === 'wangan') { const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[0].k), DIFF[0].el, { diff: DIFF[0], broken: true }); let behind = 0; for (let k = 1; k < 300 * 120; k++) { stepRace(R, autopilot(R.cars[0], T, 1, traffic(T, R.t)), H); if (k % 120 === 0 && R.t > 10 && R.cars.slice(1).some(c => !c.out && c.vf < 36 && T.trucks.some(q => apart(q.idx, c.idx) < 15))) behind++; }
+    assert(behind < 40, `${id}, CASSE: rivals held behind a truck for ${behind} s`); }
   { const R = newRace(T), c = R.cars[0], k = traffic(T, H)[0], s = T.S[(k.idx - 5 + n) % n]; Object.assign(c, { x: s.x - s.tz * k.lane, z: s.z + s.tx * k.lane, y: s.y, idx: (k.idx - 5 + n) % n, dist: k.idx - 5, d: k.lane, th: Math.atan2(s.tz, s.tx), vx: s.tx * 60, vz: s.tz * 60 }); let hit = 0, src = '';
     for (let i = 0; i < 60; i++) { const v = [c.vx, c.vz]; stepRace(R, { steer: 0, gas: 1, brake: 0, hand: false }, H); for (const m of impacts(c, T, ...v)) if (m.force > hit) { hit = m.force; src = m.source; } } assert(hit > 10 && src === 'obstacle', `${id}: a truck hit in a race (${hit}, ${src})`); }
 }
