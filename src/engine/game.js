@@ -123,8 +123,8 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const vu = { cam: Object.assign(new THREE.PerspectiveCamera(70, 1, 0.5, 3000), { layers: Object.assign(new THREE.Layers(), { mask: 1 | 1 << 2 | 1 << 3 }) }), rt, rs, hb, eye: 0, hudC, hg: hudC.getContext('2d'), hudT, w: 480, rw: 480, // w: width of the HUD grid; rw: that of the target (the same without a style)
       self: null, hu: HUM[VIEWS.length], car: null, cth: 0, carY: 0, pitch: 0, roll: 0, // followed car; camera heading, height, pitch and roll smoothed
       lookA: 0, lookP: 0, lookT: 0, // free mouse camera: angle around the car, extra height, delay before it returns
-      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rc: 0, fast: false, ru: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
-      gear: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
+      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rc: 0, ru: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
+      gear: 0, shiftT: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
       n: VIEWS.length, periph: '', inp: null, gas: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame
       finished: false, spec: false, lap0: null, // race: arrived or exited; spec: eliminated, the view looks at the leader (vu.car is no longer the player's car, which stays vu.self); counters at the start of the lap (skids, nitro uses, walls) — reset by follows()
@@ -1277,11 +1277,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     radioT = 2.5; };
   const labelRadio = () => SOUND.musicOn ? SOUND.label : 'SILENCE';
   // gearbox and revs: computed even without audio, the HUD gauge uses them
-  function drivetrain(vu, dt, gas) { // gear and revs come from the physics (sim.js); here they are smoothed, per view, for the sound and the gauge
-    const car = vu.car, up = Math.sign(car.gear - vu.gear); vu.gear = car.gear; // +1 gear up, -1 gear down
-    let tgt = car.rpm / CARD.red;
+  function drivetrain(vu, dt, gas) { // gear and revs shown and heard, smoothed per view: in automatic those that go with the speedometer (shownGear in sim.js), in manual those of the physics, which the player shifts
+    const car = vu.car, v = Math.hypot(car.vx, car.vz), g = car.manual ? car.gear : shownGear(M, v, vu.gear), up = Math.sign(g - vu.gear); vu.gear = g; // +1 gear up, -1 gear down
+    vu.shiftT = up ? 0.25 : Math.max(0, vu.shiftT - dt);
+    let tgt = car.manual ? car.rpm / CARD.red : car.air && gas ? 1 : Math.min(1, Math.max(shownRpm(M, v, g), g === 0 && gas ? 3500 : 0) / CARD.red); // in the air the engine revs freely; in 1st the clutch slips, as in sim.js
     if (state === 'count' && gas) tgt = 0.8 + 0.05 * Math.sin(performance.now() / 22); // rev limiter on the grid
-    vu.rpm += (tgt - vu.rpm) * Math.min(1, dt * 14); vu.load += ((car.shiftT > 0 ? 0 : gas) - vu.load) * Math.min(1, dt * 12); vu.spool += ((gas ? vu.rpm : 0) - vu.spool) * Math.min(1, dt * 2.5);
+    vu.rpm += (tgt - vu.rpm) * Math.min(1, dt * 14); vu.load += ((vu.shiftT > 0 ? 0 : gas) - vu.load) * Math.min(1, dt * 12); vu.spool += ((gas ? vu.rpm : 0) - vu.spool) * Math.min(1, dt * 2.5);
     return up;
   }
 
@@ -1494,7 +1495,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const vu = VIEWS.find(v => v.periph === id) || (two() ? null : VIEWS[0]); if (!vu || vu.spec) return; // with two players: a device without a seat touches nothing, an eliminated player neither (its view follows another car)
     const c = vu.car, m = vu.n ? c.manual : manual;
     if (d) { if (m) c.gear = clamp(c.gear + d, 0, CARD.ratios.length - 1); return; }
-    c.manual = !m; c.gear = vu.gear; if (!vu.n) { manual = !m; setPref('vpr.boite', manual ? 'm' : 'a'); }
+    c.manual = !m; if (!vu.n) { manual = !m; setPref('vpr.boite', manual ? 'm' : 'a'); }
   };
   const onKey = e => { // keyboard: e.code = physical position (KeyW/KeyA are Z/Q on an AZERTY keyboard)
     PER.keyboard(e); SOUND.init(); // the audio context can only start after a gesture
@@ -1731,7 +1732,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     panel(HW - 126, HH - 74, 120, 68); txt(HU.mph ? 'MPH' : 'KM/H', HW - 120, HH - 69, 8, C); if (HU.jp) local(HU.jp[1], HW - 12, HH - 74);
     const shownV = dialKmh(M, sp) / (HU.mph ? 1.609 : 1) | 0; txt(String(shownV), HW - 10, HH - 54, 32, shownV >= HU.flux ? '#a8e4ff' : Y, 'right', 1); // HU.mph: in miles, where the road uses them; HU.flux: from this speed on, the figure turns electric blue
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
-    panel(6, HH - 78, 138, 72); txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(car.gear + 1), 138, HH - 75, 16, car.shiftT > 0 ? '#ffffff' : Y, 'right', 1); // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
+    panel(6, HH - 78, 138, 72); txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(vu.gear + 1), 138, HH - 75, 16, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
     if (KIT.gauge) KIT.gauge(hg, 12, HH - 60, rpm, load, car.steer, vu); else for (let i = 0; i < EQN; i++) { // equaliser
       const fr = (i + 0.5) / EQN, on = fr <= rpm, a = SOUND.ana ? fft[1 + i] / 255 : 0.5;
@@ -2000,7 +2001,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     fxFrame(dt, now);
     // sound: engine, gearbox and tyres per player (SE.cars, one entry per view; silent if the view looks at a car other than its player's, or at the car the first view already makes audible: after an elimination, in the two-player menu); the radio, the tunnel, the rain and the ambience follow the best-placed human still racing (alone, out of race, or everyone finished: player 1). Objects stay attached to the views: nothing is allocated per frame
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
-    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || vu.finished || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
+    SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || vu.finished || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.gear = vu.gear; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
     const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.broken = broken; SE.r = jm.r; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd || VIEWS.every(v => v.finished); // finished: the radio fades behind the finish board and the cars fall silent (online, without waiting for the others)
     { const s = S[cm.idx], L = s.w - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
     { const fx = Math.cos(cm.th), fz = Math.sin(cm.th), veh = [...(race ? race.cars.filter(c => c !== cm && !portion(c)) : []), ...trucks()]; // the two other nearest vehicles, which we hear
@@ -2021,14 +2022,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // One view: the camera behind its car (lower, closer and wider-angle with speed), then everything in the scene that depends on who is looking
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
-  // the speed mode (sim.js): the one speed at which the tunnel, the blur, the vibration and the wider, further camera come on together, on this map
-  const SM = speedMode(T, [REFT.trace, challengeRead((window.TRACES_GOLD || {})[M.id]).trace].filter(Boolean));
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, height, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
-    vu.fast = fast(vu.fast, sp, SM); const ru = vu.ru += ((vu.fast && state === 'race' && !calm.matches ? 1 : 0) - vu.ru) * Math.min(1, dt * 3); // the speed mode: on or off by the speed alone, eased over ~0.3 s; never with reduced motion
+    const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - rc + ru; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
@@ -2046,7 +2045,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
     cam.lookAt(car.x + cx * 10, yl + 1.1 + 6 * dive, car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, a third of a degree at the peak)
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + 20 * rc + 12 * ru + 3 * car.slide + 3 * nitE; // the wide angle of the speed mode: the tunnel effect
+    cam.fov = 62 + 20 * rc + 12 * ru + 3 * car.slide + 3 * nitE; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
@@ -2142,11 +2141,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (; n < 4; n++) RC[n].setScalar(0);
     }
     drawHUD(vu, dt, sp, state === 'race' ? alertCorner(T, car.idx, sp) || (overIce && { iceSurf: overIce }) : 0);
-    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.2 * nitE + 1.2 * ru; // vignette tightened by the speed mode and nitro; the final pass is shared: its inputs are those of the view
-    // speed blur, and chromatic aberration: the speed mode alone
+    const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.2 * nitE + 1.2 * ru; // vignette tightened by the speed effect and nitro; the final pass is shared: its inputs are those of the view
+    // speed blur, and chromatic aberration: the speed effect alone
     post.uniforms.amt.value = 1.1 * ru; post.uniforms.ab.value = 0.002 + 0.012 * ru + (stun > 0 ? stun * 0.04 : 0);
-    // drops on the lens (see AIR): rain leaves them, not snow; they slide, then the race wind pulls them up while stretching them, and the speed mode chases them off
-    const gt = vu.gt || (vu.gt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, r: 0, a: 0, vitality: 0 }))), ve = Math.min(1, sp / SM.on), chase = vu.ru, pg = NG ? 0 : Math.max(pl, embAt(car.idx));
+    // drops on the lens (see AIR): rain leaves them, not snow; they slide, then the race wind pulls them up while stretching them, and the speed effect chases them off
+    const gt = vu.gt || (vu.gt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, r: 0, a: 0, vitality: 0 }))), ve = Math.min(1, sp * 3.6 / M.dial[1]), chase = vu.ru, pg = NG ? 0 : Math.max(pl, embAt(car.idx));
     for (let i = 0; i < 8; i++) { const g = gt[i], u = U.gt.value[i];
       if (g.a >= g.vitality) { u.z = 0; if (pg > 0.02 && i < 6 && Math.random() < dt * 0.9 * pg * (1 - 0.6 * chase)) Object.assign(g, { x: Math.random(), y: 0.15 + 0.85 * Math.random(), r: 0.004 + 0.006 * Math.random(), a: 0, vitality: 2 + 4 * Math.random() }); else continue; }
       g.a += dt; g.y += dt * (-0.015 + 0.12 * ve * ve + 1.6 * chase); if (g.y > 1.15 || g.y < -0.1) g.a = g.vitality;

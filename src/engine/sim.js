@@ -10,7 +10,15 @@
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
   // A map that shows its true peak (shown = true) reads the true speed everywhere.
   const dialKmh = (M, v) => { if (M.dial[0] === M.dial[1]) return v * 3.6; const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
-  const dialSpeed = (M, d) => { const x = d / M.dial[0]; return M.dial[1] / 3.6 * (x < 1 && M.dial[0] !== M.dial[1] ? x ** (2 / 3) : x); }; // the other way round: the true speed (m/s) at which the dial reads d
+  // Gear and revs shown and heard in automatic: those of an ordinary road car at the speed the dial reads, the same on every map. The physics keeps its own (c.gear, c.rpm): true speeds are two to three times the reading.
+  // SHIFTS: reading (km/h) at which each gear changes up, at SHIFT_REV of the limiter; the last gear reaches those revs at the map's peak reading.
+  const SHIFTS = [30, 50, 68, 88, 115, 150], SHIFT_REV = 0.75;
+  const shownRpm = (M, v, g) => Math.max(M.car.idle, SHIFT_REV * M.car.red * dialKmh(M, v) / (g === M.car.ratios.length - 1 ? Math.max(SHIFTS[g], M.dial[0]) : SHIFTS[g]));
+  const shownGear = (M, v, g) => { const d = dialKmh(M, v); while (g < M.car.ratios.length - 1 && d > SHIFTS[g]) g++; while (g > 0 && d < SHIFTS[g - 1] * 0.88) g--; return g; }; // g: the gear shown until now; it changes down later than up, so it does not hunt
+  // Strength of the speed effect (tunnel, blur, vibration, camera: viewFrame in game.js), 0 to 1: it follows the reading of the dial, with no threshold. RUSH: it is born at the first reading (km/h),
+  // is plain to see at the second (RUSH_MID), then grows slowly to all of it at the third: a village road stays calm but for its nitro, a motorway keeps something in reserve.
+  const RUSH = [85, 125, 220], RUSH_MID = 0.6, unit = x => Math.max(0, Math.min(1, x));
+  const rush = (M, v) => { const d = dialKmh(M, v), x = unit((d - RUSH[0]) / (RUSH[1] - RUSH[0])); return x * x * (3 - 2 * x) * (RUSH_MID + (1 - RUSH_MID) * unit((d - RUSH[1]) / (RUSH[2] - RUSH[1]))); };
   const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
@@ -726,16 +734,6 @@
     while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1 && i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); }
     return { t: t - t1, trace };
   }
-  // --- the speed mode (tunnel, blur, vibration, camera: viewFrame in game.js) ---
-  // One speed per map switches it on, wherever the car is and however it got there; one slightly lower switches it off, so that it does not flicker.
-  // The speed is a round reading of the dial, the same rule for every map: the one that a good driver holds for a share of the lap nearest to MODE.share, on average between the laps given
-  // (20 Hz traces: in the game, the medal reference lap and the gold ghost), without going over MODE.reach times the peak of any of them: a driver who does not live on nitro gets there too. Returns { dial, on, off }: the reading, then both speeds in true m/s.
-  const MODE = { share: 1 / 3, reach: 0.97, step: 5 };
-  const fast = (was, v, SM) => v >= (was ? SM.off : SM.on);
-  function speedMode(T, traces) { const M = T.mapDef, laps = traces.map(tr => { const v = []; for (let i = 4; i < tr.length; i += 4) v.push(Math.hypot(tr[i] - tr[i - 4], tr[i + 2] - tr[i - 2]) * 20); return v; });
-    const at = dial => ({ dial, on: dialSpeed(M, dial), off: dialSpeed(M, dial - MODE.step) }), share = (v, SM) => { let f = false, k = 0; for (const x of v) if (f = fast(f, x, SM)) k++; return k / v.length; };
-    const max = MODE.reach * Math.min(...laps.map(v => dialKmh(M, Math.max(...v)))); let best = null, bd = 1e9; for (let d = 2 * MODE.step; d <= max; d += MODE.step) { const SM = at(d), e = Math.abs(laps.reduce((s, v) => s + share(v, SM), 0) / laps.length - MODE.share); if (e < bd) { bd = e; best = SM; } }
-    return best; }
   // --- challenge by link ---
   // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr9), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
@@ -783,5 +781,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, speedMode, fast, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, dialSpeed, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

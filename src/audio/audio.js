@@ -983,7 +983,7 @@ registerProcessor('engine', Moteur);`;
   let modOk = false, modP = Promise.resolve();
   // The rpm that is heard, from the real one. In a race the engine lives between 73 and 93 % of the limiter: at its true pitch it screams all lap long. Heard lower (78 % at the limiter),
   // and lower again in top gear, like a long cruising ratio; idle unchanged. Sound only: shifting earlier in sim.js cost up to 7 % of lap time and removed most gear changes
-  const heard = (x, top) => (0.05 + 0.58 * x + 0.15 * x * x) * (top ? 0.86 : 1), topGear = c => c.gear === M.car.ratios.length - 1,
+  const heard = (x, top) => (0.05 + 0.58 * x + 0.15 * x * x) * (top ? 0.86 : 1), topGear = j => (j.gear ?? j.car.gear) === M.car.ratios.length - 1,
     tuned = (P, x, top) => heard(x, top) * (1 - (1 - (P.pitch || 1)) * Math.min(1, 2 * x)); // the same through the pitch of its architecture (MOTOR)
   function plug(v) { // the physical engine arrives once the module is loaded (a moment after init)
     try { const n = new AudioWorkletNode(AC, 'engine', { numberOfInputs: 0, outputChannelCount: [1] }); n.connect(v.eng); v.node = n; v.typ = null;
@@ -1216,11 +1216,11 @@ registerProcessor('engine', Moteur);`;
       if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro makes no noise of its own: no blow-off valve in the two seconds after it
       if (j.up || j.down) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
       const P = MOTOR[CARD.engine] || MOTOR.l6;
-      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(c)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm of the physics, brought down by heard() and tuned()
+      if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
       v.airS = c.air ? (v.airS || 0) + dt : 0; const fly = TH.vacuum && v.airS > 0.25; // th.vacuum (lune): after a quarter of a second in the air the cabin falls silent, the engine drops to a murmur (the tyres are already cut in the air)
       k(v.out.gain, (0.045 + 0.04 * load + 0.023 * rpm) * (P.lv || 1) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // level with the music
-      const li = j.gas && rpm > 0.985 && !topGear(c) ? 0.5 : 0; /* no stutter flat out in top gear: some maps hold it for most of the lap */ k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
+      const li = j.gas && rpm > 0.985 && !topGear(j) ? 0.5 : 0; /* no stutter flat out in top gear: some maps hold it for most of the lap */ k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
       const tb = CARD.turbo ? j.spool : 0; k(v.tw.frequency, (900 + 2600 * tb) * (P.pitch || 1), 0.1); k(v.twG.gain, 0.005 * tb * tb * (0.25 + 0.75 * load), 0.1);
       if (v.gas && !j.gas && racing) { if (rpm > 0.55 && j.spool > 0.5 && !spent) backfire(j.spool, t, v.motorFam); if (tb > 0.4 && !spent) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
       if (j.gas || !racing) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second

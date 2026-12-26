@@ -334,13 +334,11 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
     for (let k = 0; k < 0.2 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); const h = wallFace(S[c.idx], c.d); if (h > top) { top = h; lean = Math.atan(Math.abs(slope(S[c.idx], c.d))) * 180 / Math.PI; } }
     assert(top > 0.8 * wallFace(s, s.w) && lean > 60, `stade: on the wall of radius ${R} the car stops at ${top.toFixed(1)} m of ${wallFace(s, s.w).toFixed(1)}, leaning ${lean.toFixed(0)} degrees`); out.push(`${top.toFixed(1)} / ${wallFace(s, s.w).toFixed(1)} m at ${lean.toFixed(0)} degrees`); }
   console.log('OK  stade: top of the rollable walls reached, ' + out.join(', ')); }
-// the speed mode: one speed switches it on, a slightly lower one switches it off, whatever the place and what came before; earned on every map (the reference lap reaches it, and is out of it for more than half of its time), by one rule and no setting
-{ const out = []; for (const M of MAPS) { const T = buildTrack(THREE, M), ref = lapRef(T).trace, SM = speedMode(T, [ref, challengeRead(TRACES_GOLD[M.id]).trace]), v = []; for (let i = 4; i < ref.length; i += 4) v.push(Math.hypot(ref[i] - ref[i - 4], ref[i + 2] - ref[i - 2]) * 20);
-    assert(M.spd === undefined && M.thrill === undefined, `${M.id}: the speed mode has no setting of its own`);
-    assert(SM.dial % 5 === 0 && Math.abs(dialKmh(M, SM.on) - SM.dial) < 1e-6 && Math.abs(dialKmh(M, SM.off) - SM.dial + 5) < 1e-6, `${M.id}: speed mode not at a round reading of the dial`);
-    let f = false, k = 0; for (const x of v) { const was = f; f = fast(f, x, SM); assert(x >= SM.on ? f : x < SM.off ? !f : f === was, `${M.id}: speed mode at ${x} m/s`); if (f) k++; }
-    assert(k > 0 && k < v.length / 2, `${M.id}: speed mode for ${k} of ${v.length} points of the reference lap`); out.push(`${M.id} ${SM.dial}`); }
-  console.log('OK  speed mode, on the dial: ' + out.join(', ')); }
+// the speed effect: no step when the speed changes a little, faint at the peak of a slow map, plain above 100 on the dial, all of it at the peak of the fastest
+{ const at = (id, k = 1) => { const M = MAPS.find(m => m.id === id); return rush(M, M.dial[1] / 3.6 * k); };
+  for (const M of MAPS) for (let v = 0, was = 0; v < 110; v += 1 / 3.6) { const r = rush(M, v); assert(r >= was && r - was < 0.03, `${M.id}: the speed effect jumps from ${was} to ${r} at ${v} m/s`); was = r; }
+  assert(at('egee') < 0.15 && at('egee', 120 / 95) > 0.5 && at('wangan') === 1);
+  console.log('OK  speed effect at the peak: ' + MAPS.map(M => `${M.id} ${at(M.id).toFixed(2)}`).join(', ')); }
 // traffic in a race: a lane is always open, the start is clear, everybody meets the same trucks, and the rivals pass them without piling up
 for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T = buildTrack(THREE, M), n = T.n, apart = (a, b) => Math.abs((a - b + 1.5 * n) % n - n / 2) * T.len / n;
   for (let t = 0; t < 600; t += 0.5) { const q = traffic(T, t); for (const a of q) for (const b of q) assert(a === b || apart(a.idx, b.idx) > 60, `${id}: two trucks side by side at ${t} s`); }
