@@ -130,13 +130,14 @@ for (const M of MAPS) {
   // traffic: finite positions, on the road; a car stopped in a queue gets pushed without being crossed through
   if (M.traffic) {
     for (const tt of [0, 37.3, 400]) for (const k of traffic(T, tt)) assert(Number.isFinite(k.x) && Math.abs(k.d) < W - 1.4, `${M.id} : camion hors route`);
-    const k0 = traffic(T, 0)[0], s = S[(k0.idx + 20) % n]; c = newCar(T); Object.assign(c, { x: s.x - s.tz * k0.lane, z: s.z + s.tx * k0.lane, idx: (k0.idx + 20) % n, th: Math.atan2(s.tz, s.tx) });
-    let hit = 0; for (let i = 0; i < 4 / H; i++) { step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, i * H); hit = Math.max(hit, c.hit); }
+    let t0 = -1, free = -1; while (free < 0 && t0 < 400) free = traffic(T, ++t0).findIndex(k => Math.hypot(k.vx, k.vz) > k.v - 1 && S.every((s, i) => (i - k.idx + 10 + n) % n > 49 || Math.abs(s.k) < 1 / 2000)); // a truck out of the jam, on a straight, at the time t0
+    const k0 = T.trucks[free], s = S[(k0.idx + 20) % n]; c = newCar(T); Object.assign(c, { x: s.x - s.tz * k0.lane, z: s.z + s.tx * k0.lane, idx: (k0.idx + 20) % n, th: Math.atan2(s.tz, s.tx) });
+    let hit = 0; for (let i = 0; i < 4 / H; i++) { step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, t0 + i * H); hit = Math.max(hit, c.hit); }
     assert(hit > 5 && Math.hypot(c.vx, c.vz) > 5, `${M.id} : the truck does not push the car (${hit})`);
     // overtaking a truck close in, without touching it, fills the gauge; overtaking it wide, no; hitting it costs a quarter of it, once per contact
-    const double = (lat, gauge = 0, turn = 0, steer = 0) => { const k = traffic(T, 0)[0], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T), th = Math.atan2(s.tz, s.tx) + turn; let h = 0, hard = 0, low = 1;
+    const double = (lat, gauge = 0, turn = 0, steer = 0) => { const k = traffic(T, t0)[free], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T), th = Math.atan2(s.tz, s.tx) + turn; let h = 0, hard = 0, low = 1;
       Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, idx: i, th, vx: Math.cos(th) * v, vz: Math.sin(th) * v, nitro: gauge });
-      for (let j = 0; j < 1 / H; j++) { step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, j * H, H); h = Math.max(h, c.hit); if (c.hit > 3) hard++; low = Math.min(low, c.nitro); } return [c.nitro, h, hard, low]; };
+      for (let j = 0; j < 1 / H; j++) { step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, t0 + j * H, H); h = Math.max(h, c.hit); if (c.hit > 3) hard++; low = Math.min(low, c.nitro); } return [c.nitro, h, hard, low]; };
     const ras = double(3.4), wdth = double(5.5), inner = double(0, 1), scrape = double(0, 1, 0.1, -0.3); // scrape: steers back into the truck, hard hits more than 0.4 s apart in one contact
     assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0.75, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
     assert(scrape[2] > 1 && scrape[3] === 0.75, `${M.id} : a prolonged truck contact must cost a quarter of the gauge once (gauge down to ${scrape[3]}, ${scrape[2]} hard steps)`);
@@ -329,9 +330,26 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
     for (let k = 0; k < 0.2 / H; k++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); const h = wallFace(S[c.idx], c.d); if (h > top) { top = h; lean = Math.atan(Math.abs(slope(S[c.idx], c.d))) * 180 / Math.PI; } }
     assert(top > 0.8 * wallFace(s, s.w) && lean > 60, `stade: on the wall of radius ${R} the car stops at ${top.toFixed(1)} m of ${wallFace(s, s.w).toFixed(1)}, leaning ${lean.toFixed(0)} degrees`); out.push(`${top.toFixed(1)} / ${wallFace(s, s.w).toFixed(1)} m at ${lean.toFixed(0)} degrees`); }
   console.log('OK  stade: top of the rollable walls reached, ' + out.join(', ')); }
-// the thrill of speed: only on straights of 420 m or more, unless the map says otherwise (none on a twisty map), and for a clean driver at the gold pace, lost at the first contact
-{ const L = id => { const T = buildTrack(THREE, MAPS.find(M => M.id === id)); return Array.from(longStraights(T)).filter(v => v > 0.9).length * T.len / T.n; };
-  for (const id of ['ville', 'area51', 'wangan']) assert(L(id) > 60, `thrill: no great straight on ${id}`); for (const id of ['touge', 'perse', 'stade', 'givre']) assert(L(id) === 0, `thrill: ${id} has no great straight`);
-  { const T = buildTrack(THREE, MAPS.find(M => M.id === 'area51')), own = longStraights(T).reduce((a, b) => a + b), kept = T.mapDef.thrill; delete T.mapDef.thrill; const plain = longStraights(T).reduce((a, b) => a + b); T.mapDef.thrill = kept; assert(own > 1.5 * plain, 'thrill: the settings of a map are not read'); }
-  const c = { hit: 0, rub: 0, vx: 50, vz: 0, idx: 0 }, run = (v, s) => { let f = 0; for (let t = 0; t < s; t += H) f = thrill(c, null, [v], f, H); return f; };
-  assert(run(50, 10) === 1 && run(60, 10) === 0, 'thrill: the gold pace does not fill it, or a slow lap does'); c.rub = 1; assert(thrill(c, null, [50], 1, H) === 0, 'thrill: a contact does not end it'); console.log('OK  thrill of speed: great straights and gold pace only'); }
+// the speed mode: one speed switches it on, a slightly lower one switches it off, whatever the place and what came before; earned on every map (the reference lap reaches it, and is out of it for more than half of its time), by one rule and no setting
+{ const out = []; for (const M of MAPS) { const T = buildTrack(THREE, M), ref = lapRef(T).trace, SM = speedMode(T, [ref, challengeRead(TRACES_GOLD[M.id]).trace]), v = []; for (let i = 4; i < ref.length; i += 4) v.push(Math.hypot(ref[i] - ref[i - 4], ref[i + 2] - ref[i - 2]) * 20);
+    assert(M.spd === undefined && M.thrill === undefined, `${M.id}: the speed mode has no setting of its own`);
+    assert(SM.dial % 5 === 0 && Math.abs(dialKmh(M, SM.on) - SM.dial) < 1e-6 && Math.abs(dialKmh(M, SM.off) - SM.dial + 5) < 1e-6, `${M.id}: speed mode not at a round reading of the dial`);
+    let f = false, k = 0; for (const x of v) { const was = f; f = fast(f, x, SM); assert(x >= SM.on ? f : x < SM.off ? !f : f === was, `${M.id}: speed mode at ${x} m/s`); if (f) k++; }
+    assert(k > 0 && k < v.length / 2, `${M.id}: speed mode for ${k} of ${v.length} points of the reference lap`); out.push(`${M.id} ${SM.dial}`); }
+  console.log('OK  speed mode, on the dial: ' + out.join(', ')); }
+// traffic in a race: a lane is always open, the start is clear, everybody meets the same trucks, and the rivals pass them without piling up
+for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T = buildTrack(THREE, M), n = T.n, apart = (a, b) => Math.abs((a - b + 1.5 * n) % n - n / 2) * T.len / n;
+  for (let t = 0; t < 600; t += 0.5) { const q = traffic(T, t); for (const a of q) for (const b of q) assert(a === b || apart(a.idx, b.idx) > 60, `${id}: two trucks side by side at ${t} s`); }
+  for (const k of T.trucks) assert(2 * T.W - 2.5 - Math.min(T.W + k.lane, T.W - k.lane) > 4, `${id}: no room beside a truck in lane ${k.lane}`);
+  { const g = newRace(T).cars; for (const k of traffic(T, 0)) for (const c of g) assert(apart(k.idx, c.idx) > 150, `${id}: a truck on the grid`); }
+  // two races stepped in turn, at different times, share the trucks of the track: the same race each time (an online guest replays the past all the time)
+  const run = (R, s, seen) => { while (!R.done && R.t < s) { stepRace(R, null, H); if (seen) seen(R); } return R; }, sum = R => JSON.stringify(R.cars.map(c => [c.x, c.z, c.th, c.ending]));
+  { const a = newRace(T, 1), b = newRace(T, 1); run(b, 7); while (a.t < 80) { stepRace(a, null, H); if (b.t < 80) stepRace(b, null, H); } assert(sum(a) === sum(b), `${id}: the race is not the same twice`); }
+  for (const D of DIFF) { const race = () => newRace(T, 3, AI_LVL.map(l => l * D.k), D.el, { diff: D, light: true }), hits = [0, 0, 0, 0], was = [0, 0, 0, 0], met = new Set();
+    const R = run(race(), 600, R => R.cars.forEach((c, i) => { if (c.truckT > 0.399 && !was[i]) hits[i]++; was[i] = c.truckT > 0; if (!i) T.trucks.forEach((k, j) => { if (apart(k.idx, c.idx) < 5) met.add(j + ':' + c.lap); }); }));
+    const kept = T.trucks; T.trucks = []; const free = run(race(), 600); T.trucks = kept; const worst = R => Math.max(...R.cars.map(c => c.ending));
+    assert(R.done && worst(R) < 1.08 * worst(free), `${id}, ${D.label}: the trucks hold the race up (${worst(R)} s, ${worst(free)} s without them)`); assert(Math.max(...hits.slice(1)) < 5, `${id}, ${D.label}: rivals against trucks ${hits}`); assert(met.size, `${id}: no truck met`);
+    console.log(`OK  ${id}, ${D.label}: last car ${worst(R).toFixed(0)} s (${worst(free).toFixed(0)} s without trucks), contacts with a truck ${hits.join('/')}, ${met.size} trucks passed`); }
+  { const R = newRace(T), c = R.cars[0], k = traffic(T, H)[0], s = T.S[(k.idx - 5 + n) % n]; Object.assign(c, { x: s.x - s.tz * k.lane, z: s.z + s.tx * k.lane, y: s.y, idx: (k.idx - 5 + n) % n, dist: k.idx - 5, d: k.lane, th: Math.atan2(s.tz, s.tx), vx: s.tx * 60, vz: s.tz * 60 }); let hit = 0, src = '';
+    for (let i = 0; i < 60; i++) { const v = [c.vx, c.vz]; stepRace(R, { steer: 0, gas: 1, brake: 0, hand: false }, H); for (const m of impacts(c, T, ...v)) if (m.force > hit) { hit = m.force; src = m.source; } } assert(hit > 10 && src === 'obstacle', `${id}: a truck hit in a race (${hit}, ${src})`); }
+}
