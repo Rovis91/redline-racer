@@ -51,7 +51,7 @@
     windM: ['amb', 'Wind at 75 % of speed', 'below half speed there is no more wind', ['wind'], 30, () => raceCase({ r: 0.75, sp: 60 })],
     windFull: ['amb', 'Full wind', '', ['wind'], 28, () => raceCase({ r: 1, sp: 80 })],
     spot: ['amb', 'Place ambience', 'as heard in its zone, when stopped', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 })],
-    arena: ['amb', 'Ambience: arena', 'Grand Vacarme: the stands crowd, a roar per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'stade')); SOUND.brief('cheer', { x: 0, y: 0, z: 0 }, 1.2, 150); }],
+    arena: ['amb', 'Ambience: arena', 'Grand Vacarme: the stands crowd, a roar per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'stade')); SOUND.brief('roar', { x: 0, y: 0, z: 0 }, 1.2, 150); }],
     lapland: ['amb', 'Ambiance : Laponie', 'Nuit Blanche: wind in the firs, sleigh bells per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'givre')); SOUND.raceEvent(); }],
     // Royal Road: a bed and events per zone (AMBZ and ambEvent of audio.js); idx = the position on the lap, in thousandths (the bench has a lap of 1000 samples)
     persePlain: ['amb', 'Ambience: Persia, the plain', 'warm wind; a dog or a bleat per click', ['amb'], 20, () => raceCase({ r: 0, sp: 0, amb: 1, idx: 100 }), () => { SOUND.mapDef(MAPS.find(c => c.id === 'perse')); SOUND.raceEvent(); }],
@@ -186,7 +186,7 @@
   // measure: each scene alone in an offline context, at the game's real level, driven step by step by the same SOUND.frame
   async function renderClip(mapDef, id, dur = 8) {
     const sr = 44100, ctx = new OfflineAudioContext(2, sr * dur, sr), sc = SC[id], mem = Object.assign({}, u);
-    SOUND.mapDef(mapDef); SOUND.init(ctx); await SOUND.readyMs; if (/^st\d$/.test(id)) SOUND.setStation(+id[2]);
+    SOUND.mapDef(mapDef); SOUND.init(ctx); await SOUND.readyMs; await SOUND.recordings; if (/^st\d$/.test(id)) SOUND.setStation(+id[2]);
     for (const k in FAMILY) SOUND.volume(k, sc[3].includes(k) ? 1 : 0);
     pulse.doneFlag = 0; let jolts = 0;
     const stepSec = t => { if (sc[6] && id !== 'radio' && t >= 2 + jolts) { jolts++; sc[6](); } for (let i = 0; i < 3; i++) { SOUND.frame(1 / 60, curState(sc, t + i / 60)); pulse.up = pulse.down = pulse.hit = 0; } SOUND.pump(); }; // one-off sounds: one per second from 2 s

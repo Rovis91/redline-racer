@@ -13,7 +13,7 @@
       emis(i0 + 2, s0.x, s0.y + 6.5, s0.z, 0xffd05a, 18, 1.4); emis(i0, s0.x - s0.tx * 7, s0.y + 13, s0.z - s0.tz * 7, 0xffe0b0, 16, 1.8); // the sign lights the road under it, a spotlight the dragon
       for (let i = i0 + 6; i < i1 - 2; i += 3, k++) for (const sd of [-1, 1]) { if ((k + (sd > 0 ? 1 : 0)) % 5 === 4) continue; // gaps between the stalls
         const s = S[i], [x, z] = edgePt(s, sd, W + 6.6); put('marketStallVille', x, s.y + UP, z, dir(s, sd), 1, (k * 3 + (sd > 0 ? 1 : 0)) % 30); if (k % 4 === 1) h.steam(x, s.y + 2, z); }
-      if (window.SOUND) SOUND.spots(h.M.id, [{ along: S.slice(i0 + 6, i1 - 2).filter((s, k) => k % 6 === 0).map(s => [s.x, s.y + 6, s.z]), sound: 'murmurEgee', r: 90, vol: 0.32 }]); // the market's bustle, on both sides
+      if (window.SOUND) SOUND.spots(h.M.id, [{ along: S.slice(i0 + 6, i1 - 2).filter((s, k) => k % 6 === 0).map(s => [s.x, s.y + 6, s.z]), sound: 'murmurEgee', r: 90, vol: 0.45 }, { p: { x: S[i0 + 6].x, y: S[i0 + 6].y + 6, z: S[i0 + 6].z }, hit: 'cheer', every: [4, 9], r: 110, vol: 0.8 }]); // the market's bustle, on both sides
       for (let i = i0 + 8, j = 0; i < i1 - 4; i += 12, j++) { const s = S[i], [x, z] = edgePt(s, j & 1 ? 1 : -1, W + 4.4); emis(i, x, s.y + 2.8, z, 0xff9a40, 14, 2.2); } // stoves and bulbs spill onto the pavement and the road edge: one side then the other
       for (let j = 0; j < 90; j++) { for (let q = 0; q < 4; q++) rnd(); const pose = rnd() * 3 | 0; if (rnd() >= 0.5) rnd(); rnd(); if (pose === 2) rnd(); } // the draws of the former crowd: without them the whole street after it moves
       // a cable every 7 samples between two masts, seven lanterns hanging with its sag; one line in three lights the street

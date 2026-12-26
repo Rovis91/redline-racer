@@ -639,7 +639,8 @@
       // ---------- the sound of the place (SOUND.spots, SOUND.brief from audio.js): sources placed in the scenery, heard by distance and side; events tied to the car passing ----------
       if (window.SOUND && SOUND.spots) { const Vp = (x, y, z) => ({ x, y, z }), [RA, RB] = h.trains, cutout = S[P(K.rampSec + 3)], camp = Vp(396, hAt(396, 362), 362), sqr = S[(QA + QB) >> 1], tunM = S[(T0 + T1) >> 1];
         const waterfall = { p: Vp(-115, 12, 110), sound: 'waterfall', r: 760, vol: 0.22 }, trA = { p: RA, sound: 'train', r: 170, vol: 0 }, trB = { p: RB, sound: 'train', r: 190, vol: 0 }, saw = { p: Vp(cutout.x, cutout.y, cutout.z), sound: 'chainsaw', r: 280, vol: 0.25 };
-        SOUND.spots('barrage', [waterfall, trA, trB, saw, // V-18 to V-20: the fall, heard from the platform, the bridge, the crest (below) and the viewpoint; V-24: the rumble of the trains; V-59: the chainsaw
+        const plat = edgePt(S[iG0 + 14], 1, S[iG0 + 14].w + 17), waits = Vp(plat[0], S[iG0 + 14].y + 2, plat[1]); // the travellers on the station platform wave the cars on
+        SOUND.spots('barrage', [{ p: waits, sound: 'fans', r: 90, vol: 0.35 }, { p: waits, hit: 'cheer', every: [3, 7], r: 90, vol: 0.9 }, waterfall, trA, trB, saw, // V-18 to V-20: the fall, heard from the platform, the bridge, the crest (below) and the viewpoint; V-24: the rumble of the trains; V-59: the chainsaw
           ...[[105, 14, 65], [60, 14, 84], [15, 14, 65]].map(([x, y, z]) => ({ p: Vp(x, y + 3, z), sound: 'turbine', r: 75, vol: 0.1, int: 1 })), // V-16, V-17: one hum per unit running, passing from one ear to the other in the slalom
           { p: Vp(249, 18, 516), sound: 'transformer', r: 220, vol: 0.07 }, // V-42: the substation transformers
           { p: Vp(sqr.x, sqr.y + 8, sqr.z), sound: 'crusher', r: 160, vol: 0.22 }, // V-78

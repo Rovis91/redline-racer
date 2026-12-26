@@ -143,7 +143,8 @@
   // ---------- the sound of the place (SOUND.spots, SOUND.brief of audio.js): sources heard by distance and side; the beds per zone are AMB and AMBZ ----------
   if (window.SOUND && SOUND.spots) { const P = (x, y, z) => ({ x: x * k, y, z: z * k }), tower = P(1480, 30, 800);
     const sJet = { p: jetP, sound: 'jetArea51', r: 1500, vol: 0 }, sServo = { p: P(560, hAt(560, 1010) + 20, 1010), sound: 'servoArea51', r: 280, vol: 0.2 }, sPick = { p: pickP, sound: 'dieselArea51', r: 90, vol: 0.6 };
-    SOUND.spots('area51', [sJet, sServo, sPick, { p: tugP, sound: 'dieselArea51', r: 130, vol: 0.5 }, { p: P(1210, S[idx(1210, 1262)].y - 4, 1262), sound: 'turbine', r: 120, vol: 0.8, int: 1 }, { p: P(1535, hAt(1535, 1150) + 4, 1150), sound: 'transformer', r: 130, vol: 0.8 }]);
+    const watchers = P(925, hAt(925, 344) + 2, 344); // those who come to look at the sky, at the fence
+    SOUND.spots('area51', [{ p: watchers, sound: 'fans', r: 90, vol: 0.35 }, { p: watchers, hit: 'cheer', every: [3, 7], r: 90, vol: 0.9 }, { p: watchers, hit: 'toot', every: [8, 16], r: 90, vol: 0.6 }, sJet, sServo, sPick, { p: tugP, sound: 'dieselArea51', r: 130, vol: 0.5 }, { p: P(1210, S[idx(1210, 1262)].y - 4, 1262), sound: 'turbine', r: 120, vol: 0.8, int: 1 }, { p: P(1535, hAt(1535, 1150) + 4, 1150), sound: 'transformer', r: 130, vol: 0.8 }]);
     let tChime = 20, tClang = 12;
     TICK.push((dt, car) => { sJet.vol = 0.95 * jet.thr * jet.thr; sServo.vol = 0.2 + 0.8 * Math.abs(drive.v) / RATE; const i = car.idx;
       if ((i > iD0 + 100 || i < iH0) && (tChime -= dt) < 0) { tChime = 40 + Math.random() * 30; SOUND.brief('chimeArea51', tower, 1, 1200); }               // Z5-09: the tower's chime over the airfield

@@ -45,6 +45,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECT
 - Fonts Press Start 2P (with redrawn accents, renamed Redline Arcade) and DotGothic16 (SIL Open Font License).
 - Drum samples: Roland TR-808 recordings by Michael Fischer (Technopolis, 1994), freely distributed by their author without a formal license; see `assets/samples/TR808.TXT`.
 - Acoustic drums: Versilian Community Sample Library (CC0).
+- Blows, tyres, nitro and crowds: recordings of the USC sound libraries given by Craig Smith on archive.org (CC0); see `assets/samples/CREDITS.md`.
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
 - Cars have invented names; their specs are inspired by real cars. Tracks, scenery, station names and music are original.
 

@@ -207,7 +207,7 @@ window.DESTRUCTION.walls = K => {
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
 
   const breaking = () => !!(K.race && (K.race.broken || K.race.light));
-  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking() && m.force > 5) wears(r, m); }
+  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking() && m.force > 5) wears(r, m); else if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat, m.force * 0.5, m.x, m.z); } // a wall that holds is heard too
   function frame(dt, cars) { for (const c of cars) if (c.rub && !c.out && Math.hypot(c.vx, c.vz) >= 3) mark(c, Math.sign(c.d) || 1, 0); // along a wall: a paint trail (head-on hits go through impact)
     let n = 0; for (const b of live) { if (flight(b, dt)) rests(b); else { live[n++] = b; put(b); } } live.length = n;
     staleT -= dt; if (stale && staleT <= 0) { stale = false; staleT = 0.3; K.shadowsStale(); } } // redrawing the fixed shadows is dear

@@ -2,7 +2,7 @@
 // Three things: (1) the arms that rise from time to time (offset by half the height of the `crowd` texture, nothing is redrawn); (2) the wave, a copy with arms raised
 // of the lower crowd, raised on the modules near the followed car and hidden under the floor elsewhere; (3) reactions to the race: when the followed car overtakes,
 // takes the lead or hits a wall, a giant banner (a tifo, four modules wide) unrolls over the lower tier in front of it, placards rise around it,
-// the whole hall stands up (arms raised) and the roar kicks in (SOUND.brief).
+// the whole hall stands up (arms raised) and the roar kicks in (SOUND.cheers).
 // The maps keep only their data (tiers, settings, texts).
 //   tiers : [{ mat, f1, f2, ph, cutoff }]   mat = `crowd` material of a tier; arms raised when sin(now·f1 + ph) + sin(now·f2) > cutoff
 //   ola    : { mods, larg, prof, pente, y, z, ecart }
@@ -37,9 +37,9 @@
       const [px, py, pz, r, sx = 1, sy = 1, sz = 1] = o.mods[k], lz = (av[0] + (ar[0] - av[0]) * 0.92) * sz, ly = (av[1] + (ar[1] - av[1]) * 0.92) * sy + 1.6, c = Math.cos(r), sn = Math.sin(r), B = e.banner.b;
       B.position.set(px + lz * sn, py + ly, pz + lz * c); B.rotation.set(-(Math.PI / 2 - o.slope), r + Math.PI, 0); B.userData.l = [4 * o.wd * sx, 0.84 * o.profData * sz]; e.banner.t = 0; active = true; };
     // the sound of the stands: the nearest one, and now and then a cheer as the car goes by
-    const stand = { along: o.mods, sound: 'crowd', r: 150, vol: 0.2 }; if (window.SOUND) SOUND.spots(h.M.id, [stand, { along: o.mods, hit: 'cheer', every: [5, 12], r: 150, vol: 0.8 }]);
+    if (window.SOUND) SOUND.spots(h.M.id, [{ along: o.mods, sound: 'crowd', r: 220, vol: 0.38 }, { along: o.mods, hit: 'cheer', every: [5, 12], r: 150, vol: 0.8 }]);
     let active = false, view = null, pos = 0, waiting = 0, howl = 0, tNow = 0;
-    const lifts = (car, so, n = 24) => { const l = M[so]; howl = tNow + 2500; if (window.SOUND) SOUND.brief('cheer', stand.p, 1, 260); if (!l) return; unroll(l[(Math.random() * l.length) | 0], car); 
+    const lifts = (car, so, n = 24) => { const l = M[so]; howl = tNow + 2500; if (window.SOUND) SOUND.cheers(); if (!l) return; unroll(l[(Math.random() * l.length) | 0], car); 
       const [x, z] = aheadSec(car), pr = P.filter(p => (p[0] - x) ** 2 + (p[2] - z) ** 2 < 12100);
       for (let j = 0; j < n && pr.length; j++) { const p = pr.splice((Math.random() * pr.length) | 0, 1)[0], e = l[(Math.random() * l.length) | 0], s = e.sl.find(q => q.p == null) || e.sl.reduce((u, v) => (v.t > u.t ? v : u)); // a free one, otherwise the oldest
         Object.assign(s, { t: -j * 0.03, p, ph: Math.random() * 6 }); } active = true; }; // t < 0 at the start: they rise one after the other

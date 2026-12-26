@@ -2,18 +2,18 @@
 // Visual only: the simulation (sim.js) never reads anything from here. The table and the solver touch neither the DOM nor three.js (tests/test-destruction.js runs them under Node).
 // Each damage file adds a factory DESTRUCTION.<name>(K), called once per map by game.js; K = its shared context (see "damage" in game.js). It returns { impact(m)?, frame(dt, cars), reset(), … }.
 (function (G) {
-  // strength: normal speed (m/s) from which it breaks (windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>, speed of the blow, x, z) is called: tones [wave, frequencies, duration, volume] noise [filter, frequency, Q, duration, volume] and bits, the pieces that fall after it [number, spread in s, frequency, Q (0: they ring), duration, volume]
+  // strength: normal speed (m/s) from which it breaks (windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>, speed of the blow, x, z) is called: take, a recording of assets/samples/effects, and its level; or, written by hand, tones [wave, frequencies, duration, volume] noise [filter, frequency, Q, duration, volume] and bits, the pieces that fall after it [number, spread in s, frequency, Q (0: they ring), duration, volume]
   // fragment: shape and size (m; glass: the triangle below), color, lie = resting height of a piece on the ground (m), n = pieces per burst
   const MATERIALS = {
-    glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { tones: ['triangle', [3100, 4270, 5600], 0.25, 0.12], noise: ['highpass', 5000, 0.7, 0.2, 0.5], bits: [16, 0.6, 4600, 0, 0.09, 0.28] }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },
-    taillight: { strength: 8, dust: [1, 0.2, 0.1], sound: { noise: ['highpass', 3500, 0.7, 0.12, 0.5], bits: [7, 0.3, 3600, 0, 0.06, 0.3] }, fragment: { size: null, color: 0xff2a18, lie: 0.01, n: 18 } },
-    wood: { strength: 6, dust: [0.6, 0.45, 0.3], sound: { tones: ['triangle', [190, 310], 0.12, 0.35], noise: ['bandpass', 1400, 1, 0.1, 1.2], bits: [7, 0.45, 620, 6, 0.07, 5.6] }, fragment: { size: [0.32, 0.04, 0.06], color: 0x9a7248, lie: 0.02, n: 16 } },
-    metal: { strength: 12, dust: [1, 0.75, 0.35], sound: { tones: ['triangle', [410, 1320, 1985, 2710], 0.6, 0.16], noise: ['bandpass', 2400, 1.5, 0.07, 1], bits: [4, 0.5, 1700, 0, 0.2, 0.22] }, fragment: { size: [0.22, 0.02, 0.14], color: 0x9aa0a8, lie: 0.01, n: 12 } },
-    concrete: { strength: 16, dust: [0.62, 0.61, 0.58], sound: { tones: ['sine', [70, 110], 0.2, 0.4], noise: ['lowpass', 900, 0.7, 0.35, 1], bits: [9, 0.6, 420, 1.5, 0.09, 3] }, fragment: { size: [0.16, 0.12, 0.13], color: 0x9a9892, lie: 0.06, n: 18 } },
-    stone: { strength: 20, dust: [0.66, 0.58, 0.46], sound: { tones: ['sine', [90, 150], 0.15, 0.35], noise: ['lowpass', 1500, 0.7, 0.25, 0.9], bits: [10, 0.55, 900, 3, 0.05, 4.8] }, fragment: { size: [0.18, 0.14, 0.16], color: 0x8a7a64, lie: 0.07, n: 16 } },
+    glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { take: 'glass', level: 0.18 }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },
+    taillight: { strength: 8, dust: [1, 0.2, 0.1], sound: { take: 'glass', level: 0.12 }, fragment: { size: null, color: 0xff2a18, lie: 0.01, n: 18 } },
+    wood: { strength: 6, dust: [0.6, 0.45, 0.3], sound: { take: 'wood', level: 0.6 }, fragment: { size: [0.32, 0.04, 0.06], color: 0x9a7248, lie: 0.02, n: 16 } },
+    metal: { strength: 12, dust: [1, 0.75, 0.35], sound: { take: 'metal', level: 0.45 }, fragment: { size: [0.22, 0.02, 0.14], color: 0x9aa0a8, lie: 0.01, n: 12 } },
+    concrete: { strength: 16, dust: [0.62, 0.61, 0.58], sound: { take: 'concrete', level: 0.6 }, fragment: { size: [0.16, 0.12, 0.13], color: 0x9a9892, lie: 0.06, n: 18 } },
+    stone: { strength: 20, dust: [0.66, 0.58, 0.46], sound: { take: 'stone', level: 0.6 }, fragment: { size: [0.18, 0.14, 0.16], color: 0x8a7a64, lie: 0.07, n: 16 } },
     fabric: { strength: 3, dust: [0.7, 0.66, 0.6], sound: { noise: ['bandpass', 700, 0.6, 0.22, 1.8], bits: [4, 0.25, 500, 1, 0.09, 3.6] }, fragment: { size: [0.26, 0.015, 0.2], color: 0xb8433a, lie: 0.01, n: 8 } },
     plastic: { strength: 2, dust: [0.6, 0.58, 0.55], sound: { tones: ['triangle', [240, 390], 0.07, 0.6], noise: ['bandpass', 900, 1.2, 0.12, 1.6], bits: [4, 0.35, 800, 5, 0.05, 6.5] }, fragment: { size: [0.14, 0.02, 0.1], color: 0xd8d4c8, lie: 0.01, n: 6 } },
-    snow: { strength: 3, dust: [0.92, 0.94, 0.98], sound: { noise: ['lowpass', 700, 0.7, 0.3, 2.3], bits: [18, 0.3, 850, 0.9, 0.05, 1.8] }, fragment: { size: [0.16, 0.12, 0.14], color: 0xeef3fa, lie: 0.05, n: 14 } },
+    snow: { strength: 3, dust: [0.92, 0.94, 0.98], sound: { take: 'snow', level: 0.6 }, fragment: { size: [0.16, 0.12, 0.14], color: 0xeef3fa, lie: 0.05, n: 14 } },
     plants: { strength: 2, dust: [0.35, 0.45, 0.2], sound: { noise: ['bandpass', 2600, 0.8, 0.25, 0.8], bits: [12, 0.35, 3200, 2, 0.05, 1.6] }, fragment: { size: [0.14, 0.012, 0.07], color: 0x4c7a34, lie: 0.008, n: 20 } }
   };
   const MOVING = 64; // pieces in flight at once, fragments of all materials and scenery bodies (K.busy()) together, half in split screen (budget of the destruction): beyond, the oldest fragment lies down at once, where its flight was taking it

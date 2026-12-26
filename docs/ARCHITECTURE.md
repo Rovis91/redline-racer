@@ -18,7 +18,7 @@ An arcade racing game in the browser: solo, split screen, or online peer-to-peer
 | `src/render/` | shared textures, shapes, scenery placers, cars, crowd, menu |
 | `src/maps/<map>/` | textures, shapes and scenery of one map |
 | `src/audio/` | sound engine and generated samples |
-| `assets/` | fonts, pictures, menu videos, drum samples |
+| `assets/` | fonts, pictures, menu videos, drum samples and recorded effects |
 | `pages/` | web tools: sound bench, music editor, gamepad check, gallery of the shapes of a map |
 | `tests/`, `tools/` | Node tests; benches, captures and generators, each with its usage at the top |
 | `vendor/` | three.js (patched) and PeerJS |
@@ -37,7 +37,7 @@ Around them: `network.js` replaces the step of the race when online, `devices.js
 1. `index.html` shows the title and loads the list of scripts, the font of the logo, then the loader.
 2. The loader fetches the shared scripts in parallel and runs them in order.
 3. It adds the scripts of the chosen map, and the few it borrows from others, then `launchGame` builds that map.
-4. The sampled notes, PeerJS and the debug tools load when they are first needed.
+4. The sampled notes, the recorded effects, PeerJS and the debug tools load when they are first needed.
 
 Changing map puts the current one on standby and builds or resumes the other. Only the last two maps shown stay in memory: nothing global may hold a game instance, or it never leaves. The renderer and the sound engine are shared.
 

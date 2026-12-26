@@ -193,7 +193,7 @@
       // the shops (GENRES, at the top): a shopfront each; awning on the cafés, bakeries, cheese shops, florists; terrace and guests in front of the cafés, stalls in front of the food and flower shops;
       // green cross as a flag on the pharmacy
       const crossSign = [], STORE = { cafe: 0xc23a30, bakery: 0x2f68a0, cheeseShop: 0x4a7a40, florist: 0x2f7a56 }, STALL = { cheeseShop: [0xe8c850, 0xf0ead0, 0xd8402e, 0x6a9a3a], florist: [0xe8506a, 0xf0c040, 0xf0eef0, 0xb060c0, 0xf08040], bookshop: [0xb8402e, 0xe8dcc0, 0x2f5a86] };
-      const cafes = []; if (window.SOUND) SOUND.spots(h.M.id, [{ along: cafes, sound: 'murmurEgee', r: 45, vol: 0.35 }]); // the terraces
+      const cafes = []; if (window.SOUND) SOUND.spots(h.M.id, [{ along: cafes, sound: 'murmurEgee', r: 55, vol: 0.45 }, { along: cafes, hit: 'cheer', every: [5, 12], r: 55, vol: 0.8 }]); // the terraces
       const terrace = (P, rows, cols) => { cafes.push([P[0], P[1] + 1, P[2]]); for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const a = (k - (cols - 1) / 2) * 2.7, b = 1.25 + r * 1.7; put('gueridonParis', [...beside(P, a, b), P[3]], { shade: 0 }); // a table, two chairs, guests on about half of them
           for (const s of [-1, 1]) { const q = beside(P, a + s * 0.72, b), ry = P[3] + (s > 0 ? Math.PI : 0); put('chaiseParis', [...q, ry + Math.PI / 2 * -1], { a: [k & 1 ? 0xc09a5c : 0xb8584a], shade: 0 }); if (al() < 0.5) person(...q, ry, 1); } } };
       const shop = (P, gi, setback) => { const [genre] = GENRES[gi], wide = setback > 5; put('devantureParis', P, { a: [gi, GENRES.length] }); if (STORE[genre]) put('banneParis', P, { a: [wide ? 2.4 : 1.35, STORE[genre]] }); if (genre === 'pharmacy') crossSign.push(P);
