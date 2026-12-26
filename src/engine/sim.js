@@ -10,6 +10,7 @@
   // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
   // A map that shows its true peak (shown = true) reads the true speed everywhere.
   const dialKmh = (M, v) => { if (M.dial[0] === M.dial[1]) return v * 3.6; const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
+  const dialSpeed = (M, d) => { const x = d / M.dial[0]; return M.dial[1] / 3.6 * (x < 1 && M.dial[0] !== M.dial[1] ? x ** (2 / 3) : x); }; // the other way round: the true speed (m/s) at which the dial reads d
   const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
@@ -196,10 +197,11 @@
     KT.w0 *= (CARD.grip || 1) * (CARD.lock || 1); KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard; lock: more steering lock, all of it at low speed, nothing at vref
     // jam [pt a, pt b, f]: between these points, trucks drive at f times their speed, so they pile up there (1/f times closer together). tau[j] = cumulative time (in samples at speed 1) up to j
     let tau = null; if (M.jam) { const [a, b, f] = M.jam, z = span(at(a), at(b), 10); tau = new Float64Array(n + 1); for (let j = 0; j < n; j++) tau[j + 1] = tau[j] + 1 / (1 - (1 - f) * z(j)); }
+    const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
     return { S, n, W, len, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
-      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ lane: [-4.6, 0, 4.6][(i * 2) % 3], v: 25 + (i * 7 % 5) * 1.5, x: 0, y: 0, z: 0, th: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // camions : voir traffic()
+      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, lane: TK.lanes[(i * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
 
   function newCar(T) {
@@ -448,26 +450,27 @@
       const s = S[c.idx], x = s.x - s.tz * s.dl, z = s.z + s.tx * s.dl;
       if (P && c.jams > 2 && others.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 5)) { c.jams = c.rev = c.vx = c.vz = 0; c.x = x; c.z = z; c.th = Math.atan2(s.tz, s.tx); } }
     if (c.rev > 0) { const la = S[(c.idx + 6) % n]; return { steer: -clamp(wrap(Math.atan2(la.z - c.z, la.x - c.x) - c.th) * 3, -1, 1), gas: 0, brake: 1, hand: false }; }
-    const line = P ? P.line : 0, room = P ? P.room : 3.4; let off = 0, vcap = 1e9, best = 1e9;
+    const line = P ? P.line : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
     for (const o of T.cam ? [...others, lorry(T, c)] : others) {
       if (o === c) continue;
-      const g = ahead(c, o, n), so = Math.hypot(o.vx, o.vz);
-      if (g < -3 || g > 8 + sp * 0.7 || g >= best || (g > 3 && so >= sp)) continue;
-      best = g;
+      const g = ahead(c, o, n), so = Math.hypot(o.vx, o.vz), near = o.half ? 5 : 3, room = roomOf(o); // near: samples between the two centres while they are side by side; a truck of the traffic is longer, and seen from further
+      if (g < -near || g > 8 + sp * (o.half ? 1.2 : 0.7) || g >= (o.half ? bestT : best) || (g > near && so >= sp)) continue;
+      if (o.half) bestT = g; else best = g;
       let side = Math.abs(c.d - o.d) > 1 ? Math.sign(c.d - o.d) : o.d > 0 ? -1 : 1; // already on one side: stay there; otherwise pass where there is room
-      if (g > 3 && Math.abs(o.d + side * room) > 5.5) side = -side; // not enough room on this side and still behind: pass on the other
+      if (g > near && Math.abs(o.d + side * room) > 5.5) side = -side; // not enough room on this side and still behind: pass on the other
       const want = o.d + side * room; // stay on the trajectory, unless closer than room to it: then move away by as much
-      off = clamp(side > 0 ? Math.max(line, want) : Math.min(line, want), -5.5, 5.5);
+      const to = clamp(side > 0 ? Math.max(line, want) : Math.min(line, want), -5.5, 5.5); if (o.half) off = to || 1e-6; else if (bestT === 1e9) off = to; // (0 would read as nothing to avoid)
       // tight against the wall at its height: give way; stuck behind it: brake in time and match its speed
-      vcap = g > 0 && Math.abs(want) > 5.5 ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < 2.4 && g * 2 - 7 < (sp * sp - so * so) / 28 ? so : 1e9;
+      const cap = g > 0 && Math.abs(want) > 5.5 ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < (o.half ? 2.7 : 2.4) && g * 2 - (o.half ? 12 : 7) < (sp * sp - so * so) / 28 ? so : 1e9; if (o.half) capT = cap; else vcap = cap;
     }
+    vcap = Math.min(vcap, capT);
     if (P) vcap = Math.max(vcap, 4); // a rival keeps creeping: stopped behind a parked truck, it would wait for good, off the gas, and never count as pinned
     const la = S[(c.idx + look) % n];
     // at the start, keep its grid lane and rejoin the trajectory only within 300 m: otherwise all the cars dive together towards the same line (often against a wall)
     const base = P ? line : la.dl; let tgt = off || (c.file ? base + (c.file - base) * clamp(1 - c.dist / 150, 0, 1) : base);
     if (P) { // a rival leaves room for every car alongside, whatever its line wants (aiming further when it is already too close: in a bend the car runs outside its target); between two cars, the middle; never into the wall
       const max = la.pl - 1.6; let lo = -max, hi = max;
-      for (const o of others) if (o !== c && Math.abs(ahead(c, o, n)) <= 3) { const m = room + 2 * Math.max(0, room - Math.abs(c.d - o.d)); if (c.d > o.d) lo = Math.min(max, Math.max(lo, o.d + m)); else hi = Math.max(-max, Math.min(hi, o.d - m)); }
+      for (const o of others) if (o !== c && Math.abs(ahead(c, o, n)) <= (o.half ? 5 : 3)) { const room = roomOf(o), m = room + 2 * Math.max(0, room - Math.abs(c.d - o.d)); if (c.d > o.d) lo = Math.min(max, Math.max(lo, o.d + m)); else hi = Math.max(-max, Math.min(hi, o.d - m)); }
       tgt = lo > hi ? (lo + hi) / 2 : clamp(tgt, lo, hi); }
     const e = wrap(Math.atan2(la.z + la.tx * tgt - c.z, la.x - la.tz * tgt - c.x) - c.th);
     // below level 1, the peak drops too: on a map where the car hits the limiter (Paris, the arena), the level only mattered in bends and the rivals held together in a procession
@@ -593,13 +596,14 @@
     const inps = Array.isArray(inp) ? inp : [inp], ia = cars.map((c, i) => i >= R.h || !inps[i]);
     // rubber band: the gap to the average of the humans still racing (all finished or out: to their average), so as not to favour either; with one human, it's the gap to car 0
     const hum = cars.slice(0, R.h), enc = hum.filter(c => !c.ending && !c.out), ref = enc.length ? enc : hum, pd = ref.reduce((s, c) => s + c.dist, 0) / ref.length;
-    const rub = c => Math.min(LVL_MAX, c.lvl * (1 - R.el * clamp((c.dist - pd) / 150, -1, 1)));
+    const trucks = traffic(T, R.t), rub = c => Math.min(LVL_MAX, c.lvl * (1 - R.el * clamp((c.dist - pd) / 150, -1, 1)));
     // a finished car eases off: it completes its lap at idle instead of accelerating flat out
     const circuit = R.elim || R.broken ? cars.filter(c => !c.out) : cars; // the cars still racing: the only ones that touch, slipstream and avoid each other
-    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), circuit, c.sty && !c.ending ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : null) : inps[i]);
+    const others = trucks.length ? [...circuit, ...trucks] : circuit, around = trucks.length ? [...cars, ...trucks] : cars; // what the autopilot keeps clear of; what a car put back on the road keeps clear of
+    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), others, c.sty && !c.ending ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : null) : inps[i]);
     if (R.broken) ins.forEach((p, i) => { if (ia[i] && !cars[i].out && !cars[i].ending) seek(cars[i], circuit, p, i === R.h + 1 ? 1.4 : 0.8, R); }); // the hothead (2nd rival) more than the others
     for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
-    cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, cars, dt); });
+    cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, around, dt); });
     // car-to-car impacts first, then step(): walls have the last word, no car can be pushed off track
     for (let i = 0; i < circuit.length; i++) for (let j = i + 1; j < circuit.length; j++) collide(circuit[i], circuit[j]);
     for (const c of circuit) if (c.bump > 2) { c.ongoing = 0; c.glD = 0; c.mult = 1; } // Drift: a car-to-car impact breaks the chain, like a wall (see points(); the score does not touch the physics)
@@ -609,7 +613,7 @@
         if (o !== c && lon > 3 && lon < NI.ad && Math.abs(dz * fx - dx * fz) < 1 + NI.ac * lon && o.vx * fx + o.vz * fz > 20 && Math.abs(o.y - c.y) < 1.5) c.asp = Math.max(c.asp, 1 - lon / NI.ad); } }
     cars.forEach((c, i) => {
       const vx0 = c.vx, vz0 = c.vz;
-      step(c, ins[i], T, dt);
+      step(c, ins[i], T, dt); if (!c.out) hitTraffic(c, T, R.t, dt, trucks);
       if (R.follows) { } /* online guest: it steps the same blow several times, the host counts it (network.js) */ else if (R.broken) brokenImpact(R, c, vx0, vz0); else if (c.light) lightImpact(R, c, vx0, vz0);
       c.lap = clamp(Math.floor(c.dist / T.n) + 1, 1, R.laps);
       if (!c.ending && !c.out && c.dist >= R.laps * T.n) { c.ending = R.t; c.pts = R.timedOut && R.t > R.timedOut ? 0 : c.score; } // c.pts: drift score frozen at finish, zero outside the time limit
@@ -672,26 +676,29 @@
     if (blon > 2) { p.gas = 1; p.brake = 0; if (blon < 10 && aggr > 1) p.nitro = true; } } // behind it: full throttle (the hothead uses nitro)
 
   // ---------- Traffic (maps that have some: traffic field of maps.js) ----------
-  // Trucks at constant speed on three lanes. Their position depends only on the time elapsed since the start: the same traffic at each attempt.
+  // Trucks in line, in every mode. Their position depends only on the time elapsed since the start (R.t in a race): the same traffic at each attempt, and on every machine online.
+  // They all drive at the same speed, slower in the jam (M.jam), so they keep their distances: they never go through each other, and never close all the lanes by driving side by side.
+  // M.truck changes some of TRUCK for a map: lanes = offsets from the centre (m), v = speed (m/s), half = half-length (m), nose = from its position to its headlights (m), from = where the first one is at the start, in samples after the line (of a road without a jam).
   // traffic(T, t) returns the list (reused objects: x, y, z, th, idx, d, vx, vz), usable also as `others` of the autopilot.
-  // hitTraffic(c, T, t): car-against-lorry hit. The lorry does not move; the car is pushed back and the hit is flagged in c.hit, like an intoWall.
+  // hitTraffic(c, T, t, dt, list): car-against-lorry hit, list = traffic(T, t) when the caller already has it. The lorry does not move; the car is pushed back and the hit is flagged in c.hit, like an intoWall.
+  const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40 };
   function traffic(T, t) {
     const S = T.S, n = T.n, TRUCKS = T.trucks;
     const tau = T.tau, tn = tau ? tau[n] : n;
     TRUCKS.forEach((k, i) => {
-      const q = (i / TRUCKS.length * tn + 40 + k.v * t / 2) % tn; let j = q | 0, f = q - j, v = k.v; // q: position in "time" along the track (= samples without a jam)
+      const q = (i / TRUCKS.length * tn + k.from + k.v * t / 2) % tn; let j = q | 0, f = q - j, v = k.v; // q: position in "time" along the track (= samples without a jam)
       if (tau) { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tau[m] <= q) lo = m; else hi = m - 1; } j = lo; const dt = tau[j + 1] - tau[j]; f = (q - tau[j]) / dt; v = k.v / dt; }
       const a = S[j], b = S[(j + 1) % n];
-      k.idx = j; k.d = k.lane; k.th = Math.atan2(a.tz, a.tx); k.vx = a.tx * v; k.vz = a.tz * v;
+      k.idx = j; k.d = k.lane; k.th = Math.atan2(a.tz, a.tx); k.sl = a.sl; k.vx = a.tx * v; k.vz = a.tz * v;
       k.x = lerp(a.x, b.x, f) - a.tz * k.lane; k.z = lerp(a.z, b.z, f) + a.tx * k.lane; k.y = lerp(a.y, b.y, f);
     });
     return TRUCKS;
   }
-  function hitTraffic(c, T, t, dt = 1 / 120) {
-    for (const k of traffic(T, t)) {
+  function hitTraffic(c, T, t, dt = 1 / 120, list = traffic(T, t)) {
+    for (const k of list) {
       if (Math.abs(((k.idx - c.idx + T.n + T.n / 2) % T.n) - T.n / 2) > 12) continue;
       const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0;
-      for (const i of [-4, 0, 4]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
+      const e = Math.min(4, k.half - 1.4); for (const i of [-e, 0, e]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
         if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
@@ -714,21 +721,20 @@
   }
   // Medal reference lap: the flying lap of the autopilot, started with a full nitro gauge that it spends on straights (what a good lap earns). Returns its time and its trace at 20 Hz.
   function lapRef(T, dt = 1 / 120) {
-    const c = newCar(T), trace = [], v = new Float32Array(T.n); let t = 0, t1 = 0, i = 0; // v: its speed at each sample (see thrill)
-    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1) { v[c.idx] = Math.hypot(c.vx, c.vz); if (i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); } }
-    for (let k = 1; k < 2 * T.n; k++) if (!v[k % T.n]) v[k % T.n] = v[(k - 1) % T.n]; // (samples jumped over)
-    return { t: t - t1, trace, v };
+    const c = newCar(T), trace = []; let t = 0, t1 = 0, i = 0;
+    while (c.dist < 2 * T.n && t < 900) { step(c, autopilot(c, T), T, dt); t += dt; if (!t1 && c.dist >= T.n) { t1 = t; c.nitro = 1; } if (t1 && i++ % 6 === 0) trace.push(c.x, c.y, c.z, c.th); }
+    return { t: t - t1, trace };
   }
-  // --- the thrill of speed (tunnel, blur, vibration: viewFrame in game.js), kept rare on purpose ---
-  // longStraights(T): 0 to 1 per sample, for everyone: the straights of THRILL.long m or more (centre line, radius over 400 m), rising from `from` to `full` m after their start, gone over the last 40 m
-  // thrill(c, T, ref, flow, dt): flow, 0 to 1, for a driver without a fault: it fills in THRILL.fill s while the car is as fast as the gold ghost would be there (ref = lapRef(T).v times what the gold lap gains on it, within 4 %), empties in THRILL.empty s when it is slower, at once on a contact
-  const THRILL = { long: 420, from: 100, full: 300, pace: 0.96, fill: 8, empty: 2.5 };
-  //   M.thrill = { long, from, full, v, shake } sets long, from and full for a map, and v = [start, full] of the effect in true km/h (otherwise a share of the top speed of the reference lap), shake = strength of the vibration (1 without it; giving it also lets the car pull away from the camera under a strong thrust)
-  function longStraights(T) { const { S, n } = T, Q = { ...THRILL, ...T.mapDef.thrill }, R = new Float32Array(n), m = T.len / n, on = i => Math.abs(S[(i + n) % n].k) < 1 / 400; let i0 = 0; while (i0 < n && on(i0)) i0++;
-    for (let i = i0; i < i0 + n; i++) { if (!on(i)) continue; let e = i; while (e < i0 + n && on(e)) e++; const L = (e - i) * m;
-      if (L >= Q.long) for (let k = i; k < e; k++) { const u = Math.min(1, Math.max(0, ((k - i) * m - Q.from) / (Q.full - Q.from))); R[k % n] = u * u * (3 - 2 * u) * Math.min(1, (e - k) * m / 40); } i = e; }
-    return R; }
-  const thrill = (c, T, ref, flow, dt) => c.hit > 2 || c.rub ? 0 : Math.min(1, Math.max(0, flow + (Math.hypot(c.vx, c.vz) >= THRILL.pace * ref[c.idx] ? dt / THRILL.fill : -dt / THRILL.empty)));
+  // --- the speed mode (tunnel, blur, vibration, camera: viewFrame in game.js) ---
+  // One speed per map switches it on, wherever the car is and however it got there; one slightly lower switches it off, so that it does not flicker.
+  // The speed is a round reading of the dial, the same rule for every map: the one that a good driver holds for a share of the lap nearest to MODE.share, on average between the laps given
+  // (20 Hz traces: in the game, the medal reference lap and the gold ghost), without going over MODE.reach times the peak of any of them: a driver who does not live on nitro gets there too. Returns { dial, on, off }: the reading, then both speeds in true m/s.
+  const MODE = { share: 1 / 3, reach: 0.97, step: 5 };
+  const fast = (was, v, SM) => v >= (was ? SM.off : SM.on);
+  function speedMode(T, traces) { const M = T.mapDef, laps = traces.map(tr => { const v = []; for (let i = 4; i < tr.length; i += 4) v.push(Math.hypot(tr[i] - tr[i - 4], tr[i + 2] - tr[i - 2]) * 20); return v; });
+    const at = dial => ({ dial, on: dialSpeed(M, dial), off: dialSpeed(M, dial - MODE.step) }), share = (v, SM) => { let f = false, k = 0; for (const x of v) if (f = fast(f, x, SM)) k++; return k / v.length; };
+    const max = MODE.reach * Math.min(...laps.map(v => dialKmh(M, Math.max(...v)))); let best = null, bd = 1e9; for (let d = 2 * MODE.step; d <= max; d += MODE.step) { const SM = at(d), e = Math.abs(laps.reduce((s, v) => s + share(v, SM), 0) / laps.length - MODE.share); if (e < bd) { bd = e; best = SM; } }
+    return best; }
   // --- challenge by link ---
   // A challenge = "version.mapDef.data": the physics version (CHALLENGE_V, to bump along with the prefix of the record keys, vpr9), the map id, then in base64 for the URL: the lap time (ms, 3 bytes),
   // positions at 5 Hz (one point in four of the 20 Hz trace) quantized to 10 cm, and the heading at 1/256 of a turn, and 2 check bytes.
@@ -776,5 +782,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, longStraights, thrill, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, speedMode, fast, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, dialSpeed, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

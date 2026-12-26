@@ -1,5 +1,5 @@
 // Measures impacts in a real race, without screen: node tools/impacts.js [map]
-// Each map: a 3-lap race (3 bots) per player profile, and the wangan time trial with its trucks (traffic).
+// Each map: a 3-lap race (3 bots) per player profile, and the time trial of the maps with trucks (traffic).
 // Each impact is logged as the game sees it (c.hit: wall or truck, c.bump: car; same reading as impacts() of sim.js and impact() of damage-car.js), and the damage model is replayed on it:
 // wear per zone [front, rear, left, right], capped outside CASSE mode (wear and WEAR of sim.js).
 const THREE = require('../vendor/three/three.module.js'); require('../src/data/maps.js'); require('../src/engine/sim.js');
@@ -31,7 +31,7 @@ for (const M of MAPS) { if (onlyMap && M.id !== onlyMap) continue;
   const T = buildTrack(THREE, M); console.log('== ' + M.id);
   for (const p in PROFILES) {
     resetRng(); const R = newRace(T, 3, undefined, 0, { light: true }), S = R.cars.map(tracker), circuit = R.cars; let t = 0;
-    while (!R.cars[0].ending && t < 600) { const inp = PROFILES[p](R.cars[0], T, circuit); stepRace(R, inp, H); t += H; S.forEach(o => note(o, t)); S.forEach(o => { while (o.lapRun.length < Math.min(2, (o.c.lap || 1) - 1)) o.lapRun.push(o.Z.slice()); }); }
+    while (!R.cars[0].ending && t < 600) { const inp = PROFILES[p](R.cars[0], T, [...circuit, ...traffic(T, R.t)]); stepRace(R, inp, H); t += H; S.forEach(o => note(o, t, o.c.truckT > 0.399)); S.forEach(o => { while (o.lapRun.length < Math.min(2, (o.c.lap || 1) - 1)) o.lapRun.push(o.Z.slice()); }); }
     console.log(`  ${p.padEnd(8)} ${fmt(S[0])}  (${Math.round(t)} s, frotte ${S[0].fric.toFixed(1)} s)`);
     (allRes[p] = allRes[p] || []).push(Math.max(...S[0].Z));
     if (p === 'clean') S.slice(1).forEach((o, i) => { console.log(`  IA ${i + 1}     ${fmt(o)}`); (allRes.BOTS = allRes.BOTS || []).push(Math.max(...o.Z)); });

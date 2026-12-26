@@ -233,11 +233,13 @@
       // ---- the quay: pigeons perched on the roadway that fly off as one arrives, before the underpass (points 26-27) and at its exit (30-31)
       const flyOff = pigeons(h, [pt(h, 26) + 55, h.T.t1 + 30, h.T.t1 + 75], al);
       // ---- the delivery truck parked double-parked at the underpass exit (sim.js obstacle: T.cam), on one side at the odd towers, on the other at the even towers; hazard lights
-      const cam = h.T.cam, sCam = S[cam.i], gc = new THREE.Group(), distress = h.mat('paint', { emis: 1, c: 0xffa020 }); h.scene.add(gc); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
-      put('camionParis', [0, 0, 0], { to: gc, skin: { ...SKIN, orange: distress } }); gc.userData.dyn = 1;
-      { const sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22); for (const sz of [-1, 1]) h.pose('boxMesh', sign, gc, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); }
+      const cam = h.T.cam, sCam = S[cam.i], distress = h.mat('paint', { emis: 1, c: 0xffa020 }), sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22);
+      const truck = orange => { const g = new THREE.Group(); h.scene.add(g); g.userData.dyn = 1; put('camionParis', [0, 0, 0], { to: g, skin: { ...SKIN, orange } }); for (const sz of [-1, 1]) h.pose('boxMesh', sign, g, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); return g; };
+      const gc = truck(distress); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
+      const moving = h.T.trucks.map(() => { const g = truck(distress); g.rotation.order = 'YZX'; return g; }); // the same truck on the move (traffic of sim.js), its hazard lights on too: it crawls through the underpass
       { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // src/render/cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
       return (dt, now, car) => {
+        traffic(h.T, h.time()).forEach((k, i) => { moving[i].position.set(k.x, k.y, k.z); moving[i].rotation.set(0, -k.th, Math.atan(k.sl)); });
         if (!car) return;
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car
         distress.color.setHex(now % 800 < 400 ? 0xffa020 : 0x3a2008);

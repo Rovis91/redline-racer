@@ -16,7 +16,7 @@
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
   if (!G.stepRace) require('./sim.js');
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '4.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '5.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning, or when the same race no longer runs the same
   const BATCH = 0.1, MOST = 4, SAME = 0.15; // destruction: s between two messages, blows in each; s during which a car against the same thing counts once
   const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0

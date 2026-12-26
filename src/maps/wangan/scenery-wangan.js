@@ -493,9 +493,8 @@
         for (let k = 0; k < NN; k++) { const a = k / NN * 6.2832 + rotor.rotation.z; dn.position.set(Math.cos(a) * RR, Math.sin(a) * RR - 0.4, 0); dn.updateMatrix(); for (const m of gondolas) m.setMatrixAt(k, dn.matrix); } // the gondola hangs below the rim, always plumb
         for (const m of gondolas) m.instanceMatrix.needsUpdate = true;
         for (const [p, ph] of passers) loopSec(now * 0.007 / LB + ph, p); // 7 m/s
-        const vis = h.time() >= 0; for (const m of viewed) m.visible = vis; if (!vis) return; // no trucks in race mode
         traffic(T, h.time()).forEach((k, i) => {
-          dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, 0); dc.updateMatrix();
+          dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, Math.atan(k.sl), 'YZX'); dc.updateMatrix();
           for (const m of tractorsC) m.setMatrixAt(i, dc.matrix);
           for (const m of trailers[i % 3]) m.setMatrixAt(i / 3 | 0, dc.matrix);
         });
