@@ -217,12 +217,12 @@
           stepSec = 3, gray = col(0x7c8a6a), pierBuf = [];
         intoWall(edgePt, 3.38, 3.5, mWood); intoWall(edgePt, 2.92, 3.02, mWood);
         for (let k = 0; k < edgePt.length - 1; k++) { const [x0, z0] = edgePt[k], [x1, z1] = edgePt[k + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / stepSec)); for (let j = 0; j < n; j++) { const x = x0 + (x1 - x0) * j / n, z = z0 + (z1 - z0) * j / n; L.poles.push([x, 2.46, z, 0, 1, 1.06, 1]); if (j % 2 === 0) pierBuf.push([x, -2.5, z, 0, 3.4, 5, 3.4]); } }
-        for (let z = -36; z > -160; z -= 9) for (const x of [505, 515, 525]) pierBuf.push([x, -2.5, z, 0, 3.4, 5, 3.4]);
+        for (let z = -36; z > -152; z -= 9) for (const x of z < -98 ? [495, 505, 515, 525, 535] : [505, 515, 525]) pierBuf.push([x, -2.5, z, 0, 3.4, 5, 3.4]);
         inst(h, h.geo('poleWood'), gray, pierBuf); PIER.push(...pierBuf);
-        for (let z = -44; z >= -116; z -= 12) { L.lamp.push([515, 2.46, z, 0]); if (z % 24) L.benches.push([513.6, 2.46, z - 6, Math.PI / 2], [516.4, 2.46, z - 6, -Math.PI / 2]); }
-        garland([...Array.from({ length: 13 }, (_, k) => [515, 7.3 - (k % 2) * 0.6, -44 - k * 6])], 0.6, mBanner, 6);
-        put('thatchPlage', [6.6, 3.8], 515, 5.6, -138);
-        for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; L.poles.push([515 + Math.cos(a) * 5, 2.46, -138 + Math.sin(a) * 5, 0, 1.6, 3.3, 1.6]); } cube(515, 3.0, -138, 0, 4, 1.1, 4, 0x8a6a48);
+        for (let z = -44; z >= -104; z -= 12) { L.lamp.push([515, 2.46, z, 0]); if (z % 24) L.benches.push([513.6, 2.46, z - 6, Math.PI / 2], [516.4, 2.46, z - 6, -Math.PI / 2]); }
+        garland([...Array.from({ length: 11 }, (_, k) => [515, 7.3 - (k % 2) * 0.6, -44 - k * 6])], 0.6, mBanner, 6);
+        put('thatchPlage', [6.6, 3.8], 515, 5.6, -121);
+        for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; L.poles.push([515 + Math.cos(a) * 5, 2.46, -121 + Math.sin(a) * 5, 0, 1.6, 3.3, 1.6]); } cube(515, 3.0, -121, 0, 4, 1.1, 4, 0x8a6a48);
         { const [i0, n] = tr(3, 11, -12, -12); for (const sg of [1]) { h.ribbon(i0, n, s => sg * (s.w + 0.12), 0.5, s => sg * (s.w + 0.12), 0, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.12), 0.5, s => sg * (s.w + 0.45), 0.5, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.45), 0.5, s => sg * (s.w + 0.45), 0, mWood, 6); } } /* wooden wheel stops along the edge of each lane: the drivable limit is visible */
         hut(515, -52, Math.PI, 0x35a79a, 0, 1, 2.46); }
 
@@ -470,6 +470,7 @@
       LIFE.push(() => { EYES = eyes; eyes = []; });
       // grains: a point cloud. spawns(k) returns [x, y, z, vx, vy, vz, life]. o = { imgSize, c, op, add, g (gravity), map, hue (tints per point), fade (the grain lights up then fades out, additively), toStack ([from, to]: the grain passes from one tint to the other as it ages), continuous }.
       // Without `continuous`, the grains wait for a burst.
+      if (window.SOUND) SOUND.spots(h.M.id, [{ along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 0, -44]), sound: 'surf', r: 170, vol: 0.3 }, { along: Array.from({ length: 60 }, (_, k) => [-600 + k * 30, 6, -30]), hit: 'gull', every: [4, 10], r: 110, vol: 1 }, { p: { x: 595, y: 2, z: 256 }, sound: 'fans', r: 130, vol: 0.4 }, { p: { x: 595, y: 2, z: 256 }, hit: 'cheer', every: [4, 9], r: 130, vol: 0.9 }]); // the beach, its gulls, the feria square
       const grains = (n, spawns, o = {}) => {
         const Pp = new Float32Array(n * 3).fill(-999), Vt = new Float32Array(n * 3), A = new Float32Array(n).fill(1e9), Vi = new Float32Array(n).fill(1), C = o.hue || o.fade || o.toStack ? new Float32Array(n * 3) : null, VA = o.toStack && o.toStack.map(c => new THREE.Color(c)), geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); if (C) { if (o.hue) for (let k = 0; k < n; k++) C.set(o.hue[k % o.hue.length], k * 3); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
@@ -495,7 +496,7 @@
         const swellRolls = [0, 1, 2, 3].map(k => wave(plan(1800, 1), mEc('foamWide', k), 300, -0.04, -100)), backwash = wave(plan(1800, 1), mEc('foamSea', 5), 300, -0.03, -44); backwash.frustumCulled = false; backwash.onBeforeRender = (r, sc, cam) => eyes.push(cam.position.clone()); // drawn by every view: it tells where they are
         LIFE.push(() => { swellRolls.forEach((o, k) => { const p = (TV / 15 + k / 4) % 1; o.position.z = -130 + 85 * p; o.scale.z = 4 + 7 * p; o.material.opacity = Math.min(1, p * 5, (1 - p) * 5); });
           const r = Math.sin(TV * 0.85); backwash.position.z = -44.4 + 2.1 * r; backwash.scale.z = 3.4 + 0.9 * r; });
-        const pl = PIER.filter(p => p[2] < -46 && ![505, 515, 525].includes(p[0]))   /* only the edge piles: under the deck nobody sees them */, ec = dyn(inst(h, h.geo('discPlage'), h.mat('paint', { c: 0xffffff, emis: 1, transparent: true, opacity: 0.5, depthWrite: false }), pl.map(p => [p[0], -0.1, p[2], 0, 1]))); ec.castShadow = ec.receiveShadow = false;
+        const pl = PIER.filter(p => p[2] < -46 && ![495, 505, 515, 525, 535].includes(p[0]))   /* only the edge piles: under the deck nobody sees them */, ec = dyn(inst(h, h.geo('discPlage'), h.mat('paint', { c: 0xffffff, emis: 1, transparent: true, opacity: 0.5, depthWrite: false }), pl.map(p => [p[0], -0.1, p[2], 0, 1]))); ec.castShadow = ec.receiveShadow = false;
         LIFE.push(() => { pl.forEach((p, k) => met([ec], k, p[0], -0.1, p[2], 0, 0.8 + 0.55 * (0.5 + 0.5 * Math.sin(TV * 1.3 + k * 1.7)))); ec.instanceMatrix.needsUpdate = true; });
       }
 
@@ -531,7 +532,7 @@
         const iP = i18 + 21, sP = S[iP]; PINE.push([sP.x, sP.y + 5.4, sP.z, 0, 1.7, 1.7, 1.7, PINK]); const kP = PINE.length - 1, pine = dyn(tinted(inst(h, h.geo('buoyPlage'), col(0xffffff), PINE), PINE)); pine.castShadow = false;
         const conf = grains(220, () => [sP.x + rand(1.5), sP.y + 5.4 + rand(1.2), sP.z + rand(1.5), rand(7), 1 + Math.random() * 4, rand(7), 2.2], { imgSize: 0.16, hue: [[0.91, 0.27, 0.55], [0.12, 0.71, 0.66], [0.95, 0.76, 0.19], [1, 1, 1]], g: 7 });
         let bursts = 0;
-        LIFE.push((dt, car) => { if (!bursts && nearby(car, iP, 9)) { bursts = 1; conf.salve(); cache([pine], kP); pine.instanceMatrix.needsUpdate = true; } else if (bursts && isFar(car, iP)) { bursts = 0; const p = PINE[kP]; met([pine], kP, p[0], p[1], p[2], p[3], p[4]); pine.instanceMatrix.needsUpdate = true; } });
+        LIFE.push((dt, car) => { if (!bursts && nearby(car, iP, 9)) { bursts = 1; conf.salve(); if (window.SOUND) SOUND.broken('plastic', 25, 4); cache([pine], kP); pine.instanceMatrix.needsUpdate = true; } else if (bursts && isFar(car, iP)) { bursts = 0; const p = PINE[kP]; met([pine], kP, p[0], p[1], p[2], p[3], p[4]); pine.instanceMatrix.needsUpdate = true; } });
       }
       for (let i = i12 + 2; i < i17 - 2; i += 10) { const s = S[i], y = Math.min(hFac(i, -1), hFac(i, 1)) + 0.9, o = s.w + 2.4, [x0, z0] = off(i, -o), [x1, z1] = off(i, o); h.emis(i, s.x, s.y + y - 1.2, s.z, 0xffd08a, 16, 0.4); garland([[x0, s.y + y, z0], [(x0 * 3 + x1) / 4, s.y + y - 0.7, (z0 * 3 + z1) / 4], [s.x, s.y + y - 0.95, s.z], [(x0 + x1 * 3) / 4, s.y + y - 0.7, (z0 + z1 * 3) / 4], [x1, s.y + y, z1]], 0.4, mBulb, 3); } // bulb garlands across the street (RU-1)
       // smoke (RU-3, R7-2): street grills at the kerb, brush fires in the distance

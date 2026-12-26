@@ -1,16 +1,28 @@
-// The menus' look (PS2-era rally game): front page and language, game choice, map wheel with its video and card, mode, settings, pause, finish.
-// game.js owns the state and the actions; it hands draw() a model of the screen each frame. This file only draws, on its own canvas over the game, and
-// turns clicks into model.click(i) (i: the row clicked; -1, the back button of touch screens, goes to model.back()). Layout on a 270-unit grid whose width follows the window; the canvas has about 360 lines,
-// smoothed up to the screen, then 32 levels, 4 × 4 Bayer dither and light scanlines (the game's final pass). Fonts: system Arial Black and Verdana.
+// The menus' look (a 16-bit racing game: the map's landscape seen from behind a rev counter's red needle): language, game choice, map wheel, modes and settings, online room, players' seats, pause, finish, Tour rounds and trophy.
+// game.js owns the state and the actions; it hands draw() a model of the screen each frame. This file only draws, on its own canvas over the game, and turns taps into model.click(i)
+// (i: the row; -1, the back button of touch screens, goes to model.back()). 270 real lines whose width follows the window, whole pixels only, flat tones of 16 levels per channel, videos smoothed down to the same pixels;
+// then one enlargement, with light scanlines, except over the race. The font: pixel-font.js. The maps' small pictures: map-icons.js. A new map needs its line in LAND and in SURFACE.
 (function (G) {
-  const H = 270, OR = '#ff8a00', RED = '#e8361c', YEL = '#ffd200', BLU = '#1f5fd6', INK = '#0a0c12', DIM = '#8a97b0';
-  const SANS = 'italic 900 Spx "Arial Black", "Arial Bold", Arial, sans-serif', BODY = 'bold Spx Verdana, Tahoma, sans-serif';
-  const ICON = { solo: 0, glisse: 1, raceCase: 2, broken: 3, elim: 4, tourAll: 2 };
-  const SURFACE = { ville: 'ASPHALTE MOUILLE', touge: 'ASPHALTE', wangan: 'ASPHALTE MOUILLE', paris: 'PAVES / ASPHALTE', canal: 'ASPHALTE', stade: 'TERRE BATTUE', givre: 'NEIGE TASSEE', terre: 'TERRE', perse: 'ASPHALTE', barrage: 'BETON', chapada: 'ASPHALTE / PIERRE', plage: 'ASPHALTE', egee: 'ASPHALTE', area51: 'ASPHALTE', piliers: 'ASPHALTE / TERRE', volcan: 'ASPHALTE', lune: 'REGOLITHE', autoroute: 'ASPHALTE' };
+  const H = 270;
+  const SURFACE = { ville: 'ASPHALTE MOUILLÉ', touge: 'ASPHALTE', wangan: 'ASPHALTE MOUILLÉ', paris: 'PAVÉS / ASPHALTE', canal: 'ASPHALTE', stade: 'TERRE BATTUE', givre: 'NEIGE TASSÉE', terre: 'TERRE', perse: 'ASPHALTE', barrage: 'BÉTON', chapada: 'ASPHALTE / PIERRE', plage: 'ASPHALTE', egee: 'ASPHALTE', area51: 'ASPHALTE', piliers: 'ASPHALTE / TERRE', volcan: 'ASPHALTE', lune: 'RÉGOLITHE', autoroute: 'ASPHALTE' };
+  // the landscape of each map, at its hour: top, middle and bottom of the sky, sun or moon, far hills, near ground. or, argent, bronze, rien: the end of the Tour (rays in the two first)
+  const LAND = { ville: ['#2a0f3a', '#5c1a5e', '#a82a6c', '#ffd23a', '#3a1248', '#1a0a26'], touge: ['#12201c', '#1f3a30', '#3f6248', '#f3e6b0', '#16291f', '#0b1611'], wangan: ['#2a1a18', '#5a2f1e', '#a85a2a', '#ffcf7a', '#3a201a', '#1c100e'], paris: ['#54406c', '#a86a86', '#f0a88e', '#fff0c4', '#5a7a4e', '#2f4632'], canal: ['#5a2a5c', '#c8465a', '#ff8a48', '#ffe08a', '#7a2a58', '#3a1636'], stade: ['#2c1410', '#6a2416', '#b8431e', '#ffd05a', '#4a1a12', '#240c08'],
+    givre: ['#4c3a5e', '#9a6e90', '#f0b0a0', '#fff2d8', '#dfe0e4', '#6c6480'], terre: ['#d86a2a', '#ee9440', '#f8c878', '#fff3cc', '#b04a1e', '#6e2a14'], perse: ['#8a3f5c', '#e0764e', '#f8b878', '#fff0c0', '#a8562e', '#5c2a1e'], barrage: ['#7a7a68', '#a8a484', '#dcd0a4', '#fff6d6', '#62665a', '#34382f'], chapada: ['#5c8a5a', '#94b06a', '#d4d48c', '#fff6c8', '#3f6a3a', '#1f3d24'], plage: ['#0f9a96', '#5cc4b0', '#f6e2ae', '#fff8dc', '#1c7a5e', '#8a6a38'],
+    egee: ['#e8b45a', '#f4cf86', '#fbe8bc', '#ffffff', '#d85a3a', '#8a2f2a'], area51: ['#3c2450', '#8a4470', '#ec8e58', '#ffe6a0', '#4a2a4c', '#24142c'], piliers: ['#4a9a80', '#8cc4a0', '#e4ecc4', '#fff2b8', '#2f6a52', '#1a4034'], volcan: ['#a83a2e', '#e4744a', '#f8c092', '#fff0d0', '#4a5a3c', '#24301f'], lune: ['#16130f', '#2c2620', '#4c443a', '#f4ead2', '#8a8070', '#4e473d'], autoroute: ['#8a5a2e', '#cc8a42', '#f4c67e', '#fff2ca', '#5e6a34', '#30391c'],
+    tour: ['#4a2050', '#d0505a', '#ffb058', '#fff2b0', '#7a2a50', '#30122e'], or: ['#cc3311', '#ee7722'], argent: ['#332244', '#775577'], bronze: ['#441122', '#993322'], rien: ['#111122', '#221133', '#443344', '#eeddaa', '#221122', '#111111'] };
+  const METAL = { or: ['#552200', '#aa5500', '#ee9900', '#ffcc22', '#ffff99'], argent: ['#333333', '#777777', '#aaaaaa', '#dddddd', '#ffffff'], bronze: ['#331100', '#773311', '#bb6633', '#ee9955', '#ffddaa'], rien: ['#111111', '#222222', '#332222', '#443333', '#554444'] }, TIER = ['or', 'argent', 'bronze'];
+  const K0 = '#110000', K1 = '#221111', K2 = '#332222', K3 = '#554433', K4 = '#887755', IV = '#ffeecc', DIM = '#bbaa88', RED = '#ee2200', RL = '#ff7744', RD = '#880000', AM = '#ffaa00', HOT = ['#ffffff', '#ffeecc', '#ffcc77'], GOLD = ['#ffffaa', '#ffdd44', '#ffaa00', '#dd6600'], FIRE = ['#ffcc88', '#ff6633', '#ee2200', '#aa0000'];
+  const ICON = { // 12 x 12, one per mode
+    solo: '....####....,.....##.....,...######...,..#......#..,.#...#....#.,.#...#....#.,.#...###..#.,.#........#.,.#........#.,..#......#..,...######...', glisse: '........####,.......#####,.......####.,..##....##..,.##....##...,.##...##....,##...##.....,##..##......,##..##......,#...#.......,#...#.......', raceCase: '#..#..#..#..,##########..,#.##..##..#.,#...##..##..,#.##..##..#.,#...##..##..,###########.,#...........,#...........,#...........,#...........',
+    broken: '.....#......,.#...#...#..,..#.###.#...,...#####....,..#######...,###########.,..#######...,...#####....,..#.###.#...,.#...#...#..,.....#......', elim: '....####....,....####....,....####....,....####....,.##########.,..########..,...######...,....####....,.....##.....,............,.##########.,.##########.', tourAll: '.##########.,############,#.########.#,#.########.#,.##########.,...######...,....####....,.....##.....,.....##.....,....####....,...######...' };
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), hex = a => '#' + a.map(v => (Math.round(v / 17) * 17).toString(16).padStart(2, '0')).join('');
+  const MIX = new Map(), mix = (a, b, k) => { const key = a + b + k; let c = MIX.get(key); if (!c) { const B = rgb(b); if (MIX.size > 3000) MIX.clear(); MIX.set(key, c = hex(rgb(a).map((v, i) => v + (B[i] - v) * k))); } return c; }, PAL = {}, pal = id => PAL[id] || (PAL[id] = (LAND[id] || LAND.canal).map(c => hex(rgb(c))));
+  const rnd = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); }, canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
   G.MenuUI = ({ tr = s => G.__menuTr(s), base = 'assets/' } = {}) => { // tr by default: the text of the map shown. Not a function of game.js, which would keep the first map in memory for good
-    const cv = document.body.appendChild(document.createElement('canvas')), g = cv.getContext('2d', { willReadFrequently: true });
+    const cv = document.body.appendChild(document.createElement('canvas')), out = cv.getContext('2d'), low = canvas(480, H);
     cv.id = 'menu-ui'; cv.hidden = true; cv.style.cssText = 'position:fixed;inset:auto;z-index:8;image-rendering:auto;cursor:pointer';
-    let W = 480, S = 2, fitKey = '', BACK = null, model = null, hits = [], last = '', t0 = 0, stepT = -9, lastStep = '', wheel = 0;
+    let g = low.getContext('2d'), W = 480, K = 3, t = 0, fitKey = '', LINES = null, model = null, hits = [], last = '', t0 = 0, stepT = -9, lastStep = '', wheel = 0;
     const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; }, STILL = {}, still = id => STILL[id] || (STILL[id] = img(base + 'previews/' + id + '.webp')), ART = img(base + 'start-line.webp');
     // videos are fetched whole, so seeking works on a server without range requests (file:// falls back to a plain source)
     const VID = {}, box = document.body.appendChild(document.createElement('div')); box.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
@@ -21,167 +33,203 @@
       for (const [k, v] of Object.entries(VID)) if (!ids.includes(k) && !v.paused) v.pause();
       ids.forEach(i => { const v = vid(i); if (v.paused) { if (prev !== null) { const seek = () => { v.currentTime = prev % v.duration; }; if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true }); } v.play().catch(() => { }); } }); if (ids.length) LASTV = ids[0]; };
 
-    // ---------- drawing kit (grid units) ----------
-    const grad = (y, s, stops) => { const k = g.createLinearGradient(0, y - s, 0, y); stops.forEach(([a, c]) => k.addColorStop(a, c)); return k; };
-    const chrome = (y, s) => grad(y, s, [[0, '#ffffff'], [0.45, '#dfe6f2'], [0.55, '#7d889c'], [1, '#f4f6fa']]), heat = (y, s) => grad(y, s, [[0, '#fff6b0'], [0.5, YEL], [0.55, OR], [1, RED]]);
-    function big(s, x, y, size, { align = 'left', fill = 'chrome', max } = {}) { // chrome italic title; y = baseline
-      s = tr(s); g.font = SANS.replace('S', size); g.textAlign = align; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(s, x + 2, y + 2, max); g.strokeStyle = INK; g.lineWidth = Math.max(2, size / 6); g.strokeText(s, x, y, max);
-      g.fillStyle = fill === 'chrome' ? chrome(y, size * 0.8) : fill === 'heat' ? heat(y, size * 0.8) : fill; g.fillText(s, x, y, max);
+    // ---------- drawing kit: whole pixels, no smoothing ----------
+    const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const grad = (cols, x, y, w, h, n = 12) => { for (let i = 0; i < n; i++) { const at = q => { const u = q / (n - 1) * (cols.length - 1), a = Math.min(cols.length - 2, u | 0); return mix(cols[a], cols[a + 1], u - a); }, y0 = Math.round(y + h * i / n), y1 = Math.round(y + h * (i + 1) / n); R(at(i), x, y0, w, y1 - y0); if (i + 1 < n) for (let q = 0; q < w; q += 2) R(at(i + 1), x + q, y1 - 1, 1, 1); } }; // flat bands, one dotted line at each seam
+    const poly = (c, ...p) => { g.fillStyle = c; let y0 = 1e9, y1 = -1e9; for (let i = 1; i < p.length; i += 2) { y0 = Math.min(y0, p[i]); y1 = Math.max(y1, p[i]); } y0 = Math.max(0, Math.round(y0)); y1 = Math.min(H, Math.round(y1));
+      for (let y = y0; y < y1; y++) { const X = [], v = y + 0.5; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, a = p[i + 1], b = p[j + 1]; if ((a <= v) !== (b <= v)) X.push(p[i] + (v - a) / (b - a) * (p[j] - p[i])); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) { const a = Math.round(X[i]), b = Math.round(X[i + 1]); if (b > a) g.fillRect(a, y, b - a, 1); } } };
+    const disc = (c, x, y, r) => { g.fillStyle = c; for (let j = -Math.ceil(r); j < r; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - (j + 0.5) ** 2))); if (w) g.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2, 1); } };
+    const line = (c, x0, y0, x1, y1, w) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); };
+    const clip = (x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); f(); g.restore(); };
+    const SMALLER = { X: 'L', L: 'T', T: 't', t: 's' }, TR = new Map(); let trLang = '';
+    const said = s => { s = String(s); const l = document.documentElement.lang; if (l !== trLang || TR.size > 2000) { TR.clear(); trLang = l; } let v = TR.get(s); if (v === undefined) TR.set(s, v = tr(s)); return v; };
+    // text, y at its top; al: 0 left, 1 centre, 2 right; max: it takes a smaller size rather than overflow; ol, sh: outline and shadow; raw: already translated
+    function tx(s, x, y, f, col, { al = 0, max = 1e4, ol, sh, raw } = {}) { if (!raw) s = said(s); if (!s) return 0; const h = f === 's' ? 7 : f === 'X' ? 28 : 14; while (SMALLER[f] && PIXEL.wide(s, f) > max) f = SMALLER[f]; if (f === 's' && h > 7) y += h - 7 >> 1;
+      const o = PIXEL.text(s, f, col, ol, sh), w = Math.min(o.w, max), k = w / o.w; g.drawImage(o.c, Math.round(x - w * al / 2) - o.p, Math.round(y) - o.y, Math.round(o.c.width * k), o.c.height); return w; }
+    function wrap(s, x, y, col, max, lh = 10) { let l = ''; for (const w of said(s).split(' ')) if (l && PIXEL.wide(l + ' ' + w, 's') > max) { tx(l, x, y, 's', col, { raw: 1, max }); y += lh; l = w; } else l = l ? l + ' ' + w : w; if (l) tx(l, x, y, 's', col, { raw: 1, max }); return y + lh; }
+    const LIVE = {}, ready = s => s.videoWidth ? s.readyState > 1 : s.naturalWidth; // LIVE: small canvases kept for next time
+    const show = (id, x, y, w, h) => { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const src = [vid(id), still(id), ART].find(ready); if (!src) return; // video, else its still, else the start line; cropped to fill, smoothed down to the menus' pixels
+      const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight, k = Math.max(w / sw, h / sh); g.imageSmoothingEnabled = true; g.drawImage(src, (sw - w / k) / 2, (sh - h / k) / 2, w / k, h / k, x, y, w, h); g.imageSmoothingEnabled = false; };
+    const icon = (k, x, y, z, c) => { g.fillStyle = c; (ICON[k] || ICON.raceCase).split(',').forEach((r, j) => { for (let i = 0; i < 12; i++) if (r[i] === '#') g.fillRect(Math.round(x) + i * z, Math.round(y) + j * z, z, z); }); };
+    const bevel = (x, y, w, h, c = K1, a = K4, b = K0) => { R(b, x, y, w, h); R(a, x, y, w - 1, h - 1); R(b, x + 1, y + 1, w - 1, h - 1); R(c, x + 1, y + 1, w - 2, h - 2); };
+    function needle(x, y, w, h, rim = RL, edge = RD) { x = Math.round(x); y = Math.round(y); const k = h / 2, p = (c, o) => poly(c, x - 9 + o * 2, y + k, x + k - 9 + o, y + o, x + w - o, y + o, x + w - o, y + h - o, x + k - 9 + o, y + h - o); poly(K0, x - 7, y + k + 1, x + k - 6, y + 2, x + w + 2, y + 2, x + w + 2, y + h + 2, x + k - 6, y + h + 2);
+      p(rim, 0); p(edge, 1); clip(x - 9, y + 1, w + 8, h - 3, () => p(RED, 1)); }
+    const plate = (x, y, w, h, on) => on ? bevel(x, y, w, h, RED, RL, RD) : bevel(x, y, w, h, K2); // a row: dark, or red
+    const pointed = (x, y, w, h, on) => on ? needle(x, y, w, h) : plate(x, y, w, h); // on the main menu and the map wheel, the chosen row is the rev counter's needle
+    const label = (s, x, y, w, on, o = {}) => tx(s, x, y, 'T', on ? HOT : IV, { max: w, ...o });
+    const button = (s, x, y, w, h, on, i) => { plate(x, y, w, h, on); label(s, x + w / 2, y + (h - 14 >> 1), w - 24, on, { al: 1 }); hit(x, y, w, h, i); };
+    function frame(x, y, w, h) { bevel(x - 5, y - 5, w + 10, h + 10, K2); bevel(x - 1, y - 1, w + 2, h + 2, K0, K0, K4); for (const [a, b] of [[x - 4, y - 4], [x + w + 1, y - 4], [x - 4, y + h + 1], [x + w + 1, y + h + 1]]) R(AM, a, b, 3, 3); }
+    const card = (x, y, w, h) => { bevel(x, y, w, h); R(RED, x + 3, y + 5, 3, 16); };
+    const PATHS = {}, path = id => { if (PATHS[id] !== undefined) return PATHS[id]; const c = (G.MENU_CARDS || {})[id]; if (!c) return (PATHS[id] = null); const P = c.points, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs); return (PATHS[id] = { P, x0, z0, w: Math.max(...xs) - x0 || 1, h: Math.max(...zs) - z0 || 1, km: c.km }); };
+    function minimap(id, x, y, w, h) { const p = path(id); if (!p) return; const k = Math.min((w - 6) / p.w, (h - 6) / p.h), at = q => [x + (w - p.w * k) / 2 + (q[0] - p.x0) * k, y + (h - p.h * k) / 2 + (q[1] - p.z0) * k];
+      for (const [c, d] of [[K0, 1], [IV, 0]]) p.P.forEach((q, i) => { const a = at(q), b = at(p.P[(i + 1) % p.P.length]); line(c, a[0] + d, a[1] + d, b[0] + d, b[1] + d, 2); });
+      const a = at(p.P[(t * 8 | 0) % p.P.length]); if (t * 4 % 2 < 1.4) R(RED, a[0] - 3, a[1] - 3, 5, 5); } // a car dot running the lap
+    function flag(l, x, y, w, h, wave) { x = Math.round(x); y = Math.round(y); // drawn once, then laid down in columns that ripple
+      const c = LIVE['flag' + l] || (() => { const o = LIVE['flag' + l] = canvas(w, h), G0 = g; g = o.getContext('2d'); if (l === 'fr') ['#2244bb', '#eeeeee', '#dd2233'].forEach((c, i) => R(c, i * w / 3, 0, w / 3 + 1, h));
+        else { R('#223377', 0, 0, w, h); for (const [c, s] of [['#eeeeee', 9], ['#dd2233', 3]]) { line(c, 0, 0, w, h, s); line(c, w, 0, 0, h, s); } R('#eeeeee', w / 2 - 9, 0, 18, h); R('#eeeeee', 0, h / 2 - 9, w, 18); R('#dd2233', w / 2 - 5, 0, 10, h); R('#dd2233', 0, h / 2 - 5, w, 10); } g = G0; return o; })();
+      for (let i = 0; i < w; i += 4) { const ph = t * 6 - i * 0.12, dy = wave ? Math.round(Math.sin(ph) * 2) : 0; g.drawImage(c, i, 0, 4, h, x + i, y + dy, 4, h); if (!wave || Math.sin(ph + 1) < -0.3) R(wave ? 'rgba(17,0,0,.2)' : 'rgba(17,0,0,.45)', x + i, y + dy, 4, h); } }
+
+    // ---------- the landscape of a map: sky, sun, clouds, two ridges, then the road line by line ----------
+    const SKIES = new Map(), wave = (x, seed) => (Math.sin(x * 0.021 + seed) + Math.sin(x * 0.047 + seed * 2.3) * 0.6 + Math.sin(x * 0.11 + seed) * 0.25 + 1.9) / 3.8;
+    const ridge = (c, lit, y, amp, move, seed, x0, x1) => { for (let x = x0; x < x1; x += 2) { const h = Math.round(wave(x + move, seed) * amp / 2) * 2; R(c, x, y - h, 2, h); R(lit, x, y - h, 2, 2); } };
+    function land(id, w, h, hz, sx, z = t) { // from the top left corner; hz: the horizon, sx: the vanishing point
+      const p = pal(id), sr = Math.round(h * 0.15), key = id + w + 'x' + h; let sky = SKIES.get(key);
+      if (!sky) { if (SKIES.size > 40) SKIES.clear(); SKIES.set(key, sky = canvas(w, hz)); const G0 = g; g = sky.getContext('2d'); grad([p[0], p[1], p[2]], 0, 0, w, hz); disc(mix(p[2], p[3], 0.3), sx, hz - sr * 1.5, sr * 1.35); disc(p[3], sx, hz - sr * 1.5, sr); g = G0; }
+      g.drawImage(sky, 0, 0);
+      if (h > 100) { const c = mix(p[1], p[3], 0.45), d = mix(p[1], p[2], 0.5); for (let i = 0; i < 6; i++) { const cx = (rnd(i) * (w + 160) + z * (2 + i)) % (w + 160) - 80, cy = Math.round(14 + rnd(i + 9) * h * 0.38), cw = 30 + rnd(i + 5) * 46; R(c, cx, cy, cw, 3); R(c, cx + cw * 0.2, cy - 3, cw * 0.5, 3); R(d, cx + 4, cy + 3, cw - 12, 2); }
+        ridge(mix(p[4], p[2], 0.45), mix(p[4], p[2], 0.7), hz, 46, z * 3 | 0, 1, 0, w); ridge(p[4], mix(p[4], p[3], 0.35), hz, 24, z * 8 | 0, 4, 0, w); }
+      else ridge(p[4], mix(p[4], p[3], 0.35), hz, h * 0.24, 0, sx + 2, 0, w);
+      const D = h - hz, a1 = mix(p[5], p[4], 0.5), r0 = mix(p[5], '#666666', 0.5), r1 = mix(p[5], '#777777', 0.6), bend = Math.sin(z * 0.25) * w * 0.16;
+      for (let j = 0; j < D; j++) { const q = (j + 1) / D, on = Math.floor(3.2 / (q + 0.06) + z * 7) & 1, c = sx + bend * (1 - q) ** 2 - bend, hw = 2 + q * w * 0.2, rw = Math.max(1, hw * 0.14), y = hz + j; R(on ? p[5] : a1, 0, y, w, 1); R(on ? '#ffffff' : '#cc3322', c - hw - rw, y, (hw + rw) * 2, 1); R(on ? r0 : r1, c - hw, y, hw * 2, 1); if (on) R(p[3], c - Math.max(1, hw * 0.03), y, Math.max(1, hw * 0.06), 1); }
     }
-    function body(s, x, y, col = '#d8dce6', size = 9, align = 'left', max, shadow = true) { s = tr(s); g.font = BODY.replace('S', size); g.textAlign = align; g.textBaseline = 'top'; if (shadow) { g.fillStyle = '#000'; g.fillText(s, x + 1, y + 1, max); } g.fillStyle = col; g.fillText(s, x, y, max); }
-    const slant = (x, y, w, h, k) => { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + w, y); g.lineTo(x + w - k, y + h); g.lineTo(x, y + h); g.closePath(); };
-    function plate(x, y, w, h, on, t, tint) { // a leaning panel: deep blue, glossy top half; on: amber, glowing, a bright tab in front; tint: crimson and gold (the Tour)
-      const r = Math.min(10, Math.round(h * 0.35)), f = g.createLinearGradient(0, y, 0, y + h);
-      (on ? [[0, '#ffc860'], [0.5, '#ff9418'], [0.5, '#e06a08'], [1, '#ffa030']] : tint ? [[0, '#a8344a'], [0.5, '#6a1428'], [0.5, '#4a0c1c'], [1, '#6e1a2c']] : [[0, 'rgba(46,78,140,.92)'], [0.5, 'rgba(22,40,84,.92)'], [0.5, 'rgba(12,24,56,.94)'], [1, 'rgba(20,36,76,.94)']]).forEach(([a, c]) => f.addColorStop(a, c));
-      g.save(); if (on) { g.shadowColor = `rgba(255,150,40,${0.6 + 0.3 * Math.sin(t * 5)})`; g.shadowBlur = 10; } else { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4; g.shadowOffsetY = 2; }
-      slant(x, y, w, h, r); g.fillStyle = f; g.fill(); g.restore();
-      slant(x + 0.5, y + 0.5, w - 1, h - 1, r); g.strokeStyle = on ? '#fff0c8' : tint ? YEL : 'rgba(150,190,255,.55)'; g.lineWidth = 1; g.stroke();
-      g.save(); slant(x, y, w, h, r); g.clip(); const k = g.createLinearGradient(0, y, 0, y + h / 2); k.addColorStop(0, 'rgba(255,255,255,.32)'); k.addColorStop(1, 'rgba(255,255,255,.04)'); g.fillStyle = k; g.fillRect(x, y, w, h / 2); // gloss
-      if (on) { const p = ((t * 0.7) % 1.6 - 0.3) * (w + 40), s2 = g.createLinearGradient(x + p - 20, 0, x + p + 20, 0); s2.addColorStop(0, 'rgba(255,255,255,0)'); s2.addColorStop(0.5, 'rgba(255,255,255,.35)'); s2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s2; g.fillRect(x, y, w, h); }
-      g.restore(); if (on) { g.fillStyle = '#fff6d8'; slant(x - 9, y, r + 4, h, r); g.fill(); }
+    const SMALL = {}, thumb = id => SMALL[id] || (SMALL[id] = (() => { const o = canvas(28, 20), G0 = g; g = o.getContext('2d'); G.MAP_ICONS[id]({ R, poly, disc, line }); g = G0; return o; })());
+    function backdrop(id) { land(id, W, 206, 148, Math.round(W * 0.23)); R(K0, 0, 204, W, 2); bevel(0, 206, W, 64, K1); R(RED, 0, 209, W, 1); } // the road, then the dashboard
+    const QUIET = {}; // behind the map wheel: one still, dark landscape, the same for all maps
+    const quiet = () => g.drawImage(QUIET[W] || (QUIET[W] = (() => { const o = canvas(W, H), G0 = g; g = o.getContext('2d'); land('tour', W, H, 190, Math.round(W * 0.23), 0); R('rgba(17,0,0,.8)', 0, 0, W, H); g = G0; return o; })()), 0, 0);
+    const logo = (dx = 0) => { tx('REDLINE', 16 + dx, 10, 'X', HOT, { ol: K0, sh: RD, raw: 1 }); tx('RACER', 16 + dx, 45, 'X', FIRE, { ol: K0, sh: K0, raw: 1 }); };
+    const VEIL = 'rgba(17,0,0,.62)', veil = () => R(VEIL, 0, 0, W, H); // the race, darkened, behind the pause and the boards
+
+    // ---------- the trophy: a faceted cup that turns, in front of a rev counter ----------
+    const PRO = [[.29, 0], [.29, .06], [.17, .09], [.07, .15], [.055, .25], [.11, .29], [.055, .33], [.15, .39], [.27, .50], [.335, .68], [.36, .93], [.39, .95], [.39, 1]], EAR = [[.33, .86], [.47, .87], [.545, .80], [.53, .68], [.43, .57], [.24, .50]], CUP = {}; // [radius, height], from the foot to the rim
+    function cup(cx, foot, h, k) {
+      const P = METAL[k], w = Math.ceil(h * 1.2) + 6, hh = Math.ceil(h * 1.15) + 6, [o, ink] = CUP[k + h] || (CUP[k + h] = [canvas(w, hh), canvas(w, hh)]), G0 = g, X = w >> 1, B = hh - Math.ceil(h * .07) - 3, n = 12, d = Math.PI * 2 / n, turn = Math.floor(t * 8) / 8 * 0.35 % d, at = (i, a) => [X + PRO[i][0] * h * Math.sin(a), B - PRO[i][1] * h + PRO[i][0] * h * 0.2 * Math.cos(a)], top = PRO.length - 1;
+      g = o.getContext('2d'); g.clearRect(0, 0, w, hh);
+      for (const s of [-1, 1]) for (const [c, lw, q] of [[P[1], .08, 0], [P[s < 0 ? 3 : 2], .045, .005], [P[4], .012, .018]]) for (let i = 0; i < 5; i++) line(c, X + s * EAR[i][0] * h - q * h, B - (EAR[i][1] + q) * h, X + s * EAR[i + 1][0] * h - q * h, B - (EAR[i + 1][1] + q) * h, Math.max(1, Math.round(lw * h)));
+      poly(P[0], ...Array.from({ length: 24 }, (_, i) => at(top, i / 24 * Math.PI * 2)).flat());
+      for (let i = 0; i < top; i++) for (let j = -n / 4 - 1; j <= n / 4; j++) { const a = turn + j * d, m = a + d / 2, a0 = Math.max(-Math.PI / 2, a), a1 = Math.min(Math.PI / 2, a + d); if (a0 >= a1) continue;
+        const l = Math.max(0, Math.min(3.99, (Math.cos(m + 0.75) * 0.72 + 0.34 - Math.sign(PRO[i + 1][0] - PRO[i][0]) * 0.14 + (i === top - 1 ? 0.12 : 0)) * 4)), q = l | 0; poly(mix(P[q], P[q + 1], Math.round((l - q) * 2) / 2), ...at(i, a0), ...at(i, a1), ...at(i + 1, a1), ...at(i + 1, a0)); }
+      g = ink.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-in'; R(K0, 0, 0, w, hh); g = G0;
+      const x = Math.round(cx - X), y = Math.round(foot - B); for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) g.drawImage(ink, x + a, y + b); g.drawImage(o, x, y);
+      if (k !== 'rien') { const u = t * 0.7 % 1, [sx, sy] = [[-.27, .88], [.2, .7], [-.12, .55]][(t * 0.7 | 0) % 3], z = u < 0.4 ? Math.round(Math.sin(u / 0.4 * Math.PI) * 6) : 0, q = Math.round(cx + sx * h), r = Math.round(foot - sy * h); if (z) { R('#ffffff', q - z, r, z * 2 + 1, 1); R('#ffffff', q, r - z, 1, z * 2 + 1); R('#ffffff', q - 1, r - 1, 3, 3); } } // a glint
     }
-    function frame(x, y, w, h) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 3, y + 3, w + 3, h + 3); const f = g.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, '#e8edf5'); f.addColorStop(0.5, '#5a6478'); f.addColorStop(1, '#c8d0de'); g.fillStyle = f; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = INK; g.fillRect(x - 1, y - 1, w + 2, h + 2); }
-    function picture(src, x, y, w, h) { const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight; if (!sw || (src.readyState !== undefined && src.readyState < 2)) return false;
-      const k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x, y, w, h); return true; }
-    const show = (id, x, y, w, h) => { if (!picture(vid(id), x, y, w, h) && !picture(still(id), x, y, w, h)) picture(ART, x, y, w, h); }; // video, else its still, else the start line
-    const stripes = (x, y, w, h) => [YEL, OR, RED, BLU].forEach((c, i) => { g.fillStyle = c; slant(x, y + i * h / 4, w, h / 4, h); g.fill(); }); // the livery's four bands
-    function icon(mi, x, y, z, col) { // a line icon per mode: stopwatch, tyre marks, chequered flag, crash burst, arrow out
-      g.save(); g.translate(x, y); g.scale(z / 32, z / 32); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.beginPath();
-      if (mi === 0) { g.arc(16, 18, 11, 0, 7); g.moveTo(16, 18); g.lineTo(16, 11); g.moveTo(16, 18); g.lineTo(21, 21); g.moveTo(13, 4); g.lineTo(19, 4); g.stroke(); }
-      else if (mi === 1) { g.moveTo(4, 26); g.bezierCurveTo(10, 26, 10, 12, 18, 10); g.moveTo(9, 29); g.bezierCurveTo(16, 28, 16, 16, 24, 14); g.stroke(); g.save(); g.translate(24, 9); g.rotate(-0.5); g.fillRect(-4, -3, 10, 7); g.restore(); }
-      else if (mi === 2) { g.moveTo(6, 30); g.lineTo(6, 3); g.stroke(); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) if ((r + c) % 2 === 0) g.fillRect(7 + c * 5.5, 4 + r * 5.5, 5.5, 5.5); g.strokeRect(7, 4, 22, 16.5); }
-      else if (mi === 3) { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = k % 2 ? 6 : 14; g.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r); } g.closePath(); g.stroke(); }
-      else { g.moveTo(16, 4); g.lineTo(16, 22); g.moveTo(9, 15); g.lineTo(16, 22); g.lineTo(23, 15); g.moveTo(6, 28); g.lineTo(26, 28); g.stroke(); }
-      g.restore();
+    const FACE = {}; // the dial is drawn once, only its needle moves
+    function dial(cx, cy, r, v, win) {
+      const at = u => Math.PI * (0.75 + 1.5 * u / 9), z = r + 4, f = FACE[r + '' + win] || (() => { const o = FACE[r + '' + win] = canvas(z * 2, z * 2), G0 = g; g = o.getContext('2d'); disc(K0, z, z, r + 3); disc(win ? K4 : K3, z, z, r + 1); disc(K0, z, z, r - 2); disc(K1, z, z, r - 4);
+        const ray = (c, a, q0, q1, w) => line(c, z + Math.cos(a) * q0, z + Math.sin(a) * q0, z + Math.cos(a) * q1, z + Math.sin(a) * q1, w); for (let i = 0; i <= 90; i++) ray(win ? RED : RD, at(7 + i / 45), r - 9, r - 5, 2);
+        for (let i = 0; i <= 36; i++) { const a = at(i / 4), M = i % 4 === 0; ray(!win ? K3 : i >= 28 ? '#ffffff' : IV, a, r - 4, r - (M ? 14 : 8), M ? 2 : 1); if (M) tx(i / 4, z + Math.cos(a) * (r - 23) + 1, z + Math.sin(a) * (r - 23) - 6, 'T', !win ? K3 : i >= 28 ? RED : IV, { al: 1, raw: 1 }); } g = G0; return o; })();
+      g.drawImage(f, cx - z, cy - z); const a = at(v); for (const [c, w] of [[K0, 6], [RED, 4], [RL, 1]]) line(c, cx, cy, cx + Math.cos(a) * (r - 8), cy + Math.sin(a) * (r - 8), w); disc(K3, cx, cy, 8); disc(K1, cx, cy, 6);
     }
-    function flag(l, x, y, w, h, t, wave) { // drawn in 2-unit columns, rippling
-      for (let i = 0; i < w; i += 2) { const ph = t * 6 - i * 0.12, dy = wave ? Math.round(Math.sin(ph) * 2) : 0, sh = wave ? 0.85 + 0.15 * Math.sin(ph + 1) : 1;
-        g.save(); g.beginPath(); g.rect(x + i, y + dy, 2.2, h); g.clip(); g.translate(0, dy);
-        if (l === 'fr') { g.fillStyle = '#1f3fbf'; g.fillRect(x, y, w / 3, h); g.fillStyle = '#f4f4f4'; g.fillRect(x + w / 3, y, w / 3, h); g.fillStyle = '#e0283a'; g.fillRect(x + 2 * w / 3, y, w / 3, h); }
-        else { g.fillStyle = '#1a2a7a'; g.fillRect(x, y, w, h); g.strokeStyle = '#f4f4f4'; g.lineWidth = h * 0.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.moveTo(x + w, y); g.lineTo(x, y + h); g.stroke(); g.strokeStyle = '#e0283a'; g.lineWidth = h * 0.07; g.stroke(); g.fillStyle = '#f4f4f4'; g.fillRect(x + w / 2 - h * 0.17, y, h * 0.34, h); g.fillRect(x, y + h * 0.33, w, h * 0.34); g.fillStyle = '#e0283a'; g.fillRect(x + w / 2 - h * 0.1, y, h * 0.2, h); g.fillRect(x, y + h * 0.4, w, h * 0.2); }
-        g.fillStyle = `rgba(0,0,0,${1 - sh})`; g.fillRect(x + i, y, 2.2, h); g.restore(); }
-    }
-    const PATHS = {}, path = id => { if (PATHS[id] !== undefined) return PATHS[id]; const c = (G.MENU_CARDS || {})[id]; if (!c) return (PATHS[id] = null); const P = c.points, xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs); return (PATHS[id] = { P, x0, z0, w: Math.max(...xs) - x0 || 1, h: Math.max(...zs) - z0 || 1, car: c.car, km: c.km }); };
-    function minimap(id, x, y, w, h, t) {
-      const p = path(id); if (!p) return; const k = Math.min((w - 12) / p.w, (h - 12) / p.h), ox = x + (w - p.w * k) / 2, oy = y + (h - p.h * k) / 2, at = q => [ox + (q[0] - p.x0) * k, oy + (q[1] - p.z0) * k];
-      for (const [c, lw] of [['#000', 4], ['#c8d0de', 2]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = 'round'; g.beginPath(); p.P.forEach(q => g.lineTo(...at(q))); g.closePath(); g.stroke(); }
-      const s = at(p.P[0]); g.fillStyle = '#fff'; g.fillRect(s[0] - 3, s[1] - 1, 6, 3); const a = at(p.P[(t * 8 | 0) % p.P.length]); g.fillStyle = OR; g.fillRect(a[0] - 2, a[1] - 2, 5, 5); // a car dot running the lap
-    }
-    const SPARKS = Array.from({ length: 40 }, () => [Math.random(), Math.random() * H, 1 + Math.random() * 3]);
-    function backdrop(t) { // carbon weave and a livery stripe, drawn once per size; speed streaks on top
-      if (!BACK) {
-        const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#141a2c'); f.addColorStop(0.6, '#0a0d18'); f.addColorStop(1, '#05060a'); g.fillStyle = f; g.fillRect(0, 0, W, H);
-        g.fillStyle = 'rgba(255,255,255,.025)'; for (let y = 0; y < H; y += 2) for (let x = (y / 2) % 2 * 2; x < W; x += 4) g.fillRect(x, y, 2, 1);
-        g.save(); g.translate(W * 0.62, H * 0.98); g.rotate(-0.35); [YEL, OR, RED, BLU].forEach((c, i) => { g.fillStyle = c; g.globalAlpha = 0.16; g.fillRect(-W, -60 + i * 14, W * 2, 11); }); g.restore(); g.globalAlpha = 1;
-        BACK = document.createElement('canvas'); BACK.width = cv.width; BACK.height = cv.height; BACK.getContext('2d').drawImage(cv, 0, 0);
-      } else g.drawImage(BACK, 0, 0, W, H);
-      g.fillStyle = 'rgba(255,255,255,.08)'; SPARKS.forEach(s => { const x = (s[0] * W - t * 60 * s[2]) % W; g.fillRect(x < 0 ? x + W : x, s[1], 8 * s[2], 1); });
-    }
+    const confetti = x1 => { for (let i = 0; i < 44; i++) { const x = rnd(i) * x1 + Math.sin(t * 1.6 + i) * 6, y = (rnd(i + 99) * 300 + t * (22 + rnd(i + 7) * 30)) % 290 - 10, f = (t * 6 + i | 0) % 3; R([IV, '#ffdd44', RED, '#ffffff'][i % 4], x, y, [4, 2, 3][f], [2, 4, 3][f]); } };
+
     const hit = (x, y, w, h, i) => hits.push([x, y, w, h, i]);
-    const slide = (t, i, d = 0.22) => { const u = Math.min(1, Math.max(0, (t - t0 - i * 0.05) / d)); return (1 - u) ** 3; }; // 1 → 0 as an item slides in
+    const slide = (i, d = 0.22) => { const u = Math.min(1, Math.max(0, (t - t0 - i * 0.05) / d)); return (1 - u) ** 3; }; // 1 → 0 as an item slides in
     const RX = () => Math.round(Math.max(214, W * 0.445)), RW = () => W - RX() - 14; // the right-hand display
-    const tourOf = (m, t) => m.tourIds[(t / 3 | 0) % m.tourIds.length]; // the map the Tour row shows at time t
+    const tourOf = m => m.tourIds[(t / 3 | 0) % m.tourIds.length]; // the map the Tour row shows now
+    const choices = (items, sel, skin, y0 = 92) => items.forEach(([l, s], i) => { const on = sel === i, x = Math.round(16 + (on && skin === pointed ? 10 : 0) - slide(i + 1) * 220), y = y0 + i * 53; skin(x, y, 176, 45, on); tx(l, x + 14, y + 5, 'L', on ? HOT : IV, { max: 156 }); wrap(s, x + 14, y + 24, on ? '#ffffff' : DIM, 156, 9); hit(x, y, 176, 45, i); }); // the plates of the left column
 
     // ---------- screens ----------
-    function drawTitle(m, t) { // the front page: the logo, then the language, English first
-      if (!picture(ART, 0, 0, W, H)) backdrop(t); g.fillStyle = 'rgba(5,6,10,.35)'; g.fillRect(0, 0, W, H);
-      const y = 36, lx = slide(t, 0) * -W; g.fillStyle = INK; slant(-10 + lx, y, W + 20, 62, 18); g.fill(); stripes(-10 + lx, y + 62, W + 20, 7);
-      big('REDLINE', W / 2 - 4 + lx, y + 44, 38, { align: 'right', fill: 'heat' }); big('RACER', W / 2 + 4 + lx, y + 44, 38);
-      g.save(); g.beginPath(); g.rect(0, y, W, 62); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; slant((t * 0.5 % 1.6 - 0.3) * W, y, 24, 62, 18); g.fill(); g.restore();
-      [['en', 'ENGLISH'], ['fr', 'FRANÇAIS']].forEach(([l, n], k) => { const on = m.lang === l, x = W / 2 - 150 + k * 160 + slide(t, k + 1) * (k ? 300 : -300), yy = 128 - (on ? 4 : 0);
-        plate(x, yy, 140, 104, on, t); flag(l, x + 26, yy + 12, 88, 52, t, on); if (!on) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x + 26, yy + 12, 88, 52); }
-        big(n, x + 70, yy + 90, 15, { align: 'center', fill: on ? '#fff' : 'chrome' }); hit(x, yy, 140, 104, k); });
-      playOnly([]);
+    function drawTitle(m) { // the front page: the logo, then the language, English first
+      land('canal', W, H, 176, W >> 1); const dx = -slide(0) * W; tx('REDLINE', W / 2 + dx, 14, 'X', HOT, { ol: K0, sh: RD, al: 1, raw: 1 }); tx('RACER', W / 2 - dx, 49, 'X', FIRE, { ol: K0, sh: K0, al: 1, raw: 1 });
+      [['en', 'ENGLISH'], ['fr', 'FRANÇAIS']].forEach(([l, n], k) => { const on = m.lang === l, x = Math.round(W / 2 - 150 + k * 160 + slide(k + 1) * (k ? 300 : -300)), y = 100 - (on ? 3 : 0);
+        bevel(x, y, 140, 104, on ? RED : K2, on ? RL : K4, on ? RD : K0); bevel(x + 24, y + 10, 92, 56, K0, K0, K4); flag(l, x + 26, y + 12, 88, 52, on); tx(n, x + 70, y + 78, 'L', on ? HOT : IV, { al: 1, max: 130, raw: 1 }); hit(x, y, 140, 104, k); });
+      R(K0, 0, 226, W, 44); R(RED, 0, 228, W, 1); if (t % 1 < 0.7) tx(m.help, W / 2, 240, 'T', GOLD, { al: 1, max: W - 20 }); playOnly([]);
     }
-    function drawMain(m, t) { // game choice: the logo, the plates on the left, the display on the right
-      const lx = -slide(t, 0) * 200; big('REDLINE', 18 + lx, 36, 26, { fill: 'heat' }); big('RACER', 40 + lx, 62, 26); stripes(14 + lx, 70, 186, 6);
-      m.items.forEach(([l, s], i) => { const on = m.sel === i, x = 16 + (on ? 10 : 0) - slide(t, i + 1) * 220, y = 96 + i * 52;
-        plate(x, y, 176, 42, on, t); big(l, x + 14, y + 22, 14, { fill: on ? '#fff' : 'chrome', max: 150 }); body(s, x + 14, y + 28, on ? '#3a1a00' : '#9aa4b8', 7, 'left', 150); hit(x, y, 176, 42, i); });
-      const x = RX() + slide(t, 1) * 300, y = 16, w = RW(), h = Math.round(Math.min(w * 9 / 16, 170)), ids = m.videos[m.sel]; frame(x, y, w, h);
-      if (ids.length === 4) ids.forEach((id, i) => show(id, x + (i % 2) * (w / 2 + 1), y + (i >> 1) * (h / 2 + 1), w / 2 - 1, h / 2 - 1)); else show(ids[0], x, y, w, h);
-      const dy = y + h + 12; plate(x - 2, dy, w + 4, 254 - dy, false, t); big(m.items[m.sel][0], x + 10, dy + 22, 14, { fill: 'heat' }); body(m.items[m.sel][2], x + 10, dy + 30, '#d8dce6', 8, 'left', w - 20);
-      playOnly(ids);
+    function drawMain(m) { // game choice: the logo, the plates on the left, the display on the right
+      const ids = m.videos[m.sel]; backdrop(m.videos[0][0]); logo(-slide(0) * 200); choices(m.items, m.sel, pointed);
+      const x = Math.round(RX() + slide(1) * 300), y = 16, w = RW(), h = Math.round(Math.min(w * 9 / 16, 168)), dy = y + h + 12; frame(x, y, w, h);
+      if (ids.length === 4) { const a = (w >> 1) - 1, b = (h >> 1) - 1; ids.forEach((id, i) => show(id, x + (i % 2) * (w - a), y + (i >> 1) * (h - b), a, b)); } else show(ids[0], x, y, w, h);
+      card(x - 5, dy, w + 10, 252 - dy); tx(m.items[m.sel][0], x + 8, dy + 7, 'L', GOLD, { max: w - 12 }); wrap(m.items[m.sel][2], x + 8, dy + 27, IV, w - 16); playOnly(ids);
     }
-    function drawMaps(m, t) { // the wheel on the left (then the mode, then the settings), the video and the card on the right
-      const L = m.list, n = L.length, c = L[m.sel], setup = m.step !== 'pick', u0 = Math.min(1, (t - stepT) / 0.25), u = setup ? u0 : 1 - u0, e = u * u * (3 - 2 * u);
+    function drawMaps(m) { // the wheel on the left (then the mode, then the settings), the video and the card on the right
+      const L = m.list, n = L.length, c = L[m.sel], setup = m.step !== 'pick', u0 = Math.min(1, (t - stepT) / 0.25), u = setup ? u0 : 1 - u0, e = u * u * (3 - 2 * u), edge = RX() - 5; quiet();
       for (const r of L) if (!r.tour) still(r.id); for (const d of [1, n - 1]) { const r = L[(m.sel + d) % n]; if (!r.tour) vid(r.id); } // stills of every map and the neighbours' videos load ahead: the frame is never black while scrolling
-      let dw = m.sel - wheel; if (dw > n / 2) dw -= n; if (dw < -n / 2) dw += n; wheel = ((wheel + dw * 0.25) % n + n) % n; // the wheel eases to the chosen row, round the shortest way
-      if (e < 1) for (let d = -5; d <= 5; d++) { const i = ((Math.round(wheel) + d) % n + n) % n; let o = i - wheel; if (o > n / 2) o -= n; if (o < -n / 2) o += n; const a = Math.abs(o); if (a > 4.5) continue;
-        const on = i === m.sel, x = 14 + a * a * 4 + (on ? 10 : 0) - e * 260 - slide(t, a) * 200, y = 135 + o * 30 - 13, r = L[i];
-        g.globalAlpha = Math.max(0, 1 - a * 0.2); plate(x, y, 184, 26, on, t, r.tour); picture(still(r.tour ? tourOf(r, t) : r.id), x + 10, y + 4, 32, 18); body(String(i + 1).padStart(2, '0'), x + 175, y + 9, on ? INK : DIM, 9, 'right', undefined, !on);
-        body(r.label, x + 48, y + 8, on ? '#fff' : r.tour ? YEL : '#d8dce6', 9, 'left', 104); g.globalAlpha = 1; hit(x, y, 184, 26, i); }
-      if (e > 0) drawSetup(m, t, e);
-      const x = RX() + slide(t, 1) * 300, w = RW(), CARD = 98, full = 256 - CARD - 12 - 14, vh = Math.round(full - (full - 56) * e), vidId = c.tour ? tourOf(c, t) : c.id; frame(x, 14, w, vh); show(vidId, x, 14, w, vh);
-      const cy = 14 + vh + 12; plate(x - 2, cy, w + 4, 256 - cy, false, t);
-      big(c.label, x + 10, cy + 19, tr(c.label).length > 16 ? 12 : 14, { fill: 'heat', max: w - 20 }); body(m.note || c.sub, x + 10, cy + 24, m.note ? YEL : '#6fd0ff', 8, 'left', w - 20);
-      if (e < 1) { g.globalAlpha = 1 - e; const p = path(c.id) || {}, mw = c.tour ? 0 : Math.min(84, w - 140), vw = w - 72 - (mw > 40 ? mw + 6 : 0); // a narrow window: the values keep their room, the minimap goes first
-        (c.tour ? c.facts : [['VOITURE', p.car || '--'], ['LONGUEUR', p.km ? String(p.km).replace('.', ',') + ' KM' : '--'], ['SURFACE', SURFACE[c.id] || '--'], ['HEURE', c.hour || '--'], ['RECORD', c.record]])
-          .forEach(([a, b], i) => { body(a, x + 10, cy + 38 + i * 11, DIM, 8); body(b, x + 64, cy + 38 + i * 11, '#fff', 8, 'left', vw); });
-        if (mw > 40) minimap(c.id, x + w - mw - 6, cy + 34, mw, 256 - cy - 38, t); g.globalAlpha = 1; }
-      if (e > 0) { const md = m.modes[m.step === 'setup' ? m.row : m.mode] || m.modes[0]; g.globalAlpha = e; icon(ICON[md.key], x + w - 58, cy + 36, 48, YEL); big(md.name, x + 10, cy + 52, 12); body(md.lines[0], x + 10, cy + 60, '#fff', 9, 'left', w - 76); body(md.lines[1], x + 10, cy + 74, '#9aa4b8', 8, 'left', w - 76);
-        body(m.foot, x + 10, cy + 94, YEL, 8, 'left', w - 20); g.globalAlpha = 1; }
-      playOnly([vidId]);
+      let dw = m.sel - wheel; if (dw > n / 2) dw -= n; if (dw < -n / 2) dw += n; wheel = Math.abs(dw) < 0.02 ? m.sel : ((wheel + dw * 0.4) % n + n) % n; // the wheel eases to the chosen row, round the shortest way
+      clip(0, 0, edge, H, () => {
+        if (e < 1) for (let d = -5; d <= 5; d++) { const i = ((Math.round(wheel) + d) % n + n) % n; let o = i - wheel; if (o > n / 2) o -= n; if (o < -n / 2) o += n; const a = Math.abs(o); if (a > 4.6) continue;
+          const on = i === m.sel, r = L[i], h = r.tour ? 30 : 26, x = Math.round(14 + a * a * 4 + (on ? 10 : 0) - e * 260 - slide(a) * 200), y = Math.round(135 + o * 30 - h / 2), far = r.tour ? 0 : Math.max(0, a - 2) * 0.3, dim = c => far ? mix(c, K1, far) : c;
+          if (r.tour) { // not a map: a gold plate and a cup, never dimmed
+            if (on) needle(x, y, 190, h, '#ffff99', '#ffcc22'); else bevel(x, y, 190, h, '#ffbb00', '#ffff99', '#884400'); const c = on ? '#ffdd44' : K0; icon('tourAll', x + 11, y + 4, 2, c); tx(r.label, x + 46, y + 8, 'T', on ? GOLD : K0, { max: 126 }); }
+          else { pointed(x, y, 184, h, on); g.drawImage(thumb(r.id), x + 11, y + 3); if (far) { g.globalAlpha = far; R(K2, x + 11, y + 3, 28, 20); g.globalAlpha = 1; } tx(r.label, x + 46, y + 6, 'T', on ? HOT : dim(IV), { max: 118 });
+            tx(String(i + 1).padStart(2, '0'), x + 179, y + 10, 's', on ? '#ffffff' : dim(AM), { al: 2, raw: 1 }); }
+          hit(x, y, Math.min(184, edge - x), h, i); }
+        if (e > 0) drawSetup(m, e); });
+      const x = Math.round(RX() + slide(1) * 300), w = RW(), vh = Math.round(118 - 64 * e), cy = 16 + vh + 11, id = c.tour ? tourOf(c) : c.id; frame(x, 16, w, vh); show(id, x, 16, w, vh); card(x - 5, cy, w + 10, 257 - cy);
+      tx(c.label, x + 8, cy + 6, 'L', GOLD, { max: w - 12 }); const note = m.note || (c.tour ? c.sub : ''); tx(note, x + 8, cy + 23, 's', m.note ? '#ffffff' : AM, { max: w - 12 });
+      if (e < 0.5) { const p = path(c.id) || {}, mw = Math.min(96, w - 118), y0 = cy + (note ? 34 : 26), dy = m.note ? 26 : 29; // the facts, a label close over its value; a narrow window makes the minimap smaller first
+        (c.tour ? c.facts : [['LONGUEUR', p.km ? String(p.km).replace('.', ',') + ' KM' : '--'], ['SURFACE', SURFACE[c.id] || '--'], ['RECORD', c.record]]).forEach(([a, b], i) => { tx(a, x + 8, y0 + i * dy, 's', DIM, { max: 60 }); tx(b, x + 8, y0 + 9 + i * dy, 'T', IV, { max: w - mw - 14 }); });
+        if (c.tour) icon('tourAll', x + w - 70, cy + 42, 5, AM); else minimap(c.id, x + w - mw - 1, y0, mw, 70); }
+      else { const md = m.modes[m.step === 'setup' ? m.row : m.mode] || m.modes[0]; icon(md.key, x + w - 50, cy + 42, 4, AM); tx(md.name, x + 8, cy + 46, 'L', GOLD, { max: w - 64 }); let y = wrap(md.lines[0], x + 8, cy + 70, IV, w - 66); y = wrap(md.lines[1], x + 8, y + 3, DIM, w - 66); wrap(m.foot, x + 8, y + 6, AM, w - 16); }
+      playOnly([id]);
     }
-    function drawSetup(m, t, e) { // step 'setup': the modes; step 'opts': the chosen mode as a reminder, the settings and START
-      const ox = -(1 - e) * 260;
-      if (m.step === 'setup') { m.modes.forEach((md, i) => { const on = m.row === i, x = 14 + (on ? 10 : 0) + ox, y = 16 + i * 30;
-        plate(x, y, 184, 25, on, t); icon(ICON[md.key], x + 9, y + 4, 17, on ? '#fff' : '#9ab4e0'); big(md.name, x + 34, y + 18, 11, { fill: on ? '#fff' : 'chrome', max: 140 }); hit(x, y, 184, 25, i); }); return; }
-      const md = m.modes[m.mode] || m.modes[0]; plate(14 + ox, 16, 184, 25, false, t); icon(ICON[md.key], 23 + ox, 20, 17, YEL); big(md.name, 48 + ox, 34, 11, { fill: 'heat', max: 140 });
-      m.opts.forEach(([l, v], j) => { const on = m.row === j, x = 14 + (on ? 10 : 0) + ox, y = 50 + j * 28;
-        plate(x, y, 184, 24, on, t); body(l, x + 14, y + 8, on ? INK : '#c8d0de', 9, 'left', 80, !on); body(on ? '< ' + tr(v) + ' >' : v, x + 174, y + 8, on ? INK : YEL, 9, 'right', 90, !on); hit(x, y, 184, 24, j); });
-      const j = m.opts.length, on = m.row === j, x = 14 + (on ? 10 : 0) + ox, y = 56 + j * 28; plate(x, y, 184, 28, on, t); big(m.go, x + 92, y + 20, 14, { align: 'center', fill: on ? '#fff' : 'heat' }); hit(x, y, 184, 28, j);
+    function drawSetup(m, e) { // step 'setup': the modes; step 'opts': the chosen mode as a reminder, the settings and START
+      const ox = Math.round(-(1 - e) * 260), row = (md, y, on) => { const x = 14 + ox; plate(x, y, 184, 26, on); icon(md.key, x + 13, y + 7, 1, on ? '#ffffff' : AM); label(md.name, x + 32, y + 6, 142, on); return x; };
+      if (m.step === 'setup') { m.modes.forEach((md, i) => hit(row(md, 16 + i * 31, m.row === i), 16 + i * 31, 184, 26, i)); return; }
+      row(m.modes[m.mode] || m.modes[0], 16, false);
+      m.opts.forEach(([l, v], j) => { const on = m.row === j, x = 14 + ox, y = 56 + j * 31; plate(x, y, 184, 26, on); label(l, x + 14, y + 6, 78, on); tx(on ? '< ' + said(v) + ' >' : said(v), x + 176, y + 6, 'T', on ? '#ffffff' : AM, { al: 2, max: 78, raw: 1 }); hit(x, y, 184, 26, j); });
+      const j = m.opts.length, on = m.row === j; button(m.go, 14 + ox, 64 + j * 31, 184, 30, on, j);
     }
-    function raceBack(m, t, dim) { if (m.video) { show(m.video, 0, 0, W, H); playOnly([m.video]); } else playOnly([]); g.fillStyle = `rgba(5,8,18,${dim})`; g.fillRect(0, 0, W, H); }
-    function drawPause(m, t) {
-      raceBack(m, t, 0.45); const x0 = W / 2 - 100;
-      big('PAUSE', W / 2, 52, 30, { align: 'center', fill: 'heat' }); body(m.sub, W / 2, 60, '#9ab4e0', 9, 'center', W - 40);
-      m.items.forEach((l, i) => { const on = m.sel === i, x = x0 + (on ? 10 : 0), y = 80 + i * 28; plate(x, y, 200, 24, on, t);
-        big(l, x + 100, y + 17, 11, { align: 'center', fill: on ? '#fff' : i === m.items.length - 1 ? 'heat' : 'chrome', max: 176 }); hit(x, y, 200, 24, i); });
+    function drawLobby(m) { // online: create or join, the code, then the room
+      backdrop(m.map); logo(-slide(0) * 200); const x = RX(), w = RW(), cell = (c, cx, y, z, on) => { bevel(cx, y, z, 40, on ? K2 : K0, on ? AM : K4); if (c) tx(c, cx + z / 2 + 1, y + 6, 'X', GOLD, { al: 1, raw: 1 }); }, code = (s, y) => { const z = Math.min(48, w / 4 - 4 | 0), x0 = x + (w - z * 4 - 12 >> 1); for (let i = 0; i < 4; i++) cell(s[i], x0 + i * (z + 4), y, z, i === s.length && t % 1 < 0.6); };
+      if (m.phase === 'room') { card(x - 5, 12, w + 10, 186); tx(m.host ? 'CODE DU SALON' : 'SALON', x + 8, 18, 'L', GOLD, { max: w - 12 }); code(m.code, 44);
+        if (m.n) { for (let i = 0; i < m.max; i++) bevel(x + 8 + i * 22, 100, 18, 12, i < m.n ? AM : K0, i < m.n ? '#ffffaa' : K3); tx(said(m.n + ' / ' + m.max + ' JOUEURS'), x + 8, 118, 'T', IV, { max: w - 12, raw: 1 }); if (m.self) tx(m.self, x + 8, 138, 's', AM, { max: w - 12 }); } else tx('CONNEXION...', x + 8, 104, 'T', IV, { max: w - 12 });
+        wrap(m.help, x + 8, 156, DIM, w - 14); m.items.forEach((l, i) => button(l, 16, 104 + i * 40, 176, 32, m.sel === i, i)); playOnly([]); return; }
+      choices(m.items, m.sel, plate);
+      if (m.keys && m.sel) { // touch: the letters a code can have
+        code(m.typing, 44); const z = (w + 4) / 7 | 0; m.keys.forEach((l, i) => { const kx = x + (i % 7) * z, y = 92 + (i / 7 | 0) * 31, kw = l === 'OK' ? z * 2 - 2 : z - 2; bevel(kx, y, kw, 29, l === 'OK' && m.typing.length === 4 ? RED : K2); tx(l, kx + kw / 2, y + 7, 'L', IV, { al: 1, raw: 1 }); hit(kx, y, kw, 29, 10 + i); }); playOnly([]); return; }
+      card(x - 5, 12, w + 10, 150); tx(m.items[m.sel][0], x + 8, 18, 'L', GOLD, { max: w - 12 }); if (m.sel) code(m.typing, 48); wrap(m.help, x + 8, m.sel ? 102 : 44, IV, w - 14); playOnly([]);
     }
-    function drawEnd(m, t) { // the results on the left, the two ways on at the right: another map in the same mode, or the main menu
-      g.fillStyle = 'rgba(5,8,18,.72)'; g.fillRect(0, 0, W, H); playOnly([]); const x = 20, w = Math.min(250, W - 260);
-      big(m.title, x, 40, 22, { fill: 'heat', max: w }); body(m.sub, x + 2, 48, '#9ab4e0', 9, 'left', w);
-      plate(x, 66, w, 150, false, t);
-      if (m.rows) { body(m.head[0], x + 12, 74, DIM, 8); body(m.head[1], x + w - 12, 74, DIM, 8, 'right'); const k = Math.min(22, 116 / m.rows.length);
-        m.rows.forEach(([name, val, me], i) => { const y = 90 + i * k, col = me ? YEL : '#e8ecf4'; big(String(i + 1), x + 14, y + 12, k > 18 ? 14 : 11, { fill: me ? 'heat' : 'chrome' }); body(name, x + 36, y + 2, col, 10, 'left', w - 120); body(val, x + w - 12, y + 2, col, 10, 'right', 90); }); }
-      else m.stats.forEach(([a, b, col], i) => { body(a, x + 12, 76 + i * 30, DIM, 8); big(b, x + 12, 100 + i * 30, 15, { fill: i ? 'chrome' : 'heat', max: w - 24 }); });
-      if (m.foot) m.foot.forEach(([s, col], i) => body(s, i ? x + w - 12 : x + 12, 198, col, 8, i ? 'right' : 'left', w / 2 - 14));
-      const bx = W - 214; m.items.forEach((l, i) => { const on = m.sel === i, xx = bx + (on ? 10 : 0), y = 96 + i * 38; plate(xx, y, 196, 30, on, t);
-        big(l, xx + 98, y + 21, 13, { align: 'center', fill: on ? '#fff' : 'chrome', max: 170 }); hit(xx, y, 196, 30, i); });
-      body(m.help, bx + 4, 172, '#9ab4e0', 8, 'left', 200);
+    function drawSeats(m) { // split screen: who holds what, and what remains to do
+      if (m.paused) veil(); else backdrop('canal'); const q = m.seats.length > 2, w = Math.min(190, (W - 44) / 2 | 0), h = q ? 50 : 70, x0 = (W - w * 2 - 10) >> 1; tx('INSCRIPTION', W / 2, 10, 'X', HOT, { al: 1, ol: K0, sh: RD, max: W - 30 }); bevel(x0, 44, w * 2 + 10, 17, K0); tx(m.sub, W / 2, 49, 's', m.paused ? RL : IV, { al: 1, max: w * 2 });
+      m.seats.forEach(([view, dev, col], i) => { const x = x0 + (i % 2) * (w + 10), y = 68 + (i >> 1) * (h + 6), c = col; bevel(x, y, w, h, dev ? K2 : K1, dev ? c : K4); R(c, x + 3, y + 3, 4, h - 6); tx('JOUEUR ' + (i + 1), x + 14, y + 7, 'T', c, { max: w - 90 }); tx(view, x + w - 8, y + 10, 's', DIM, { al: 2, max: 76 }); if (dev) tx(dev, x + 14, y + h - 21, 'T', IV, { max: w - 22 }); else if (t % 0.8 < 0.55) tx('APPUIE', x + 14, y + h - 21, 'T', AM); });
+      bevel(x0, 180, w * 2 + 10, 41, K0); m.help.forEach((l, i) => tx(l, W / 2, 186 + i * 11, 's', DIM, { al: 1, max: w * 2 })); if (m.go) button(m.go, W / 2 - 90, 228, 180, 28, true, 0); else { bevel(x0, 228, w * 2 + 10, 20, K0); tx(m.need, W / 2, 235, 's', RL, { al: 1, max: w * 2 }); } playOnly([]);
+    }
+    function drawPause(m) {
+      veil(); const n = m.items.length, h = 62 + n * 30, x = (W - 232) >> 1, y = (H - h) >> 1; bevel(x, y, 232, h, K1); R(RED, x + 4, y + 4, 224, 2); tx('PAUSE', W / 2, y + 11, 'X', HOT, { al: 1, ol: K0, sh: RD, max: 200 }); tx(m.sub, W / 2, y + 44, 's', AM, { al: 1, max: 216 });
+      m.items.forEach((l, i) => button(l, x + 20, y + 57 + i * 30, 192, 25, m.sel === i, i)); playOnly([]);
+    }
+    const heading = (m, x, w) => { bevel(x - 4, 8, w + 8, 37, K0); tx(m.title, x, 14, 'L', HOT, { max: w, ol: K0, sh: RD }); tx(m.sub, x, 34, 's', AM, { max: w, ol: K0 }); };
+    const ordered = (i, x, y, me) => tx(i + 1, x, y, 'T', me ? HOT : i < 3 ? METAL[TIER[i]][3] : DIM, { raw: 1 }); // the place, in the metal it is worth
+    const ways = (m, x, y, w) => m.items.forEach((l, i) => { const on = m.sel === i; button(l, x, y + i * 38, w, 30, on, i); }); // where to go next
+    function drawEnd(m) { // the results on the left, the ways on at the right
+      veil(); playOnly([]); const x = 20, w = Math.min(270, W - 226), bx = W - 194; heading(m, x, w);
+      bevel(x - 4, 48, w + 8, 176, K1);
+      if (m.rows) { tx(m.head[0], x + 6, 54, 's', DIM); tx(m.head[1], x + w - 8, 54, 's', DIM, { al: 2 }); m.rows.forEach(([name, val, me], i) => { const y = 66 + i * 31; plate(x + 6, y, w - 8, 25, me); ordered(i, x + 18, y + 5, me); label(name, x + 34, y + 5, w - 128, me); tx(val, x + w - 10, y + 5, 'T', me ? HOT : IV, { al: 2, max: 84 }); }); }
+      else m.stats.forEach(([a, b], i) => { tx(a, x + 8, 58 + i * 40, 's', DIM); tx(b, x + 8, 70 + i * 40, 'L', i ? IV : GOLD, { max: w - 16 }); });
+      if (m.foot) m.foot.forEach(([s, k], i) => tx(s, x + 6, 198 + i * 12, 's', k === undefined ? (i ? DIM : IV) : METAL[TIER[k]][3], { max: w - 12 }));
+      ways(m, bx, 78, 176); if (m.help) { bevel(bx, 164, 180, 34, K0); wrap(m.help, bx + 7, 169, DIM, 166, 9); }
+    }
+    function drawRound(m) { // La Tournée, a round closed: the finish and its points on the left, the overall standings on the right, then what comes next
+      veil(); playOnly([]); const a = m.t, k = (s, d) => Math.min(1, Math.max(0, (a - s) / d)), smooth = u => u * u * (3 - 2 * u), w = Math.min(280, (W - 34) / 2 | 0), x1 = (W >> 1) - w - 5, x2 = (W >> 1) + 5; heading(m, x1 + 4, w * 2 + 2);
+      for (const [l, x] of [['ARRIVÉE', x1], ['CLASSEMENT GÉNÉRAL', x2]]) { bevel(x, 46, w, 142, K1); tx(l, x + 8, 52, 's', AM, { max: w - 16 }); }
+      const slot = i => 63 + i * 30; m.finish.forEach(([name, time, gain, me], i) => { const y = slot(i), q = Math.round(gain * smooth(k(0.3 + i * 0.15, 0.5))); plate(x1 + 6, y, w - 12, 25, me); ordered(i, x1 + 22, y + 5, me); label(name, x1 + 36, y + 5, w - 130, me); tx(time, x1 + w - 36, y + 9, 's', me ? '#ffffff' : DIM, { al: 2, raw: 1 }); tx('+' + q, x1 + w - 11, y + 5, 'T', q === gain && gain ? GOLD : IV, { al: 2, raw: 1 }); });
+      const move = smooth(k(1.6, 0.6)); m.overall.slice().sort((p, q) => p.me - q.me).forEach(r => { const y = slot(r.from + (r.to - r.from) * move); plate(x2 + 6, y, w - 12, 25, r.me); ordered(move < 1 ? r.from : r.to, x2 + 22, y + 5, r.me); label(r.name, x2 + 36, y + 5, w - 120, r.me); tx(said(Math.round(r.p0 + (r.p1 - r.p0) * smooth(k(0.8, 0.8))) + ' PTS'), x2 + w - 11, y + 5, 'T', r.me ? HOT : IV, { al: 2, raw: 1 }); }); // the points first, then each slides to their new place
+      bevel(x1, 190, w * 2 + 10, 28, K0); m.foot.forEach((s, i) => tx(s, x1 + 8, 195 + i * 11, 's', i ? DIM : IV, { max: w * 2 - 6 })); const bw = m.items.length > 1 ? w : 200; m.items.forEach((l, i) => button(l, (m.items.length > 1 ? i ? x2 : x1 : W / 2 - 100), 230, bw, 28, m.sel === i, i));
+    }
+    function drawTrophy(m) { // the end of La Tournée: the cup of the place, on a rev counter that jumps into the red; without one, a dark cup at night
+      const k = TIER[m.tier - 1] || 'rien', win = k !== 'rien', small = W < 440, cx = Math.round(W * 0.235), x = Math.round(W * 0.49), w = W - x - 14, o = { max: w, ol: K0 }, p = pal(k), a = t - t0;
+      if (win) { R(p[0], 0, 0, W, H); for (let i = 0; i < 16; i++) { const b = i / 16 * Math.PI * 2 + Math.floor(t * 10) / 100, q = [b, b + 0.196].flatMap(c => [cx + Math.cos(c) * 640, 128 + Math.sin(c) * 640]); poly(p[1], cx, 128, ...q); } } else land(k, W, H, 189, Math.round(W * 0.75));
+      dial(cx, 128, small ? 84 : 106, win ? 8.5 * Math.min(1, a / 0.9) + Math.sin(t * 21) * 0.08 : Math.sin(t * 9) * 0.03 + 0.05, win); if (win) confetti(cx * 2); cup(cx, 218 - Math.round((1 - Math.min(1, a / 0.5)) ** 2 * 230), (win ? 160 : 132) * (small ? 0.85 : 1), k);
+      bevel(cx - 78, 228, 156, 24); tx(m.name, cx, 233, 'T', win ? GOLD : IV, { al: 1, max: 146 });
+      tx('TOURNÉE', x, 12, 'L', HOT, o); tx('TERMINÉE', x, 30, 'L', HOT, o); tx(m.sub, x, 50, 's', IV, o); tx('CLASSEMENT FINAL', x, 66, 's', IV, o);
+      m.rows.forEach(([name, pts, me], i) => { const y = 78 + i * 28; plate(x + 2, y, w - 2, 24, me); ordered(i, x + 14, y + 5, me); label(name, x + 32, y + 5, w - 112, me); tx(said(pts + ' PTS'), x + w - 8, y + 5, 'T', me ? HOT : IV, { al: 2, raw: 1 }); });
+      tx(m.words[0], x, 195, 'T', HOT, o); tx(m.words[1], x, 214, 's', IV, o); button(m.items[0], x + 2, 229, w - 2, 28, true, 0); playOnly([]);
     }
 
-    // ---------- size, then the final pass: 32 levels, Bayer 4 × 4, light scanlines ----------
+    // ---------- size, enlargement and scanlines ----------
     function fit() {
       const [sl, sr] = model.safe, iw = innerWidth - sl - sr, key = innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio + 'x' + sl + 'x' + sr; if (key === fitKey) return; fitKey = key;
-      S = Math.min(innerHeight * devicePixelRatio, 360) / H; W = Math.round(Math.min(640, Math.max(400, H * iw / innerHeight))); // about 360 lines; the grid widens with the window, between the notches
-      cv.width = Math.round(W * S); cv.height = Math.round(H * S); BACK = null;
-      const k = Math.min(iw / W, innerHeight / H); Object.assign(cv.style, { width: W * k + 'px', height: H * k + 'px', left: sl + (iw - W * k) / 2 + 'px', top: (innerHeight - H * k) / 2 + 'px' }); // never stretched
+      W = Math.round(Math.min(640, Math.max(400, H * iw / innerHeight))); const k = Math.min(iw / W, innerHeight / H); K = Math.min(4, Math.max(1, Math.round(k * devicePixelRatio))); // the grid widens with the window, between the notches; each pixel is enlarged a whole number of times, the browser makes up the rest
+      low.width = W; cv.width = W * K; cv.height = H * K; const s = canvas(1, K), x = s.getContext('2d'); LINES = null; if (K > 1) { x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, K - 1, 1, 1); LINES = out.createPattern(s, 'repeat'); }
+      Object.assign(cv.style, { width: W * k + 'px', height: H * k + 'px', left: sl + (iw - W * k) / 2 + 'px', top: (innerHeight - H * k) / 2 + 'px' }); // never stretched
     }
-    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], STEP = 255 / 31, LUT = new Uint8Array(2 * 16 * 256); // [scanline][Bayer cell][value] → quantised value
-    for (let l = 0; l < 2; l++) for (let c = 0; c < 16; c++) for (let v = 0; v < 256; v++) LUT[(l * 16 + c) * 256 + v] = Math.min(255, Math.max(0, Math.round((v * (l ? 0.92 : 1) + (BAYER[c] / 16 - 0.47) * 0.8 * STEP) / STEP) * STEP));
-    function post() {
-      const cw = cv.width, ch = cv.height, d = g.getImageData(0, 0, cw, ch), a = d.data;
-      for (let y = 0; y < ch; y++) { const row = (((y / S | 0) & 1) * 16 + (y & 3) * 4) * 256; for (let x = 0, i = y * cw * 4; x < cw; x++, i += 4) { const o = row + (x & 3) * 256; a[i] = LUT[o + a[i]]; a[i + 1] = LUT[o + a[i + 1]]; a[i + 2] = LUT[o + a[i + 2]]; } }
-      g.putImageData(d, 0, 0);
-    }
+    const SCREENS = { title: drawTitle, main: drawMain, maps: drawMaps, lobby: drawLobby, seats: drawSeats, pause: drawPause, end: drawEnd, round: drawRound, trophy: drawTrophy };
     function draw(m) {
-      model = m; fit(); cv.hidden = false; const t = performance.now() / 1000;
+      model = m; fit(); cv.hidden = false; t = performance.now() / 1000;
       if (m.screen !== last) { last = m.screen; t0 = t; if (m.screen === 'maps') { wheel = m.sel; stepT = -9; lastStep = m.step; } }
       if (m.step && m.step !== lastStep) { if ((m.step === 'pick') !== (lastStep === 'pick')) stepT = t; lastStep = m.step; }
-      cv.style.backdropFilter = m.screen === 'pause' ? 'grayscale(1)' : ''; cv.style.boxShadow = m.safe[0] + m.safe[1] ? '0 0 0 100vmax ' + (m.screen === 'pause' || m.screen === 'end' ? 'rgba(5,8,18,.72)' : INK) : ''; // beside the notches, not the bare race; // pause: the frozen race shows through, in grey
-      hits = []; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1;
-      if (m.screen === 'title') drawTitle(m, t); else if (m.screen === 'pause') drawPause(m, t); else if (m.screen === 'end') drawEnd(m, t);
-      else { backdrop(t); if (m.screen === 'main') drawMain(m, t); else drawMaps(m, t); }
-      if (m.touch && m.back && m.screen !== 'pause') { plate(W - 92, 8, 84, 30, false, t); body('RETOUR', W - 50, 19, '#fff', 9, 'center', 70); hit(W - 92, 8, 84, 30, -1); } // no Esc nor right click under a finger; the pause has its own line
-      g.setTransform(1, 0, 0, 1, 0, 0); post();
+      const over = m.screen === 'pause' || m.screen === 'end' || m.screen === 'round' || m.paused; cv.style.boxShadow = '0 0 0 100vmax ' + (over ? VEIL : K0); // beside the notches, or above and below on a squarer window: not the bare race
+      g = low.getContext('2d'); g.imageSmoothingEnabled = false; if (over) g.clearRect(0, 0, W, H); hits = []; SCREENS[m.screen](m);
+      if (m.touch && m.back && !over && m.screen !== 'trophy') button('RETOUR', W - 92, 8, 80, 28, true, -1); // no Esc nor right click under a finger; the pause has its own line
+      out.imageSmoothingEnabled = false; out.globalCompositeOperation = 'copy'; out.drawImage(low, 0, 0, cv.width, cv.height); out.globalCompositeOperation = 'source-over'; if (LINES && !over) { out.fillStyle = LINES; out.fillRect(0, 0, cv.width, cv.height); }
     }
     const hide = () => { if (!cv.hidden) { cv.hidden = true; model = null; last = ''; playOnly([]); } }; // (model: its actions belong to a map, which could not leave memory)
     const at = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return hits.slice().reverse().find(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h); };
-    cv.addEventListener('click', e => { const h = at(e); if (!h || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
+    // a tap starts and ends on the same box: the thumb that was steering at the finish does not press what appears under it. Per finger: two thumbs typing the room code overlap
+    const DOWN = {}; cv.addEventListener('pointerdown', e => { DOWN[e.pointerId] = e.button ? null : at(e); });
+    cv.addEventListener('pointerup', e => { const h = at(e), d = DOWN[e.pointerId]; delete DOWN[e.pointerId]; if (!h || !d || h[4] !== d[4] || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (model && model.back) model.back(); });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (model && model.scroll) model.scroll(e.deltaY > 0 ? 1 : -1); }, { passive: false });
     return { draw, hide, get shown() { return !cv.hidden; } };
   };
-})(window);
+  G.MENU_LAND = LAND; G.MENU_SURFACE = SURFACE;
+})(typeof window !== 'undefined' ? window : globalThis);

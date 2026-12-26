@@ -11,5 +11,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store'); super().end_headers()  # always serve the disk version, never the cached one
     def log_message(self, *a): pass
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # 5 by default: a map asks for twenty files at once, and the ones over the limit were refused
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))  # always serves the copy of the game containing this file (worktree included), wherever it is launched from
-http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORT', 8801))), H).serve_forever()
+Server(('127.0.0.1', int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORT', 8801))), H).serve_forever()

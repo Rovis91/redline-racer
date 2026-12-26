@@ -469,6 +469,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   assert(alertCorner(T, 0, 0) === 0, "corner alert when stopped");
   const i = T.S.reduce((b, s, j) => Math.abs(s.k) > Math.abs(T.S[b].k) ? j : b, 0), a = alertCorner(T, (i - 80 + T.n) % T.n, 80); // at 288 km/h, 160 m before the tightest bend (43 m/s)
   assert(Math.sign(a) === Math.sign(T.S[i].k) && Math.abs(a) <= 160, "corner alert: on the side of the tightest bend, at most 160 m ahead");
+  { let lo = i; while (T.S[(lo - 1 + T.n) % T.n].k * Math.sign(a) >= 0.003) lo = (lo - 1 + T.n) % T.n; assert(bendAngle(T, i) > 1 && Math.abs(bendAngle(T, i) - bendAngle(T, lo)) < 1e-9, 'bendAngle: the same bend from its entry and from its middle'); }
   // the distance counts down on approach, 2 m per sample, until the entry (under 10 m), then goes silent once inside
   let p = Math.abs(a), j = (i - 80 + T.n) % T.n;
   for (let d; (d = alertCorner(T, j = (j + 1) % T.n, 80)); p = Math.abs(d)) assert(Math.sign(d) === Math.sign(a) && Math.abs(d) === p - 2, `alerte de virage : ${Math.abs(d)} m after ${p} m`);
@@ -480,6 +481,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   require('../src/engine/lang.js'); const tr = s => translated(s, 'en');
   for (const [fr, en] of [['3E SUR 4', '3RD OF 4'], ['ARRIVEE : 1ER', 'FINISH: 1ST'], ['FANTÔME : OR', 'GHOST: GOLD'], ['RECORD 1\'00"00', 'RECORD 1\'00"00'], ['GRAND PRIX FM', 'GRAND PRIX FM'], ['4,2 KM   TRAFIC', '4.2 KM   TRAFFIC']])
     assert.strictEqual(tr(fr), en, 'traduction de « ' + fr + ' »');
+  assert.deepStrictEqual([1, 2, 3, 4].map(n => ordSuffix(n, 'en')), ['ST', 'ND', 'RD', 'TH'], 'the suffix of a place, alone'); assert.deepStrictEqual([1, 2, 4].map(n => ordSuffix(n, 'fr')), ['ER', 'E', 'E']);
   console.log('OK  traduction anglaise');
 }
 

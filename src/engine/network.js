@@ -16,7 +16,7 @@
 // The ?room=ABCD link opens the lounge directly (see game.js).
 (function (G) {
   if (!G.stepRace) require('./sim.js');
-  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '4.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning
+  const PRE = 'vpr-salon-', MAXJ = 4, DT_SEND = 0.05, H = 1 / 120, V = '5.' + G.CHALLENGE_V; // V: protocol and physics; bump the first number when a message changes meaning, or when the same race no longer runs the same
   const BATCH = 0.1, MOST = 4, SAME = 0.15; // destruction: s between two messages, blows in each; s during which a car against the same thing counts once
   const COAST = 0.5, SILENT = 1.6, LOADING = 15, BACK = 30; // s: without input, the autopilot drives; without any message mid-race, the link is lost; same outside a race, where building a map blocks the page; a dropped player's car waits for them
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => Array.from({ length: 4 }, () => LETTERS[Math.random() * 24 | 0]).join(''); // no I or O: they are confused with 1 and 0
@@ -78,7 +78,7 @@
       seats.forEach((s, i) => send(s.c, { ...m, i })); says({ t: 'lounge', n: NET.n }); };
     const refuse = (c, msg) => { send(c, { t: 'errorMsg', msg }); trash({ destroy: () => c.close() }, 1); return null; };
     function admit(c, m) {
-      if (m.v !== V) return refuse(c, 'VERSIONS DIFFERENTES : RECHARGEZ LA PAGE');
+      if (m.v !== V) return refuse(c, 'VERSIONS DIFFÉRENTES : RECHARGEZ LA PAGE');
       if (typeof m.tok !== 'string' || !/^\w{8,40}$/.test(m.tok)) { c.close(); return null; }
       let s = seats.find(s => s.tok === m.tok); const back = !!s;
       if (s === me || s && s.c && now() - s.heard < SILENT) { c.close(); return null; } // a seat still occupied is not given to anyone else; a player coming back tries again
@@ -150,7 +150,7 @@
       c.on('open', () => send(c, hello()));
       wire(c, m => {
         if (c === link) { fromHost(m); return; } if (NET.lost !== L || !L && p !== scout) return;
-        if (m.t === 'lounge' && m.v === V && carried(m.term) && m.term >= min && (L && L.join || Array.isArray(m.toks) && m.toks.includes(env.tok))) { if (L && L.claim) { L.alive = now(); tries(); } else adopts(c, p, m); } else if (L && m.t === 'errorMsg') fails(m.msg); else if (L && m.t === 'lounge' && m.v !== V) fails('VERSIONS DIFFERENTES : RECHARGEZ LA PAGE');
+        if (m.t === 'lounge' && m.v === V && carried(m.term) && m.term >= min && (L && L.join || Array.isArray(m.toks) && m.toks.includes(env.tok))) { if (L && L.claim) { L.alive = now(); tries(); } else adopts(c, p, m); } else if (L && m.t === 'errorMsg') fails(m.msg); else if (L && m.t === 'lounge' && m.v !== V) fails('VERSIONS DIFFÉRENTES : RECHARGEZ LA PAGE');
       }, () => { c.gone = true; if (c === link) loses(); });
     }
     function adopts(c, p, m) {
@@ -199,7 +199,7 @@
     }
     function lostTick(t) {
       const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen;
-      if (t - L.t0 > (L.join ? 7 : BACK)) { fails(a ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RESEAU' : !L.online ? 'RESEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
+      if (t - L.t0 > (L.join ? 7 : BACK)) { fails(a ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RÉSEAU' : !L.online ? 'RÉSEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
       if (L.join) { if (t - L.tTry > 0.5 && L.calls.some(c => c.gone)) tries(); return; } // turned away: the host has not yet noticed that this player had left
       if (L.claim && L.tOpen) { if (a) { L.alive = t; tries(); } else if (L.dead || wait > 1.2) takesOver(); } // having obtained the address proves this player is online: if the old host does not answer, it is the one that is gone
       else if (a ? t - L.tTry > 10 : t - L.tTry > 4 || claims(L, t) && !L.claim || L.tOpen && t - L.tTry > 0.5 && L.calls.every(c => c.gone)) tries();
@@ -271,11 +271,11 @@
     }
 
     // ---------- opening, closing, clock ----------
-    function begins(ev, role, code) { closeBrowser(); const e = ++attempt; Object.assign(NET, { ev, role, code }); tTick = heard = now(); return f => env.load(() => { if (attempt === e) { f(); env.wake(); } }, () => { if (attempt === e) fails('RESEAU INDISPONIBLE'); }); } // e: the lounge may have been left during the download
+    function begins(ev, role, code) { closeBrowser(); const e = ++attempt; Object.assign(NET, { ev, role, code }); tTick = heard = now(); return f => env.load(() => { if (attempt === e) { f(); env.wake(); } }, () => { if (attempt === e) fails('RÉSEAU INDISPONIBLE'); }); } // e: the lounge may have been left during the download
     function hosting(ev, tried = 0) {
       const load = begins(ev, 'hostRole', letters()); seats = [me = newSeat(env.tok)]; NET.self = 0; term = 0;
       load(() => { const p = serves(env.peer(slot(0))); let open = false; opening = now(); p.on('open', () => { open = true; opening = 0; });
-        p.on('error', e => { if (open || main !== p || !host()) return; if (e.type === 'unavailable-id' && tried < 5) hosting(ev, tried + 1); else fails('RESEAU INDISPONIBLE'); }); }); // code already taken: another one
+        p.on('error', e => { if (open || main !== p || !host()) return; if (e.type === 'unavailable-id' && tried < 5) hosting(ev, tried + 1); else fails('RÉSEAU INDISPONIBLE'); }); }); // code already taken: another one
       return NET.code;
     }
     function joinLounge(code, ev) {
@@ -296,7 +296,7 @@
       if (slept > 1.5) { heard += slept; seats.forEach(s => { s.heard += slept; s.gone += slept; }); if (NET.lost) NET.lost.t0 += slept; } // this page was blocked (map being built): the others' messages are waiting, they were not silent
       if (t - tHb > 0.5) { tHb = t; const hb = { t: 'hb', hid: env.hidden() }; toAll(hb); send(link, hb); }
       if (NET.lost) { if (NET.lost.peer) lostTick(t); }
-      else if (host()) { if (opening && t - opening > 7) fails('RESEAU INDISPONIBLE'); else if (main) hostTick(t); }
+      else if (host()) { if (opening && t - opening > 7) fails('RÉSEAU INDISPONIBLE'); else if (main) hostTick(t); }
       else if (link && t - heard > (NET.racing && NET.started && NET.R ? SILENT : LOADING)) loses();
       return true;
     }

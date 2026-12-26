@@ -2,7 +2,7 @@
 // SEED=7 node test-online.js: another draw of delays and losses.
 const assert = require('assert'), { fakeNet } = require('./fake-peers.js');
 const THREE = require('../vendor/three/three.module.js'); require('../src/engine/sim.js'); require('../src/engine/network.js');
-const T = buildTrack(THREE, MAP_DEF), H = 1 / 120;
+const H = 1 / 120; let T = buildTrack(THREE, MAP_DEF); // the track of the rooms opened from now on
 
 // a room of n players on one network. Each: { m: its browser, NET, R: its race, on: racing, inp: its driving (null = autopilot), log: messages for the player }
 function room(n, seed = +process.env.SEED || 1) {
@@ -52,6 +52,14 @@ const hosts = w => w.P.filter(p => !p.m.dead && p.NET.role === 'hostRole'), orde
   for (const p of w.P) assert.deepStrictEqual(p.R.glob.map(c => c.ending.toFixed(3)), a.R.glob.map(c => c.ending.toFixed(3)), 'finish times');
   a.NET.stop(); w.wait(2); assert([b, c].every(p => !p.NET.racing && !p.R), 'back to the room');
   console.log(`OK  online: race at 150 ms, 50 ms jitter, 5 % loss, 5 s cut (back ${back.toFixed(1)} s after it); same ranking everywhere, steering at once`);
+}
+
+{ // trucks: a guest meets them where the host has them, over a bad network and through a change of host, and drives around them; same finish for everyone
+  const city = T; T = buildTrack(THREE, MAPS.find(M => M.id === 'paris')); const w = room(3), [a, b, c] = w.P; w.P.forEach(p => { p.laps = 1; p.inp = c => autopilot(c, T, 1, traffic(T, p.R.t)); }); race(w, 6);
+  let far = 0, pairs = 0; const near = (p, q) => { if (!p.R || !q.R || p.m.dead || q.m.dead || p.NET.lost || q.NET.lost || Math.abs(p.R.t - q.R.t) > 0.5) return; const at = traffic(T, p.R.t).map(k => [k.x, k.z]), v = T.trucks[0].v; pairs++; traffic(T, q.R.t).forEach((k, i) => { far = Math.max(far, Math.hypot(k.x - at[i][0], k.z - at[i][1]) - v * Math.abs(p.R.t - q.R.t)); }); };
+  w.each = () => { near(a, b); near(b, c); }; w.wait(20); a.NET.leaves(); a.m.close(); w.until(() => hosts(w).length === 1 && [b, c].every(p => !p.NET.lost), 6, 'takeover'); const h = hosts(w)[0]; w.until(() => h.R.done, 120, 'finish'); w.wait(1);
+  assert(pairs > 500 && far < 1, `trucks ${far.toFixed(2)} m apart from one player to the other (${pairs})`); assert.deepStrictEqual([b, c].map(p => p.R.done && order(p.R)), Array(2).fill(order(h.R)), 'ranking'); assert.deepStrictEqual(b.R.glob.map(c => c.ending.toFixed(3)), c.R.glob.map(c => c.ending.toFixed(3)), 'finish times'); T = city;
+  console.log('OK  online: the same trucks for everyone, through a change of host');
 }
 
 // the host leaves mid-race with three guests: resumed in under 5 s, positions and laps kept, one host. Tab closed, then vanished without a word
@@ -111,7 +119,7 @@ for (const how of ['close', 'crash']) {
   w = room(3); w.P[0].NET.closeBrowser(); w.wait(3); assert.deepStrictEqual(w.P.map(p => [p.NET.role, p.NET.n]), [[null, 1], ['hostRole', 2], ['guest', 2]], 'the room survives its host');
   const late = w.add('joueur09'); late.NET.joinLounge(w.P[1].NET.code, late.ev); w.until(() => late.NET.self === 2, 6, 'the code still works'); late.NET.closeBrowser(); w.wait(1); assert.strictEqual(w.P[1].NET.n, 2);
   race(w, 1); const z = w.add('joueur08'); z.NET.joinLounge(w.P[1].NET.code, z.ev); w.wait(3); assert.strictEqual(z.log.at(-1).msg, 'COURSE EN COURS');
-  const y = w.add('joueur07'); y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'SALON INTROUVABLE'); y.m.cutUntil = w.net.t + 99; y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'RESEAU INDISPONIBLE');
+  const y = w.add('joueur07'); y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'SALON INTROUVABLE'); y.m.cutUntil = w.net.t + 99; y.NET.joinLounge('ZZZZ', y.ev); w.wait(11); assert.strictEqual(y.log.at(-1).msg, 'RÉSEAU INDISPONIBLE');
   w.P[2].m.cutUntil = w.net.t + 45; w.wait(40); assert.strictEqual(w.P[2].NET.role, null, 'gives up after 30 s'); assert.deepStrictEqual(hosts(w), [w.P[1]]); assert(w.P[1].R.t > 40, 'the others finish their race');
   w = room(3); race(w, 2); w.P[0].m.unplug(); w.wait(5); w.P[2].m.cutUntil = w.net.t + 4; w.wait(4); w.until(() => !w.P[2].NET.lost, 8, 'a guest returns to a host that had lost the signalling server'); w.wait(1); assert.deepStrictEqual(hosts(w), [w.P[0]]); assert.strictEqual(w.P[2].NET.self, 2);
   console.log('OK  online: host lost before the start and in the room, refusals, cut of more than 30 s');

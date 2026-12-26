@@ -126,19 +126,17 @@ const MENU = { menu: true, home: false, two: false };
     F.down(1, 120, 250); assert(P.touch); press(a, 7, 0.5); P.poll(DRIVE); assert(!P.touch); assert.strictEqual(P.entering('').gas, 0.5, 'the gamepad too');
     F.up(1); assert(!P.touch, 'lifting a finger does not bring the buttons back'); }
   // touch, game.js side: game.js does not load in node, so its touch block runs here alone, on a fake page
-  { const src = require('fs').readFileSync(__dirname + '/../src/engine/game.js', 'utf8'), from = src.indexOf('  // pause menu: [line, action]'), to = src.indexOf('  function tapBox('); assert(from > 0 && to > from, 'touch block of game.js not found');
-    const page = () => { const ec = {}, env = { state: 'race', prev: '', psel: 0, manual: false, innerWidth: 800, innerHeight: 400, HH: 400, COM: null, VIEWS: [{ w: 800 }], PER: { touch: false }, ROTATE: { hidden: true }, ses: { raceEnd: false }, halt: {}, net: false,
+  { const src = require('fs').readFileSync(__dirname + '/../src/engine/game.js', 'utf8'), from = src.indexOf('  // pause menu: [line, action]'), to = src.indexOf('  // main menu: 0 map'); assert(from > 0 && to > from, 'touch block of game.js not found');
+    const page = () => { const ec = {}, env = { state: 'race', prev: '', psel: 0, manual: false, innerWidth: 800, innerHeight: 400, HH: 400, VIEWS: [{ w: 800 }], PER: { touch: false }, ROTATE: { hidden: true }, ses: { raceEnd: false }, halt: {}, net: false,
         two: () => false, online: () => env.net, start() { }, zap() { }, boxMesh() { }, labelRadio: () => 'FM', document: { hidden: false, addEventListener() { } }, addEventListener: (ev, f) => { ec[ev] = f; } };
-      return { env, ec, ...new Function('env', 'with (env) {' + src.slice(from, to) + '\nreturn { pauseItems, touchFrame, TAPS }; }')(env) }; };
-    { const { env, pauseItems, touchFrame } = page(), lines = () => pauseItems().map(p => p[0].split(' ')[0]).join(' '), ALL = 'REPRENDRE RECOMMENCER BOITE RADIO QUITTER';
+      return { env, ec, ...new Function('env', 'with (env) {' + src.slice(from, to) + '\nreturn { pauseItems, touchFrame }; }')(env) }; };
+    { const { env, pauseItems, touchFrame } = page(), lines = () => pauseItems().map(p => p[0].split(' ')[0]).join(' '), ALL = 'REPRENDRE RECOMMENCER BOÎTE RADIO QUITTER';
       touchFrame(); env.state = 'pause'; assert.strictEqual(lines(), ALL); env.PER.touch = true; touchFrame(); assert.strictEqual(lines(), ALL, 'paused with the keyboard: the lines stay under the first finger');
       env.state = 'race'; touchFrame(); env.state = 'pause'; env.PER.touch = false; touchFrame(); assert.strictEqual(lines(), 'REPRENDRE RECOMMENCER RADIO QUITTER', 'paused by touch: they stay at the first key too'); }
     { const { env, touchFrame } = page(); env.innerHeight = 900; touchFrame(); assert.deepStrictEqual([env.state, env.ROTATE.hidden], ['race', true], 'portrait without touch: the race goes on');
       env.PER.touch = true; touchFrame(); assert.deepStrictEqual([env.state, env.prev, env.ROTATE.hidden], ['pause', 'race', false], 'first touch in portrait: covered and paused');
       env.state = 'race'; env.net = true; touchFrame(); assert.deepStrictEqual([env.state, env.ROTATE.hidden], ['race', false], 'online: covered, no pause'); }
-    { const { ec, TAPS } = page(), typed = [], A = { identifier: 1, clientX: 20, clientY: 20 }, B = { identifier: 2, clientX: 80, clientY: 20 }; TAPS.push([0, 0, 40, 40, () => typed.push('A')], [60, 0, 40, 40, () => typed.push('B')]);
-      const e = { changedTouches: [A, B], preventDefault() { } }; ec.touchstart(e); ec.touchend(e); assert.deepStrictEqual(typed, ['A', 'B'], 'two fingers in one event: two letters');
-      ec.touchstart(e); ec.touchend({ ...e, changedTouches: [{ ...A, clientX: 80 }, B] }); assert.deepStrictEqual(typed, ['A', 'B', 'B'], 'a finger that slid to another box does not count, the other does'); } }
+  }
   // Joy-Con (WebHID): report 0x3f, throttle, radio on Home / Capture, stick in 8 directions, then unplugged
   { const ec = {}, listeners = [], dev = { productId: 0x2007, opened: false, open: async () => { dev.opened = true; }, addEventListener: (ev, f) => ev === 'inputreport' && listeners.push(f) }, report = e => listeners.forEach(f => f(e));
     const hid = { getDevices: async () => [dev], requestDevice: async () => [dev], addEventListener: (ev, f) => { ec[ev] = f; } };

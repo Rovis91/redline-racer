@@ -84,7 +84,7 @@
       else { const u = Math.min(1, (t + 3) / TD); y = H * (1 - u) * (0.35 + 0.65 * (1 - u)); want = u < 1 ? 1 : 0;           // descent: it is already 3 s down when the car comes out of the hall; it slows all the way to the pad
         if (u > 0.78 && u < 1) ring(dt); if (u >= 1 && once(ev, 'down')) snd('thumpLune', padP, 1, 1200); }
       thr += (want - thr) * Math.min(1, dt * (want ? 5 : 2.5)); ship.visible = show; ship.position.y = shipP.y = padP.y + y;
-      flame.scale.set(0.6 + 0.4 * thr, thr * (0.85 + 0.15 * Math.sin(CLK * 31)), 0.6 + 0.4 * thr); flame.visible = thr > 0.03; flare.f = () => show ? thr * (0.85 + 0.15 * Math.sin(CLK * 23)) : 0; sRumble.vol = show ? 0.8 * thr * thr : 0; });
+      flame.scale.set(0.6 + 0.4 * thr, thr * (0.85 + 0.15 * Math.sin(CLK * 31)), 0.6 + 0.4 * thr); flame.visible = thr > 0.03; flare.f = () => show ? thr * (0.85 + 0.15 * Math.sin(CLK * 23)) : 0; sRumble.vol = show ? 0.4 * thr * thr : 0; });
     let acc = 0; function ring(dt) { for (acc += dt * 40; acc > 1; acc--) { const a = Math.random() * 6.283, v = 14 + Math.random() * 14; grain(padP.x + Math.cos(a) * 6, padP.y + 0.4, padP.z + Math.sin(a) * 6, Math.cos(a) * v, 1.5 + Math.random() * 5, Math.sin(a) * v, 2.5 + Math.random() * 2.5, 0xc4c8d2, padP.y - 0.9, 3, 7); } } }
 
   // ---------- the cargo crawler (Z1-10): a slab-sided carrier creeps toward the car along the service lane on the left of the base, a steady amber light on its cab, a few grains falling off its wheels ----------

@@ -140,15 +140,15 @@ window.DESTRUCTION.walls = K => {
     const f = m.force / strength(rows[r]), l = [], chipped = []; let fell = [];
     for (let k = -3; k <= 3; k++) { const q = next(r, k), R = rows[q], was = worn[q]; if (!R.hi || down[q]) continue; const now = worn[q] = Math.min(R.holds ? 0.9 : 2, was + f * f * SPREAD[Math.abs(k)]); l.push(q);
       if (now >= 1) { fell.push(q); continue; } const brittle = R.mat !== 'metal';
-      if (brittle) for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s) cracks(R, s); if (!brittle && !R.holds) lean[q] = 0.5 * Math.min(1, now); // metal bends
+      if (brittle && R.mat !== 'snow') for (const s of [0.2, 0.45, 0.7]) if (was < s && now >= s) cracks(R, s); if (!brittle && !R.holds) lean[q] = 0.5 * Math.min(1, now); // metal bends
       if (now > 0.5 && !R.holds) { cap[q] = R.hi - (R.hi - R.foot) * (now - 0.4) * (0.25 + 0.7 * chance(q, 2)) * (brittle ? 1 : 0.4); if (was <= 0.5) { chipped.push(R); crumbs(R, 5, m.force); blocks(R, 1, m); } } }
     if (fell.includes(r)) fell = [...new Set([...fell, ...around(r, 1).filter(q => rows[q].hi && !rows[q].holds && !down[q])])]; // an opening is never narrower than two samples
     for (const q of fell) { const R = rows[q]; worn[q] = 1; down[q] = 1; cap[q] = Math.max(0.12 + 0.12 * chance(q, 3), R.foot); lean[q] = R.foot ? 0 : 0.15; dz[q] = Math.min(dz[q], 0.15); crumbs(R, 6, m.force); blocks(R, 5, m); }
     if (fell.length) { const gone = new Set(fell.flatMap(q => around(q, 1))), close = new Set(fell.flatMap(q => around(q, 4))); for (let n = 0; n < MN; n++) if (close.has(mK[n * 2]) || close.has(mK[n * 2 + 1])) { const o = n * 24; if ([0, 6, 12, 18].some(v => gone.has(rowOf(mB[o + v], mB[o + v + 1], mB[o + v + 2])))) mB.fill(0, o, o + 24); } } // no paint nor crack on what is broken off (a crack runs over several rows)
     for (const q of fell) if (rows[q].mat !== 'metal') for (const s of [-1, 1]) if (!down[next(q, s)] && rows[next(q, s)].hi) blocks(rows[q], 3, m, s); // the broken end of what still stands
     if (l.length) written(l.concat(fell));
-    if (chipped.length) K.scenery.topples(chipped); if (!fell.length) return; for (const q of fell) for (const t of rows[q].tris) if (Array.from({ length: t.n }, (_, k) => next(t.r, k)).every(k => down[k] && rows[k].foot < LOW)) K.scenery.solid.open(t.id, true);
-    K.scenery.opened(fell.map(q => rows[q])); if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat); }
+    if (chipped.length) K.scenery.topples(chipped); if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat, m.force * (fell.length ? 1 : 0.5), m.x, m.z); if (!fell.length) return; for (const q of fell) for (const t of rows[q].tris) if (Array.from({ length: t.n }, (_, k) => next(t.r, k)).every(k => down[k] && rows[k].foot < LOW)) K.scenery.solid.open(t.id, true);
+    K.scenery.opened(fell.map(q => rows[q])); }
 
   // ---------- blocks: what falls off a wall, one mesh, tinted like it. BLOCKS: about 70 openings before the first one loses its rubble ----------
   const BLOCKS = 1600, pool = [], live = [], m4 = new THREE.Matrix4(), hue = new THREE.Color(), eu = new THREE.Euler(); let nb = 0;
@@ -164,11 +164,11 @@ window.DESTRUCTION.walls = K => {
   // side: heaped against the wall that still stands on that side
   function blocks(R, n, m, side) { const metal = R.mat === 'metal', color = tintOf(R.skin), thin = metal || R.fill > 0.75 ? 1 : 0.3; // small pieces, close to the edge, from a rail of posts and rope
     for (let j = 0; j < n; j++) { const flies = side ? 0 : j >= 3 || n === 1, k = nb++ % BLOCKS, s = 0.7 + Math.random() * 0.6, b = pool[k] || (pool[k] = { k, p: new V3(), v: new V3(), w: new V3(), q: new THREE.Quaternion(), size: new V3(), kind: FALL.object }); const i = live.indexOf(b); if (i >= 0) live.splice(i, 1);
-      if (metal) b.size.set(flies ? 0.9 * s : 1.5 * s, 0.05, 0.3); else b.size.set(0.5 * s, 0.34 * s, 0.42 * s).multiplyScalar(clamp(R.hi, 0.7, 1.4) * (flies ? 0.7 : 1) * thin);
+      if (metal) b.size.set(flies ? 0.9 * s : 1.5 * s, 0.05, 0.3); else b.size.set(0.5 * s, 0.34 * s, 0.42 * s).multiplyScalar(clamp(R.hi, 0.7, 1.4) * (flies ? 0.7 : 1) * (R.mat === 'snow' ? 0.6 : thin)); // snow crumbles: small lumps
       const a = side ? side * (R.first === N ? -1 : 1) * (0.7 + 0.35 * j) : jit(T.len / N), o = flies ? 0.5 : side ? 0.15 + Math.random() * 0.2 : (0.25 + Math.random() * 0.5) * thin, push = flies ? 1.5 + m.force * (0.1 + Math.random() * 0.2) : 0.4;
       b.R = R; b.stays = !flies; b.h = b.size.y / 2; b.r = metal ? 0.15 : b.size.x / 2; b.idx = R.i; b.t = 0; b.asleep = false;
       b.p.set(R.x + R.nx * o - R.nz * a, R.y + R.foot + (R.hi - R.foot) * (0.4 + 0.5 * Math.random()), R.z + R.nz * o + R.nx * a); b.p.y = Math.max(b.p.y, K.scenery.floorAt(b, b.p.x, R.y + R.hi, b.p.z) + b.h); /* not inside the broken end or the bank */ b.v.set(R.nx * push + m.car.vx * (flies ? 0.25 : 0.05), flies ? 1.5 + Math.random() * 2.5 : 0.5, R.nz * push + m.car.vz * (flies ? 0.25 : 0.05)); b.w.set(jit(8), jit(8), jit(8)); b.q.setFromEuler(metal ? eu.set(0, Math.atan2(-R.nx, -R.nz) + jit(0.5), 0) : eu.set(jit(6), jit(6), jit(6)));
-      im.setColorAt(k, hue.set(color).multiplyScalar(0.95 + Math.random() * 0.4)); im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
+      im.setColorAt(k, hue.set(color).multiplyScalar((0.95 + Math.random() * 0.4) * (R.mat === 'snow' ? 1.7 : 1))); /* snow: the speckle fades into white */ im.instanceColor.needsUpdate = true; im.count = Math.max(im.count, k + 1); im.visible = true; live.push(b); put(b); }
     while (live.length > (K.views.length > 1 ? 12 : 24)) { const b = live.shift(); for (let k = 0; k < 120 && !flight(b, 1 / 20); k++); rests(b); } }
   const landing = b => K.scenery.floorAt(b, b.p.x, b.p.y, b.p.z, 0.6 + Math.max(0, -b.v.y) / 20) /* from above its last step, 1/20 s at most: it never crosses a floor */, was = new V3();
   // one step of a block: it stays outside the edge (the cars drive inside), stops at what holds, breaks what does not
@@ -193,7 +193,7 @@ window.DESTRUCTION.walls = K => {
   // how far outside the edge the face of the wall is at (x, z) and height y, or null: nothing to paint
   const face = (R, x, y, z) => { const o = lat(R, x, z), a = Math.min(0, o) - 0.1, p = d => [x + R.nx * (d - o), y, z + R.nz * (d - o)], t = K.scenery.solid.cast(p(a), p(1.2)); return t < 0 ? null : a + t * (1.2 - a) - 0.04 - moved(R, x, z, y - R.y).o; }; // (where it was built: moved() brings the paint along)
   function mark(c, sg, vn) { // contact of car c with the wall on side sg (+1: z > 0 of the track, to the left of the normal); vn = normal speed, higher band if strong
-    const r = contact(c, sg), R = rows[r], o0 = lat(R, c.x, c.z); if (o0 < -1.6 || down[r]) return; const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), f = [y0, y0 + h].map(y => face(R, c.x, y, c.z)); if (f.includes(null) || Math.abs(f[1] - f[0]) > h * 0.4) return; /* a bank of earth takes no paint */ const o = Math.min(...f) - o0, x = c.x + R.nx * o, z = c.z + R.nz * o, L = MK.get(c), t = K.time;
+    const r = contact(c, sg), R = rows[r], o0 = lat(R, c.x, c.z); if (o0 < -1.6 || down[r] || R.mat === 'snow') return; /* snow takes no paint */ const y0 = c.y + 0.3, h = 0.1 + Math.min(0.3, vn * 0.02), f = [y0, y0 + h].map(y => face(R, c.x, y, c.z)); if (f.includes(null) || Math.abs(f[1] - f[0]) > h * 0.4) return; /* a bank of earth takes no paint */ const o = Math.min(...f) - o0, x = c.x + R.nx * o, z = c.z + R.nz * o, L = MK.get(c), t = K.time;
     let a, b, ra, rb; if (L && rows[L.r].first === R.first && t - L.t < 0.3 && Math.hypot(x - L.x, z - L.z) < 3) { if (Math.hypot(x - L.x, z - L.z) < 0.5) return; a = [L.x, L.z]; b = [x, z]; ra = L.r; rb = r; }
     else { const w = 0.25 + Math.min(0.5, vn * 0.03); a = [x + R.nz * w, z - R.nx * w]; b = [x - R.nz * w, z + R.nx * w]; ra = rb = r; } // a single impact: a spot; a rubbing: a streak
     MK.set(c, { x, z, r, t }); const col = model(c).userData.col || BLACKP;
@@ -207,7 +207,7 @@ window.DESTRUCTION.walls = K => {
       laid(R.r, R.r, seg.slice(0, 2).map(p => [p, dark])); laid(R.r, R.r, seg.slice(2).map(p => [p, dark])); } mSend(); }
 
   const breaking = () => !!(K.race && (K.race.broken || K.race.light));
-  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking() && m.force > 5) wears(r, m); }
+  function impact(m) { if (m.source !== 'wall' || m.force <= 3) return; const r = contact(m.car, m.side); mark(m.car, m.side, m.force); if (!rows[r].hi) return; wallTwists(r, m.force); if (breaking() && m.force > 5) wears(r, m); else if (K.scenery.heard(m.x, m.z)) K.sound(rows[r].mat, m.force * 0.5, m.x, m.z); } // a wall that holds is heard too
   function frame(dt, cars) { for (const c of cars) if (c.rub && !c.out && Math.hypot(c.vx, c.vz) >= 3) mark(c, Math.sign(c.d) || 1, 0); // along a wall: a paint trail (head-on hits go through impact)
     let n = 0; for (const b of live) { if (flight(b, dt)) rests(b); else { live[n++] = b; put(b); } } live.length = n;
     staleT -= dt; if (stale && staleT <= 0) { stale = false; staleT = 0.3; K.shadowsStale(); } } // redrawing the fixed shadows is dear

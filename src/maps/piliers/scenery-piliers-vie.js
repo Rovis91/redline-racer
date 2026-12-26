@@ -134,6 +134,7 @@
     if (SITES.lip) L.push({ p: V(SITES.lip), sound: 'waterfall', r: 140, vol: 0.18 }); if (SITES.cascade) L.push({ p: V(SITES.cascade), sound: 'waterfall', r: 90, vol: 0.25 });
     if (SITES.station) L.push({ p: V(SITES.station), sound: 'turbine', r: 60, vol: 0.08 }); if (SITES.lift) L.push({ p: V(new V3(3, 2, 0).applyMatrix4(SITES.lift[0]).toArray()), sound: 'turbine', r: 40, vol: 0.05 });
     { const s = S[2005], [x, z] = edgePt(s, 1, s.w + 16); L.push({ p: { x, y: s.y, z }, sound: 'turbine', r: 60, vol: 0.05 }); } // the coaches idling in the park
+    { const along = [832, 2702, 3084, 3200, 3424].map(i => { const s = at(i), [x, z] = edgePt(s, -1, s.w + 16); return [x, s.y + 2, z]; }); L.push({ along, sound: 'fans', r: 80, vol: 0.35 }, { along, hit: 'cheer', every: [3, 7], r: 80, vol: 0.9 }); } // the visitors on the platforms over the void
     SOUND.spots('piliers', L);
     // a bell every 14 to 22 s at the nearest of the three places when it is within 250 m; chimes under the eaves of the ledge temple
     const BELLS = [S[235], S[1310], { x: 1050, y: 283, z: -262 }].map(s => ({ x: s.x, y: s.y, z: s.z })); let tb = 6, tc = 3;

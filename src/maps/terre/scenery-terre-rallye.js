@@ -45,6 +45,7 @@
     // over pts 18-22, the television helicopter at 26 m above the right edge of the road, nose towards it: it sways, the rotor turns
     const dress = (geo, dyn) => { const me = new THREE.Mesh(geo, MAT.matiere); if (dyn) me.userData.dyn = 1; return me; }, sH = m(PLACERS.pt(h, 20)), [hx, hz] = PLACERS.edgePt(sH, 1, 5), heli = new THREE.Group(), rotor = new THREE.Group(), hy = sH.y + 26; heli.userData.dyn = 1; h.scene.add(heli); // dyn: it moves, outside the fixed scenery merge (game.js)
     heli.position.set(hx, hy, hz); heli.rotation.y = h.across(sH) + Math.PI; rotor.position.set(-0.3, 1.75, 0); heli.add(dress(solid('@helico', { coque: 0xe8482a, blanc: 0xf4f0e0 })), rotor); h.pose('rotorHeli', { rotorBlade: h.mat('matGray'), chassis: h.mat('matGray') }, rotor);
+    if (window.SOUND) { const stands = GR.map(([i, sd]) => { const [x, z, , s] = side(i, sd, 9); return [x, s.y + 2, z]; }); SOUND.spots(h.M.id, [{ p: heli.position, sound: 'chopper', r: 260, vol: 0.45 }, { along: stands, sound: 'fans', r: 110, vol: 0.34 }, { along: stands, hit: 'cheer', every: [4, 9], r: 110, vol: 0.8 }, { along: stands, hit: 'toot', every: [9, 20], r: 140, vol: 0.8 }]); } // the public on the banks
     return (dt, now) => { rotor.rotation.y = now * 0.025; heli.position.y = hy + Math.sin(now * 0.0011) * 0.6; heli.rotation.z = Math.sin(now * 0.0007) * 0.05; };
   };
 })();

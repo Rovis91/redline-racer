@@ -19,7 +19,7 @@ for (const id of ['ville', 'perse', 'stade', 'touge']) { const T = buildTrack(TH
 // materials: complete rows; more pieces are kept than may be in flight (the pool reuses only pieces at rest)
 assert(KEPT > MOVING);
 for (const k of ['glass', 'wood', 'metal', 'concrete', 'stone', 'fabric', 'plants']) assert(MATERIALS[k], 'material ' + k);
-for (const [k, m] of Object.entries(MATERIALS)) { assert(m.strength > 0 && m.dust.length === 3 && (m.sound.tones || m.sound.noise), k + ' is incomplete'); assert(m.fragment.n <= MOVING && m.fragment.lie > 0, k + ': fragments'); }
+for (const [k, m] of Object.entries(MATERIALS)) { assert(m.strength > 0 && m.dust.length === 3 && (m.sound.take ? m.sound.level > 0 : m.sound.tones || m.sound.noise), k + ' is incomplete'); assert(m.fragment.n <= MOVING && m.fragment.lie > 0, k + ': fragments'); }
 // impact messages
 { const T = buildTrack(THREE, MAPS.find(m => m.id === 'ville')), s = T.S[30], at = (d, o) => ({ x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, idx: 30, th: 0, vx: 0, vz: 0, hit: 0, bump: 0, edge: 1, ...o });
   assert.strictEqual(impacts(at(0, {}), T, 5, 0).length, 0, 'nothing happened: no message');

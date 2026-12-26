@@ -1,12 +1,12 @@
 /* Common tool style (editor.html, listen.html): a studio rack in the game's colors.
    Design choice: the game's pixel font for labels, a fixed-width font for values, square corners, bevelled buttons (no glow or rounding),
    the game's yellow for what is active, cyan only for selection. */
-@font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Redline Arcade"; src: url(fonts/redline-arcade.woff2) format("woff2"); font-display: swap; }
 :root {
   color-scheme: dark; /* dropdowns, scrollbars and browser dialogs in dark */
   --fond: #0b0b10; --carte: #14141c; --champ: #1c1c28; --bord: #2a2a38; --bord2: #3f3f52; --ombre: #050508;
   --texte: #ecece6; --doux: #a8a8b4; --jaune: #fcee0a; --cyan: #00f0ff; --vert: #40ff80; --rouge: #ff2a4f;
-  --pixel: "Press Start 2P", ui-monospace, monospace; --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  --pixel: "Redline Arcade", ui-monospace, monospace; --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }

@@ -212,6 +212,7 @@
       // nothing changes for the physics or for the ghost. It stays in the channel, under the bridge between two piers (z = 342: piers at 312 and 372) ----------
       const cabo = new THREE.Group(); cabo.userData.dyn = 1; h.scene.add(cabo); cabo.position.y = -3;
       set(dress('navireWangan', nav(0x2e5a3a, 0xe8e4dc), 170, 'containers', bays(170, 3).map(n => Math.min(4, n)), 24 / 26, 0.68), [[0, 0, 0]], cabo); weld(h, cabo);
+      if (window.SOUND) SOUND.spots(h.M.id, [{ p: cabo.position, sound: 'dieselArea51', r: 260, vol: 0.45 }, { p: { x: 620, y: 3, z: 30 }, sound: 'fans', r: 160, vol: 0.4 }, { p: { x: 620, y: 3, z: 30 }, hit: 'cheer', every: [4, 9], r: 160, vol: 0.9 }]); // its engine, felt on the bridge; the people at the foot of the wheel
       { const lp = [79, 16, 0, -73, 25.5, 0, -85, 9, 0]; for (let x = -60; x <= 70; x += 6) lp.push(x, 8.2, -12.2, x, 8.2, 12.2); // masthead and stern lights, bridge ramps: the coaster is seen at night, from afar
         const fc = new THREE.BufferGeometry(); fc.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const pc = new THREE.Points(fc, new THREE.PointsMaterial({ color: 0xfff2d0, size: 2.5, sizeAttenuation: false, fog: false })); pc.frustumCulled = false; cabo.add(pc);
@@ -304,7 +305,7 @@
         boxMesh(h, M('streetVille'), nx * 58, 0.3, nz * 58, x0 + nx * 29, -0.45, z0 + nz * 29);
         const rv = []; // street lamps at the crossroads, near the road
         for (let a = 0; a <= nx; a++) for (let b = 0; b <= nz; b++) for (const [dx, dz] of [[-9, -9], [9, 9]]) { const x = x0 + a * 58 + dx, z = z0 + b * 58 + dz, d = g.dAt(x, z);
-          if (d < W + 4 || d > 150 || tl.some(l => l.some(t => Math.abs(x - t[0]) < t[4] / 2 + 1 && Math.abs(z - t[2]) < t[6] / 2 + 1))) continue; rv.push([x, -0.3, z, Math.atan2(-dz, dx)]); if (d < 60) h.emis(near(h, x, z), x, 6, z, 0xffd8a0, 26, 1.4); }
+          if (d < W + 4 || d > 150 || tl.some(l => l.some(t => Math.abs(x - t[0]) < t[4] / 2 + 1 && Math.abs(z - t[2]) < t[6] / 2 + 1))) continue; const y = x > x0 && x < x0 + nx * 58 && z > z0 && z < z0 + nz * 58 ? -0.3 : Math.min(-0.3, g.hAt(x, z)); /* past the edge of the streets: on the terrain */ rv.push([x, y, z, Math.atan2(-dz, dx)]); if (d < 60) h.emis(near(h, x, z), x, y + 6.3, z, 0xffd8a0, 26, 1.4); }
         insts(h, 'streetlampStreet', { shaft: M('matGray'), lampObj: M('lampObj', GLOW) }, rv); }
       // ---------- noise barriers, where the road passes closest to the flats: the left side of the climb to the bridge, then both ends of the last bend. Perforated panels, tinted glazing, leaning posts every 4 m ----------
       { const panel = h.mat('ecranWangan', { side: THREE.DoubleSide }), posts = [], span = (a, b, sd) => { const i0 = near(h, ...a), n = (near(h, ...b) - i0 + N) % N; h.ribbon(i0, n, sd * (W + 1.2), 0, sd * (W + 1.2), 3, panel, 4); h.ribbon(i0, n, sd * (W + 1.2), 3, sd * (W + 0.6), 3.9, h.mat('metalPale', { c: 0x9aa4ac, side: THREE.DoubleSide }), 4); for (let k = 0; k <= n; k += 2) { const s = S[(i0 + k) % N], [x, z] = edgePt(s, sd, W + 1.35); posts.push([x, s.y, z, Math.atan2(s.tx * sd, s.tz * sd)]); } };
@@ -492,9 +493,8 @@
         for (let k = 0; k < NN; k++) { const a = k / NN * 6.2832 + rotor.rotation.z; dn.position.set(Math.cos(a) * RR, Math.sin(a) * RR - 0.4, 0); dn.updateMatrix(); for (const m of gondolas) m.setMatrixAt(k, dn.matrix); } // the gondola hangs below the rim, always plumb
         for (const m of gondolas) m.instanceMatrix.needsUpdate = true;
         for (const [p, ph] of passers) loopSec(now * 0.007 / LB + ph, p); // 7 m/s
-        const vis = h.time() >= 0; for (const m of viewed) m.visible = vis; if (!vis) return; // no trucks in race mode
         traffic(T, h.time()).forEach((k, i) => {
-          dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, 0); dc.updateMatrix();
+          dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, Math.atan(k.sl), 'YZX'); dc.updateMatrix();
           for (const m of tractorsC) m.setMatrixAt(i, dc.matrix);
           for (const m of trailers[i % 3]) m.setMatrixAt(i / 3 | 0, dc.matrix);
         });

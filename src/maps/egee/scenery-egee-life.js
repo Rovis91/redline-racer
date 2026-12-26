@@ -107,7 +107,7 @@
 
   // ---------- the sounds of the place (SOUND.spots, SOUND.brief of audio.js): the substation hum (2.6), the murmur of the kafeneio (3.4), the beehives (5.2); halyards on the pontoons (1.7), the two bells (1.9, 3.4), goat bells at the pens (2.5, 5.2) ----------
   if (window.SOUND && SOUND.spots) { const V = (p, dy = 1) => ({ x: p.x, y: p.y + dy, z: p.z }), rnd = (a, b) => a + Math.random() * (b - a), nearest = (L, car) => L.reduce((a, p) => Math.hypot(p.x - car.x, p.z - car.z) < Math.hypot(a.x - car.x, a.z - car.z) ? p : a);
-    SOUND.spots('egee', [{ p: V(pos(556, -1, 13), 2), sound: 'transformer', r: 80, vol: 0.12 }, { p: V(pos(2400, 1, 22)), sound: 'murmurEgee', r: 50, vol: 0.1 }, { p: V(pos(4101, -1, 8.5)), sound: 'beesEgee', r: 25, vol: 0.1 }]);
+    SOUND.spots('egee', [{ p: V(pos(556, -1, 13), 2), sound: 'transformer', r: 80, vol: 0.12 }, { p: V(pos(2400, 1, 22)), sound: 'murmurEgee', r: 50, vol: 0.35 }, { p: V(pos(4101, -1, 8.5)), sound: 'beesEgee', r: 25, vol: 0.1 }]);
     const MASTS = [60, 150, 240].map(pk => V(pos(pk, 1, 30), 0)).concat([4600, 4655, 320, 420].map(pk => V(pos(pk, 1, 12.5), 0))).map(p => ({ ...p, y: SEA + 5 })), PENS = [[925, -1, 11], [2255, 1, 13], [3128, -1, 12], [3660, -1, 13], [4290, -1, 13]].map(([pk, sd, off]) => V(pos(pk, sd, off)));
     const church = V(pos(152, -1, 91), 16), chapel = V(pos(2400, -1, 31), 14); let tH = 1, tG = 1, tC = 3, tB = 2, nB = 0;
     LIFE.push((dt, car) => { if (!car || !dt) return;

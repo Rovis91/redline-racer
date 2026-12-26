@@ -639,11 +639,12 @@
       // ---------- the sound of the place (SOUND.spots, SOUND.brief from audio.js): sources placed in the scenery, heard by distance and side; events tied to the car passing ----------
       if (window.SOUND && SOUND.spots) { const Vp = (x, y, z) => ({ x, y, z }), [RA, RB] = h.trains, cutout = S[P(K.rampSec + 3)], camp = Vp(396, hAt(396, 362), 362), sqr = S[(QA + QB) >> 1], tunM = S[(T0 + T1) >> 1];
         const waterfall = { p: Vp(-115, 12, 110), sound: 'waterfall', r: 760, vol: 0.22 }, trA = { p: RA, sound: 'train', r: 170, vol: 0 }, trB = { p: RB, sound: 'train', r: 190, vol: 0 }, saw = { p: Vp(cutout.x, cutout.y, cutout.z), sound: 'chainsaw', r: 280, vol: 0.25 };
-        SOUND.spots('barrage', [waterfall, trA, trB, saw, // V-18 to V-20: the fall, heard from the platform, the bridge, the crest (below) and the viewpoint; V-24: the rumble of the trains; V-59: the chainsaw
+        const plat = edgePt(S[iG0 + 14], 1, S[iG0 + 14].w + 17), waits = Vp(plat[0], S[iG0 + 14].y + 2, plat[1]); // the travellers on the station platform wave the cars on
+        SOUND.spots('barrage', [{ p: waits, sound: 'fans', r: 90, vol: 0.35 }, { p: waits, hit: 'cheer', every: [3, 7], r: 90, vol: 0.9 }, waterfall, trA, trB, saw, // V-18 to V-20: the fall, heard from the platform, the bridge, the crest (below) and the viewpoint; V-24: the rumble of the trains; V-59: the chainsaw
           ...[[105, 14, 65], [60, 14, 84], [15, 14, 65]].map(([x, y, z]) => ({ p: Vp(x, y + 3, z), sound: 'turbine', r: 75, vol: 0.1, int: 1 })), // V-16, V-17: one hum per unit running, passing from one ear to the other in the slalom
           { p: Vp(249, 18, 516), sound: 'transformer', r: 220, vol: 0.07 }, // V-42: the substation transformers
           { p: Vp(sqr.x, sqr.y + 8, sqr.z), sound: 'crusher', r: 160, vol: 0.22 }, // V-78
-          { p: h.chopperP, sound: 'chopper', r: 320, vol: 0.28 }, // V-82
+          { p: h.chopperP, sound: 'chopper', r: 480, vol: 0.45 }, // V-82
           ...[P(K.rampSec + 6), P(K.traverse + 3), P(K.traverse + 6), P(K.abutment + 6), P(K.belvedere + 4)].map(i => ({ p: Vp(S[i].x, S[i].y, S[i].z), sound: 'forest', r: 260, vol: 0.14 })), // V-62: the wind in the larches, on the climb and the descent
           { p: Vp(tunM.x, tunM.y + 5, tunM.z), sound: 'whoosh', r: 170, vol: 0.2, int: 1 }, // V-69: the tunnel ventilation
           ...[40, 2760].map(i => { const [x, z] = edgePt(S[i], i < 100 ? 1 : -1, S[i].w + 4); return { p: Vp(x, S[i].y + 7, z), sound: 'loudspeaker', r: 90, vol: 0.25 }; })]); // V-33: the street loudspeakers

@@ -12,6 +12,7 @@ No build step, nothing to install except Node 22.12+ and Python 3 (local server)
 | `node tools/plan.js <map> <shot>` | a picture of one place on a map, before and after a change |
 | `node tools/bench-quick.js --points [map]` | cost of a frame, against the budget |
 | `node tools/live.js <map>` | the game as the player gets it: smoothness and sound |
+| `node tools/loudness.js [map]` | the level of the stations, all measured the same way: run it after adding or remixing one |
 | `node tools/load.js [map]` | loading time |
 
 Every tool explains its options at the top of its file.
@@ -23,10 +24,10 @@ Every tool explains its options at the top of its file.
 - **Shortcuts** with a known limit are marked `// shortcut: <limit>, <when to improve>`.
 - **Simulation**: nothing random, no DOM, no drawing in `sim.js`. If a reference time in the tests moves, the physics changed: decide it, do not just update the test ([ADR 4](docs/adr/04-simulation-apart-fixed-step.md)).
 - **Shared engine**: a new feature is off by default; the other maps must not change ([ADR 13](docs/adr/13-maps-as-data.md)): compare the output of `tests/test-maps.js` and a few pictures before and after. Try a map option with `?opt=<JSON>`.
-- **Text on screen** is written in French capitals, with its English line in `src/engine/lang.js`. After new Japanese text, run `tools/font.py`.
-- **Generated files** are not edited by hand: menu cards and previews, gold laps, the classic copy of three.js, instruments, font subset. The tool that makes each is in `tools/`.
+- **Text on screen** is written in French capitals with their accents, with its English line in `src/engine/lang.js`. After new Japanese text, run `tools/font.py`.
+- **Generated files** are not edited by hand: menu cards and previews, gold laps, the classic copy of three.js, instruments, recorded effects, font subset. The tool that makes each is in `tools/`.
 - **A map goes on standby**: what must not run behind another map is stopped in `wakeup()` and comes back in `resumes()` (`game.js`). It is freed once two other maps have been shown: hold no reference to it outside `launchGame`.
-- **Tests** check what can be seen from outside, not internal state. The look, the sound and the split screen display are not covered: look at them.
+- **Tests** check what can be seen from outside, not internal state. The look, how it sounds and the split screen display are not covered: look and listen.
 - **Docs** say only what the code cannot. No list, count, constant or line number that would go stale. A new lasting choice is a decision in [docs/adr/](docs/adr/README.md).
 
 ## Performance

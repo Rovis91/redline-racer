@@ -193,7 +193,8 @@
       // the shops (GENRES, at the top): a shopfront each; awning on the cafés, bakeries, cheese shops, florists; terrace and guests in front of the cafés, stalls in front of the food and flower shops;
       // green cross as a flag on the pharmacy
       const crossSign = [], STORE = { cafe: 0xc23a30, bakery: 0x2f68a0, cheeseShop: 0x4a7a40, florist: 0x2f7a56 }, STALL = { cheeseShop: [0xe8c850, 0xf0ead0, 0xd8402e, 0x6a9a3a], florist: [0xe8506a, 0xf0c040, 0xf0eef0, 0xb060c0, 0xf08040], bookshop: [0xb8402e, 0xe8dcc0, 0x2f5a86] };
-      const terrace = (P, rows, cols) => { for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const a = (k - (cols - 1) / 2) * 2.7, b = 1.25 + r * 1.7; put('gueridonParis', [...beside(P, a, b), P[3]], { shade: 0 }); // a table, two chairs, guests on about half of them
+      const cafes = []; if (window.SOUND) SOUND.spots(h.M.id, [{ along: cafes, sound: 'murmurEgee', r: 55, vol: 0.45 }, { along: cafes, hit: 'cheer', every: [5, 12], r: 55, vol: 0.8 }]); // the terraces
+      const terrace = (P, rows, cols) => { cafes.push([P[0], P[1] + 1, P[2]]); for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const a = (k - (cols - 1) / 2) * 2.7, b = 1.25 + r * 1.7; put('gueridonParis', [...beside(P, a, b), P[3]], { shade: 0 }); // a table, two chairs, guests on about half of them
           for (const s of [-1, 1]) { const q = beside(P, a + s * 0.72, b), ry = P[3] + (s > 0 ? Math.PI : 0); put('chaiseParis', [...q, ry + Math.PI / 2 * -1], { a: [k & 1 ? 0xc09a5c : 0xb8584a], shade: 0 }); if (al() < 0.5) person(...q, ry, 1); } } };
       const shop = (P, gi, setback) => { const [genre] = GENRES[gi], wide = setback > 5; put('devantureParis', P, { a: [gi, GENRES.length] }); if (STORE[genre]) put('banneParis', P, { a: [wide ? 2.4 : 1.35, STORE[genre]] }); if (genre === 'pharmacy') crossSign.push(P);
         if (genre === 'cafe') terrace(P, setback > 8 ? 2 : 1, setback > 8 ? 4 : 3); else if (STALL[genre]) put('etalParis', [...beside(P, -2.6, 1.0), P[3]], { a: [STALL[genre]], shade: 0 }); if (al() < 0.5) person(...beside(P, al() * 8 - 4, wide ? 2.2 : 1.3), al() * 6.28); };
@@ -232,11 +233,13 @@
       // ---- the quay: pigeons perched on the roadway that fly off as one arrives, before the underpass (points 26-27) and at its exit (30-31)
       const flyOff = pigeons(h, [pt(h, 26) + 55, h.T.t1 + 30, h.T.t1 + 75], al);
       // ---- the delivery truck parked double-parked at the underpass exit (sim.js obstacle: T.cam), on one side at the odd towers, on the other at the even towers; hazard lights
-      const cam = h.T.cam, sCam = S[cam.i], gc = new THREE.Group(), distress = h.mat('paint', { emis: 1, c: 0xffa020 }); h.scene.add(gc); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
-      put('camionParis', [0, 0, 0], { to: gc, skin: { ...SKIN, orange: distress } }); gc.userData.dyn = 1;
-      { const sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22); for (const sz of [-1, 1]) h.pose('boxMesh', sign, gc, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); }
+      const cam = h.T.cam, sCam = S[cam.i], distress = h.mat('paint', { emis: 1, c: 0xffa020 }), sign = h.mat('written', {}, 128, 32, '#e6e8ea', '#23523e', 'PRIMEURS', 22);
+      const truck = orange => { const g = new THREE.Group(); h.scene.add(g); g.userData.dyn = 1; put('camionParis', [0, 0, 0], { to: g, skin: { ...SKIN, orange } }); for (const sz of [-1, 1]) h.pose('boxMesh', sign, g, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); return g; };
+      const gc = truck(distress); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
+      const moving = h.T.trucks.map(() => { const g = truck(distress); g.rotation.order = 'YZX'; return g; }); // the same truck on the move (traffic of sim.js), its hazard lights on too: it crawls through the underpass
       { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // src/render/cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
       return (dt, now, car) => {
+        traffic(h.T, h.time()).forEach((k, i) => { moving[i].position.set(k.x, k.y, k.z); moving[i].rotation.set(0, -k.th, Math.atan(k.sl)); });
         if (!car) return;
         const [cx, cz] = edgePt(sCam, Math.floor(car.dist / N) & 1 ? 1 : -1, cam.d); gc.position.x = cx; gc.position.z = cz; // same rule as lorry() in sim.js, for the followed car
         distress.color.setHex(now % 800 < 400 ? 0xffa020 : 0x3a2008);
