@@ -197,7 +197,7 @@ Challenge links carry a lap in the URL fragment (`#challenge=<version>.<map>.<da
 | WebGLRenderer, not WebGPU | the custom lighting, wet-road reflections and final pass are GLSL injected through `onBeforeCompile`, which WebGPURenderer does not take |
 | Static hosting on GitHub Pages (`main`, root) | no server; online play is peer-to-peer |
 | Low resolution (270 lines per view), nearest filtering, dithering, scanlines | the pixelated look; also keeps pixel cost low |
-| Most music and sound synthesised live (`src/audio/audio.js`); 12 stations are finished mixes in `src/audio/tracks/` | small download, adaptive music; the files allow recorded instruments and a real mix |
+| Most music and sound synthesised live (`src/audio/audio.js`); 14 stations are finished mixes in `src/audio/tracks/` | small download, adaptive music; the files allow recorded instruments and a real mix |
 | Heavy assets loaded late, Japanese font subset (`assets/fonts/dotgothic16-game.woff2`, rebuilt by `python -I tools/font.py`) | first load under budget on GitHub Pages |
 | Physics separate from rendering, at 120 Hz | testable under Node, stable at any refresh rate |
 

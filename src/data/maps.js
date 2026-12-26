@@ -1014,9 +1014,9 @@
         sec: { i: 'b0 c0', a: 'k0 s0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k0 s0 h0 b0 l0', x: 'h0 b0 l1 P1', e: 'k0 s0 h0 b0 l1 P1' }, form: 'iabcxecc' }),
     ],
     egee: [track('city-pop', 'ISOLA 122', '103.3', 'SUMMER CITY POP', 122, 36), themes.egee, trial.parcFerme, relocated.serra],
-    area51: [track('drum-and-bass', 'ZONE 51', '95.1', 'ATMOSPHERIC DNB', 174, 36), themes.area51, trial.grave],
+    area51: [track('drum-and-bass', 'ZONE 51', '95.1', 'ATMOSPHERIC DNB', 174, 36), themes.area51, trial.grave, track('ebm', 'HANGAR 134', '102.6', 'EBM', 134, 44)],
     piliers: [track('trance', 'ZENITH 140', '107.4', 'UPLIFTING TRANCE', 140, 36), themes.piliers, trial.damier, trial.shuto],
-    volcan: [track('rock', 'MAGMA 150', '99.9', 'STONER ROCK', 150, 40), themes.volcan, track('breakbeat', 'GEYSER 138', '88.6', 'MELODIC BREAKS', 138, 36)],
+    volcan: [track('rock', 'MAGMA 150', '99.9', 'STONER ROCK', 150, 40), themes.volcan, track('breakbeat', 'GEYSER 138', '88.6', 'MELODIC BREAKS', 138, 36), track('rally-funk', 'OBSIDIENNE', '104.8', 'RALLY FUNK', 124, 44)],
     lune: [track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36), themes.lune, relocated.mayak],
     autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
