@@ -1,7 +1,7 @@
 // Loudness of the radio stations, all measured the same way: each one rendered offline by the game's own sound engine, music alone, in a race at speed, then read in LUFS (ITU-R BS.1770, gated).
 //   node tools/loudness.js                → every station of every map, on a normal lap: loudness, loudness above 300 Hz (what gets through the engine: a station may be loud by its bass alone), peak
 //   node tools/loudness.js wangan ville   → these maps        --s=30: seconds rendered per case (default 40)        --all: the first lap and the hot sector too
-// TARGET is the level of a normal lap; a station's `vol` (maps.js) is corrected by the difference: vol × 10^((TARGET - measured) / 20). The older stations go through a compressor, measure again after.
+// TARGET is the level of a normal lap. All the stations play at one level (FILE_VOL in audio.js), since tools/music.py brings every MP3 to one loudness: a station that is off is packed again.
 // Exit code 1 when a normal lap is more than TOL away. Variables: CHROME, PORT (8852, tools/capture.py server), DBG (9430).
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const ROOT = path.join(__dirname, '..'), PORT = +process.env.PORT || 8852, DBG = +process.env.DBG || 9430, TARGET = -20, TOL = 1, TABS = Math.max(1, Math.min(6, os.cpus().length >> 1)); // TABS: renders at once, one page each
@@ -27,7 +27,7 @@ function inPage() {
     step(); for (let t = 0.1; t < dur; t += 0.1) ctx.suspend(t).then(() => { step(); ctx.resume(); });
     const b = await ctx.startRendering(); let peak = 0; for (const c of [0, 1]) for (const x of b.getChannelData(c)) peak = Math.max(peak, Math.abs(x));
     return { lufs: lufs(b, 2), mids: lufs(b, 2, true), peak: 20 * Math.log10(peak) }; };
-  return MAPS.map(m => [m.id, m.radio.map(s => [s.name, s.vol])]);
+  return MAPS.map(m => [m.id, m.radio.map(s => [s.name])]);
 }
 
 (async () => {
@@ -40,11 +40,11 @@ function inPage() {
       const run = expression => new Promise((ok, no) => { wait.set(++n, r => r.result.exceptionDetails ? no(new Error(r.result.exceptionDetails.exception.description)) : ok(r.result.result.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
       for (let i = 0; i < 60 && !await run('!!(window.SOUND && window.MAPS && document.readyState === "complete")'); i++) await new Promise(r => setTimeout(r, 250));
       run.maps = await run('(' + inPage + ')()'); return run; };
-    const tabs = await Promise.all(Array.from({ length: TABS }, open)), jobs = tabs[0].maps.filter(([id]) => !only.length || only.includes(id)).flatMap(([id, list]) => list.map(([name, vol = 1], i) => ({ id, i, name, vol }))); code = 0; const unknown = only.filter(id => !tabs[0].maps.some(m => m[0] === id)); if (unknown.length) throw new Error('unknown map: ' + unknown);
+    const tabs = await Promise.all(Array.from({ length: TABS }, open)), jobs = tabs[0].maps.filter(([id]) => !only.length || only.includes(id)).flatMap(([id, list]) => list.map(([name], i) => ({ id, i, name }))); code = 0; const unknown = only.filter(id => !tabs[0].maps.some(m => m[0] === id)); if (unknown.length) throw new Error('unknown map: ' + unknown);
     const todo = [...jobs]; await Promise.all(tabs.map(async run => { for (let j; j = todo.shift();) for (const how of HOWS) j[how] = await run(`__loudness('${j.id}', ${j.i}, '${how}', ${secs})`); }));
-    console.log('map        station               vol    lap    mids   peak  ' + (HOWS[1] ? ' first  hot ' : '') + '   (LUFS, dBFS; target ' + TARGET + ' ± ' + TOL + ')');
-    for (const { id, name, vol, ...R } of jobs) { const off = Math.abs(R.lap.lufs - TARGET) > TOL; if (off) code = 1;
-      console.log(id.padEnd(11) + name.padEnd(20), String(vol).padStart(5), ...[R.lap.lufs, R.lap.mids, R.lap.peak, ...HOWS.slice(1).map(h => R[h].lufs)].map(x => x.toFixed(1).padStart(6)), off ? ' off, vol ' + (vol * 10 ** ((TARGET - R.lap.lufs) / 20)).toFixed(2) : ''); }
+    console.log('map        station                lap    mids   peak  ' + (HOWS[1] ? ' first  hot ' : '') + '   (LUFS, dBFS; target ' + TARGET + ' ± ' + TOL + ')');
+    for (const { id, name, ...R } of jobs) { const off = Math.abs(R.lap.lufs - TARGET) > TOL; if (off) code = 1;
+      console.log(id.padEnd(11) + name.padEnd(20), ...[R.lap.lufs, R.lap.mids, R.lap.peak, ...HOWS.slice(1).map(h => R[h].lufs)].map(x => x.toFixed(1).padStart(6)), off ? ' off' : ''); }
   } catch (e) { console.log('FAIL: ' + e.message); code = 2; }
   if (ch) await new Promise(r => { ch.on('exit', r); ch.kill(); setTimeout(r, 5000); }); srv.kill(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { } process.exit(code); }, 800);
 })();

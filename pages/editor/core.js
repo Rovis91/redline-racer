@@ -50,6 +50,7 @@ const caption = t => CAPTIONS[t] || t, family = t => (SOUND.patch[t] || {}).smp 
 let st, orig, saved = {}; // orig: the station as written in the game
 try { saved = JSON.parse(localStorage.getItem('vpr.musique')) || {}; } catch (e) { }
 if (saved.tb) saved = {}; // settings of the first editor (old engine with 3 stations): not applicable here
+EC.score = true; // the editor plays the scores, the game their MP3s (tools/render-music.js)
 const snap = () => JSON.stringify(MUS.keyNames.map(k => st[k])); // the station, in the format of MUS.originName
 const item = json => Object.fromEntries(JSON.parse(json).map((v, i) => [MUS.keyNames[i], v]).filter(x => x[1] != null));
 function putState(json) { const o = item(json); for (const k of MUS.keyNames) { if (k in o) st[k] = o[k]; else delete st[k]; } MUS.tune(st); }

@@ -5,8 +5,8 @@
   // strength: normal speed (m/s) from which it breaks (windows and scenery); dust: its tint; sound: played by audio.js when K.sound(<material>, speed of the blow, x, z) is called: take, a recording of assets/samples/effects, and its level; or, written by hand, tones [wave, frequencies, duration, volume] noise [filter, frequency, Q, duration, volume] and bits, the pieces that fall after it [number, spread in s, frequency, Q (0: they ring), duration, volume]
   // fragment: shape and size (m; glass: the triangle below), color, lie = resting height of a piece on the ground (m), n = pieces per burst
   const MATERIALS = {
-    glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { take: 'glass', level: 0.18 }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },
-    taillight: { strength: 8, dust: [1, 0.2, 0.1], sound: { take: 'glass', level: 0.12 }, fragment: { size: null, color: 0xff2a18, lie: 0.01, n: 18 } },
+    glass: { strength: 12, dust: [0.8, 0.9, 1], sound: { take: 'glass', level: 0.05 }, fragment: { size: null, color: 0xd8ecf6, lie: 0.01, n: 26 } },
+    taillight: { strength: 8, dust: [1, 0.2, 0.1], sound: { take: 'glass', level: 0.035 }, fragment: { size: null, color: 0xff2a18, lie: 0.01, n: 18 } },
     wood: { strength: 6, dust: [0.6, 0.45, 0.3], sound: { take: 'wood', level: 0.6 }, fragment: { size: [0.32, 0.04, 0.06], color: 0x9a7248, lie: 0.02, n: 16 } },
     metal: { strength: 12, dust: [1, 0.75, 0.35], sound: { take: 'metal', level: 0.45 }, fragment: { size: [0.22, 0.02, 0.14], color: 0x9aa0a8, lie: 0.01, n: 12 } },
     concrete: { strength: 16, dust: [0.62, 0.61, 0.58], sound: { take: 'concrete', level: 0.6 }, fragment: { size: [0.16, 0.12, 0.13], color: 0x9a9892, lie: 0.06, n: 18 } },

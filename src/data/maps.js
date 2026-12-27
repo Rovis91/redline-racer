@@ -709,8 +709,9 @@
         '21 - - - 19 - 16 - 12 - - - 16 - - - | 14 - - - 11 - 14 - 19 - - - . - - - | 19 - 16 - 14 - 12 - 14 - 16 - 19 - - - | 24 - - - - - - - . - - - . - - -'],
       sec: { i: 'p0 c0', a: 'k0 h0 b0 c0 p1', b: 'k0 s0 h0 b1 c0', c: 'k0 h0 b0 l0 p1', x: 'l1 P1 p0', e: 'k0 h0 b1 l1 P1 p1' }, form: 'iabcbxecabc' }),
   };
-  // Tracks played from a file (src/audio/tracks/<file>.js): finished mixes, with the fields a file needs and no other. bars: length of the written track, its tail excluded. vol: the same for all, since the masters share one loudness; measured so that they come out as loud as the other stations.
-  const track = (file, name, fq, genre, bpm, bars) => ({ file, name, fq, genre, bpm, bars, vol: 0.61 });
+  // Every station is played from an MP3 (src/audio/tracks/<file>.js), all at one loudness. bars: length of the written track, its tail excluded.
+  // track(): a finished mix, no score. The others keep their score, which only the music editor and tools/render-music.js play: after changing one, render it again.
+  const track = (file, name, fq, genre, bpm, bars) => ({ file, name, fq, genre, bpm, bars });
   const RADIO = {
     ville: [
       track('liquid', 'MINUIT 174', '91.4', 'LIQUID DNB', 174, 44),
@@ -1030,6 +1031,8 @@
     lune: [track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36), themes.lune, relocated.mayak],
     autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
+
+  for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
   // Music editor (editor.html): its settings, by station name, are saved in localStorage "vpr.music" and applied on top
   // the values written here (fields MUS.keyNames, in their already-read form: patterns split into measures, chords by name). No effect under node.
