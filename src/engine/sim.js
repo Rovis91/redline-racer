@@ -6,14 +6,13 @@
   // Units: metres, seconds, radians. The track is a closed loop of samples (T.S), one every 2 m or so; c.dist counts them since the line, laps included; c.d is the offset from the centre, positive to the right.
   // inp, the input of one step: { steer: -1 to 1 (right positive), gas: 0 to 1, brake: 0 to 1, hand: handbrake, nitro, back: put back on the track when held }. dt is always 1/120 s: every constant is tuned for it.
   const TOP = 55; // reference speed (m/s): nitro and visual effects
-  // Speedometer reading (km/h) at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower;
-  // the 1.5 power slows bends and villages more than straights, and the reading depends on the speed alone, so it never jumps. Above the peak (nitro) it goes on in proportion.
-  // A map that shows its true peak (shown = true) reads the true speed everywhere.
-  const dialKmh = (M, v) => { if (M.dial[0] === M.dial[1]) return v * 3.6; const x = v * 3.6 / M.dial[1]; return M.dial[0] * (x < 1 ? x ** 1.5 : x); };
+  // Felt speed (km/h), the reading of a speedometer nobody sees (gear, revs and speed effect follow it), at the true speed v (m/s): M.dial = [shown, true] at the car's peak. The chase camera, 3 m up, makes true speeds look 2 to 3 times slower.
+  // Strictly in proportion: a reading twice as high is a road that goes by twice as fast. A curve that slowed the bends read 160 against 90 for a car only 1.47 times faster.
+  const dialKmh = (M, v) => M.dial[0] * v * 3.6 / M.dial[1];
   // Gear and revs shown and heard in automatic: those of an ordinary road car at the speed the dial reads, the same on every map. The physics keeps its own (c.gear, c.rpm): true speeds are two to three times the reading.
-  // SHIFTS: reading (km/h) at which each gear changes up, at SHIFT_REV of the limiter; the last gear reaches those revs at the map's peak reading.
-  const SHIFTS = [30, 50, 68, 88, 115, 150], SHIFT_REV = 0.75;
-  const shownRpm = (M, v, g) => Math.max(M.car.idle, SHIFT_REV * M.car.red * dialKmh(M, v) / (g === M.car.ratios.length - 1 ? Math.max(SHIFTS[g], M.dial[0]) : SHIFTS[g]));
+  // SHIFTS: reading (km/h) at which each gear changes up, at SHIFT_REV of the limiter; the last gear goes on to TOP_REV at the map's peak reading: lower, the engine sounded slower at 160 than at 90.
+  const SHIFTS = [30, 50, 68, 88, 115, 150], SHIFT_REV = 0.75, TOP_REV = 0.92;
+  const shownRpm = (M, v, g) => Math.max(M.car.idle, M.car.red * dialKmh(M, v) * (g === M.car.ratios.length - 1 ? TOP_REV / Math.max(SHIFTS[g], M.dial[0]) : SHIFT_REV / SHIFTS[g]));
   const shownGear = (M, v, g) => { const d = dialKmh(M, v); while (g < M.car.ratios.length - 1 && d > SHIFTS[g]) g++; while (g > 0 && d < SHIFTS[g - 1] * 0.88) g--; return g; }; // g: the gear shown until now; it changes down later than up, so it does not hunt
   // Strength of the speed effect (tunnel, blur, vibration, camera: viewFrame in game.js), 0 to 1: it follows the reading of the dial, with no threshold. RUSH: it is born at the first reading (km/h),
   // is plain to see at the second (RUSH_MID), then grows slowly to all of it at the third: a village road stays calm but for its nitro, a motorway keeps something in reserve.

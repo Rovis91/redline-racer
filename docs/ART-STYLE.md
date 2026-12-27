@@ -47,7 +47,7 @@ One way of building for all maps: chunky volumes, short painted touches, hard sh
 - Weak headlights on snow and at dawn: a full beam washes out the road.
 - Water has filtered textures and a mirror image; a wet road mirrors too. Elsewhere, linear filtering breaks the pixel look, above all on near rock and walls; use it only against a pattern that shimmers.
 - Glow stays small.
-- The effects of speed (tunnel, blur, vibration, camera) come on together at one speed per map, always the same, wherever the car is, and go off a little below it. The speed is computed, by one rule for every map: high enough to be earned. `node tools/speed.js` shows it.
+- The effects of speed (tunnel, blur, vibration, camera, wind) grow together with the reading of the speedometer ([ADR 17](adr/17-shown-gearbox.md)). Speed is read in the scenery that rushes past the edges of the image: blur and vignette never hide it. `node tools/speed.js` shows their strength.
 
 ## Race interface
 

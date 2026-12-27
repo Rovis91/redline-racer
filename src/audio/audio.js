@@ -1239,7 +1239,7 @@ registerProcessor('engine', Moteur);`;
       hit = Math.max(hit, j.hit || 0); bump = Math.max(bump, j.bump || 0); rub = rub || !!c.rub;
     }
     const w = still ? 0 : clamp((r - 0.2) / 0.8, 0, 1) * (1 - tun) * (TH.vacuum ? 0 : 1); // th.vacuum (lune): no air, no wind roar
-    k(windL.gain, 0.05 * w * w, 0.2); k(windG.gain, 0.035 * w ** 3, 0.2); k(windF.frequency, 500 + 1300 * r, 0.3); // wind: rises with speed, cut in a tunnel
+    const ru = e.ru || 0; k(windL.gain, 0.05 * w * w * (1 + ru), 0.2); k(windG.gain, 0.035 * w ** 3 * (1 + 2 * ru), 0.2); k(windF.frequency, 500 + 1300 * r + 600 * ru, 0.3); // wind: rises with speed, cut in a tunnel; r is full long before the peak of a fast map, the speed effect (e.ru) carries it on
     k(nitroG.gain, racing && !still && car.boost > 0 ? NITRO * 0.45 : 0, car.boost > 0 ? 0.08 : 0.1); // it dies down, without a purge
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
