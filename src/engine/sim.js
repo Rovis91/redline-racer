@@ -26,14 +26,15 @@
   //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1; car.lock (1 by default) multiplies w0 alone.
   //   lift = extra yaw when off the throttle or on the brake: letting go of the throttle tightens; tv = speed lost while turning (m/s² per rad/s of yaw)
   //   Drift: button alone = rear brake (brakeRear m/s², brake lights and smoke); button + wheel = drift to that side, held as long as the button is held.
-  //   It starts from the yaw we had (no corner loss on entry) and the yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out,
+  //   The yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out. Wheel in, the drift is progressive: the car first turns less than on grip (× kIn0), then tightens as the drift angle opens, up to kIn at the share sIn of angMax,
   //   at the price of scrub (m/s²) at full angle. The drift angle (visual and slip) rises towards angMax × aIn / aN / aOut at sar (1/s), faster and further on slippery ground;
-  //   on exit it comes back twice as fast. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
-  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn: 1.3, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, sar: 4, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
+  //   on exit it comes back at sarOut. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
+  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn0: 0.7, kIn: 1.33, sIn: 0.7, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, sar: 2, sarOut: 8, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
   const omega = (v, KT) => (KT.w0 - (KT.w0 - KT.w1) * Math.min(1, v / KT.vref)) * Math.min(1, v / 10); // yaw with the wheel at full lock at speed v, no drift, grip 1
   const vturn = (a, k, KT) => { const c = a / k; return KT.w1 * c >= KT.vref ? KT.w1 * c : KT.w0 * c / (1 + (KT.w0 - KT.w1) * c / KT.vref); }; // speed at which the steering share a is enough for a curvature k
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const yawIn = (c, KT) => lerp(KT.kIn0, KT.kIn, clamp(c.sa * c.dd / (KT.angMax * KT.sIn), 0, 1)); // drift yaw, wheel fully in, for the drift angle reached so far
   // Surfaces: the road at each sample has a set of coefficients (T.surf[i]), taken from SURF or blended between two of its entries. A single mechanism for rain, ice, snow and dirt.
   //   corner = yaw lost in a bend; brakes, trac = braking and traction lost; gripCoef = speed catch-up by the nose lost (the car fishtails)
   //   aquaplaning: above vaq (m/s), over 4 m/s: up to aq less yaw, and the catch-up also loses aqc
@@ -260,8 +261,8 @@
     c.aq = Q.aq ? clamp((sp - Q.vaq) / 4, 0, 1) : 0; // route glissante : moins de lacet, encore moins en aquaplaning
     const ks = (1 - Q.corner) * (1 - Q.aq * c.aq) * (ca ? ca.grip : 1), om = omega(sp, KT) * ks, sd = c.steer * (c.dd || 0), a = Math.min(1, traction); // ks: ground grip for turning (the car is in w0, w1)
     const outTarget = (c.dd || 0) * KT.angMax * (sd >= 0 ? lerp(KT.aN, KT.aIn, sd) : lerp(KT.aN, KT.aOut, -sd)) * (1.5 - 0.5 * a);
-    const dsa = (outTarget - c.sa) * Math.min(1, dt * KT.sar * (c.dd ? 1.5 - 0.5 * a : 2));
-    const w = c.dd ? c.dd * om * (sd >= 0 ? lerp(KT.kN, KT.kIn, sd) : lerp(KT.kN, KT.kOut, -sd)) : c.steer * om * (inp.gas && !inp.brake ? 1 : KT.lift);
+    const dsa = (outTarget - c.sa) * Math.min(1, dt * (c.dd ? KT.sar * (1.5 - 0.5 * a) : KT.sarOut));
+    const w = c.dd ? c.dd * om * (sd >= 0 ? lerp(KT.kN, yawIn(c, KT), sd) : lerp(KT.kN, KT.kOut, -sd)) : c.steer * om * (inp.gas && !inp.brake ? 1 : KT.lift);
     c.yaw += (w - c.yaw) * Math.min(1, dt * (c.dd ? KT.yr : 18)); // out of drift the response is almost immediate; in drift the turn tightens gradually
     c.sa += dsa;
     c.th += c.yaw * (Math.sign(vf) || 1) * dt + (c.dd ? dsa : 0); // on exiting a drift the nose does not come back: it's the trajectory that rejoins the nose, the car sets off where it points
@@ -550,7 +551,7 @@
       const dmd = s => s.kl * sp / om, err = wrap(Math.atan2(la.z + la.tx * la.dl - c.z, la.x - la.tz * la.dl - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
       const d = c.dd || Math.sign(la.kl), retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
       if (!retain) return { ...a, gas: a.gas ? 1 : 0, nitro: !!a.gas };
-      const k = d * (la.kl * sp + 1 * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (KT.kIn - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
+      const k = d * (la.kl * sp + 1 * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
       return { steer: d * clamp(c.dd ? sd : 1, -1, 1), gas: a.gas ? 1 : 0, brake: a.brake, hand: true };
     };
   }
