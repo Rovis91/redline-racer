@@ -9,9 +9,11 @@ for (const M of MAPS) if (M.shoulder) { const [Z] = M.shoulder, k = M.pts.length
   assert(Math.abs(lapRef(A).t - lapRef(B).t) < 1e-9, 'the reference lap does not use the shoulder');
 }
 { // the surface: full throttle for 3 s from 40 m/s, on a flat straight without end, on the asphalt then on the shoulder
-  const T = track('touge', { shoulder: [4] }), go = d => { const O = { x: 0, y: 0, z: 0, tx: 1, tz: 0, k: 0, sl: 0, w: 10, a: 6, pl: 6, rc: 0 }, L = { ...T, S: [O], n: 1, obst: null, cam: null, surf: null };
+  const T = track('touge', { shoulder: [4] }), go = (d, on = {}) => { const O = { x: 0, y: 0, z: 0, tx: 1, tz: 0, k: 0, sl: 0, w: 10, a: 6, pl: 6, rc: 0 }, L = { ...T, S: [O], n: 1, obst: null, cam: null, surf: null, ...on };
     const c = Object.assign(newCar(T), { x: 0, z: d, th: 0, vx: 40, vz: 0, vf: 40, d, idx: 0, gear: 2, lastGear: 2 }); for (let i = 0; i < 3 / H; i++) { O.x = c.x; step(c, { steer: 0, gas: 1, brake: 0, hand: false }, L, H); } return [c.vx, c.ground]; };
   const [v0, g0] = go(0), [v1, g1] = go(8); assert(g0 === SURF.sec && g1 === SURF.verge, 'the ground under the car'); assert(v1 < v0 - 8, `the shoulder slows the car (${v1.toFixed(0)} against ${v0.toFixed(0)} m/s)`);
+  const snow = { surf: [SURF.snowSurf], verge: SURF.snowDeep }, [v2, g2] = go(0, snow), [v3, g3] = go(8, snow); assert(g2 === SURF.snowSurf && g3 === SURF.snowDeep && v3 < v2 - 5, `deep snow slows the car (${v3.toFixed(0)} against ${v2.toFixed(0)} m/s)`);
+  for (const k of ['corner', 'brakes', 'trac', 'gripCoef']) assert(SURF.snowDeep[k] >= SURF.snowSurf[k], 'deep snow never grips better than the packed snow of the road: ' + k);
 }
 { // a tunnel keeps its walls: no shoulder inside, and it closes gradually
   const T = track('ville', { shoulder: [4] }), { S, n } = T; for (let i = T.t0; i <= T.t1; i++) assert(S[i].w === S[i].a, 'no shoulder in the tunnel');

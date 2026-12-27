@@ -21,7 +21,7 @@
       const sideOf = (s, x, z) => (z - s.z) * s.tx - (x - s.x) * s.tz > 0 ? 1 : -1, cliffH = i => 6 + 13 * Math.max(0, 1 - ((i - CLIFF[2]) / 52) ** 2);
       const lake = (i, s, d, sd) => win(i, 1474, 1597, 8) * (1 - ss((d - (sd < 0 ? 122 + 22 * Math.sin(i * 0.11) : 58 + 7 * Math.sin(i * 0.17))) / 14));
       const lakeAt = (x, z) => { const i = near(h, x, z), s = S[i]; return lake(i, s, Math.hypot(s.x - x, s.z - z), sideOf(s, x, z)); };
-      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), sd = sideOf(s, x, z), l = lake(i, s, d, sd), off = d - s.w; let f = gorge(x, z);
+      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), sd = sideOf(s, x, z), l = lake(i, s, d, sd), off = d - roadEdge(s, sd); let f = gorge(x, z);
         if (sd > 0) f -= cliffH(i) * win(i, CLIFF[0] - 8, CLIFF[1] + 8, 9) * ss((off - 7) / 7) * (1 - 0.6 * ss((d - 50) / 70));
         const piste = sd < 0 ? win(i, 1166, 1226, 6) : 0, amp = ss((d - 45) / 110) * (1 - 0.85 * piste), rid = 1 - Math.abs(Math.sin(x * 0.021 + 1.4 * Math.sin(z * 0.009)) * Math.cos(z * 0.018 + 1.1 * Math.sin(x * 0.011)));
         f -= amp * (30 * rid - 17 + 5 * blot(x, z, 0.05, 2)) + 0.9 * ss((off - 9) / 14) * (1 - piste) * (1 - village(i)) * blot(x, z, 0.09, 5);
@@ -30,18 +30,18 @@
       const g = terrain(h, { stepSec: 8, margin: 420, isFar: 80, waterfall: -0.25, hollow: relief, mat: h.mat('snowVirgin', { c: 0xc6d0ea }), // a little darker than the drifts: the edges of the road stay the lightest thing on the ground
         layerSet: [{ tex: ['floorGivre'], weight: (x, z, y, p, d) => d < 9 ? 0 : wood(x, z) * 0.9 + 0.6 * ss((blot(x, z, 0.035, 1.3) - 0.35) / 0.6) }, { tex: ['rocGivre'], rep: 1.2, side: 1, weight: (x, z, y, p) => ss((p - 0.17 + 0.05 * blot(x, z, 0.08, 2.2)) / 0.12) }, { tex: ['lakeGivre'], weight: (x, z) => ss((lakeAt(x, z) - 0.6) / 0.3) }] });
       // ---------- roadway, walls, drifts ----------
-      // the drawn edge = real wall: the game draws the roadway and its wall at a constant ±W, whereas the walls are at the variable half-width s.w (M.wide: lake, village, snowfield, pass). th.wallH = 0 buries its wall; this scenery lays the roadway
-      // at ±s.a and the wall at ±s.w, same materials and texture coordinates (a single ribbon from T.t1), the roadway a little above the game's, the ice still above
+      // the drawn edge = real wall: the game draws the roadway and its wall at a constant ±W, whereas the walls are at the variable half-width of their side (M.wide: lake, village, snowfield, pass; M.shoulder: the strips of deep snow). th.wallH = 0 buries its wall; this scenery lays the roadway
+      // at ±s.a and each wall at roadEdge(s, side), same materials and texture coordinates (a single ribbon from T.t1), the roadway a little above the game's, the ice still above
       h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat(h.TH.roadTex, { ...DS, gloss: 0.08, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
-      const wallM = h.mat(h.TH.wall[0], DS, ...h.TH.wall.slice(1)); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.4, s => sd * s.w, -2, wallM); // walls of cut snow; h.guardM: wears down on impacts
+      const wallM = h.mat(h.TH.wall[0], DS, ...h.TH.wall.slice(1)); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * roadEdge(s, sd), 1.4, s => sd * roadEdge(s, sd), -2, wallM); // walls of cut snow; h.guardM: wears down on impacts
       const iG = S.findIndex(s => gorge(s.x, s.z) > 1), nG = S.filter(s => gorge(s.x, s.z) > 1).length, concretePart = h.mat('concretePart');
       h.ribbon(iG, nG, s => -s.w, -2, s => s.w, -2, concretePart, 8); // the deck, on two piers
       inst(h, h.geo('pierViaduct'), concretePart, [1, 2].map(k => { const s = S[iG + Math.round(nG * k / 3)], y0 = g.hAt(s.x, s.z) - 2; return [s.x, (s.y - 2 + y0) / 2, s.z, h.across(s), 1, s.y - 2 - y0, 0.5]; }));
       // the drifts: snow thrown by the plough on each side, lumpy, higher than the wall in the open, low in the village, on the lake and in front of the refuge (one sees what lies behind), cleared for the parked plough, none on the bridge
       const iN = (pt(h, 23) + 20) % N, iR = pt(h, 19), wave = (i, k) => Math.sin(i * 0.31 + k) * 0.5 + Math.sin(i * 0.83 + k * 2.3) * 0.3 + Math.sin(i * 1.9 + k * 0.7) * 0.2, IX = new Map(S.map((s, i) => [s, i]));
       const drift = (i, sd) => { const low = Math.max(village(i), win(i, 1470, 1600, 8), sd < 0 ? win(i, iR - 26, iR + 32, 8) : win(i, iN - 12, iN + 13, 4) * 1.5); return (1 - 0.72 * Math.min(low, 1.3)) * (2.5 + 0.8 * wave(i, sd * 4)); };
-      const heaped = h.mat('snowVirgin', DS, '#fbf7f0', '#dedad6', '#c6c2c2'); const VERGE = {}; for (const sd of [-1, 1]) { const a0 = (iG + nG) % N, n = N - nG, P = [[() => 0.1, () => 1.2], [(s, i) => 1.5 + 0.3 * wave(i, 9 + sd), (s, i) => Math.max(0.5, drift(i, sd))], [(s, i) => 3.9 + 0.5 * wave(i, 5 - sd), (s, i) => Math.max(-0.2, drift(i, sd) * 0.86 - 0.2)], [() => 8.4, (s, i) => { const [x, z] = edgePt(s, sd, s.w + 8.4); return Math.min(0.4, g.hAt(x, z) - s.y - 0.4); }]]; VERGE[sd] = P;
-        for (let k = 0; k < 3; k++) { const [A, B] = [P[k], P[k + 1]], q = ([o, y]) => [s => sd * (s.w + o(s, IX.get(s))), s => y(s, IX.get(s))], [u, v] = sd < 0 ? [q(B), q(A)] : [q(A), q(B)]; h.ribbon(a0, n, ...u, ...v, heaped, 10); } }
+      const heaped = h.mat('snowVirgin', DS, '#fbf7f0', '#dedad6', '#c6c2c2'); const VERGE = {}; for (const sd of [-1, 1]) { const a0 = (iG + nG) % N, n = N - nG, P = [[() => 0.1, () => 1.2], [(s, i) => 1.5 + 0.3 * wave(i, 9 + sd), (s, i) => Math.max(0.5, drift(i, sd))], [(s, i) => 3.9 + 0.5 * wave(i, 5 - sd), (s, i) => Math.max(-0.2, drift(i, sd) * 0.86 - 0.2)], [() => 8.4, (s, i) => { const [x, z] = edgePt(s, sd, roadEdge(s, sd) + 8.4); return Math.min(0.4, g.hAt(x, z) - s.y - 0.4); }]]; VERGE[sd] = P;
+        for (let k = 0; k < 3; k++) { const [A, B] = [P[k], P[k + 1]], q = ([o, y]) => [s => sd * (roadEdge(s, sd) + o(s, IX.get(s))), s => y(s, IX.get(s))], [u, v] = sd < 0 ? [q(B), q(A)] : [q(A), q(B)]; h.ribbon(a0, n, ...u, ...v, heaped, 10); } }
       // ---------- the ice ----------
       // wherever the road has it (T.surf, the physics table), a dark glossy plate laid on the packed snow, both ends rounded off.
       // Threshold 0.33 (the snow is at 0.3): the frozen lake, less slippery than bare ice so that the slide pays off there (force 0.2 in maps.js), is also visible
@@ -52,14 +52,14 @@
         pose(i, B, startMat, 2 * B); pose(i + B, n - 2 * B, plate, 32); pose(i + n - B, B, ending, 2 * B); plates.push(i); }
       // each plate is announced at 150 m (75 samples) then at 40 m (20, a reminder at the exit of the hairpins, where the first is hidden by the bend): a VERGLAS sign on each side, blue light lit; a cold glow above its entrance makes the ice shine from afar
       const skinV = { pole: h.mat('steelMat'), plate: h.mat('written', { emis: 1 }, 128, 48, '#f4f8ff', '#c81e1e', '▲ VERGLAS', 24), fire: h.mat('paint', { emis: 1, c: 0x40a0ff }) };
-      insts(h, 'signBlackIce', skinV, plates.flatMap(i => [75, 20].map(d => S[(i - d + N) % N])).flatMap(s => [-1, 1].map(sd => { const [x, z] = edgePt(s, sd, s.w + 1.8); return [x, s.y + 0.6, z, Math.atan2(s.tz, -s.tx)]; })));
+      insts(h, 'signBlackIce', skinV, plates.flatMap(i => [75, 20].map(d => S[(i - d + N) % N])).flatMap(s => [-1, 1].map(sd => { const [x, z] = edgePt(s, sd, roadEdge(s, sd) + 1.8); return [x, s.y + 0.6, z, Math.atan2(s.tz, -s.tx)]; })));
       for (const i of plates) { const e = S[(i + 8) % N]; h.emis((i + 8) % N, e.x, e.y + 7, e.z, 0x9fd0ff, 32, 0.9); }
       // snow markers at the level of the drifts, every 24 m, every 12 m in bends; on the ice, every 12 m with a blue collar: the plate reads from afar as a corridor of blue lights
-      const waymarks = [], waymarksG = []; for (let i = 0; i < N; i += lively(i) || Math.abs(S[i].k) > 0.008 ? 6 : 12) for (const sd of [-1, 1]) { const [x, z] = edgePt(S[i], sd, S[i].w + 0.5); (lively(i) ? waymarksG : waymarks).push([x, S[i].y, z]); }
-      const sC = S[(pt(h, 25) + 3) % N], [ox, oz] = edgePt(sC, -1, sC.w + 0.5); waymarks.push([ox, sC.y, oz]); // the owl's marker
+      const waymarks = [], waymarksG = []; for (let i = 0; i < N; i += lively(i) || Math.abs(S[i].k) > 0.008 ? 6 : 12) for (const sd of [-1, 1]) { const [x, z] = edgePt(S[i], sd, roadEdge(S[i], sd) + 0.5); (lively(i) ? waymarksG : waymarks).push([x, S[i].y, z]); }
+      const sC = S[(pt(h, 25) + 3) % N], [ox, oz] = edgePt(sC, -1, roadEdge(sC, -1) + 0.5); waymarks.push([ox, sC.y, oz]); // the owl's marker
       insts(h, 'milestone', { stake: h.mat('cone'), collar: h.mat('reflector', { emis: 1, retroRefl: 2.5 }) }, waymarks); insts(h, 'milestone', { stake: h.mat('cone'), collar: h.mat('paint', { emis: 1, c: 0x50b0ff }) }, waymarksG);
       // bend markers on the outside of the curves, fixed in front of the markers: 1.2 × 0.6 m (the common chevrons, 5 × 2.5 m, crush the pass road); without retro, which darkens them at dawn
-      const chev = [[], []]; for (let i = 0; i < N; i += 6) { const s = S[i]; if (Math.abs(s.k) <= 0.006) continue; const f = s.k > 0 ? 0 : 1, [x, z] = edgePt(s, f ? 1 : -1, s.w + 0.35); chev[f].push([x, s.y + 1.9, z, Math.atan2(s.x - x, s.z - z), 0.24]); }
+      const chev = [[], []]; for (let i = 0; i < N; i += 6) { const s = S[i]; if (Math.abs(s.k) <= 0.006) continue; const f = s.k > 0 ? 0 : 1, sd = f ? 1 : -1, [x, z] = edgePt(s, sd, roadEdge(s, sd) + 0.35); chev[f].push([x, s.y + 1.9, z, Math.atan2(s.x - x, s.z - z), 0.24]); }
       chev.forEach((l, f) => inst(h, h.geo('chevron'), h.mat('chevron', { emis: 1, side: THREE.DoubleSide }, f), l));
 
       // ---------- placing tools, passed to the places of the lap ----------
@@ -68,7 +68,7 @@
       // onDrift: altitude of the drift `off` metres beyond the wall (its profile VERGE); what stands on the verge stands on it, not buried in it. Under 2.2 m, posts planted through it keep the ground
       const onDrift = (s, sd, off) => { const i = IX.get(s), Q = VERGE[sd].map(([o, y]) => [o(s, i), y(s, i)]); if (off < 2.2 || off > 8.4 || (i - iG + N) % N < nG) return -1e9; const k = off < Q[2][0] ? 1 : 2, f = (off - Q[k][0]) / (Q[k + 1][0] - Q[k][0]); return s.y + Q[k][1] + (Q[k + 1][1] - Q[k][1]) * f; };
       // pos(i, sd, off): the point `off` metres beyond the road wall at sample i, side sd: its ground altitude and the rotation that turns a shape's front (+X) to the road
-      const pos = (i, sd, off) => { const s = smp(i), [x, z] = edgePt(s, sd, s.w + off); return { s, x, z, y: Math.max(g.hAt(x, z), onDrift(s, sd, off)), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
+      const pos = (i, sd, off) => { const s = smp(i), [x, z] = edgePt(s, sd, roadEdge(s, sd) + off); return { s, x, z, y: Math.max(g.hAt(x, z), onDrift(s, sd, off)), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
       const skinOf = f => f.isBufferGeometry ? MAT.nature : MAT, CACHE = new Map();
       // spot(name, i, sd, off, { ry, y, dy, s, r }): an empty group placed like a shape (see set), to pose loose parts in
       const spot = (name, i, sd, off, { ry = 0, y, dy = 0, s = 1, r = 0 } = {}) => { const p = pos(i, sd, off), G = new THREE.Group(); G.position.set(p.x, (y ?? p.y) + dy, p.z); G.rotation.y = p.ry + ry; G.scale.set(...(s.length ? s : [s, s, s])); G.name = name + ' @' + Math.round(i); kit.add(G); if (r) keep(p.x, p.z, r); return G; };
@@ -83,12 +83,12 @@
       // nothing over the road: a piece whose footprint comes within 0.6 m of the walls at road height is taken out, whatever placed it (a long piece can reach another stretch of the lap)
       { const B3 = new THREE.Box3(), b = new THREE.Box3(), v = new THREE.Vector3(), out = []; for (const G of [...kit.children]) { G.updateMatrixWorld(true); B3.makeEmpty(); for (const m of G.children) { if (!m.isMesh) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); B3.union(b.copy(m.geometry.boundingBox).translate(m.position)); } if (B3.isEmpty()) continue;
           const nx = Math.max(1, Math.ceil((B3.max.x - B3.min.x) / 3)), nz = Math.max(1, Math.ceil((B3.max.z - B3.min.z) / 3)); let hit = false;
-          for (let i = 0; i <= nx && !hit; i++) for (let j = 0; j <= nz && !hit; j++) { v.set(B3.min.x + (B3.max.x - B3.min.x) * i / nx, 0, B3.min.z + (B3.max.z - B3.min.z) * j / nz).applyMatrix4(G.matrixWorld); const s = S[near(h, v.x, v.z)]; hit = Math.hypot(s.x - v.x, s.z - v.z) < s.w + 0.6 && v.y + B3.max.y * G.scale.y > s.y - 1 && v.y + B3.min.y * G.scale.y < s.y + 8; }
+          for (let i = 0; i <= nx && !hit; i++) for (let j = 0; j <= nz && !hit; j++) { v.set(B3.min.x + (B3.max.x - B3.min.x) * i / nx, 0, B3.min.z + (B3.max.z - B3.min.z) * j / nz).applyMatrix4(G.matrixWorld); const s = S[near(h, v.x, v.z)]; hit = Math.hypot(s.x - v.x, s.z - v.z) < roadEdge(s, sideOf(s, v.x, v.z)) + 0.6 && v.y + B3.max.y * G.scale.y > s.y - 1 && v.y + B3.min.y * G.scale.y < s.y + 8; }
           if (hit) { kit.remove(G); out.push(G.name); } } if (out.length) console.info('givre: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
 
       // ---------- trees, drifts and rocks, placed in number ----------
-      const sow = (x, z) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), off = d - s.w, y = g.hAt(x, z); if (off < 6 || gorge(x, z) > 0.5 || lakeAt(x, z) > 0.02 || !free(x, z, 2)) return;
-        const sd = sideOf(s, x, z), climb = win(i, 262, 520, 14), r = hsh(x * 1.7, z), q = hsh(z * 1.3, x), w = wood(x, z), clump = blot(x, z, 0.03, 3.1);
+      const sow = (x, z) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), sd = sideOf(s, x, z), off = d - roadEdge(s, sd), y = g.hAt(x, z); if (off < 6 || gorge(x, z) > 0.5 || lakeAt(x, z) > 0.02 || !free(x, z, 2)) return;
+        const climb = win(i, 262, 520, 14), r = hsh(x * 1.7, z), q = hsh(z * 1.3, x), w = wood(x, z), clump = blot(x, z, 0.03, 3.1);
         if (sd > 0 && i > CLIFF[0] - 10 && i < CLIFF[1] + 10 && off < 17) return; if (sd < 0 && i > 1164 && i < 1228 && d < 300) return; // the cliff, the ski slope
         if (w > 0.5) { if (r < 0.95) plant(q < 0.46 ? 'firA' : q < 0.72 ? 'firB' : q < 0.9 ? 'firC' : 'ghost', x, z, 0.85 + 0.45 * hsh(x, z * 1.1)); return; }
         if (climb > 0.3 && d < 75) { if (r < 0.34 && clump > -0.5) plant(q < 0.6 ? 'larch' : q < 0.85 ? 'birch' : 'firB', x, z, 0.8 + 0.4 * hsh(x, z * 1.1)); return; }
@@ -98,7 +98,7 @@
       const X0 = g.box[0], Z0 = g.box[1], WX = g.box[2] - X0, WZ = g.box[3] - Z0; for (let k = 0; k < 2600; k++) sow(X0 + hsh(k, 1) * WX, Z0 + hsh(k, 2) * WZ);
       for (let i = 1238; i < 1462; i += 3) for (const sd of [-1, 1]) for (const o of [6.5, 15]) { const p = pos(i + hsh(i, sd + o) * 3, sd, o + hsh(sd, i + o) * 6); sow(p.x, p.z); } // the wood presses against the road
       const flip = { firA: 0, firB: 0, firC: 0, ghost: 0, larch: 0, birch: 0, shrub: 0, stump: 0 }; for (const k in PLANTS) { const [kind, far] = k.split('|'); if (!(kind in flip)) throw new Error('givre: plant ' + kind); inst(h, kind === 'shrub' ? h.geo('shrubGivre') : kind === 'stump' ? h.geo('stumpGivre') : h.geo('treeGivre', kind, +far), MAT.nature, PLANTS[k]); }
-      const dunes = [[], []], crags = [[], [], []]; for (let k = 0; k < 900; k++) { const i = hsh(k, 7) * N | 0, sd = hsh(k, 8) < 0.5 ? -1 : 1, off = 9 + 40 * hsh(k, 9) ** 1.6, p = pos(i, sd, off), l = 5 + 9 * hsh(k, 10), hi = p.y; if (g.dAt(p.x, p.z) < p.s.w + 4 + l * 0.7 || gorge(p.x, p.z) > 0.5 || lakeAt(p.x, p.z) > 0.02 || !free(p.x, p.z, l * 0.5) || (sd > 0 && i > CLIFF[0] - 10 && i < CLIFF[1] + 10)) continue;
+      const dunes = [[], []], crags = [[], [], []]; for (let k = 0; k < 900; k++) { const i = hsh(k, 7) * N | 0, sd = hsh(k, 8) < 0.5 ? -1 : 1, off = 9 + 40 * hsh(k, 9) ** 1.6, p = pos(i, sd, off), l = 5 + 9 * hsh(k, 10), hi = p.y; if (g.dAt(p.x, p.z) < roadEdge(p.s, sd) + 4 + l * 0.7 || gorge(p.x, p.z) > 0.5 || lakeAt(p.x, p.z) > 0.02 || !free(p.x, p.z, l * 0.5) || (sd > 0 && i > CLIFF[0] - 10 && i < CLIFF[1] + 10)) continue;
         if (k < 420) { if (village(i) < 0.5) dunes[k & 1].push([p.x, hi - 0.25, p.z, 0.7 + hsh(k, 11) * 0.7, l, 0.6 + 1.1 * hsh(k, 12), l * 0.55]); } // all the dunes lie to the same wind
         else if (off > 12 && hsh(k, 13) < (hi > 74 ? 0.75 : i > 262 && i < 520 ? 0.3 : 0.12)) crags[k % 3].push([p.x, hi - 0.6, p.z, hsh(k, 14) * 6.28, (l + (hi > 74 ? 2 : -2)) / 8, (l * 0.8 + (hi > 74 ? 3 : -1)) / 8]); }
       dunes.forEach((l, v) => inst(h, h.geo('duneGivre', v), MAT.snow, l)); crags.forEach((l, v) => insts(h, 'cragGivre', MAT, l, { a: [8, 6, 8, v] }));
