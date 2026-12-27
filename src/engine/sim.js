@@ -18,7 +18,7 @@
   // is plain to see at the second (RUSH_MID), then grows slowly to all of it at the third: a village road stays calm but for its nitro, a motorway keeps something in reserve.
   const RUSH = [85, 125, 220], RUSH_MID = 0.6, unit = x => Math.max(0, Math.min(1, x));
   const rush = (M, v) => { const d = dialKmh(M, v), x = unit((d - RUSH[0]) / (RUSH[1] - RUSH[0])); return x * x * (3 - 2 * x) * (RUSH_MID + (1 - RUSH_MID) * unit((d - RUSH[1]) / (RUSH[2] - RUSH[1]))); };
-  const WALL_RUB = 0.105, WALL_SOFT = 0.2, WALL_LOSS = 2.1, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.19, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; seconds of engine cut and share of the nitro kept after a hard hit. All three losses 70 % below their first tuning (0.35, 7 / 0.7, 10), at the author's request
+  const WALL_RUB = 0.05, WALL_SOFT = 0.2, WALL_LOSS = 1.2, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.1, WALL_OFF = 0.05, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; slope at which the wall sends the car back to the road (about 3°: it leaves instead of rubbing on); seconds of engine cut and share of the nitro kept after a hard hit. The rubbing and the impact loss are far below their first tuning (0.35, 7 / 0.7), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
   //   w0, w1 = yaw with the wheel at full lock (rad/s) at standstill and at vref (m/s, 250 km/h): radius = v / hairpin. The same on all maps: a single way of turning, but for a car's own grip and lock (below),
@@ -26,14 +26,15 @@
   //   Grip = ground × car: ground = 1 - corner of SURF for turning, 1 - gripCoef so that the speed follows the nose; car = car.grip (1 by default), which multiplies w0 and w1; car.lock (1 by default) multiplies w0 alone.
   //   lift = extra yaw when off the throttle or on the brake: letting go of the throttle tightens; tv = speed lost while turning (m/s² per rad/s of yaw)
   //   Drift: button alone = rear brake (brakeRear m/s², brake lights and smoke); button + wheel = drift to that side, held as long as the button is held.
-  //   It starts from the yaw we had (no corner loss on entry) and the yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out,
+  //   The yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out. Wheel in, the drift is progressive: the car first turns as on grip (× kIn0), then tightens as the drift angle opens, up to kIn at the share sIn of angMax,
   //   at the price of scrub (m/s²) at full angle. The drift angle (visual and slip) rises towards angMax × aIn / aN / aOut at sar (1/s), faster and further on slippery ground;
-  //   on exit it comes back twice as fast. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
-  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn: 1.3, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, sar: 4, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
+  //   on exit it comes back at sarOut. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
+  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn0: 1, kIn: 1.5, sIn: 0.7, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, sar: 3, sarOut: 8, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
   const omega = (v, KT) => (KT.w0 - (KT.w0 - KT.w1) * Math.min(1, v / KT.vref)) * Math.min(1, v / 10); // yaw with the wheel at full lock at speed v, no drift, grip 1
   const vturn = (a, k, KT) => { const c = a / k; return KT.w1 * c >= KT.vref ? KT.w1 * c : KT.w0 * c / (1 + (KT.w0 - KT.w1) * c / KT.vref); }; // speed at which the steering share a is enough for a curvature k
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const yawIn = (c, KT) => lerp(KT.kIn0, KT.kIn, clamp(c.sa * c.dd / (KT.angMax * KT.sIn), 0, 1)); // drift yaw, wheel fully in, for the drift angle reached so far
   // Surfaces: the road at each sample has a set of coefficients (T.surf[i]), taken from SURF or blended between two of its entries. A single mechanism for rain, ice, snow and dirt.
   //   corner = yaw lost in a bend; brakes, trac = braking and traction lost; gripCoef = speed catch-up by the nose lost (the car fishtails)
   //   aquaplaning: above vaq (m/s), over 4 m/s: up to aq less yaw, and the catch-up also loses aqc
@@ -109,7 +110,7 @@
   const under = (T, c) => { const s = T.S[c.idx]; return (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? T.S[(c.idx - 1 + T.n) % T.n] : s; }; // the section of ribbon under the car (c.idx is its nearest sample, which may still be ahead): past the lip of a ramp, the next slope is a cliff
   // Height at which any car is drawn (game.js), lead = s by which the frame is ahead of the last step: on the ground, or above it when the car flies, by the rule of step(). Never smoothed: a smoothed car sinks into a road
   // that climbs, floats over one that goes down, and lands late; the slope alone dives off the lip of a ramp before the car is in the air
-  function rideY(T, c, lead = 0) { const g = ground(T, c), y = c.y + c.vy * lead; return T.vert && y > g && (c.air || !slope(under(T, c), c.d)) ? y : g; }
+  function rideY(T, c, lead = 0) { const g = ground(T, c), y = c.y + c.vy * lead; return (T.vert || c.hop) && y > g && (c.air || !slope(under(T, c), c.d)) ? y : g; }
   function ground(T, c, k = 0) {
     const S = T.S, N = T.n; let i = c.idx, a = S[i], b = S[(i + 1) % N], u = ((c.x - a.x) * (b.x - a.x) + (c.z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1);
     if (u < 0) { i = (i - 1 + N) % N; u = Math.max(0, u + 1); } u = Math.min(1, u); a = S[(i + k + N) % N]; b = S[(i + k + 1 + N) % N];
@@ -208,7 +209,8 @@
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
     return { S, n, W, len, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
-      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, lane: TK.lanes[(i * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
+      ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
+      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[(i * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
 
   function newCar(T) {
@@ -218,7 +220,7 @@
       drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, boost: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
-      y: s.y, vy: 0, air: false, airT: 0, land: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
+      y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
   }
 
   // Contact with a wall: N = unit normal towards the wall, o = penetration, T = direction of the wall in the direction of travel, sgT = side of the wall relative to T
@@ -229,16 +231,17 @@
     if (Math.hypot(c.vx, c.vz) > 15) gains(c, NI.intoWall * dt); // grazing the wall fills the gauge (a solid impact, lower, halves it)
     // rubbing the wall brakes continuously; and the outside wall of a bend does not replace the tyres: leaning on it to turn costs speed, in proportion to what it turns (nothing along a straight wall)
     const v = Math.hypot(c.vx, c.vz), sc = Math.exp(-(WALL_RUB + WALL_MU * Math.max(0, kw * v - 0.1)) * dt); c.vx *= sc; c.vz *= sc;
-    const rel = wrap(c.th - Math.atan2(Tz, Tx)), into = rel * sgT > 0 && Math.abs(rel) < 1.5; // nose turned towards the wall
-    c.th -= rel * Math.min(1, (into ? 25 : 4) * dt); // the wall straightens the car: wheel turned towards it, it slides along instead of planting itself in it
+    const off = Math.atan2(Tz - Nz * WALL_OFF, Tx - Nx * WALL_OFF), rel = wrap(c.th - off), // off: along the wall, a touch towards the road
+      into = rel * sgT > 0 && Math.abs(rel) < 1.5, away = rel * sgT < 0 && Math.abs(rel) < 1.5; // nose turned towards the wall, or towards the road
+    if (!away) c.th -= rel * Math.min(1, (into ? 25 : 4) * dt); // the wall straightens the car: wheel turned towards it, it slides along instead of planting itself in it. Never a nose that points to the road: a held drift, which still slides towards the wall, stayed stuck to it
     if (vn > 0) {
       // the dry loss only falls at arrival on the wall: staying pressed against it, wheel turned, only rubs
-      const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) : 1;
-      c.vx = (c.vx - Nx * vn) * k; c.vz = (c.vz - Nz * vn) * k; c.hit = fresh ? vn : 0; c.edge = 0; if (fresh && vn > 2) c.nWall++; // no bounce: we slide along the wall
-      c.th += wrap(Math.atan2(Tz, Tx) - c.th) * Math.min(0.5, vn * 0.03);
+      const fresh = !(c.wallT > 0), sa = vn / Math.max(Math.hypot(c.vx, c.vz), 1), k = fresh ? 1 - clamp((sa - WALL_SOFT) * WALL_LOSS, 0, WALL_MAX) * (c.ca ? 2.5 : 1) : 1; // c.ca (CASSE): the full blow, or a wall no longer wore the front of the car, whose damage is read from the speed it lost (blowFrom)
+      const u = vn + (into && Math.abs(rel) > 0.05 ? 0 : WALL_OFF) * Math.sqrt(Math.max(0, c.vx * c.vx + c.vz * c.vz - vn * vn)); c.vx = (c.vx - Nx * u) * k; c.vz = (c.vz - Nz * u) * k; c.hit = fresh ? vn : 0; c.edge = 0; if (fresh && vn > 2) c.nWall++; // a light bounce: the car leaves the wall at a small angle
+      if (fresh || !away) c.th += wrap(off - c.th) * Math.min(0.5, vn * 0.03);
       if (fresh && sa > WALL_HARD && vn > 5) { c.dd = 0; c.driftT = 0; c.nitro *= SPILL; c.stun = STUN; } // a real impact takes a quarter of the gauge and cuts the engine for a moment
     }
-    c.wallT = 0.4;
+    c.wallT = 0.4; c.off = off; c.offS = sgT;
   }
   const insidePlace = (T, x, z) => { const P = T.mapDef.place; return !!P && Math.hypot(x - P.c[0], z - P.c[1]) < P.r; }; // on the plaza, we drive everywhere
 
@@ -260,8 +263,8 @@
     c.aq = Q.aq ? clamp((sp - Q.vaq) / 4, 0, 1) : 0; // route glissante : moins de lacet, encore moins en aquaplaning
     const ks = (1 - Q.corner) * (1 - Q.aq * c.aq) * (ca ? ca.grip : 1), om = omega(sp, KT) * ks, sd = c.steer * (c.dd || 0), a = Math.min(1, traction); // ks: ground grip for turning (the car is in w0, w1)
     const outTarget = (c.dd || 0) * KT.angMax * (sd >= 0 ? lerp(KT.aN, KT.aIn, sd) : lerp(KT.aN, KT.aOut, -sd)) * (1.5 - 0.5 * a);
-    const dsa = (outTarget - c.sa) * Math.min(1, dt * KT.sar * (c.dd ? 1.5 - 0.5 * a : 2));
-    const w = c.dd ? c.dd * om * (sd >= 0 ? lerp(KT.kN, KT.kIn, sd) : lerp(KT.kN, KT.kOut, -sd)) : c.steer * om * (inp.gas && !inp.brake ? 1 : KT.lift);
+    const dsa = (outTarget - c.sa) * Math.min(1, dt * (c.dd ? KT.sar * (1.5 - 0.5 * a) : KT.sarOut));
+    const w = c.dd ? c.dd * om * (sd >= 0 ? lerp(KT.kN, yawIn(c, KT), sd) : lerp(KT.kN, KT.kOut, -sd)) : c.steer * om * (inp.gas && !inp.brake ? 1 : KT.lift);
     c.yaw += (w - c.yaw) * Math.min(1, dt * (c.dd ? KT.yr : 18)); // out of drift the response is almost immediate; in drift the turn tightens gradually
     c.sa += dsa;
     c.th += c.yaw * (Math.sign(vf) || 1) * dt + (c.dd ? dsa : 0); // on exiting a drift the nose does not come back: it's the trajectory that rejoins the nose, the car sets off where it points
@@ -339,6 +342,7 @@
       else { const sg = Math.sign(c.d); c.d = sg * L; intoWall(c, nx * sg, nz * sg, o, s.tx, s.tz, sg, -s.k * sg, dt); }
       c.edge = 1; // the last wall touched is the edge of the road, not something solid standing on it (see impacts)
     }
+    if (!c.rub && !c.dd && c.wallT > 0.2) { const rel = wrap(c.th - c.off); if (rel * c.offS > 0 && Math.abs(rel) < 1.5) c.th -= rel * Math.min(1, 12 * dt); } // just off a wall: the nose finishes turning towards the road, or it would come back to rub. Not in a drift, which this straightened: it bounced from wall to wall
     if (T.racingLine && !c.rub && o > -1 && Math.hypot(c.vx, c.vz) > 15 && (b - T.racingLine[0] + n) % n < (T.racingLine[1] - T.racingLine[0] + n) % n) gains(c, NI.racingLine * dt); // the inside line grazing the wall, without touching it (M.racingLine)
     // the piers of a monument placed on the plaza (triumphal arch): boxes in the monument's frame, two circles per car as for car-to-car impacts
     if (P && P.piers) { const cs = Math.cos(P.a), sn = Math.sin(P.a);
@@ -378,14 +382,14 @@
     }
     // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)
     const g = ground(T, c);
-    if (!T.vert) { c.y = g; return; }
+    if (!T.vert && !c.hop) { c.y = g; return; } // c.hop: the car is on the ramp of a truck, or flies off it (see hitTraffic)
     const vy = c.vy - T.grav * (c.air && c.gk || 1) * dt, y = c.y + vy * dt, sg = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz < 0 ? S[(b - 1 + n) % n] : s, dv = !T.dent || inTube(T, c, sg.y) ? 0 : T.loft ? clamp((T.dent(c.x, c.z) - T.dent(c.x - c.vx * dt, c.z - c.vz * dt)) / dt, -1.5 * Math.hypot(c.vx, c.vz), 1.5 * Math.hypot(c.vx, c.vz)) : (T.dent(c.x + c.vx * 0.05, c.z + c.vz * 0.05) - T.dent(c.x, c.z)) / 0.05, vg = sg.sl * (c.vx * sg.tx + c.vz * sg.tz) + (T.loft && dv > 0 ? dv * T.loft[0] : dv); c.land = 0; // (and the slope of craters, M.dents and M.bowls: going down one the car stays on the ground, coming out of one it is thrown up) // sg: the ribbon section under the car; vg: the vertical speed its slope gives the car (the wall does not count here: climbing it does not launch into the air)
     const p = slope(s, c.d);
     if (y > g && (c.airT || !p)) { const was = c.air; c.y = y; c.vy = vy; c.air = y - g > DROOP;
-      if (c.air && !was) c.gk = T.loft && (c.lo || dv) ? T.loft[1] : T.even ? clamp(Math.hypot(c.vx, c.vz) / T.even[0], T.even[2], 1.3) ** T.even[1] : 1; // M.evenJump: gravity of this flight, lighter for a slow car (c.gk): everyone lands in the same area
+      if (c.air && !was) c.gk = c.hop ? RAMP.gk : T.loft && (c.lo || dv) ? T.loft[1] : T.even ? clamp(Math.hypot(c.vx, c.vz) / T.even[0], T.even[2], 1.3) ** T.even[1] : 1; // M.evenJump: gravity of this flight, lighter for a slow car (c.gk): everyone lands in the same area
       return; } // (on a wall you do not take off: the speed pins the car to it, it follows the surface)
-    if (c.airT) { c.land = vg - vy; const k = 1 - clamp((c.land - LAND0) * LANDK, 0, LANDX); c.vx *= k; c.vz *= k; c.airT = 0; }
-    c.y = g; c.vy = vg; c.air = false; if (T.loft) c.lo = dv !== 0; // M.loft (see buildTrack): c.lo, the last ground touched was a crater's
+    if (c.airT) { c.land = vg - vy; const k = c.hop ? 1 : 1 - clamp((c.land - LAND0) * LANDK, 0, LANDX); c.vx *= k; c.vz *= k; c.airT = 0; }
+    c.y = g; c.vy = vg; c.air = false; c.hop = 0; if (T.loft) c.lo = dv !== 0; // M.loft (see buildTrack): c.lo, the last ground touched was a crater's
     { const hp = wallFace(s, c.d), dh = hp - (c.hp ?? hp); c.hp = hp; // c.hp: height on the wall at the previous step
       if (dh) { const v2 = c.vx * c.vx + c.vz * c.vz, k = Math.sqrt(Math.max(1, v2 - 2 * GRAV * CLIMB * dh) / Math.max(1, v2)); c.vx *= k; c.vz *= k; } }
     // on a wall, gravity pulls down the slope: across the car it makes it turn (it's the banked turn that carries), along its axis it slows it going up and speeds it going down
@@ -403,7 +407,7 @@
     for (let k = 1; k < T.n; k++) {
       const i = (c.idx - k + T.n) % T.n, s = T.S[i];
       if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
-      const p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, dist: c.dist - k, th: Math.atan2(s.tz, s.tx), vx: s.tx * BACK.v, vz: s.tz * BACK.v, vf: BACK.v, vl: 0, vy: 0, air: false, airT: 0, land: 0,
+      const p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, dist: c.dist - k, th: Math.atan2(s.tz, s.tx), vx: s.tx * BACK.v, vz: s.tz * BACK.v, vf: BACK.v, vl: 0, vy: 0, air: false, airT: 0, land: 0, hop: 0,
         steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, ongoing: 0, glD: 0, mult: 1, boost: 0, nitro: c.nitro / 2, stun: 0.8, gear: 0, lastGear: 0, shiftT: 0, hit: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0, shield: BACK.shield, helped: true };
       p.y = ground(T, p); const q = { ...p }; let free = true;
       for (let j = 0; j < 120 && free; j++) { step(q, roll, T, 1 / 120); free = !q.rub; }
@@ -550,7 +554,7 @@
       const dmd = s => s.kl * sp / om, err = wrap(Math.atan2(la.z + la.tx * la.dl - c.z, la.x - la.tz * la.dl - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
       const d = c.dd || Math.sign(la.kl), retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
       if (!retain) return { ...a, gas: a.gas ? 1 : 0, nitro: !!a.gas };
-      const k = d * (la.kl * sp + 1 * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (KT.kIn - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
+      const k = d * (la.kl * sp + 1 * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
       return { steer: d * clamp(c.dd ? sd : 1, -1, 1), gas: a.gas ? 1 : 0, brake: a.brake, hand: true };
     };
   }
@@ -689,7 +693,15 @@
   // M.truck changes some of TRUCK for a map: lanes = offsets from the centre (m), v = speed (m/s), half = half-length (m), nose = from its position to its headlights (m), from = where the first one is at the start, in samples after the line (of a road without a jam).
   // traffic(T, t) returns the list (reused objects: x, y, z, th, idx, d, vx, vz), usable also as `others` of the autopilot.
   // hitTraffic(c, T, t, dt, list): car-against-lorry hit, list = traffic(T, t) when the caller already has it. The lorry does not move; the car is pushed back and the hit is flagged in c.hit, like an intoWall.
+  // M.truck.ramp = k: one truck in k is a car carrier, in the middle lane. Its deck is a ramp from the road up over its cab: a car that comes from behind drives up it and jumps. RAMP: len = the flap that touches the road, behind the trailer (m),
+  //   top, end = height of the lip and its distance ahead of the truck's position (m), w = how far off its axis a car still rides on it (m), gk = gravity of the flight (a share of the map's): short enough to land on the straight. The landing costs no speed.
+  //   k.ramp = how far the flap is down, 0 to 1: only where the road stays straight for the whole jump (T.ramps); elsewhere it is folded up and the truck is an ordinary one. Half down it still takes a car: the driver who lined up as it began to rise is not stopped dead. A car already on the deck stays on it.
+  const RAMP = { len: 5, top: 3.5, end: 6.6, w: 1.9, gk: 2, ahead: 65, off: 3, fold: 18 }; // ahead: samples that must stay within off metres of the truck's direction; fold: samples the flap takes to move
   const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40 };
+  function straights(S, n, tun) {
+    const ok = S.map((a, i) => { for (let j = -6; j <= RAMP.ahead; j++) { const q = (i + j + n) % n, s = S[q]; if (tun && (q - tun[0] + n) % n <= (tun[1] - tun[0] + n) % n || Math.abs((s.z - a.z) * a.tx - (s.x - a.x) * a.tz) > RAMP.off) return 0; } return 1; }); // (never under a vault)
+    return Float32Array.from(ok, (_, i) => { let d = 0; while (d < RAMP.fold && ok[(i - d + n) % n] && ok[(i + d) % n]) d++; return d / RAMP.fold; });
+  }
   function traffic(T, t) {
     const S = T.S, n = T.n, TRUCKS = T.trucks;
     const tau = T.tau, tn = tau ? tau[n] : n;
@@ -698,7 +710,7 @@
       if (tau) { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tau[m] <= q) lo = m; else hi = m - 1; } j = lo; const dt = tau[j + 1] - tau[j]; f = (q - tau[j]) / dt; v = k.v / dt; }
       const a = S[j], b = S[(j + 1) % n];
       k.idx = j; k.d = k.lane; k.th = Math.atan2(a.tz, a.tx); k.sl = a.sl; k.vx = a.tx * v; k.vz = a.tz * v;
-      k.x = lerp(a.x, b.x, f) - a.tz * k.lane; k.z = lerp(a.z, b.z, f) + a.tx * k.lane; k.y = lerp(a.y, b.y, f);
+      k.x = lerp(a.x, b.x, f) - a.tz * k.lane; k.z = lerp(a.z, b.z, f) + a.tx * k.lane; k.y = lerp(a.y, b.y, f); if (k.carrier) k.ramp = lerp(T.ramps[j], T.ramps[(j + 1) % n], f);
     });
     return TRUCKS;
   }
@@ -706,6 +718,13 @@
     for (const k of list) {
       if (Math.abs(((k.idx - c.idx + T.n + T.n / 2) % T.n) - T.n / 2) > 12) continue;
       const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0;
+      if (k.carrier) { // on the deck: carried by it, wheels down, and thrown at the slope times the speed gained on the truck; above it or past its lip: nothing to hit
+        const ox = c.x - k.x, oz = c.z - k.z, u = ox * kx + oz * kz, back = k.half + RAMP.len, sl = RAMP.top / (back + RAMP.end), y = k.y + u * k.sl + (u + back) * sl;
+        if ((k.ramp > 0.5 || c.hop) && u > -back && u < RAMP.end && Math.abs(oz * kx - ox * kz) < RAMP.w && c.y > y - 0.5) {
+          if (c.y <= y + 0.05) { const v = c.vx * kx + c.vz * kz; c.y = y; c.vy = (v - Math.hypot(k.vx, k.vz)) * sl + v * k.sl; c.air = false; c.airT = 0; c.hop = 1; }
+          continue; }
+        if (c.hop && c.y > k.y + 2) continue;
+      }
       const e = Math.min(4, k.half - 1.4); for (const i of [-e, 0, e]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
         if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
@@ -780,5 +799,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
+  Object.assign(G, { RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

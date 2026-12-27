@@ -914,7 +914,7 @@
   const MOTOR = {
     l4: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5 },
     l5: { n: 5, ign: 0.016, irr: 0.25, int: 90, exh: 110, ext: 90, str: 140, muf: [12, 17, 23, 29], out: 6 },
-    l6: { n: 6, ign: 0.014, irr: 0.15, int: 80, exh: 90, ext: 80, str: 120, muf: [9, 13, 18, 24], out: 5 },
+    l6: { n: 6, ign: 0.024, irr: 0.08, int: 110, exh: 125, ext: 110, str: 165, muf: [13, 19, 26, 33], out: 8, pitch: 0.7, body: 2, lv: 0.6 }, // straight six (ville): soft and round, well under the music
     l6b: { n: 6, ign: 0.018, irr: 0.22, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, pitch: 0.6, body: 4, lv: 1.25 }, // big straight six (wangan): long pipes, heard deep
     v8: { n: 8, ign: 0.012, irr: 0.3, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, off: [0, 0.14, 0.24, 0.395, 0.5, 0.61, 0.76, 0.855] },
     v10: { n: 10, ign: 0.01, irr: 0.18, int: 90, exh: 100, ext: 90, str: 150, muf: [11, 16, 22, 28], out: 6 },

@@ -15,7 +15,7 @@
       const dyed = (g, c) => { const G = g.clone(), A = G.attributes.color.array, k = new THREE.Color(c); for (let i = 0; i < A.length; i += 3) { A[i] *= k.r; A[i + 1] *= k.g; A[i + 2] *= k.b; } return G; };
       const AUTO = [0xe8e4dc, 0x34343e, 0x9a9ea6, 0xc8302c, 0x34569a, 0xd8d4cc, 0x55555e, 0xb09a6a]; // paints of the parked cars
       const LEAF = h.mat('feuilleWangan', { side: THREE.DoubleSide }, '#2a4430', '#44664a', '#64864e'), HOUSES = litMat('cabinesWangan'), DSK = { structure: 0xe0b020, machinery: 0x9a9ea6, cabin: 0xe8e8e4, noir: 0x24262c, jante: 0xa8acb2, mat: 0x7c828c, steelMat: 0xc8ccd2, whiteN: 0xf2f0ea, craneEdge: 0xe0b020, chock: 0x8a3a2a, orange: 0xf06a1a, keel: 0x9a2c1e, hull: 0x1a2a4a, chimney: 0xc8442c, radiator: 0x3a3e46, vat: 0x9aa4ac, coil: 0x8a94a0, strap: 0xe08a1a, counterweight: 0x3a3e46, carBody: 0xe0a020, redTone: 0xc8202a, stripe: 0x1a2a4a, veil: 0x2a4a7a, peau: 0xd8a888, rimPart: 0xe8ecf4, arcRadius: 0xb8bcc8, hub: 0x5a5e66,
-        concretePart: M('concretePart'), beton: M('concretePart'), quay: M('concreteGray'), plinth: M('concreteGray'), toit: M('concreteGray'), pane: 0x12161e, lampObj: M('lampObj', GLOW), headlight: M('lampObj', GLOW), lightWhite: 0xd8dce0, lightRed: M('lightRed', GLOW), fire: M('lightRed', GLOW), balise: M('lightRed', GLOW), blinker: M('blinker', GLOW), lightOrange: M('blinker', GLOW), striping: M('striping', GLOW),
+        concretePart: M('concretePart'), beton: M('concretePart'), quay: M('concreteGray'), plinth: M('concreteGray'), toit: M('concreteGray'), pane: 0x12161e, lampObj: M('lampObj', GLOW), headlight: M('lampObj', GLOW), lightWhite: 0xd8dce0, lightRed: M('lightRed', GLOW), fire: M('lightRed', GLOW), balise: M('lightRed', GLOW), blinker: M('blinker', GLOW), go: M('lampObj', { emis: 1, c: 0x3cff9a }), lightOrange: M('blinker', GLOW), striping: M('striping', GLOW),
         bridge: [0xc8a070, M('boards')], platform: M('boards'), house: HOUSES, portholes: M('lampObj', { emis: 1, c: 0xffd890 }), cargo: h.mat('cargaisonWangan', {}, 0), cargoEnd: h.mat('cargaisonWangan', {}, 1), trunk: 0x5a4636, leaf: LEAF, frond: LEAF, roche: M('concreteGray') };
       h.scene.userData.skin = Object.fromEntries(Object.entries({ ...DSK, facade: litMat('facadeWangan', 0), rez: litMat('rezWangan', 'SFHNG', '#1f8f5a'), carBody: CONT, front: litMat('entrepotWangan'), cote: h.mat('bardageWangan'), vitrine: h.mat('vitrineWangan', GLOW), enseigne: M('sodium', GLOW), hall: 0xe8e4dc, filet: 0x3a7a8a, chemise: 0x2c4a8a, pantalon: 0x4a4a52, cabine: 0xff4a8a, vitre: M('lampObj', GLOW), c: CONT }).map(([zn, m]) => [zn, typeof m === 'number' ? Object.assign(PAINT.clone(), { color: new THREE.Color(m), vertexColors: true }) : m.length ? m[1] : m])); // read by pages/gallery.html
       // dress(shape, skin, ...settings) → its [geometry, material] pairs; set(parts, list, parent): copies at [x, y, z, rotationY, scaleX, scaleY, scaleZ], one mesh each, merged in blocks by game.js
@@ -470,19 +470,21 @@
         const [hx, hz] = edgePt(s, -1, W + 40); tower(hx, g.hAt(hx, hz), hz, 24, 24, 9, 2, 5, 1);
         h.emis(i, x, s.y + 14, z, 0xff4ab0, 30, 1.8); }
 
-      // ---------- trucks: a cab-forward tractor and a trailer (container, tank or reel flatbed), following the traffic of sim.js ----------
-      const nt = h.M.traffic, dc = new THREE.Object3D(), types = ['remorqueConteneur', 'remorqueCiterne', 'remorquePlateau'];
+      // ---------- trucks: a cab-forward tractor and a trailer (container, tank or reel flatbed), or a car carrier whose flap folds up where it is no ramp (k.ramp), following the traffic of sim.js ----------
+      const rig = [], carr = []; T.trucks.forEach((k, i) => (k.carrier ? carr : rig).push(i)); const nt = rig.length, nc = carr.length, dc = new THREE.Object3D(), flapM = new THREE.Matrix4(), types = ['remorqueConteneur', 'remorqueCiterne', 'remorquePlateau'];
       const LAMPS = new THREE.MeshBasicMaterial({ vertexColors: true }), lamps = (g, c) => { g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3)); return g; }; // the lights of a truck in one draw call, their colours in the vertices
-      const fleet = (label, skin, n) => { const grp = new THREE.Group(); set(dress(label, skin).map(([g, m]) => m.isMeshBasicMaterial && !m.map ? [lamps(g, m.color), LAMPS] : [g, m]), [[0, 0, 0]], grp); weld(h, grp); return grp.children.map(({ geometry: geo, material: mt }) => { const m = new THREE.InstancedMesh(geo, mt, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; }); }; // zones of one material welded: one draw call per material
+      const fleet = (label, skin, n, load) => { const grp = new THREE.Group(); if (load) set(dress(load), [[1.7, 0.95, 0]], grp); set(dress(label, skin).map(([g, m]) => m.isMeshBasicMaterial && !m.map ? [lamps(g, m.color), LAMPS] : [g, m]), [[0, 0, 0]], grp); weld(h, grp); return grp.children.map(({ geometry: geo, material: mt }) => { const m = new THREE.InstancedMesh(geo, mt, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.userData.dyn = 1; h.scene.add(m); return m; }); }; // zones of one material welded: one draw call per material
       const cabinC = h.mat('metalPale'), bodyC = CONT.clone(); // their own materials: each truck has its paint, instance by instance
       const tractorsC = fleet('tracteurWangan', { cabin: cabinC }, nt);
       const trailers = types.map((label, t) => fleet(label, { carBody: bodyC, vat: M('stainless'), coil: M('coil') }, Math.ceil((nt - t) / 3)));
+      const carriers = fleet('porteVoituresWangan', { cabin: cabinC }, nc, 'autoWangan'), flaps = fleet('rampeWangan', {}, nc);
       const tintsCab = [0x2c6ab8, 0xe8e4dc, 0xc8302c, 0x1f8f5a, 0xd8a02c, 0x5a5e66, 0xe86a1a, 0x2a2a34, 0x7a9ac8].map(c => new THREE.Color(c));
       for (let i = 0; i < nt; i++) {
         for (const m of tractorsC) if (m.material === cabinC) m.setColorAt(i, tintsCab[i % tintsCab.length]);
         if (i % 3 === 0) for (const m of trailers[0]) if (m.material === bodyC) m.setColorAt(i / 3, new THREE.Color(cols[(i * 5) % cols.length]));
       }
-      const viewed = [...tractorsC, ...trailers.flat()];
+      for (let i = 0; i < nc; i++) for (const m of carriers) if (m.material === cabinC) m.setColorAt(i, tintsCab[(i * 2 + 2) % tintsCab.length]);
+      const viewed = [...tractorsC, ...trailers.flat(), ...carriers, ...flaps];
       for (const m of viewed) if (m.instanceColor) m.instanceColor.needsUpdate = true;
       const tick = (dt, now) => {
         party.forEach((p, k) => { p.visible = ((now / 469 | 0) + k) % 3 !== 0; }); // the yacht garlands to the tempo (128 bpm)
@@ -493,10 +495,14 @@
         for (let k = 0; k < NN; k++) { const a = k / NN * 6.2832 + rotor.rotation.z; dn.position.set(Math.cos(a) * RR, Math.sin(a) * RR - 0.4, 0); dn.updateMatrix(); for (const m of gondolas) m.setMatrixAt(k, dn.matrix); } // the gondola hangs below the rim, always plumb
         for (const m of gondolas) m.instanceMatrix.needsUpdate = true;
         for (const [p, ph] of passers) loopSec(now * 0.007 / LB + ph, p); // 7 m/s
-        traffic(T, h.time()).forEach((k, i) => {
-          dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, Math.atan(k.sl), 'YZX'); dc.updateMatrix();
+        const q = traffic(T, h.time()), place = k => { dc.position.set(k.x, k.y, k.z); dc.rotation.set(0, -k.th, Math.atan(k.sl), 'YZX'); dc.updateMatrix(); };
+        rig.forEach((k, i) => { place(q[k]);
           for (const m of tractorsC) m.setMatrixAt(i, dc.matrix);
           for (const m of trailers[i % 3]) m.setMatrixAt(i / 3 | 0, dc.matrix);
+        });
+        carr.forEach((k, i) => { place(q[k]); const { half, len, top, end } = RAMP_TRUCK;
+          for (const m of carriers) m.setMatrixAt(i, dc.matrix);
+          flapM.makeRotationZ((q[k].ramp - 1) * 1.76).setPosition(-half, len * top / (half + len + end), 0).premultiply(dc.matrix); for (const m of flaps) m.setMatrixAt(i, flapM);
         });
         for (const m of viewed) m.instanceMatrix.needsUpdate = true;
       };

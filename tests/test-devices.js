@@ -158,5 +158,9 @@ const MENU = { menu: true, home: false, two: false };
     assert.deepStrictEqual(sends, [[1, 3, 0x3f]], 'report 0x30: asks for mode 0x3f again, once');
     ec.disconnect({ device: dev }); P.poll(MENU); assert(!P.branch('joycon0'), 'Joy-Con unplugged');
   }
+  // two Joy-Cons, authorized one at a time (the browser window lets only one be picked): each press of J adds one, and says what is left to do
+  { const make = productId => ({ productId, opened: false, async open() { this.opened = true; }, addEventListener() { } }), R = make(0x2007), L = make(0x2006), picks = [[R], [R], [], [L]], hid = { getDevices: async () => [], requestDevice: async () => picks.shift(), addEventListener() { } };
+    const { P, said } = rises({ hid }), more = 'JOY-CON AJOUTÉ. J : AJOUTER LE SECOND'; for (let k = 0; k < 4; k++) await P.hidRequest(); P.poll(MENU);
+    assert(P.branch('joycon0') && P.branch('joycon1'), 'the second Joy-Con is not added'); assert.deepStrictEqual(said, [more, more, 'LES DEUX JOY-CON SONT PRÊTS'], 'the same one picked again, or none: still one to add'); }
   console.log('devices: OK');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -123,7 +123,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const vu = { cam: Object.assign(new THREE.PerspectiveCamera(70, 1, 0.5, 3000), { layers: Object.assign(new THREE.Layers(), { mask: 1 | 1 << 2 | 1 << 3 }) }), rt, rs, hb, eye: 0, hudC, hg: hudC.getContext('2d'), hudT, w: 480, rw: 480, // w: width of the HUD grid; rw: that of the target (the same without a style)
       self: null, hu: HUM[VIEWS.length], car: null, cth: 0, carY: 0, pitch: 0, roll: 0, // followed car; camera heading, height, pitch and roll smoothed
       lookA: 0, lookP: 0, lookT: 0, // free mouse camera: angle around the car, extra height, delay before it returns
-      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rc: 0, ru: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
+      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
       gear: 0, shiftT: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
       n: VIEWS.length, periph: '', inp: null, gas: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame
@@ -132,7 +132,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
       rainO: [0, 0, 0], splP: new Float32Array(SN * 3), splA: splA.slice(), splD: new Float32Array(SN) }; // drops (their cumulative offset, see rain) and impacts: same starting draws for all views, rnd is not drawn
     follows(vu, VIEWS.length ? VIEWS[0].self : newCar(T)); VIEWS.push(vu); resize(); return vu; // a view added (in the menu) follows player 1's car, like all views outside a race
   };
-  const renderView = vu => { vu.rt.dispose(); if (vu.wr) vu.wr.dispose(); if (vu.rs) vu.rs.dispose(); if (vu.hb) vu.hb.dispose(); if (vu.rt.depthTexture) vu.rt.depthTexture.dispose(); vu.hudT.dispose(); }; // what a view holds on the GPU (its HUD canvas is not in the page)
+  const renderView = vu => { vu.rt.dispose(); if (vu.wr) vu.wr.dispose(); if (vu.rs) vu.rs.dispose(); if (vu.hb) vu.hb.dispose(); if (vu.rt.depthTexture) vu.rt.depthTexture.dispose(); vu.hudT.dispose(); if (vu.shadows) { vu.shadows.C.dispose(); if (sun.shadow.map === vu.shadows.map) sun.shadow.map = null; if (vu.shadows.map) { vu.shadows.map.depthTexture.dispose(); vu.shadows.map.dispose(); } } }; // what a view holds on the GPU (its HUD canvas is not in the page)
   const removeView = () => { const vu = VIEWS.pop(); vu.hu.tr.visible = false; renderView(vu); resize(); }; // its trails are no longer held by any view
   let COM = false; // split screen: several views share the window (see players)
   let hg = null; // 2D context of the HUD being drawn (the view's), for txt, panel, tag
@@ -1673,7 +1673,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         help: enl.sel ? 'TAPE LE CODE, PUIS ENTRÉE' : 'TU REÇOIS UN CODE ET UN LIEN À ENVOYER À TES AMIS.', click: i => { if (i > 9) { const l = keys[i - 10]; loungeAct(l === '<' ? 'Backspace' : l === 'OK' ? 'Enter' : '', l); } else uiSel(enl.sel, i, j => { enl.sel = j; }, () => loungeAct('Enter')); } }; }
     if (s === 'seats') { const pa = state !== 'title', q = PLACES.length > 2, V = q ? ['HAUT GAUCHE', 'HAUT DROITE', 'BAS GAUCHE', 'BAS DROITE'] : ['VUE DU HAUT', 'VUE DU BAS']; // with 3 or 4: in 2 × 2, like the views
       return { screen: s, paused: pa, sub: pa ? 'PÉRIPHÉRIQUE DÉCONNECTÉ : COURSE EN PAUSE' : 'CHACUN APPUIE SUR SON PÉRIPHÉRIQUE', seats: PLACES.map((p, i) => [V[i], p ? labelP(p) : '', i ? OPP[2 + i][1] : '#ffd23a']),
-        help: ['ZQSD OU FLÈCHES : UNE TOUCHE DE SON CÔTÉ', 'MANETTE : UN BOUTON   J : JOY-CON', 'ÉCHAP / + : LIBÉRER SA PLACE   ENTRÉE / B : PARTIR'], go: PLACES.every(p => p) ? pa ? 'CONTINUER' : 'PARTIR' : '',
+        help: ['ZQSD OU FLÈCHES : UNE TOUCHE DE SON CÔTÉ', 'MANETTE : UN BOUTON   J : JOY-CON, UN À LA FOIS', 'ÉCHAP / + : LIBÉRER SA PLACE   ENTRÉE / B : PARTIR'], go: PLACES.every(p => p) ? pa ? 'CONTINUER' : 'PARTIR' : '',
         need: q ? 'IL FAUT TOUTES LES PLACES POUR PARTIR' : 'IL FAUT LES DEUX PLACES POUR PARTIR', click: enrolledEnd, back: () => command({ code: 'Escape', key: '' }) }; }
     if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName,
       click: i => uiSel(psel, i, j => { psel = j; }, () => P[i][1]()), back: () => { state = prev; }, scroll: d => { psel = (psel + (d > 0 ? 1 : P.length - 1)) % P.length; } }; }
@@ -1837,7 +1837,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     sun.target.position.set(0, 0, 0).addScaledVector(LR, a * CELL_SIZE).addScaledVector(LU, b * CELL_SIZE).addScaledVector(SD, c * CELL_SIZE);
     sun.position.copy(sun.target.position).addScaledVector(SD, 400); return a + ':' + b + ':' + c;
   }
-  // Shadows in two stages. The fixed scenery (layer 0) is drawn into the shadow map only when the moon changes step, then kept in the view's target (vu.shadows);
+  // Shadows in two stages. The fixed scenery (layer 0) is drawn into the shadow map only when the moon changes step, then kept in the view's targets (vu.shadows);
   // each frame, the map reuses this copy (depth included: SHD writes gl_FragDepth) and only the moving objects that cast a shadow (layer SHDD: cars, debris, dyn scenery) are redrawn into it.
   // Before: all the scenery every frame, 35 to 100 draw calls. A moving object that casts a shadow must be on layer SHDD (done at build time for everything that is not fixed, see "merge")
   // three r18x keeps the shadow in the map's depth texture (no longer in colour): SHDS stores it in colour in the copy (depth encoded on RGBA), SHD puts it back into depth
@@ -1856,9 +1856,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const SHDR = 120;
   function shades(vu, cacheKey, car, y) {
     const S = sun.shadow, W = S.mapSize.x; sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
-    if (!vu.shadows) vu.shadows = { C: new THREE.WebGLRenderTarget(W, S.mapSize.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), cacheKey: null, b: null };
-    const O = vu.shadows, fixed = O.cacheKey !== cacheKey || !S.map;
-    if (fixed) { renderer.shadowMap.needsUpdate = true; S.camera.layers.set(0); S.camera.layers.enable(SHDF); /* r18x takes the layers of the shadow camera (if they exceed layer 0) instead of those of the render: it is set back on the fixed scenery */ renderer.setRenderTarget(shadeNul); renderer.render(scene, shadeFixed); gameCopy(S.map.depthTexture, O.C, SHDS); O.cacheKey = cacheKey; O.b = null; } // fixed scenery only, then kept
+    if (!vu.shadows) vu.shadows = { C: new THREE.WebGLRenderTarget(W, S.mapSize.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), map: null, cacheKey: null, b: null };
+    const O = vu.shadows; S.map = O.map; // one shadow map per view: shared, everything outside this view's square kept the shadows of the other view, around another car
+    const fixed = O.cacheKey !== cacheKey || !S.map;
+    if (fixed) { renderer.shadowMap.needsUpdate = true; S.camera.layers.set(0); S.camera.layers.enable(SHDF); /* r18x takes the layers of the shadow camera (if they exceed layer 0) instead of those of the render: it is set back on the fixed scenery */ renderer.setRenderTarget(shadeNul); renderer.render(scene, shadeFixed); gameCopy(S.map.depthTexture, O.C, SHDS); O.map = S.map; O.cacheKey = cacheKey; O.b = null; } // fixed scenery only, then kept
     else S.updateMatrices(sun); // (the previous view may have left its map and its matrices)
     tmp.set(car.x, y, car.z).applyMatrix4(S.matrix); const r = SHDR / TX, b = [tmp.x * W - r, tmp.y * W - r, tmp.x * W + r, tmp.y * W + r].map(v => clamp(Math.round(v), 0, W)), p = O.b || b;
     const bx = Math.min(b[0], p[0]), by = Math.min(b[1], p[1]); S.map.scissorTest = true;
@@ -2023,24 +2024,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
-    const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, height, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
+    const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
     const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - rc - ru; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
+    const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - rc - ru + 3.2 * up; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
-    const vib = () => Math.random() * 2 - 1, shake = 0.1 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
+    const vib = () => Math.random() * 2 - 1, shake = 0.035 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
     // smoothed heights: glued to the car, the camera jumped at takeoff and dropped sharply on landing; softer in flight (~0.4 s) than on the ground (~0.1 s, the slope is still followed). Gap > 20 m (start, reposition): we snap straight to it
     const ky = Math.min(1, dt * (car.air ? 2.5 : 10)), smoothNoise = (k, t) => (vu[k] = Math.abs(t - vu[k]) < 20 ? vu[k] + (t - vu[k]) * ky : t);
-    const yc = Math.max(smoothNoise('cy', yGround(-3)), yAt(car, -3) + 0.8 - (M.camH || 3.2)), yl = smoothNoise('ly', yGround(5)); // never under the road at the camera's position
-    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + lookP - 0.5 * rc - 0.5 * ru) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
+    const late = up * sp / 10; // climbing, those heights trail the road by the smoothing's 0.1 s: half a metre and more at speed, and the car hid the road (back: the camera leans back with the slope too)
+    const yc = Math.max(smoothNoise('cy', yGround(-3) + late), yAt(car, -3) + 0.8 - (M.camH || 3.2)), yl = smoothNoise('ly', yGround(5) + late); // never under the road at the camera's position
+    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + (COM ? 0.5 : 0) + lookP) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
     // M.fallCam (a map with a long fall: the Moon's crater jump): in flight the two smoothed heights get the car's vertical speed (views loop: at 30 m/s of fall their 0.4 s of lag left the car 12 m under the frame),
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
-    cam.lookAt(car.x + cx * 10, yl + 1.1 + 6 * dive, car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, a third of a degree at the peak)
+    cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
     cam.fov = 62 + 20 * rc + 12 * ru + 3 * car.slide + 3 * nitE; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
@@ -2090,7 +2093,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const ax = Math.cos(c.th), az = Math.sin(c.th), y = c.y, av = c.lane === undefined ? 1.9 : c.nose, ar = c.lane === undefined ? 3.4 : c.half + 0.7; // a truck is longer
       const dv = c.lane === undefined ? model(c).userData.dmgP : null, kp = dv ? 1 - (dv.ph[0] + dv.ph[1]) / 2 : 1, kf = dv ? 1 - (dv.fe[0] + dv.fe[1]) / 2 : 1; // its headlights and broken lights
       if (c.lane === undefined) { const g = model(c); g.updateMatrixWorld(); boxM.copy(g.matrixWorld).multiply(BOX); }
-      else boxM.makeRotationY(-c.th).setPosition(c.x + ax * (av - ar) / 2, y + 2, c.z + az * (av - ar) / 2).scale(tmp.set((av + ar) / 2 - 0.2, 1.8, 1.3)); // a truck: all the length between its lights, 3.8 m high
+      else boxM.makeRotationY(-c.th).setPosition(c.x + ax * (av - ar) / 2, y + (c.carrier ? 0.7 : 2), c.z + az * (av - ar) / 2).scale(tmp.set((av + ar) / 2 - 0.2, c.carrier ? 0.5 : 1.8, 1.3)); // a truck: all the length between its lights, 3.8 m high; a carrier: its chassis only, or the car on its deck would drive in its shadow
       boxM.invert().toArray(LUX.uBox.value, 16 * nb++); // its shadow box, under the fixtures and in the view's headlights
       if (kp > 0 && d2(c) < 22500) { const o = 3 * no++, m = 0.5 * headlightsV * kp; LUX.uOP.value.set([c.x + ax * av, y + 0.7, c.z + az * av], o); LUX.uOD.value.set([ax, 0, az], o); LUX.uOC.value.set([HCB.r * m, HCB.g * m, HCB.b * m], o); } // its beam, level with the road, where it points, at half the strength of the view's (three beams overlap on the road); beyond 150 m it reaches nothing in view
       put(c.x - ax * ar, y + 0.7, c.z - az * ar, RED, 9, (c.lane === undefined && model(c).userData.fr ? 2.4 : 1.4) * nightV * kf);
@@ -2194,7 +2197,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const ending = () => { cancelAnimationFrame(raf); halt.abort(); clearTimeout(padNoteT); padNote.remove(); };
   const frees = () => {
     for (const sc of [scene, fallbackScene]) sc.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'alphaMap', 'specularMap', 'wearMap']) if (m[k]) m[k].dispose(); m.dispose(); } });
-    VIEWS.forEach(renderView); WATERS.forEach(w => w.rt && w.rt.dispose()); if (WNORM) WNORM.dispose(); CUBE.dispose(); refRT.dispose(); post.dispose(); ssr.dispose(); quad.geometry.dispose(); if (sun.shadow.map) sun.shadow.map.dispose();
+    VIEWS.forEach(renderView); WATERS.forEach(w => w.rt && w.rt.dispose()); if (WNORM) WNORM.dispose(); CUBE.dispose(); refRT.dispose(); post.dispose(); ssr.dispose(); quad.geometry.dispose();
   };
   // arrival on this map (first display or return): what the previous map left in sessionStorage
   const arrival = () => {
