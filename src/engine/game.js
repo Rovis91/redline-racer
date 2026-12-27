@@ -1080,6 +1080,15 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     if (sceneryTick) sceneryTick(dt, now, car);
   }
 
+  // ideal line on the road (pause menu): the path of the autopilot, red where its reference lap brakes. Built the first time it is asked for
+  let idealM = null;
+  const idealLine = () => {
+    const slows = new Uint8Array(N), tr = REFT.trace, far = i => (S[i % N].x - tr[k]) ** 2 + (S[i % N].z - tr[k + 2]) ** 2; let i = 0, k = 0, was = 0;
+    for (; k + 7 < tr.length; k += 4) { const v = Math.hypot(tr[k + 4] - tr[k], tr[k + 6] - tr[k + 2]) * 20; while (i < 2 * N && far(i + 1) < far(i)) i++; if ((was - v) * 20 > 5) for (let q = -3; q <= 3; q++) slows[(i + q + N) % N] = 1; was = v; } // 20 Hz: braking is any loss of more than 5 m/s²
+    const lift = new Map(S.map((s, idx) => [s, ground(T, { idx, x: s.x - s.tz * s.dl, z: s.z + s.tx * s.dl, d: s.dl }) - s.y + 0.03])), y = s => lift.get(s);
+    const m = ribbon(0, N, s => s.dl - 0.3, y, s => s.dl + 0.3, y, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    const col = []; for (let j = 0; j <= N; j++) for (let e = 0; e < 2; e++) col.push(...(slows[j % N] ? [1, 0.13, 0] : [0, 0.85, 1])); m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.receiveShadow = false; return m;
+  };
   const ghostM = box(ENCt.x, ENCt.y, ENCt.z, addMat(null, { color: 0x00f0ff, opacity: 0.4, polygonOffset: false }), 0, 0, 0); ghostM.visible = false; // ghost: a simple glowing silhouette
   // race-mode opponents: copies of the player's car, one colour each (fixed wheels); [name, colour]
   // Split screen: one more model per player 2 to 4, in its livery (at the end of the list: c.k = 2 + player number). Each car in a race carries c.k = its rank in OPP and opps, -1 for player 1 (see start);
@@ -1364,7 +1373,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   for (const ev of ['mousedown', 'pointerup', 'touchend']) addEventListener(ev, e => { inactive = 0; if (demo) { if (!outTarget && ev !== 'mousedown') demoEnd(); return; } if (performance.now() - demoExit < 400) return; if (home) { if (ev === 'mousedown') return; if (e.isTrusted && !aMenu) PER.hidAuto(); SOUND.init(); if (UI.shown) return; const l = e.clientX < innerWidth / 2 ? 'fr' : 'en'; if (l === language) homeAct('ok'); else { aMenu = true; choosesLang(l); } } else SOUND.init(); }); // on the home screen: a left click picks French, a right click English; a second click on the same side moves on
   const fmt = t => `${t / 60 | 0}'${String(t % 60 | 0).padStart(2, '0')}"${String(t * 100 % 100 | 0).padStart(2, '0')}`;
   addEventListener('mousemove', e => { if (state !== 'race' && state !== 'count') return; const vu = VIEWS[0]; vu.lookA = clamp(vu.lookA + e.movementX * 0.006, -Math.PI, Math.PI); vu.lookP = clamp(vu.lookP + e.movementY * 0.03, -1, 5); vu.lookT = 2.5; }); // free mouse camera: that of the first view (there is only one mouse)
-  let state = 'title', count = 0, shown = 0, goT = 0, acc = 0, last = 0, manual = pref('vpr.boite', 'a') === 'm';
+  let state = 'title', count = 0, shown = 0, goT = 0, acc = 0, last = 0, manual = pref('vpr.boite', 'a') === 'm', ideal = pref('vpr.trajectoire', 'n') === 'o'; // ideal: the racing line is shown
   // sectors (entry and exit of the interchange) and record ghost: [x, y, z, heading] at 20 Hz
   // mode: 'solo' (time trial with chained laps), 'glisse' (two laps, scored: the score is kept by sim.js, see GL), 'course' (3 laps against sim.js's BOTS), 'casse' (the same race, but damage affects the driving; score: place + takedowns, see BROKEN_PTS) 'elim' (elimination race: the last one out at each line crossing) or 'tournee' (all maps in a row, see below); race = the current race, otherwise null
   const MODES = ['solo', 'glisse', 'raceCase', 'broken', 'elim', 'tourAll'], MODES2 = ['raceCase', 'broken', 'elim', 'glisse'], USING_AI = ['raceCase', 'broken', 'elim', 'tourAll'], isRaceMode = () => USING_AI.includes(mode);
@@ -1447,9 +1456,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (d.de !== M.id && (outTarget = MAPS.find(m => m.id === d.de))) { try { sessionStorage.setItem('vpr.demoFin', d.a ? 'a' : 'm'); } catch (e) { } changeMap(); }
     else if (d.a) home = true;
   }
-  // pause menu: [line, action]. With two players, no gearbox line (each has their own, on their device); nor by touch, which has no gear buttons
+  // pause menu: [line, action]. The gearbox: one line per player, except those whose device has no gear buttons (the arrow keyboard, the touch screen)
   let touchPaused = false; // touch in use when the pause opened (touchFrame): the lines do not move under the first finger, nor at the first key
-  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ...(two() || touchPaused ? [] : [['BOÎTE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
+  const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ['TRAJECTOIRE : ' + (ideal ? 'OUI' : 'NON'), () => { ideal = !ideal; setPref('vpr.trajectoire', ideal ? 'o' : 'n'); }],
+    ...(two() ? VIEWS.filter(vu => vu.periph !== 'keyboardRight').map(vu => ['BOÎTE J' + (vu.n + 1) + ' : ' + ((vu.n ? vu.self.manual : manual) ? 'MANUELLE' : 'AUTO'), () => boxMesh(vu.periph, 0)]) : touchPaused ? [] : [['BOÎTE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
     ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the map wheel
   function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; tTraffic = 0; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); msel = 5; quick = mode === 'tourAll' && !!tn(); } // Tournée in progress: one Enter on the wheel resumes it
   // touch: where a finger drives (null: it taps, as in the menus). Nothing accelerates in portrait, where the page asks to turn the screen
@@ -1488,7 +1498,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     else if (msel === 6) { tnLaps = (tnLaps - 1 + d + 5) % 5 + 1; setPref('vpr8.tnTours', tnLaps); }
     else start();
   }
-  // gearbox and gears, assigned to the device that pressed (d: +1, -1, 0 = manual / automatic toggle): they go to the car of the view registered under this device, otherwise to player 1's
+  // gearbox and gears, assigned to a device (d: +1, -1, 0 = manual / automatic toggle, from the pause menu): they go to the car of the view registered under this device, otherwise to player 1's
   // (in solo, any device drives the single car). Player 1's choice is the kept preference (manual); player 2's lives only on its car, automatic at each start.
   const manual1 = () => manual && !(two() ? PLACES[0] === 'keyboardRight' : PER.touch); // player 1's gearbox: the arrow keyboard and the touch screen have no gear keys, they drive in automatic (the preference itself stays)
   const boxMesh = (id, d) => {
@@ -1538,7 +1548,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (key === 'r' && !two()) start(); // with two players, R does not restart: the key next to the gear + of player 1 (E); RECOMMENCER is in the pause menu
     const clv = two() ? 'keyboardLeft' : 'keyboard'; // with two players, the gearbox keys are those of the left keyboard
-    if (key === 'g') boxMesh(e.periph || clv, 0);
+    if (key === 'g' && (!two() || VIEWS.some(vu => vu.periph === (e.periph || clv) && !vu.spec))) SOUND.horn();
     if (e.code === 'KeyE' || e.code === 'KeyQ') boxMesh(e.periph || clv, e.code === 'KeyE' ? 1 : -1); // physically A / E around Z on AZERTY
     if (key === 'l' && mode === 'solo') linkChallenge();
     if (key === 'c') zap();
@@ -1993,6 +2003,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (state === 'race' && mode === 'solo') {
       const sp = ses.saves(car, carY); if (sp) J.splitMsg = { ...sp, T: 2.5 };
     }
+    if (ideal && !idealM && state !== 'title') idealM = idealLine(); if (idealM) idealM.visible = ideal && state !== 'title';
     const gi = ses.tRace * 20, g0 = Math.floor(gi) * 4, gf = gi % 1, ghost = state === 'race' && mode === 'solo' && ses.traceF();
     ghostM.visible = !!ghost && g0 + 7 < ghost.length;
     if (ghostM.visible) { ghostM.material.color.set(GHOSTC[ses.ghostIdx]); ghostM.position.set(lerp(ghost[g0], ghost[g0 + 4], gf), lerp(ghost[g0 + 1], ghost[g0 + 5], gf) + ENCc.y, lerp(ghost[g0 + 2], ghost[g0 + 6], gf)); ghostM.rotation.y = -(ghost[g0 + 3] + wrap(ghost[g0 + 7] - ghost[g0 + 3]) * gf); }
@@ -2214,7 +2225,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const av = window.__g; if (av && av !== api) (av.wakeup || av.ending)();
     active = true; preparingRace = false; window.__g = api; window.__menuTr = tr; window.MAP_DEF = M; PER.seek(); // Joy-Con allowed since this map was built (home screen window, opened by another instance): without this, it would never see it
     if (state !== 'title') toMenu(true); home = true; aMenu = false; choice = false; msel = 5; outTarget = null; demo = null; enl = null; ins = false; inactive = 0; // like a brand-new map
-    language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en'; applyLanguage(); manual = pref('vpr.boite', 'a') === 'm'; VIEWS[0].self.manual = manual; // the settings may have changed on another map
+    language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en'; applyLanguage(); manual = pref('vpr.boite', 'a') === 'm'; VIEWS[0].self.manual = manual; ideal = pref('vpr.trajectoire', 'n') === 'o'; // the settings may have changed on another map
     { const n = +(Q.get('players') || pref('vpr7.joueurs', '1')); players(n > 1 && !CHALLENGE_DEF && !NET.role ? n : 1); }
     arrival(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     const seen = window.__seen = [M.id, ...(window.__seen || []).filter(id => id !== M.id)]; // the map shown and the one before stay built; the older ones give back their memory (a Tour goes through 18, some 300 MB each)

@@ -13,8 +13,8 @@ Open the [live version](https://rovis91.github.io/redline-racer/) (or `index.htm
 | Accelerate / brake / steer | ↑ ↓ ← → or WASD (ZQSD on AZERTY) | ZR / ZL, stick |
 | Handbrake (starts a slide) | Space | A |
 | Nitro | X or N | X |
-| Automatic / manual gearbox | G | − |
-| Shift down / up (manual) | Q / E (A / E on AZERTY) | L / R |
+| Horn | G | − |
+| Shift down / up (manual gearbox, chosen in the pause menu) | Q / E (A / E on AZERTY) | L / R |
 | Back on track (hold 0.5 s) | B (split screen: B or Backspace) | right stick click (Joy-Con: Home / Capture) |
 | Next radio station | C | left stick click |
 | Mute music | M | |

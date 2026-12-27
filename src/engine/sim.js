@@ -488,7 +488,7 @@
     const C = T.car, vg = T.vg || (T.vg = C.red / 60 * 2 * Math.PI * C.wheel / (C.ratios[C.ratios.length - 1] * C.final)); // vg: the peak at the limiter, on the last gear
     const va = vAllowed(T, c.idx, P ? P.brk : 40), vt = Math.min(vcap, va * lvl * ((P ? P.slow || Math.abs(tgt - la.dl) > 1 : off) ? 0.9 : 1), lvl < 1 ? vg * lvl : 1e9); // slower off the trajectory
     const st = clamp(e * 3, -1, 1);
-    return { steer: st, gas: sp < vt && (Math.abs(st) < 1 || sp < 20) ? lvl : 0, brake: sp > vt + 3 ? 1 : 0, hand: false, nitro: sp < vt - 20 && Math.abs(st) < 0.25 && (c.boost > 0 || c.nitro > (P ? P.gauge : 0.3)) }; // nitro: on a straight, far from the next braking, in full bursts (it waits until it has a third of the gauge; an attacker keeps it for the car ahead, see plan())
+    return { steer: st, gas: sp < vt && (Math.abs(st) < 1 || sp < 20) ? lvl : 0, brake: sp > vt + 3 ? 1 : 0, hand: false, tgt, nitro: sp < vt - (!P ? 20 : c.boost ? 3 : 12) && Math.abs(st) < (P && c.boost ? 0.6 : 0.25) && (c.boost > 0 || c.nitro > (P ? P.gauge : 0.3)) }; // nitro: on a straight, far from the next braking (a rival, which refills by drifting, spends it sooner), in full bursts (it waits until it has a third of the gauge; an attacker keeps it for the car ahead, see plan())
   }
 
   // ---------- Race against BOTS opponents ----------
@@ -516,7 +516,7 @@
   // the leading BOTS ease off a little when the player is far behind and push when they lead. Level capped at LVL_MAX: beyond that the autopilot touches the wallMeshes.
   // Aggression: room = distance a rival keeps between its axis and another car's (m; they touch at 2.2); door = what a defender leaves free on the inside, on top of the line's 2.1 m (null: it does not defend);
   // late = braking the attacker counts on (4 x m/s², see vAllowed: 40 for everybody else, 72 is all the car has).
-  const DIFF = [{ label: 'DÉTENTE', k: 0.93, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
+  const DIFF = [{ label: 'DÉTENTE', k: 0.9, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
@@ -526,7 +526,7 @@
     const h = opt.humans || 1, N = h + lvls.length; // humans first (0 = player 1, 1 = player 2), at the back of the grid: player 1 last, as in solo
     const cars = [...Array(h).fill(1), ...lvls].map((lvl, i) => {
       const c = newCar(T), k = opt.grid ? opt.grid[i] : i < h ? N - 1 - i : i - h, j = T.n - 8 - 4 * k, s = T.S[j], d = k % 2 ? 3 : -3; // grille en quinconce, 8 m entre deux places
-      return Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx), idx: j, dist: -8 - 4 * k, d, file: d, lvl, pos: k + 1, lap: 1, ending: 0, out: 0, bump: 0 });
+      return Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx), idx: j, dist: -8 - 4 * k, d, file: d, lvl, cool: 0, pos: k + 1, lap: 1, ending: 0, out: 0, bump: 0 });
     });
     const mo = T.rainFx.some(p => p) ? new Float32Array(T.n * MO.nbr).fill(1) : null; cars.forEach(c => { c.mo = mo; }); // race wetness (see MO), shared by its cars
     if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); }); else if (opt.light) cars.forEach(c => { c.limp = c.pull = 0; c.light = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1 }; });
@@ -548,15 +548,18 @@
   // Drift driver (tests and gold traces): it drifts when the trajectory asks for more than entr of the grip yaw, holds it while it asks for more than holdFrac on the same side,
   // and doses the wheel so the drift yaw (see KT0) follows the trajectory. lv, lg: autopilot level off-drift and in drift (lg lowered on slippery ground); nitro as soon as it accelerates; it doesn't start a drift on the iceSurf.
   function driveSkid(T, lv, lg, entr, holdFrac) {
-    const { S, n } = T, KT = T.kt;
-    return c => {
-      const Q = surfAt(T, c), a = autopilot(c, T, c.dd ? 1 + (lg - 1) * (1 - Q.corner) : lv), sp = Math.hypot(c.vx, c.vz), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks;
-      const dmd = s => s.kl * sp / om, err = wrap(Math.atan2(la.z + la.tx * la.dl - c.z, la.x - la.tz * la.dl - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
-      const d = c.dd || Math.sign(la.kl), retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
-      if (!retain) return { ...a, gas: a.gas ? 1 : 0, nitro: !!a.gas };
-      const k = d * (la.kl * sp + 1 * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
-      return { steer: d * clamp(c.dd ? sd : 1, -1, 1), gas: a.gas ? 1 : 0, brake: a.brake, hand: true };
-    };
+    return c => { const a = autopilot(c, T, c.dd ? 1 + (lg - 1) * (1 - surfAt(T, c).corner) : lv), gas = a.gas ? 1 : 0; return { ...(slides(c, T, a, entr, holdFrac) || { ...a, nitro: !!gas }), gas }; };
+  }
+  // The drift of that driver, laid over the input a of the autopilot: null when the bend does not ask for one. tgt: a rival's offset (without it, the ideal line); may: allowed to start one.
+  // SLIDE, for the rivals: lvl = level in a drift, start, hold = entr, holdFrac above, room = metres kept from the inner edge, which a drift closes on, aim = how hard it comes back to its line.
+  const SLIDE = { lvl: 1.05, start: 0.9, hold: 0.3, room: 7, aim: 3 };
+  function slides(c, T, a, entr, holdFrac, tgt, may = true) {
+    const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, la.pl - SLIDE.room) : la.dl;
+    const dmd = s => s.kl * sp / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
+    const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
+    if (!retain) return null;
+    const k = d * (la.kl * sp + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
+    return { ...a, steer: d * clamp(c.dd ? sd : 1, -1, 1), hand: true, nitro: false };
   }
 
   const raceOrder = R => [...R.cars].sort((a, b) => (a.ending || 1e9) - (b.ending || 1e9) || (b.out || 1e9) - (a.out || 1e9) || b.dist - a.dist); // finished, then on track, then out (the last out in front)
@@ -612,9 +615,12 @@
     const circuit = R.elim || R.broken ? cars.filter(c => !c.out) : cars; // the cars still racing: the only ones that touch, slipstream and avoid each other
     const others = trucks.length ? [...circuit, ...trucks] : circuit, around = trucks.length ? [...cars, ...trucks] : cars; // what the autopilot keeps clear of; what a car put back on the road keeps clear of
     const byTruck = c => R.broken && trucks.some(o => { const g = ahead(c, o, T.n); return g > -6 && g < 40; }); // CASSE: near a truck, a rival drives as in a race (no style) and seeks no contact: otherwise they pin each other against the truck and follow it for a lap
-    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
+    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c) * (c.dd ? SLIDE.lvl : 1), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
+    ins.forEach((p, i) => { const c = cars[i]; if (i < R.h || c.out || c.ending) return;
+      if (c.boost && !p.nitro) c.cool = R.t + 1; else if (!c.boost && R.t < c.cool) p.nitro = false; // a second between two bursts: held up by a car, it lit the nitro at every other step
+      Object.assign(p, slides(c, T, p, SLIDE.start, SLIDE.hold, p.tgt, others.every(o => { const g = ahead(c, o, T.n); return o === c || g < -5 || g > (o.half ? 25 : 6); }))); }); // no drift started with a car alongside or a truck close ahead
     if (R.broken) ins.forEach((p, i) => { if (ia[i] && !cars[i].out && !cars[i].ending && !byTruck(cars[i])) seek(cars[i], circuit, p, i === R.h + 1 ? 1.4 : 0.8, R); }); // the hothead (2nd rival) more than the others; not near a truck
-    for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
+    for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i]) p.nitro = false; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
     cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, around, dt); });
     // car-to-car impacts first, then step(): walls have the last word, no car can be pushed off track
     for (let i = 0; i < circuit.length; i++) for (let j = i + 1; j < circuit.length; j++) collide(circuit[i], circuit[j]);

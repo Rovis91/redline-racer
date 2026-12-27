@@ -174,8 +174,8 @@
       bevel(x0, 180, w * 2 + 10, 41, K0); m.help.forEach((l, i) => tx(l, W / 2, 186 + i * 11, 's', DIM, { al: 1, max: w * 2 })); if (m.go) button(m.go, W / 2 - 90, 228, 180, 28, true, 0); else { bevel(x0, 228, w * 2 + 10, 20, K0); tx(m.need, W / 2, 235, 's', RL, { al: 1, max: w * 2 }); } playOnly([]);
     }
     function drawPause(m) {
-      veil(); const n = m.items.length, h = 62 + n * 30, x = (W - 232) >> 1, y = (H - h) >> 1; bevel(x, y, 232, h, K1); R(RED, x + 4, y + 4, 224, 2); tx('PAUSE', W / 2, y + 11, 'X', HOT, { al: 1, ol: K0, sh: RD, max: 200 }); tx(m.sub, W / 2, y + 44, 's', AM, { al: 1, max: 216 });
-      m.items.forEach((l, i) => button(l, x + 20, y + 57 + i * 30, 192, 25, m.sel === i, i)); playOnly([]);
+      veil(); const n = m.items.length, p = Math.min(30, (H - 70) / n | 0), h = 62 + n * p, x = (W - 232) >> 1, y = (H - h) >> 1; bevel(x, y, 232, h, K1); R(RED, x + 4, y + 4, 224, 2); tx('PAUSE', W / 2, y + 11, 'X', HOT, { al: 1, ol: K0, sh: RD, max: 200 }); tx(m.sub, W / 2, y + 44, 's', AM, { al: 1, max: 216 });
+      m.items.forEach((l, i) => button(l, x + 20, y + 57 + i * p, 192, p - 5, m.sel === i, i)); playOnly([]);
     }
     const heading = (m, x, w) => { bevel(x - 4, 8, w + 8, 37, K0); tx(m.title, x, 14, 'L', HOT, { max: w, ol: K0, sh: RD }); tx(m.sub, x, 34, 's', AM, { max: w, ol: K0 }); };
     const ordered = (i, x, y, me) => tx(i + 1, x, y, 'T', me ? HOT : i < 3 ? METAL[TIER[i]][3] : DIM, { raw: 1 }); // the place, in the metal it is worth

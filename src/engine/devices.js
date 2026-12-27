@@ -50,7 +50,7 @@
 
     // ---- Joy-Cons read live (WebHID), two at most: on Windows, Chrome receives their reports but does not show them to the Gamepad API (seen on Chrome 156, Joy-Con (R) over Bluetooth).
     // Report 0x3f, Joy-Con held alone horizontally: byte 0 = buttons (1 left, 2 up, 4 down, 8 right, 16 SL, 32 SR), byte 1 = − or + (1, 2), byte 2 = stick in 8 directions (0 = up, clockwise, 8 and above = rest).
-    // Joy-Con (L): same table. Inferred, not tested: this report describes the Joy-Con lying flat (the (R)'s stick already arrives turned there), so a given bit should mean the same position under the thumb; if (L) comes in reversed, give it its own table in hidRead according to dev.productId.
+    // Joy-Con (L): bits 1 and 8 the other way round, right and left (it lies turned the other way; seen by the author). Its up and down are inferred.
     // Presented as "standard" controllers, so poll treats them like the otherCars. shortcut: stick is on/off only; switch to report 0x30 (12-bit stick + calibration) for a progressive steering wheel.
     const hids = [null, null];
     // Home or Capture: held, back on track (button 11, as on a gamepad); a press shorter than the hold of sim.js, 0.5 s, is the radio, known on release and handed to the next poll
@@ -59,7 +59,7 @@
       // Chrome (its Nintendo controller driver) can switch the Joy-Con to full report 0x30 shortly after connecting: any following press would be ignored. We re-request 0x3f (subcommand 0x03), at most once per second (counted on the device: shared by the map instances).
       if (e.reportId === 0x30 || e.reportId === 0x31) { const t = Date.now(), v = p.dev; if (!(v.redit > t)) { v.redit = t + 1000; p.n = (p.n + 1) & 15 || 1; Promise.resolve(p.dev.sendReport && p.dev.sendReport(1, new Uint8Array([p.n, 0, 1, 0x40, 0x40, 0, 1, 0x40, 0x40, 3, 0x3f]))).catch(() => { }); } }
       if (e.reportId !== 0x3f) return; const d = new Uint8Array(e.data.buffer, e.data.byteOffset), h = d[2], set = (i, v) => { p.buttons[i].pressed = !!v; p.buttons[i].value = v ? 1 : 0; };
-      [8, 5, 4, 0, 3, 1].forEach((b, i) => set(b, d[0] & 1 << i)); set(9, d[1] & 3); radio(p, d[1] & 48); // (radio = Home or Capture: bits 16 and 32, from the report format, untested; not the stick click, which the thumb presses while squeezing SL for nitro) · Joy-Con (R) lying flat, SL / SR up: left and up bits (seen by the author), down and right (inferred), SL, SR -> manual / automatic gearbox, gear +, gear -, throttle and confirm, nitro, drift (the author's choice, who does not brake with the controller)
+      (p.dev.productId === 0x2006 ? [0, 5, 4, 8, 3, 1] : [8, 5, 4, 0, 3, 1]).forEach((b, i) => set(b, d[0] & 1 << i)); set(9, d[1] & 3); radio(p, d[1] & 48); // (radio = Home or Capture: bits 16 and 32, from the report format, untested; not the stick click, which the thumb presses while squeezing SL for nitro) · Joy-Con (R) lying flat, SL / SR up: left and up bits (seen by the author), down and right (inferred), SL, SR -> horn, gear +, gear -, throttle and confirm, nitro, drift (the author's choice, who does not brake with the controller)
       p.axes = [h > 0 && h < 4 ? 1 : h > 4 && h < 8 ? -1 : 0, h === 7 || h < 2 ? -1 : h > 2 && h < 6 ? 1 : 0];
     };
     const hidOpen = async d => {

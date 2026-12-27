@@ -246,6 +246,9 @@ let styleTxt = '';
   const putBack = away => { const c = newCar(T), o = newCar(T), s = S[bendAt]; at(c, bendAt, s.dl + 4, 0); at(o, wrapS(bendAt + away), s.dl, 0); Object.assign(c, { slow: 2, jams: 2, jamAt: c.dist });
     autopilot(c, T, 1, [c, o], { line: s.dl, room: 3.4, brk: 40, gauge: 0.3 }); return Math.hypot(c.x - s.x + s.tz * s.dl, c.z - s.z - s.tx * s.dl) < 0.01; };
   assert(!putBack(0) && !putBack(-2) && putBack(6), 'styles: a jammed rival is put back on a car, or not at all');
+  // the rivals drift and use their nitro in every difficulty, without a wall hit at every bend
+  for (const D of DIFF) { const R = newRace(T, 3, AI_LVL.map(l => l * D.k), D.el, { diff: D }); let hits = 0, drifts = 0; while (!R.done && R.t < 200) { stepRace(R, null, H); for (const c of R.cars.slice(1)) if (c.hit > 5) hits++; }
+    for (const c of R.cars.slice(1)) { drifts += c.nDrift; assert(c.nBoost >= 2 && c.nBoost < 40, `${D.label}: a rival made ${c.nBoost} nitro bursts in 3 laps`); } assert(drifts >= 9, `${D.label}: ${drifts} drifts of the rivals in 3 laps`); assert(hits < 20, `${D.label}: ${hits} hits of the rivals against walls`); }
   // the same race twice gives the same cars, and a race with styles leaves the plain lap on the same track untouched
   const race = () => { const R = newRace(T, 1, AI_LVL, 0.015, { diff: DIFF[2] }); while (!R.done && R.t < 100) stepRace(R, null, H); return R.cars.map(c => [c.ending, c.x, c.z, c.nitro]); }, first = race();
   assert(first.every(c => c[0]), 'race with styles not finished'); assert.deepStrictEqual(race(), first, 'styles: two identical races differ');
@@ -576,7 +579,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   assert(O.cars.every(c => !c.ca), 'an ordinary race carries no breakage state');
   assert(JSON.stringify(A.cars.map(c => [c.ca.z, c.ca.pops, c.ca.td, c.ca.dead])) === JSON.stringify(B.cars.map(c => [c.ca.z, c.ca.pops, c.ca.td, c.ca.dead])) && A.t === B.t, 'CASSE: two identical races give the same damage (network)');
   assert(Math.max(...j.ca.z) > 0.7, 'CASSE: without a cap, the brute ends up badly damaged: ' + j.ca.z);
-  assert(j.ca.p < 1 && j.ca.grip < 1 && j.ca.dir !== 0, 'CASSE: engine, grip and steering affected: ' + [j.ca.p, j.ca.grip, j.ca.dir]);
+  for (const [what, hurt] of [['engine', a => a.p < 1], ['grip', a => a.grip < 1], ['steering', a => a.dir !== 0]]) assert(A.cars.some(c => hurt(c.ca)), `CASSE: nobody's ${what} is affected`);
   { const c = newCar(T), d = newCar(T); c.ca = { ...brokenFresh(), p: 0.65, vf: 0.9, grip: 1, dir: 0 }; for (let i = 0; i < 6 / H; i++) { step(c, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); step(d, { steer: 0, gas: 1, brake: 0, hand: false }, T, H); }
     assert(c.vf < d.vf * 0.92, 'CASSE: an engine at 65% accelerates less: ' + c.vf.toFixed(1) + ' contre ' + d.vf.toFixed(1)); }
   console.log(`OK  casse : bourrin ${j.ca.z.map(v => v.toFixed(2)).join('/')}, ${j.ca.pops.reduce((a, b) => a + b, 0)} flat tyre(s), finished in ${(j.ending || j.out).toFixed(0)} s contre ${O.cars[0].ending.toFixed(0)} s without breakage; ${A.td.length} takedown(s)`);

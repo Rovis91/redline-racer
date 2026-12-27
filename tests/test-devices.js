@@ -127,12 +127,12 @@ const MENU = { menu: true, home: false, two: false };
     F.up(1); assert(!P.touch, 'lifting a finger does not bring the buttons back'); }
   // touch, game.js side: game.js does not load in node, so its touch block runs here alone, on a fake page
   { const src = require('fs').readFileSync(__dirname + '/../src/engine/game.js', 'utf8'), from = src.indexOf('  // pause menu: [line, action]'), to = src.indexOf('  // main menu: 0 map'); assert(from > 0 && to > from, 'touch block of game.js not found');
-    const page = () => { const ec = {}, env = { state: 'race', prev: '', psel: 0, manual: false, innerWidth: 800, innerHeight: 400, HH: 400, VIEWS: [{ w: 800 }], PER: { touch: false }, ROTATE: { hidden: true }, ses: { raceEnd: false }, halt: {}, net: false,
+    const page = () => { const ec = {}, env = { state: 'race', prev: '', psel: 0, manual: false, innerWidth: 800, innerHeight: 400, HH: 400, VIEWS: [{ w: 800 }], PER: { touch: false }, ideal: false, setPref() { }, ROTATE: { hidden: true }, ses: { raceEnd: false }, halt: {}, net: false,
         two: () => false, online: () => env.net, start() { }, zap() { }, boxMesh() { }, labelRadio: () => 'FM', document: { hidden: false, addEventListener() { } }, addEventListener: (ev, f) => { ec[ev] = f; } };
       return { env, ec, ...new Function('env', 'with (env) {' + src.slice(from, to) + '\nreturn { pauseItems, touchFrame }; }')(env) }; };
-    { const { env, pauseItems, touchFrame } = page(), lines = () => pauseItems().map(p => p[0].split(' ')[0]).join(' '), ALL = 'REPRENDRE RECOMMENCER BOÎTE RADIO QUITTER';
+    { const { env, pauseItems, touchFrame } = page(), lines = () => pauseItems().map(p => p[0].split(' ')[0]).join(' '), ALL = 'REPRENDRE RECOMMENCER TRAJECTOIRE BOÎTE RADIO QUITTER';
       touchFrame(); env.state = 'pause'; assert.strictEqual(lines(), ALL); env.PER.touch = true; touchFrame(); assert.strictEqual(lines(), ALL, 'paused with the keyboard: the lines stay under the first finger');
-      env.state = 'race'; touchFrame(); env.state = 'pause'; env.PER.touch = false; touchFrame(); assert.strictEqual(lines(), 'REPRENDRE RECOMMENCER RADIO QUITTER', 'paused by touch: they stay at the first key too'); }
+      env.state = 'race'; touchFrame(); env.state = 'pause'; env.PER.touch = false; touchFrame(); assert.strictEqual(lines(), 'REPRENDRE RECOMMENCER TRAJECTOIRE RADIO QUITTER', 'paused by touch: they stay at the first key too'); }
     { const { env, touchFrame } = page(); env.innerHeight = 900; touchFrame(); assert.deepStrictEqual([env.state, env.ROTATE.hidden], ['race', true], 'portrait without touch: the race goes on');
       env.PER.touch = true; touchFrame(); assert.deepStrictEqual([env.state, env.prev, env.ROTATE.hidden], ['pause', 'race', false], 'first touch in portrait: covered and paused');
       env.state = 'race'; env.net = true; touchFrame(); assert.deepStrictEqual([env.state, env.ROTATE.hidden], ['race', false], 'online: covered, no pause'); }
