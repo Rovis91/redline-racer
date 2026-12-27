@@ -23,7 +23,7 @@
   set('chapelleEgee', 1500, -1, 52, { s: 0.6 }); path(1474, 3.5, 1497, 44, -1, 15);                                              // a chapel on the cliff top and the lime stair that climbs to it
   set('pigeonnierEgee', 790, 1, 5.5); set('pigeonnierEgee', 1385, -1, 17);                                                       // dovecotes
   pen(925, -1, 6, 5); set('puitsEgee', 1068, 1, 5); set('citerneEgee', 1622, -1, 5.5);
-  wall('pierre', 1290, 1420, 1, 8.5, 0.9); wall('pierre', 870, 950, 1, 8.5, 0.9); wall('pierre', 1600, 1700, 1, 8.5, 0.9);       // field walls on the sea-side verge, and walls that climb through the olive terraces
+  wall('pierre', 1290, 1420, 1, 8.5, 0.9); wall('pierre', 870, 950, 1, 8.5, 0.9, { stay: 1 }); wall('pierre', 1600, 1700, 1, 8.5, 0.9);       // field walls on the sea-side verge, and walls that climb through the olive terraces
   for (const pk of [862, 940, 1322, 1398, 1612, 1688]) cross('pierre', pk, -1, 5, 46);
   set('pickupEgee', 1101, -1, 4.6, { skin: { ...MAT, coque: MAT.blanc } }); set('scooterEgee', 1612, -1, 3.4, { ry: 0.3, skin: { ...MAT, coque: MAT.corail } });
   grove('olive', 1560, 1660, 1, 6, 30, 10); hut(1625, 1, 14); plant('cypres', 1578, 1, 7, 1.2); plant('cypres', 1584, 1, 9.5, 0.95); // the sea side of the long climb: a terrace of olives and its hut

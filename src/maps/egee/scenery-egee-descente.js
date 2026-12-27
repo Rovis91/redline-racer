@@ -3,8 +3,8 @@
 // Country-road details: roadside shrines, field huts, two farms, an old mill stump, a row of beehives, broken rock.
 // Third pass: lime stairs from terrace to terrace, dovecotes, wells, a cistern, goat pens, the power line, figs, prickly pear and agave on the terrace lips, a pick-up and a scooter at the farms.
 (window.EGEE = window.EGEE || {}).descente = ({ MAT, set, box, house, wall, plant, grove, shrine, hut, path, cross, pen, hsh }) => {
-  wall('pierre', 3560, 4400, 1, 15.5, 0.5, { up: -4 });                                                                           // first terrace wall, the whole way down
-  for (const pk of [3650, 3900, 4150]) { wall('pierre', pk - 48, pk + 48, 1, 28, 0.5, { up: -4 }); wall('pierre', pk - 40, pk + 40, 1, 40.5, 0.5, { up: -4 }); grove('olive', pk - 40, pk + 40, 1, 18, 26, 11); }
+  wall('pierre', 3568, 4400, 1, 15.5, 0.5, { up: -4, stay: 1 });                                                                           // first terrace wall, the whole way down
+  for (const pk of [3650, 3900, 4150]) { wall('pierre', pk - 48, pk + 48, 1, 28, 0.5, { up: -4, stay: 1 }); wall('pierre', pk - 40, pk + 40, 1, 40.5, 0.5, { up: -4, stay: 1 }); grove('olive', pk - 40, pk + 40, 1, 18, 26, 11); }
   grove('buisson', 3520, 4380, -1, 14, 90, 17, 1.7);                                                                              // scrub over the slope behind
   for (const pk of [3760, 4050, 4310]) grove('olive', pk - 38, pk + 38, -1, 8, 58, 9);
   for (const pk of [3600, 4000, 4220]) { plant('cypres', pk, -1, 5, 1.25); plant('cypres', pk + 5, -1, 7.5, 1); }

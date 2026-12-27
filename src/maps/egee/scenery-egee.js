@@ -21,12 +21,12 @@
       // Under water the slope flattens into a 40 m shelf (the pale seabed shows through the water: cyan at the foot of the rock, deep blue offshore). Island side: cliffs rise over the Ascension and the Balcon, olive terraces where the groves are
       const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], pk = i / N * LAP, d = Math.hypot(s.x - x, s.z - z), grove = Math.max(...GROVES.map(p => win(pk, p - 70, p + 70, 40)));
         if (inside(x, z)) { const R = 26 * win(pk, 570, 1900, 80) * (1 - 0.55 * grove) + 20 * win(pk, 2990, 3480, 60) + 14 * win(pk, 3500, 4380, 80) * (0.5 + 0.5 * grove);
-          const up = R * ss((d - s.w - 4) / 30) * (0.72 + 0.28 * Math.sin(x * 0.045) * Math.cos(z * 0.039)), inland = 34 * ss((d - 70) / 130) * (0.55 + 0.45 * Math.sin(x * 0.011 + 1) * Math.cos(z * 0.013)) * (1 - 0.8 * win(pk, 1950, 2850, 80));
+          const up = R * ss((d - roadEdge(s, -1) - 4) / 30) * (0.72 + 0.28 * Math.sin(x * 0.045) * Math.cos(z * 0.039)), inland = 34 * ss((d - 70) / 130) * (0.55 + 0.45 * Math.sin(x * 0.011 + 1) * Math.cos(z * 0.013)) * (1 - 0.8 * win(pk, 1950, 2850, 80));
           return -(grove > 0.5 || pk > 3500 ? steps(up, 4) : up) - inland; } // inland: the hills of the island's heart, a backdrop behind the first slope (kept low behind the village: it stays the crest)
         const cape = Math.max(...CAPES.map(([a, b]) => win(pk, a, b, 50))), terr = win(pk, 3520, 4420, 80), quay = pk < 520 ? ss((520 - pk) / 40) : ss((pk - 4520) / 40);
         const rib = (1 - terr) * (9 * ss(Math.sin(pk * 0.07) + 0.5) + 6 * ss(Math.sin(pk * 0.17 + 1) + 0.5)); // buttresses, up to 15 m out: without them the cliff is one smooth ramp
         let f = Math.max(0, d - 20 + 8 * terr - rib - 75 * cape - 34 * win(pk, 1950, 2830, 60)) * (1.5 - 1.1 * terr); if (terr > 0.5) f = steps(f, 5); else f += 3 * Math.sin(f * 0.26); // and ledges
-        f += quay * (ss((d - s.w - 9) / 3) * (y - SEA + 4) + Math.max(0, d - 40) * 0.3 - f);
+        f += quay * (ss((d - roadEdge(s, 1) - 9) / 3) * (y - SEA + 4) + Math.max(0, d - 40) * 0.3 - f);
         f += Math.max(0, d - 230) * 2; // whatever the slope, the ground is under the deep bed before the terrain ends (its edge would draw a straight line in the water)
         const gy = y - f; return gy < SEA ? y - (SEA - Math.min(9, Math.max((SEA - gy) * 0.12, 9 * ss((d - 110) / 140)))) : f; };
       // ground: dry ochre earth (also the seabed: a mid tone, so the shallows are cyan and not white), and over it, so that no slope shows one tile: dry grass in patches 50 to 80 m across, red tilled earth on the terraces and
@@ -42,8 +42,8 @@
       // sea: a deep-blue bed under everything and the water over it, half transparent
       const plane = (m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), m); p.rotation.x = -Math.PI / 2; p.position.set(0, y, -550); h.scene.add(p); return p; };
       plane(h.mat('seaWide', { rep: [500, 500] }), SEA - 8.3); const sea = h.water(SEA, { z: -550, depth: 9, clarity: 3, shallow: 0x35c6c2, deep: 0x0c3f7a, wind: [0.8, 0.5] }); // the engine's water (h.water in game.js): mirror, glitter, depth colour and shore foam
-      // the game draws the roadway and its guardrail at a constant ±W; the physics walls are at ±s.w (M.wide). As on givre: th.wallH = 0 buries the engine's guardrail, the roadway and the parapet are laid again at the real width
-      { const rail = h.mat('capWall', DS, '#e6dece', '#8f7858', '#5c4a34'); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.1, s => sd * s.w, -2, rail); } // a stone parapet with a lime cap; h.guardM: wears down on impacts
+      // the game draws the roadway and its guardrail at a constant ±W; the physics walls are at roadEdge(s, side) (M.wide, M.shoulder). As on givre: th.wallH = 0 buries the engine's guardrail, the roadway and the parapet are laid again at the real width
+      { const rail = h.mat('capWall', DS, '#e6dece', '#8f7858', '#5c4a34'); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * roadEdge(s, sd), 1.1, s => sd * roadEdge(s, sd), -2, rail); } // a stone parapet with a lime cap; h.guardM: wears down on impacts
       h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat(h.TH.roadTex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, ...h.TH.road), 32);
 
       // MAT: the shared materials of the map, one draw pass each: every real piece of scenery goes into the group `kit`, merged per material at the end. Keys are the zone names of the egee shapes
@@ -55,7 +55,7 @@
       const kit = new THREE.Group(); h.scene.add(kit); h.scene.userData.skin = MAT; // skin: read by pages/gallery.html
       const smp = pk => S[((Math.round(pk / LAP * N) % N) + N) % N];
       // pos(pk, sd, off): the point `off` metres beyond the road wall at chainage pk, side sd (-1 island, 1 sea): its ground altitude and the rotation that turns a shape's front (+X) to the road
-      const pos = (pk, sd, off) => { const s = smp(pk), [x, z] = edgePt(s, sd, s.w + off); return { s, x, z, y: g.hAt(x, z), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
+      const pos = (pk, sd, off) => { const s = smp(pk), [x, z] = edgePt(s, sd, roadEdge(s, sd) + off); return { s, x, z, y: g.hAt(x, z), ry: h.across(s) + (sd > 0 ? Math.PI : 0) }; };
       const grp = (p, { y, dy = 0, ry = 0, s = 1 } = {}) => { const G = new THREE.Group(); G.position.set(p.x, (y ?? p.y) + dy, p.z); G.rotation.y = p.ry + ry; G.scale.setScalar(s); kit.add(G); return G; };
       // set(shape, pk, sd, off, { a, skin, y, dy, ry, s }): a catalogue shape with its origin `off` metres beyond the wall, on the ground unless y is given, its front to the road (ry turns it further), scaled by s, with the shape settings a;
       // skin = MAT with other zones mapped ({ ...MAT, coque: MAT.corail }), or one material for a simple shape. Returns its group
@@ -65,12 +65,13 @@
       // house(pk, sd, gap, w, ht, d, v, skin): a maisonEgee with its front `gap` metres beyond the wall, standing on the highest ground under it (its footing covers the slope)
       const house = (pk, sd, gap, w, ht, d, v = 0, skin = MAT) => { const p = pos(pk, sd, gap + w / 2), q = pos(pk, sd, gap); return set('maisonEgee', pk, sd, gap + w / 2, { a: [w, ht, d, v], skin, y: Math.max(p.y, q.y) + 0.1 }); };
       // wall(material, pk0, pk1, sd, off, ht, { cap, th, up }): a wall along the road from pk0 to pk1, `off` metres beyond the road wall, in 8 m pieces; its top is ht above the ground `up` metres further from the road (a retaining wall
-      // holds the ground behind it), its foot 6 m lower; cap = a lime band on top
-      const wall = (m, pk0, pk1, sd, off, ht, { cap = 0, th = 0.9, up = 0 } = {}) => { for (let pk = pk0 + 4; pk < pk1; pk += 8) { const p = pos(pk, sd, off), top = pos(pk, sd, off + up).y + ht, G = grp(p, { y: top });
+      // holds the ground behind it), its foot 6 m lower; cap = a lime band on top; stay: it keeps its place when a shoulder pushes the road wall back (a wall on the edge of a slope would go down it)
+      const flare = (pk, sd) => roadEdge(smp(pk), sd) - smp(pk).a; // what the shoulder adds: where it opens, the pieces turn with the road wall
+      const wall = (m, pk0, pk1, sd, off, ht, { cap = 0, th = 0.9, up = 0, stay = 0 } = {}) => { for (let pk = pk0 + 4; pk < pk1; pk += 8) { const at = off - (stay && flare(pk, sd)), p = pos(pk, sd, at), top = pos(pk, sd, at + up).y + ht, G = grp(p, { y: top, ry: stay ? 0 : sd * Math.atan((flare(pk - 4, sd) - flare(pk + 4, sd)) / 8) });
         h.pose('boxMesh', MAT[m], G, [0, -(ht + 6) / 2, 0], th, ht + 6, 8.6 + off * 0.05); if (cap) h.pose('boxMesh', MAT.blanc, G, [0, 0.12, 0], th + 0.3, 0.25, 8.6 + off * 0.05); } };
       // trees and bushes, placed in number at the end (one draw pass per kind). plant(kind, pk, sd, off, scale): one of them, on the ground, unless it would stand in the water, on a cliff or within reach of any stretch of road
       const PLANTS = { olive: [], figue: [], cypres: [], buisson: [], fleur: [], thym: [], nopal: [], agave: [], caillou: [] }; // figue: a fig tree, the olive shape in a darker green; thym: a low mauve cushion; caillou: a stone of the scree
-      const plant = (kind, pk, sd, off, sc = 1, dy = 0) => { const p = pos(pk, sd, off), q = pos(pk, sd, off + 3); if (p.y < SEA + 1 || Math.abs(q.y - p.y) > 2.4 || g.dAt(p.x, p.z) < p.s.w + 2.5) return; PLANTS[kind].push([p.x, p.y - 0.2 + dy, p.z, hsh(pk, off) * 6.28, sc, sc * (0.85 + 0.3 * hsh(off, pk)), sc, g.dAt(p.x, p.z) > 32]); }; // last: far from every stretch of road
+      const plant = (kind, pk, sd, off, sc = 1, dy = 0) => { const p = pos(pk, sd, off), q = pos(pk, sd, off + 3); if (p.y < SEA + 1 || Math.abs(q.y - p.y) > 2.4 || g.dAt(p.x, p.z) < roadEdge(p.s, sd) + 2.5) return; PLANTS[kind].push([p.x, p.y - 0.2 + dy, p.z, hsh(pk, off) * 6.28, sc, sc * (0.85 + 0.3 * hsh(off, pk)), sc, g.dAt(p.x, p.z) > 32]); }; // last: far from every stretch of road
       // grove(kind, pk0, pk1, sd, off0, off1, step, scale): a loose grid of plants, one about every `step` metres, each moved and scaled a little
       const grove = (kind, pk0, pk1, sd, off0, off1, step, sc = 1) => { for (let pk = pk0; pk < pk1; pk += step) for (let o = off0; o < off1; o += step) plant(kind, pk + (hsh(pk, o) - 0.5) * step * 0.7, sd, o + (hsh(o, pk) - 0.5) * step * 0.7, sc * (0.8 + 0.4 * hsh(pk + 1, o))); };
       // mill(pk, sd, off, s, ry): a windmill, its wheel turned by ry from the road side (white round tower, thatch cap, 12 spars)
@@ -131,7 +132,7 @@
           for (const m of G.children) { m.geometry.computeBoundingBox(); B.union(b.copy(m.geometry.boundingBox).translate(m.position)); }
           const nx = Math.max(1, Math.ceil((B.max.x - B.min.x) / 4)), nz = Math.max(1, Math.ceil((B.max.z - B.min.z) / 4)); let hit = false;
           for (let i = 0; i <= nx && !hit; i++) for (let j = 0; j <= nz && !hit; j++) { v.set(B.min.x + (B.max.x - B.min.x) * i / nx, 0, B.min.z + (B.max.z - B.min.z) * j / nz).applyMatrix4(G.matrixWorld); const s = S[near(h, v.x, v.z)];
-            hit = Math.hypot(s.x - v.x, s.z - v.z) < s.w + 1.5 && v.y + B.max.y * G.scale.y > s.y - 1 && v.y + B.min.y * G.scale.y < s.y + (G.name.startsWith('wire') ? 6 : 16); } // a wire may cross 6 m or more above the lane
+            hit = Math.hypot(s.x - v.x, s.z - v.z) < roadEdge(s, (v.z - s.z) * s.tx - (v.x - s.x) * s.tz) + 1.5 && v.y + B.max.y * G.scale.y > s.y - 1 && v.y + B.min.y * G.scale.y < s.y + (G.name.startsWith('wire') ? 6 : 16); } // a wire may cross 6 m or more above the lane
           if (hit) { kit.remove(G); out.push(G.name || 'box'); } } if (out.length) console.info('egee: ' + out.length + ' pieces taken out, too close to the road: ' + out.join(', ')); }
       for (const v of [0, 1, 2]) for (const [kind, m] of [['olive', MAT.olive], ['figue', MAT.figue]]) { const l = PLANTS[kind].filter((p, i) => (p[7] ? 2 : i % 2) === v); for (const [shape, mt] of [['olivierEgee', m], ['troncEgee', MAT.tronc]]) { const q = h.geo(shape, v); if (v < 2) q.userData.far = h.geo(shape, 2); inst(h, q, mt, l); } }
       inst(h, h.geo('cypresEgee'), MAT.cypres, PLANTS.cypres); inst(h, h.geo('piedCypresEgee'), MAT.tronc, PLANTS.cypres);

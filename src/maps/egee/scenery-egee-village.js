@@ -14,7 +14,7 @@
   wall('pierre', 2010, 2150, -1, 4, 1.1); wall('pierre', 2520, 2620, -1, 4, 1.1); wall('pierre', 2690, 2790, 1, 5, 0.9);                                                   // old field walls
   grove('buisson', 2010, 2790, -1, 8, 70, 16, 1.6); grove('olive', 2560, 2640, -1, 10, 40, 12);
   for (let pk = 2010; pk < 2790; pk += 13) { plant('buisson', pk, -1, 2.8 + hsh(pk) * 3, 1 + hsh(pk, 3) * 0.6); plant('buisson', pk + 6, 1, 2.8 + hsh(pk, 5) * 20, 0.9 + hsh(pk, 7) * 0.6); }
-  grove('olive', 2014, 2062, 1, 7, 34, 10); wall('pierre', 2008, 2060, 1, 6, 0.9); house(2105, 1, 26, 10, 6, 13, 6); grove('olive', 2070, 2180, 1, 12, 46, 11); wall('pierre', 2060, 2190, 1, 9, 0.9); for (const pk of [2060, 2125, 2190]) cross('pierre', pk, 1, 9, 48, 0.9); plant('cypres', 2090, 1, 20, 1.2); plant('cypres', 2096, 1, 22, 1); // a farm and its olive plots on the sea side, at the top of the climb
+  grove('olive', 2014, 2062, 1, 7, 34, 10); wall('pierre', 2008, 2060, 1, 6, 0.9); house(2105, 1, 26, 10, 6, 13, 6); grove('olive', 2070, 2180, 1, 12, 46, 11); wall('pierre', 2060, 2190, 1, 9, 0.9); for (const pk of [2060, 2125, 2190]) cross('pierre', pk, 1, 9, 44, 0.9); plant('cypres', 2090, 1, 20, 1.2); plant('cypres', 2096, 1, 22, 1); // a farm and its olive plots on the sea side, at the top of the climb
   aire(2332, -1, 15); aire(2585, 1, 13); path(2180, 3.5, 2204, 21, -1, 8);                                                                                              // threshing floors; the lime path to the mills
   set('pigeonnierEgee', 2128, 1, 15); set('pigeonnierEgee', 2705, -1, 19); pen(2255, 1, 8, 5);
   set('puitsEgee', 2412, 1, 13, { y: smp(2400).y + 0.2 }); set('citerneEgee', 2492, -1, 11);
