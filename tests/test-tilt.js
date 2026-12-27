@@ -7,7 +7,7 @@ for (const M of MAPS) { const T = buildTrack(THREE, M), c = newCar(T);
     assert.deepStrictEqual(tilt(T, c), [0, 0], M.id + ' : tilt is not zero at sample ' + i); } }
 console.log('OK  tilt: zero on the ' + MAPS.length + ' maps of MAPS');
 { // a bowl 20 m wide and 4 m deep, 6 m to the right of a car driving along a straight: the ground falls to its right (roll), not along its path (no pitch); in the middle of the bowl, flat
-  const B = MAPS.find(m => m.id === 'touge'), M0 = { ...B, sc: 1, pts: [[0, 0, 0], [200, 0, 0], [400, 0, 0], [400, 200, 0], [200, 200, 0], [0, 200, 0]], wide: [], jumps: [[1, 20, 0.2]], tun: null, hotList: [0, 1], sect: [1, 3], amb: [], trough: null, place: null };
+  const B = MAPS.find(m => m.id === 'touge'), M0 = { ...B, sc: 1, pts: [[0, 0, 0], [200, 0, 0], [400, 0, 0], [400, 200, 0], [200, 200, 0], [0, 200, 0]], wide: [], shoulder: null, jumps: [[1, 20, 0.2]], tun: null, hotList: [0, 1], sect: [1, 3], amb: [], trough: null, place: null };
   const T0 = buildTrack(THREE, M0), c = newCar(T0), i = 40, s = T0.S[i], rx = -s.tz, rz = s.tx;
   const T = buildTrack(THREE, { ...M0, dents: [[s.x + rx * 6, s.z + rz * 6, 10, 4]] });
   Object.assign(c, { idx: i, x: T.S[i].x, z: T.S[i].z, th: Math.atan2(s.tz, s.tx), d: 0, y: 0 });

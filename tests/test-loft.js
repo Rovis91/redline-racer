@@ -4,7 +4,7 @@ const assert = require('assert'), THREE = require('../vendor/three/three.module.
 require('../src/data/maps.js'); require('../src/engine/sim.js');
 assert.deepStrictEqual(MAPS.filter(M => M.loft).map(M => M.id), ['lune'], 'M.loft is set by lune only: any other map would change its physics');
 const H = 1 / 120, B = MAPS.find(m => m.id === 'touge');
-const M0 = { ...B, sc: 1, pts: [[0, 0, 0], [200, 0, 0], [400, 0, 0], [400, 200, 0], [200, 200, 0], [0, 200, 0]], wide: [], jumps: [[1, 20, 0.2]], tun: null, hotList: [0, 1], sect: [1, 3], amb: [], trough: null, place: null };
+const M0 = { ...B, sc: 1, pts: [[0, 0, 0], [200, 0, 0], [400, 0, 0], [400, 200, 0], [200, 200, 0], [0, 200, 0]], wide: [], shoulder: null, jumps: [[1, 20, 0.2]], tun: null, hotList: [0, 1], sect: [1, 3], amb: [], trough: null, place: null };
 const i0 = 110, s0 = buildTrack(THREE, M0).S, DENT = [s0[i0 + 20].x, s0[i0 + 20].z, 16, 3.5]; // a crater 32 m wide and 3.5 m deep on the axis of a straight, 40 m ahead of the car
 // crosses the crater along the straight at v m/s (speed held): [time in the air, flights, lowest height above the ground, greatest height above the ground]
 const cross = (M, v) => { const T = buildTrack(THREE, M), S = T.S, c = newCar(T), s = S[i0]; let air = 0, n = 0, lo = 0, hi = 0, was = false;

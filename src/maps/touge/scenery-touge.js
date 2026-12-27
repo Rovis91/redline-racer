@@ -117,7 +117,7 @@
     touge(tools) {
       // one material per look: two places that ask for the same one share it, hence one draw pass; own() = a material of its own, for the lights that blink
       const own = tools.mat, looks = new Map(), h = { ...tools, mat: (...a) => { const k = JSON.stringify(a); if (!looks.has(k)) { const m = own(...a); if (/^(lacquer|paint|steelMat|concretePart)$/.test(a[0]) && !(a[1] || {}).retroRefl) m.userData.family = a[0]; looks.set(k, m); } return looks.get(k); } }; // family: the tints of one texture go in one pass
-      const pack = CELLS(h), { THREE, S, T, N, W, rnd } = h, edgePt = TOUGE.edge(h), wider = (x, z) => S[near(h, x, z)].w - W; // wider: how much more than W the road is at the nearest sample (M.wide: the hairpins)
+      const pack = CELLS(h), { THREE, S, T, N, W, rnd } = h, edgePt = TOUGE.edge(h), wider = (x, z) => { const s = S[near(h, x, z)]; return roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz) - W; }; // wider: how much farther than W the wall of that side is at the nearest sample (M.wide: the hairpins; M.shoulder)
       // the torrent at the foot of the climb (pt 2): a 7 m gorge winding across the road, under a stone bridge
       const sp = S[pt(h, 2)], ravine = (x, z) => { const dx = x - sp.x, dz = z - sp.z, v = dz * sp.tx - dx * sp.tz, u = dx * sp.tx + dz * sp.tz - 6 * Math.sin(v / 25);
         return Math.abs(v) > 90 || Math.abs(u) > 9 ? 0 : 7 * (1 - (u / 9) ** 2) * Math.min(1, (90 - Math.abs(v)) / 20); };
@@ -140,13 +140,13 @@
         layerSet: [{ tex: ['floorTouge', '#4a4436', '#33302a', '#625a44', '#8a6a3c'], weight: (x, z) => 0.9 * blot(x, z) }, // bare earth and fallen needles in broad patches
           { tex: ['floorTouge', '#5e6a50', '#465240', '#7c8866', '#8a8468'], edgePt: [W + 3, W + 11], rep: 1.4 }, // short grass and gravel of the verge, paler: the road edge stands out
           { tex: ['rockTouge', ...ROCK], slope: [0.16, 0.34], rep: 1.2, side: 1 }] });
-      { const d = g.dAt; g.dAt = (x, z) => d(x, z) - wider(x, z); } // read against W + margin everywhere below: the same margin from the edge of the wide hairpins
-      // the engine draws the roadway and its guardrail at a constant ±W, the walls of the physics are at ±s.w: th.wallH = 0 buries its guardrail, both are laid again at the real width (as on egee)
+      const bare = g.dAt; g.dAt = (x, z) => bare(x, z) - wider(x, z); // read against W + margin everywhere below: the same margin from the wall, wherever it is
+      // the engine draws the roadway and its guardrail at a constant ±W, the asphalt ends at ±s.a and the walls of the physics are at roadEdge: th.wallH = 0 buries its guardrail, both are laid again where they are
       // the roadway is cut along its painted lines (10, 14, 62, 66, 114 and 118 of the 128 columns of the texture): in one strip, the wide quads of a hairpin turn the lines into teeth
-      { const U = [0, 10, 14, 62, 66, 114, 118, 128].map(c => c / 128), n = U.length, P = [], V = [], I = []; for (let i = 0; i <= N; i++) { const s = S[i % N]; U.forEach((u, c) => { const o = s.w * (2 * u - 1); P.push(s.x - s.tz * o, s.y, s.z + s.tx * o); V.push(u, i / 16); if (i && c) { const e = i * n + c; I.push(e - n - 1, e - n, e - 1, e - n, e, e - 1); } }); }
+      { const U = [0, 10, 14, 62, 66, 114, 118, 128].map(c => c / 128), n = U.length, P = [], V = [], I = []; for (let i = 0; i <= N; i++) { const s = S[i % N]; U.forEach((u, c) => { const o = s.a * (2 * u - 1); P.push(s.x - s.tz * o, s.y, s.z + s.tx * o); V.push(u, i / 16); if (i && c) { const e = i * n + c; I.push(e - n - 1, e - n, e - 1, e - n, e, e - 1); } }); }
         const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); G.setIndex(I); G.computeVertexNormals(); const road = new THREE.Mesh(G, h.mat(h.TH.roadTex, { side: THREE.DoubleSide, gloss: 0.08 }, ...h.TH.road)); road.receiveShadow = true;
         h.scene.children.find(o => o.isMesh && o.material.userData.mo).position.y = -0.3; h.scene.add(road); } // the engine's roadway goes under this one
-      { const rail = h.mat('guardrail', { side: THREE.DoubleSide }, h.TH.intoWall); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * s.w, 1.1, s => sd * s.w, -2, rail); }
+      { const rail = h.mat('guardrail', { side: THREE.DoubleSide }, h.TH.intoWall); for (const sd of [-1, 1]) h.guardM(sd, T.t1, N, s => sd * roadEdge(s, sd), 1.1, s => sd * roadEdge(s, sd), -2, rail); }
       // ---------- the high-voltage line: it leaves a substation beside the temple, crosses the road overhead and descends the slope toward the valley city ----------
       // The substation (arrival gantry, transformers, shed) is placed on the temple side, beyond the cross road; three pylons recede in a straight line,
       // each lower than the previous one, then the cable drops 700 m further on to a city pylon at the bottom of the valley, and disappears behind the relief and the fog. Direction, spans and pylon scale are worked out by calculation:
@@ -173,17 +173,20 @@
       // a cross road leaves the crossroads, closed off
       // cedars: a dense row along the road (the tree tunnel), then the forest; nothing on the temple or the convenience store, nor in front of them on the approach.
       // In the hairpins, nothing on the valley side (west) and smaller cedars on the uphill side, whose tops stay below the view of the hairpin above; young plants on the slope below: the city is seen over them
-      const trees = [], hairpins = (x, z) => x > 356 && x < 568 && z > 300 && z < 576, plants = (x, z) => x > 100 && x < 568 && z > 260 && z < 640, free0 = (x, z) => !high.clears(x, z, 34) && !low.clears(x, z, 60) && ravine(x, z) < 1 && !(underLine(x, z)?.d < 14);
+      // what is drawn at random is decided on the road without its shoulder (dRoad), then laid behind the wall: widening one place leaves the trees of all the others where they were
+      const dRoad = (x, z) => bare(x, z) - S[near(h, x, z)].a + W, trees = [], hairpins = (x, z) => x > 356 && x < 568 && z > 300 && z < 576, plants = (x, z) => x > 100 && x < 568 && z > 260 && z < 640, free0 = (x, z) => !high.clears(x, z, 34) && !low.clears(x, z, 60) && ravine(x, z) < 1 && !(underLine(x, z)?.d < 14);
       // the gap on the valley side (right) between pts 7 and 9: no tree where this stretch is the nearest road, the city and the moon appear
       const i7 = pt(h, 7), i9 = pt(h, 9), opening = (x, z) => { let b = null, bd = 1e18; for (let i = i7; i <= i9; i += 3) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < bd) { bd = d; b = S[i]; } }
         return bd < 160 * 160 && Math.sqrt(bd) < g.dAt(x, z) + 4 && (z - b.z) * b.tx - (x - b.x) * b.tz > 0; }, free = (x, z) => free0(x, z) && !opening(x, z);
       for (let i = 0; i < N; i += 3) for (const side of [-1, 1]) {
-        const [x, z] = edgePt(S[i], side, W + 4.5 + rnd() * 7);
-        if (g.dAt(x, z) > W + 3.5 && free(x, z) && !(hairpins(x, z) && x < S[i].x - 3)) trees.push([x, g.hAt(x, z) + 6, z, rnd() * 6, (0.8 + rnd() * 0.7) * (plants(x, z) && x < 561 ? (hairpins(x, z) ? 0.75 : 0.4) : 1)]);
+        const o = 4.5 + rnd() * 7, [x0, z0] = PLACERS.edgePt(S[i], side, S[i].a + o), [x, z] = edgePt(S[i], side, W + o); if (dRoad(x0, z0) <= W + 3.5 || !free(x0, z0) || hairpins(x0, z0) && x0 < S[i].x - 3) continue;
+        const ry = rnd() * 6, size = 0.8 + rnd() * 0.7;
+        if (g.dAt(x, z) > W + 3.5 && free(x, z)) trees.push([x, g.hAt(x, z) + 6, z, ry, size * (plants(x, z) && x < 561 ? (hairpins(x, z) ? 0.75 : 0.4) : 1)]);
       }
       for (let k = 0; k < 2600; k++) {
-        const x = g.box[0] + rnd() * (g.box[2] - g.box[0]), z = g.box[1] + rnd() * (g.box[3] - g.box[1]), d = g.dAt(x, z);
-        if (d > W + 6 && d < 230 && free(x, z) && (!hairpins(x, z) || (d < 17 && g.dAt(x - 2, z) < d))) trees.push([x, g.hAt(x, z) + 6, z, rnd() * 6, (0.9 + rnd() * 0.9) * (hairpins(x, z) ? 0.75 : plants(x, z) || (x > -100 && x < 568 && z > 200 && z < 700) ? 0.4 : 1)]);
+        const x = g.box[0] + rnd() * (g.box[2] - g.box[0]), z = g.box[1] + rnd() * (g.box[3] - g.box[1]), d = dRoad(x, z);
+        if (d <= W + 6 || d >= 230 || !free(x, z) || hairpins(x, z) && !(d < 17 && dRoad(x - 2, z) < d)) continue; const ry = rnd() * 6, size = 0.9 + rnd() * 0.9;
+        if (g.dAt(x, z) > W + 6) trees.push([x, g.hAt(x, z) + 6, z, ry, size * (hairpins(x, z) ? 0.75 : plants(x, z) || (x > -100 && x < 568 && z > 200 && z < 700) ? 0.4 : 1)]);
       }
       // behind the temple and behind the convenience store, a curtain of cedars: the empty is no longer seen. Nothing on the approach side, nor on the summit cross road (Z ≈ -22)
       for (const [P, X0, crossing] of [[high, 54, 1], [low, 48, 0]]) for (let k = 0; k < 70; k++) { const X = W + X0 + rnd() * 45, Z = -45 + rnd() * 80, q = P.s, x = q.x - q.tz * P.sd * X - q.tx * Z, z = q.z + q.tx * P.sd * X - q.tz * Z;
@@ -236,8 +239,7 @@
       // the chevrons of the two bends (placed by game.js before the scenery) hid the temple and the convenience store: removed in front of them
       for (const o of h.scene.children) if (o.isInstancedMesh && o.geometry.parameters && ((o.geometry.parameters.width === 5 && o.geometry.parameters.height === 2.5) || (o.geometry.parameters.width === 0.14 && o.geometry.parameters.height === 5.4))) { // chevrons (chevron shape, 5 × 2.5 m) and their posts
         const M4 = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
-        for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M4); v.setFromMatrixPosition(M4); if ([high, low].some(P => (v.x - P.x) ** 2 + (v.z - P.z) ** 2 < 62 * 62)) o.setMatrixAt(k, zero);
-          else { const s = S[near(h, v.x, v.z)], e = (s.w - W) * Math.sign((v.z - s.z) * s.tx - (v.x - s.x) * s.tz); if (e) { M4.setPosition(v.x - s.tz * e, v.y, v.z + s.tx * e); o.setMatrixAt(k, M4); } } } // the engine sets them at W: pushed back behind the wide hairpins
+        for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M4); v.setFromMatrixPosition(M4); if ([high, low].some(P => (v.x - P.x) ** 2 + (v.z - P.z) ** 2 < 62 * 62)) o.setMatrixAt(k, zero); }
         o.instanceMatrix.needsUpdate = true; }
 
       // faded cells are only drawn within 180 m of a camera (the ground, always drawn, picks up each view's position every frame)

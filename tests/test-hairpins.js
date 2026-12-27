@@ -9,7 +9,7 @@ const dial = kmh => Math.round(dialKmh(M, kmh / 3.6)), SPEEDS = [115, 133]; // k
 const bends = []; for (let i = 0; i < n; i++) { if (Math.abs(S[i].k) < 1 / 90 || Math.abs(S[(i - 1 + n) % n].k) >= 1 / 90) continue; let j = i, a = 0, k = 0; while (Math.abs(S[j % n].k) >= 1 / 90) { a += S[j % n].k * 2; if (Math.abs(S[j % n].k) > Math.abs(k)) k = S[j % n].k; j++; } if (Math.abs(a) > 1.05 && Math.abs(k) > 1 / 40) bends.push({ i, j, sg: Math.sign(a), r: 1 / Math.abs(k), a: Math.abs(a) * 57.3 }); }
 assert(bends.filter(b => b.a > 150).length === 4 && bends.length === 6, 'touge: 4 hairpins and 2 other tight bends expected: ' + JSON.stringify(bends));
 const follow = (c, d) => { const la = S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % n]; return clamp(3 * wrap(Math.atan2(la.z + la.tx * d - c.z, la.x - la.tz * d - c.x) - c.th), -1, 1); };
-const drive = (b, v, at) => { const i0 = (b.i - 30 + n) % n, s = S[i0], w = b => S[b % n].w, side = -b.sg, d0 = side * (w(b.i) - 1.1) * 0.6, c = newCar(T);
+const drive = (b, v, at) => { const i0 = (b.i - 30 + n) % n, s = S[i0], w = b => S[b % n].a, side = -b.sg, d0 = side * (w(b.i) - 1.1) * 0.6, c = newCar(T);
   Object.assign(c, { idx: i0, dist: i0, x: s.x - s.tz * d0, z: s.z + s.tx * d0, y: s.y, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v }); while (c.gear < 4 && v * M.car.final * 30 / Math.PI / M.car.wheel * M.car.ratios[c.gear] > M.car.up) c.gear++; c.lastGear = c.gear;
   const out = S[(b.j + 6) % n], exit = Math.atan2(out.tz, out.tx), entry = Math.atan2(S[(b.i - 3 + n) % n].tz, S[(b.i - 3 + n) % n].tx); let phase = at === null ? 2 : 0, turned = 0;
   for (let t = 0; t < 30 && (c.idx - b.j - 12 + n) % n > n / 2; t += H) { if (!phase && (c.idx - b.i + n + n / 2) % n - n / 2 >= at) phase = 1;
