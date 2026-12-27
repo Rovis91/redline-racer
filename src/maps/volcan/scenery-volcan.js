@@ -5,7 +5,7 @@
   const ZONES = ['port', 'village', 'fermes', 'falaises', 'approche', 'cratere', 'galerie', 'descente', 'cote', 'relief', 'flore', 'vie'], LAP = 6578; // LAP: plan length of the layout, the unit of its chainages (PK)
   const GAL = [[101, 106], [112, 117]];                                                   // the two galleries through the caldera wall, [point in, point out] of the layout: north (the engine tunnel, M.tun) and south-west (built by scenery-volcan-cratere.js: the engine has one tunnel per map)
   const TRENCH = 20, LID = 32;                                                            // a height field cannot overhang: along a gallery the ground is trenched TRENCH m each side of the axis, and a lid LID m each side, in the ground's own material, restores the slope over it
-  const CUT = [11, 1.3], FILL = [10, 1.1];                                                // the road on the island: a rock cut rises from 11 m off the axis by 1.3 m per metre; an embankment falls from 10 m by 1.1 m per metre
+  const CUT = [11, 1.3], FILL = [10, 1.1];                                                // the road on the island: a rock cut rises from 11 m off the axis by 1.3 m per metre; an embankment falls from 10 m by 1.1 m per metre; both further out by the width of the shoulder on that side
   const LAKE = { x: -62, z: -930, r: 34, y: 153 };                                       // lava lake: a level pit east of the road on the caldera floor, a few metres below it, a few metres below it
 
   Object.assign(SCENERY, {
@@ -15,8 +15,8 @@
       // The ground follows the level of the road and takes its forms from relief-volcan.js; near the road it is cut or carried on an embankment (CUT, FILL), the galleries are trenched (closed again by lid()), the lake has its pit.
       const { height: HT, ss, fbm, CONE } = RELIEF_VOLCAN, gal = GAL.map(l => l.map(k => near(h, P[k][0], P[k][1]))), inGal = i => gal.some(([a, b]) => i >= a && i <= b);
       const inLoop = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
-      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), H = HT(x, z, y, inLoop(x, z) ? d : -d), k = ss(LAKE.r + 14, LAKE.r, Math.hypot(x - LAKE.x, z - LAKE.z)); // k: 1 in the pit, 0 from 14 m outside it
-        const t = inGal(i) ? (d < TRENCH ? Math.min(H, s.y - 0.5) : H) : Math.max(Math.min(H, y + Math.max(0, d - CUT[0]) * CUT[1]), y - Math.max(0, d - FILL[0]) * FILL[1]);
+      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z), sh = roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz) - s.a, H = HT(x, z, y, inLoop(x, z) ? d : -d), k = ss(LAKE.r + 14, LAKE.r, Math.hypot(x - LAKE.x, z - LAKE.z)); // k: 1 in the pit, 0 from 14 m outside it
+        const t = inGal(i) ? (d < TRENCH ? Math.min(H, s.y - 0.5) : H) : Math.max(Math.min(H, y + Math.max(0, d - CUT[0] - sh) * CUT[1]), y - Math.max(0, d - FILL[0] - sh) * FILL[1]);
         return y - (t + (LAKE.y - t) * k); };
       // ground, in layers over bare ash and lava gravel: grass on the low ground away from the cone (the farmland, the village, the shore); grey-green moss on the gentle slopes of the highland and of the cone's foot; rock where it is steep; snow, white, on the highest crags of the rim only
       // the moss comes in patches 20 to 80 m across: between them the old ash and the lava gravel show (never within 9 m of the road: its verge stays one tone)
@@ -31,9 +31,9 @@
         for (let i = 0; i < I.length; i += 3) { if (P.getY(I[i]) < -4 && P.getY(I[i + 1]) < -4 && P.getY(I[i + 2]) < -4) continue; const k = Math.floor(P.getX(I[i]) / 900) + ':' + Math.floor(P.getZ(I[i]) / 900); (via.get(k) || via.set(k, []).get(k)).push(I[i], I[i + 1], I[i + 2]); }
         for (const l of via.values()) { const q = new THREE.BufferGeometry(), b = new THREE.Box3(); for (const n in G.attributes) q.setAttribute(n, G.attributes[n]); q.setIndex(l); for (const i of l) b.expandByPoint(v.fromBufferAttribute(P, i)); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
           const o = new THREE.Mesh(q, CELLS.own(g.mesh.material)); o.receiveShadow = true; o.userData.block = { box: {}, BOX: {} }; h.scene.add(o); } } // a material and a block of their own: the merge of game.js would join the tiles again. Not dyn: the destruction would not see the ground, and the rubble would fall through it
-      // the road's walls: th.wallH 0 buries the engine's guardrail; the dry-stone wall that replaces it is laid at ±s.w, on the collision line, the whole lap (h.guardM: it wears down on impacts), with a coping on top
+      // the road's walls: th.wallH 0 buries the engine's guardrail; the dry-stone wall that replaces it is laid at roadEdge(s, side), on the collision line, the whole lap (h.guardM: it wears down on impacts), with a coping on top
       { const stone = h.mat('murRouteVolcan', { side: THREE.DoubleSide }), cap = h.mat('betonVolcan', { side: THREE.DoubleSide, c: 0xb9b4a6 }), { t0, t1 } = h.T, sw = gal[1], runs = [[t1, sw[0] - t1], [sw[1], N - sw[1] + t0]]; // none in the engine tunnel (t0 to t1) nor in the south-west gallery, which have their own walls
-        for (const sd of [-1, 1]) for (const [i0, n] of runs) { h.guardM(sd, i0, n, s => sd * s.w, 0.9, s => sd * s.w, -0.6, stone, 4); h.ribbon(i0, n, s => sd * (s.w - 0.3), 0.9, s => sd * (s.w + 0.3), 0.9, cap, 4); } }
+        for (const sd of [-1, 1]) for (const [i0, n] of runs) { h.guardM(sd, i0, n, s => sd * roadEdge(s, sd), 0.9, s => sd * roadEdge(s, sd), -0.6, stone, 4); h.ribbon(i0, n, s => sd * (roadEdge(s, sd) - 0.3), 0.9, s => sd * (roadEdge(s, sd) + 0.3), 0.9, cap, 4); } }
       const SEA = { size: [16000, 16000], x: -100, z: -800, depth: 10, clarity: 2, shallow: 0x2f7f86, deep: 0x0a2836, ripple: 12, rough: 0.5, wind: [-0.9, 0.3], mirror: 0 }, sea = h.water(0, SEA); // the engine's water (h.water in game.js): a dark northern sea, rougher than a harbour; mirror 0: it takes the colours of the sky, a second render of the whole scenery for the few boats under the quay would double the cost of the frame
       // MAT: the materials of the map. mPaint, mClad… (MATS of shapes-volcan-atelier.js): white, the shapes carry their colours in their vertices. And one tinted material per zone (SKIN) for the plain pieces set straight from a placement (wall, wire, pipe, quay).
       // Every piece goes into the group `kit`; pack() copies it into cells at the end.
@@ -52,7 +52,7 @@
       // On the ground there (road level on the ledge), or at the altitude y, or at road level with `road`. pk may be a list: one shape at each, the index appended to the settings a when `seed` is set.
       // Sea side: keep within 9 m of the wall (the ledge), or on the quay or the DECK; beyond, the piece hangs on the cliff: a piece that ends up under the roadway is reported in the console.
       const by = (shape, pk, sd, off, o = {}) => { if (Array.isArray(pk)) return pk.map((p, i) => by(shape, p, sd, off, { ...o, a: [...(o.a || []), ...(o.seed ? [i] : [])] }));
-        const { a = [], m, turn = 0, y, dy = 0, s = 1, road } = o, sm = at(pk), [x, z] = edgePt(sm, sd, sm.w + off), y1 = road ? sm.y : y ?? g.hAt(x, z);
+        const { a = [], m, turn = 0, y, dy = 0, s = 1, road } = o, sm = at(pk), [x, z] = edgePt(sm, sd, roadEdge(sm, sd) + off), y1 = road ? sm.y : y ?? g.hAt(x, z);
         if (y == null && y1 < sm.y - 4 && off < 60) console.warn('volcan: piece under the roadway', shape, 'PK ' + pk, 'side ' + sd, Math.round(y1 - sm.y) + ' m');
         const q = grp(x, y1 + dy, z, h.across(sm) + sd * Math.PI / 2 + turn, s); lay(shape, m, q, a); return reg(shape, q, a, pk, sd, off); };
       // slab(material, pk, w, ht, d, y, off): a box set from the roadway: w across the road, d along it, its underside y metres above the road, its centre `off` metres to the right of the axis
@@ -77,7 +77,7 @@
           wall([-LID, -TRENCH, -8.5], s.y - 3); wall([8.5, TRENCH, LID], s.y - 3); wall([-8.5, 0, 8.5], s.y + 9.5); } };
       gal.forEach(([a, b]) => lid(a, b));
       // frac(i, s): a fixed pseudo-random number per index (no call to the shared rnd); beside(pk, sd, off): the plan point off metres behind the wall; range(a, b, step): chainages
-      const frac = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }, beside = (pk, sd, off) => edgePt(at(pk), sd, at(pk).w + off), range = (a, b, step) => Array.from({ length: Math.ceil((b - a) / step) }, (_, i) => a + i * step);
+      const frac = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }, beside = (pk, sd, off) => edgePt(at(pk), sd, roadEdge(at(pk), sd) + off), range = (a, b, step) => Array.from({ length: Math.ceil((b - a) / step) }, (_, i) => a + i * step);
       const clear = pk => !inGal(Math.round(pk / LAP * N) % N); // not in a gallery
       // span(material, a, b, t): a bar t thick from point a to point b ([x, y, z]): wire, pipe
       const span = (m, a, b, t = 0.08, ht = t) => { const o = grp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0); o.lookAt(b[0], b[1], b[2]); h.pose('boxMesh', MAT[m], o, [0, 0, 0], t, ht, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); };
@@ -91,7 +91,7 @@
         return sheet(P2.map(([x, z, w], i) => { const [ax, az] = P2[Math.max(0, i - 1)], [bx, bz] = P2[Math.min(P2.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az), end = i === 0 || i === P2.length - 1 ? 0 : 1;
           return [-1, -0.5, 0, 0.5, 1].map(t => { const px = x - (bz - az) / l * w * t, pz = z + (bx - ax) / l * w * t; return [px, g.hAt(px, pz) + (1 - t * t) * lift * end * (0.8 + 0.4 * frac(i, t)) - 0.4, pz]; }); }), MAT[m]); };
       // room(x, z, r): a disc of radius r there stays 1 m clear of the road's wall, whatever stretch of the lap is nearest
-      const room = (x, z, r) => { const s = S[near(h, x, z)]; return Math.hypot(s.x - x, s.z - z) > s.w + r + 1; };
+      const room = (x, z, r) => { const s = S[near(h, x, z)]; return Math.hypot(s.x - x, s.z - z) > roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz) + r + 1; };
       // scatter(a, b, m, step): the verge between two chainages: a cushion of moss (or a field of crust, m = 'crust') every `step` m, 2 to 14 m from the wall, and a black boulder at every other one on the opposite side; never in rows
       const scatter = (a, b, m = 'moss', step = 20) => { for (let pk = a, i = Math.round(a); pk < b; pk += step, i++) if (clear(pk) && clear(pk + 9)) { const sd = frac(i) < 0.5 ? -1 : 1, r = 1.4 + frac(i, 2) * 1.6, off = 2.5 + r * 0.6 + frac(i, 1) * (sd > 0 ? 6 : 12);
         if (m === 'moss') by('coussinVolcan', pk, sd, off, { turn: i, a: [Math.round(r * 2) / 2, 0.8 + (i % 3) * 0.3] }); else by('croutesVolcan', pk, sd, off + 1, { turn: i, a: [Math.round(r * 2), i % 5] });
