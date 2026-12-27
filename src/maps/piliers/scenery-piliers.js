@@ -31,11 +31,11 @@
       // inside a shoulder the ground follows the road (terrain); outside it falls to the ravine floor, 5 m per metre. The road keeps 16 m of rock beyond its walls where it leaves the plan's polygons, except on the bridge.
       // Nothing is raised within 20 m of the walls: a rising face of the terrain starts at the last low vertex, one grid step earlier, and must stay behind the rock placed on it (cut faces 10 m from the wall, tower faces 6 m);
       // the tunnel corridor stays open under its mountain
-      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], p = pk(i), d = Math.hypot(s.x - x, s.z - z), side = (s.x - x) * s.tz + (z - s.z) * s.tx > 0 ? 1 : -1, ramp = (a, b) => clamp(Math.min(p - a, b - p) / 60); PKV.set(Math.round(x) + ',' + Math.round(z), p);
-        let drop = Math.min(...SHOULDERS.map(P => dist(P, x, -z)), p > BRIDGE[0] && p < BRIDGE[1] ? 1e9 : Math.max(0, d - s.w - 16)) * 5;
-        for (const [a, b, sd, e] of EDGES) if (sd === side && p > a && p < b) drop = Math.max(drop, Math.max(0, d - s.w - e) * 6 * ramp(a, b));
+      const relief = (x, z, y) => { const i = near(h, x, z), s = S[i], p = pk(i), d = Math.hypot(s.x - x, s.z - z), side = (s.x - x) * s.tz + (z - s.z) * s.tx > 0 ? 1 : -1, ramp = (a, b) => clamp(Math.min(p - a, b - p) / 60), W = roadEdge(s, side); PKV.set(Math.round(x) + ',' + Math.round(z), p);
+        let drop = Math.min(...SHOULDERS.map(P => dist(P, x, -z)), p > BRIDGE[0] && p < BRIDGE[1] ? 1e9 : Math.max(0, d - W - 16)) * 5;
+        for (const [a, b, sd, e] of EDGES) if (sd === side && p > a && p < b) drop = Math.max(drop, Math.max(0, d - W - e) * 6 * ramp(a, b));
         let top = y - Math.min(Math.max(0, y), drop);
-        if (d > s.w + 20) { for (const [a, b, sd, H] of BANKS) if (sd === side && p > a && p < b) top += H * ramp(a, b) * clamp((d - s.w - 20) / (H / 2.5)) * clamp((118 - d) / 40);
+        if (d > W + 20) { for (const [a, b, sd, H] of BANKS) if (sd === side && p > a && p < b) top += H * ramp(a, b) * clamp((d - W - 20) / (H / 2.5)) * clamp((118 - d) / 40);
           for (const [t, P] of TOWERS) top = Math.max(top, t - dist(P, x, -z) * 8); }
         return y - top; };
       // ground: moss and low plants everywhere (a lighter green on the high plateau, a duller one along the ledges of zones 2 and 5: this massif is green, never bare); sandstone wherever it is steep, laid against the face (side), salmon on the buttress of the descent
@@ -60,21 +60,21 @@
       // FALLS, FLAGS, CABINS: the falls, flag strings and cable-car cabins the zone files declare instead of placing still pieces. The map's wind blows to the west (-x)
       const LIFE = [], FLOWS = [], flows = (m, u, v) => { FLOWS.push([m.map, u, v]); return m; }, FALLS = [], FLAGS = [], CABINS = []; // SITES: the places the tourist layer hands to the life (chimneys, lift, station, incense burner)
       const clouds = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), flows(h.mat('nuagePiliers', { rep: [47, 47] }), 0.003, 0)); clouds.rotation.x = -Math.PI / 2; clouds.position.set(650, 80, -500); h.scene.add(clouds); // the sea of clouds, 70 m under the lowest road; it drifts west at 0.8 m/s
-      // the game draws the roadway at a constant ±W; the walls are at ±s.w (M.wide): the roadway is laid again at the real width, as on givre
-      h.ribbon(T.t1, N, s => -s.w, 0, s => s.w, 0, h.mat('roadway', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...DS }, ...h.TH.road), 32);
+      // the game draws the roadway at a constant ±W; the asphalt ends at ±s.a (M.wide): the roadway is laid again at the real width, as on givre. The walls stand at roadEdge(s, side): the shoulders (M.shoulder) differ from one side to the other
+      h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat('roadway', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...DS }, ...h.TH.road), 32);
       // the dirt stretches: packed earth laid over the roadway from wall to wall; the same chainages as the 'terre' surf zones of the map block (pts 4-17 and 63-70 in maps.js): what is seen is what is driven
-      for (const [a, b] of DIRT) h.ribbon(idx(a), idx(b) - idx(a), s => -s.w, 0, s => s.w, 0, h.mat('pistePiliers', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...DS }), 16);
+      for (const [a, b] of DIRT) h.ribbon(idx(a), idx(b) - idx(a), s => -roadEdge(s, -1), 0, s => roadEdge(s, 1), 0, h.mat('pistePiliers', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...DS }), 16);
       // the bridge: a steel box girder 3 m deep under the roadway, an open steel railing; the towers, cables and anchor blocks are in zone 3
       const b0 = idx(BRIDGE[0]), b1 = idx(BRIDGE[1]), girder = s => s.w + 0.4;
       h.ribbon(b0, b1 - b0, s => -girder(s), -3, girder, -3, MAT.steel, 4); for (const sd of [-1, 1]) { h.ribbon(b0, b1 - b0, s => sd * girder(s), 0.2, s => sd * girder(s), -3, MAT.steel, 4); h.guardM(sd, b0, b1 - b0, s => sd * s.w, 1.2, s => sd * s.w, 0, MAT.rail);
         h.ribbon(b0, b1 - b0, s => sd * (s.w - 0.04), 1.32, s => sd * (s.w + 0.2), 1.32, MAT.steel, 4); h.ribbon(b0, b1 - b0, s => sd * (s.w - 0.04), 1.32, s => sd * (s.w - 0.04), 1.16, MAT.steel, 4); h.ribbon(b0, b1 - b0, s => sd * (s.w - 0.02), 0.3, s => sd * (s.w - 0.02), 0, MAT.steel, 4); } // hand rail and kick plate: the edge stays readable
       // stone parapets everywhere else in the open (th.wallH 0: the engine draws no guardrail): the face the car touches (dry stone, darker than its coping: it stands apart from the ground on both sides), a coping 0.6 m wide, the outer face
-      for (const sd of [-1, 1]) for (const [a, n] of [[T.t1, (b0 - T.t1 + N) % N], [b1, T.t0 - b1]]) { const out = s => sd * (s.w + 0.6);
-        h.guardM(sd, a, n, s => sd * s.w, 0.9, s => sd * s.w, -0.5, MAT.parapet, 8); h.ribbon(a, n, s => sd * s.w, 0.9, out, 0.9, MAT.wall, 64); h.ribbon(a, n, out, 0.9, out, -7.1, MAT.wall); }
+      for (const sd of [-1, 1]) for (const [a, n] of [[T.t1, (b0 - T.t1 + N) % N], [b1, T.t0 - b1]]) { const face = s => sd * roadEdge(s, sd), out = s => sd * (roadEdge(s, sd) + 0.6);
+        h.guardM(sd, a, n, face, 0.9, face, -0.5, MAT.parapet, 8); h.ribbon(a, n, face, 0.9, out, 0.9, MAT.wall, 64); h.ribbon(a, n, out, 0.9, out, -7.1, MAT.wall); }
       // masonry retaining walls where the cliff edge comes close (EDGES): a bench of rubble out to the edge, then 8 m of dressed stone down the face; seen from the other side of the ravine
       const span = (a, b) => [idx(a), idx(b) - idx(a)], here = s => pk(I.get(s));
-      for (const [a, b, sd, e] of EDGES) { const o = s => sd * (s.w + e + 3), r = s => clamp(Math.min(here(s) - a, b - here(s)) / 60) - 1; // r: sinks the wall into the ground where the edge fades out
-        h.ribbon(...span(a, b), s => sd * (s.w + 0.6), 0.25, o, s => 0.25 + r(s) * 9, MAT.rubble, 8); h.ribbon(...span(a, b), o, s => 0.25 + r(s) * 9, o, s => -7.75 + r(s) * 9, MAT.wall); }
+      for (const [a, b, sd, e] of EDGES) { const o = s => sd * (roadEdge(s, sd) + e + 3), r = s => clamp(Math.min(here(s) - a, b - here(s)) / 60) - 1; // r: sinks the wall into the ground where the edge fades out
+        h.ribbon(...span(a, b), s => sd * (roadEdge(s, sd) + 0.6), 0.25, o, s => 0.25 + r(s) * 9, MAT.rubble, 8); h.ribbon(...span(a, b), o, s => 0.25 + r(s) * 9, o, s => -7.75 + r(s) * 9, MAT.wall); }
       // cut faces along the banks (BANKS): columns 4.5 to 10 m wide, each with its own depth and height, two or three setbacks; the terrain bank is behind them. Under the walkway of the descent (13 m up) the rock is cut into a gallery and the columns above overhang it;
       // where a stairway climbs the bank the columns step back (STAIRS: [pk from, pk to, side, metres beyond the wall])
       const kit = new THREE.Group(); h.scene.add(kit);
@@ -86,12 +86,12 @@
           else if (q === 2 && m > 2925 && m < 3615 && top > 18) B = [[-2, 5 + 4 * nz(j, 63), 9.7 + 0.9 * jo], [5 + 4 * nz(j, 63), 13.1, 10.4 + 0.8 * jo], [13.1, 17.3 + nz(j, 64), 17.4], [17.3 + nz(j, 64), top, 12.4 + 3.4 * jo]];
           else if (q === 1 && m > 1018 && m < 1132) B = [[-2, 5.1, 9.8 + jo], [5.1, Math.max(6, top), 14.8 + 1.6 * jo]];
           else if (top > 1) { const n = Math.max(1, Math.round(top / 8.5 + jo - 0.5)); B = Array.from({ length: n }, (_, k) => [k ? top * (k + 0.3 * (nz(k, j) - 0.5)) / n : -2, k === n - 1 ? top : top * (k + 1 + 0.3 * (nz(k + 1, j) - 0.5)) / n, 9.6 + 4.2 * jo + k * (1 + 1.4 * nz(j, k + 65))]); }
-          if (B.length) cols.push({ W: e - p, seed: q * 200 + j * 3, back: 17, deep: 4, wet: fallen ? 0.42 : 1, blocks: B.map(([y0, y1, o]) => [s.y + y0, s.y + y1, -Math.max(o, stair)]), at: (t, off) => edgePt(at(p0 + (p1 - p0) * t), sd, at(p0 + (p1 - p0) * t).w - off) }); p = e; j++; }
+          if (B.length) cols.push({ W: e - p, seed: q * 200 + j * 3, back: 17, deep: 4, wet: fallen ? 0.42 : 1, blocks: B.map(([y0, y1, o]) => [s.y + y0, s.y + y1, -Math.max(o, stair)]), at: (t, off) => edgePt(at(p0 + (p1 - p0) * t), sd, roadEdge(at(p0 + (p1 - p0) * t), sd) - off) }); p = e; j++; }
         BANKG.push(h.pose('falaisePiliers', q === 2 ? MAT.cutWarm : MAT.cut, kit, [0, 0, 0], cols, -9.5).geometry); });
       // set(shape, east, north, { ry, y, s, a, skin }): a catalogue shape at a plan position, on the ground unless y is given, turned by ry, scaled by s, with the shape settings a; skin = MAT, or one material for a simple shape. Returns its group
       const set = (shape, x, n, { ry = 0, y, s = 1, a = [], skin = MAT } = {}) => { const grp = new THREE.Group(); grp.position.set(x, y ?? g.hAt(x, -n), -n); grp.rotation.y = ry; grp.scale.setScalar(s); kit.add(grp); h.pose(shape, skin, grp, [0, 0, 0], ...a); return grp; };
       // by(shape, pk, side, off, { lat, … }): the same at chainage pk, side -1 = left (outside of the loop) / 1 = right (central ravine), its centre `off` metres beyond the wall; local X points away from the road, Z along it
-      const by = (shape, p, sd, off, o = {}) => { const s = at(p), [x, z] = edgePt(s, sd, s.w + off); return set(shape, x, -z, { ry: h.across(s) + (sd < 0 ? Math.PI : 0), ...o }); };
+      const by = (shape, p, sd, off, o = {}) => { const s = at(p), [x, z] = edgePt(s, sd, roadEdge(s, sd) + off); return set(shape, x, -z, { ry: h.across(s) + (sd < 0 ? Math.PI : 0), ...o }); };
       // on(shape, sample, o): the same in the road frame at a sample (X across, positive to the right, Z toward the rear), at road level
       const on = (shape, s, o = {}) => set(shape, s.x, -s.z, { ry: h.across(s), y: s.y, ...o });
       // beam(a, b, t, material): a round bar t thick from point a to point b [x, y, z]: cables, hangers
@@ -105,7 +105,7 @@
       const fir = (x, z, ht = 18, y = g.hAt(x, z) - 0.4) => { const k = ht / 18; put('sapinPiliers', v3(x, z, 2), x, y, z, nz(x, z) * 6, [k, k, k], nz(x, z + 5) > 0.5 ? 'pine' : 'deep'); };
       const bamboo = (x, z, k = 1, y = g.hAt(x, z) - 0.3) => put('bambouPiliers', v3(x, z, 2), x, y, z, nz(x, z) * 6, [k, k, k], 'pale');
       // grove(pk, side, off, n): n clumps of bamboo in two staggered rows along the road, the first `off` metres beyond the wall, young canes at their feet
-      const grove = (p, sd, off = 7, n = 9) => { for (let j = 0; j < n; j++) { const s = at(p + (j - n / 2) * 3.4 + 2 * nz(j, p) + LAP), [x, z] = edgePt(s, sd, s.w + off + (j % 2) * 4 + 1.5 * nz(p, j)); if (g.hAt(x, z) < s.y - 6) continue; bamboo(x, z, 0.8 + 0.5 * nz(j * 3, p)); if (j % 3 === 0) bamboo(x + 2, z + 1.5, 0.45); } };
+      const grove = (p, sd, off = 7, n = 9) => { for (let j = 0; j < n; j++) { const s = at(p + (j - n / 2) * 3.4 + 2 * nz(j, p) + LAP), [x, z] = edgePt(s, sd, roadEdge(s, sd) + off + (j % 2) * 4 + 1.5 * nz(p, j)); if (g.hAt(x, z) < s.y - 6) continue; bamboo(x, z, 0.8 + 0.5 * nz(j * 3, p)); if (j % 3 === 0) bamboo(x + 2, z + 1.5, 0.45); } };
       const bush = (x, z, w = 6, ht = 2.5, y = g.hAt(x, z) - 0.3) => put('taillisPiliers', v3(x, z), x, y, z, nz(x, z) * 6, [w, ht, w * (0.7 + 0.6 * nz(z, 3))], nz(z, x) > 0.6 ? 'pale' : 'leaf');
       const shrub = (x, z, k = 1, y = g.hAt(x, z) - 0.2, m = nz(x, z * 2) > 0.88 ? 'gold' : nz(x, z * 2) > 0.4 ? 'deep' : 'pale') => put('arbustePiliers', v3(x, z), x, y, z, nz(x, z) * 6, [k, k, k], m);
       // cliffPine: a pine leaning toward ry (out over the void); fern: a clump of ferns; ivy(x, y, z, ry, w, ht): a curtain hanging ht metres down a face whose normal is ry
@@ -114,33 +114,37 @@
       const ivy = (x, y, z, ry, w, ht) => put('lierrePiliers', v3(x, z), x, y, z, ry, [1.6, ht, w], nz(x + y, z) > 0.55 ? 'leaf' : 'deep');
       const rocks = (x, z, w, ht, seed, m = MAT.boulder) => set('rocherPiliers', x, -z, { ry: seed, a: [w, ht, w * (0.7 + 0.6 * nz(seed, 2)), seed], skin: { boulder: m } });
       // wood(pk, side, off, w, d, kind): a wood filling a footprint w deep from `off` metres beyond the wall and d long, centred on chainage pk. kind 1: broadleaf with pines and firs and undergrowth at its feet; 0: undergrowth, shrubs and small trees.
-      // Nothing is planted within 11 m of any stretch of road, nor where the ground has fallen into the ravine
+      // Nothing is planted within 11 m of any stretch of road (and its shoulder), nor where the ground has fallen into the ravine
+      const steep = (x, z) => [[3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => Math.abs(g.hAt(x + a, z + b) - g.hAt(x, z)) > 6); // on a cliff the drawn ground cuts the corners of hAt: a plant put there hangs in the air
       const wood = (p, sd, off, w, d, kind = 1) => { for (let a = -d / 2; a <= d / 2; a += kind ? 11 : 8) for (let o = off + 3; o < off + w; o += kind ? 12 : 7) {
-        const s = at(p + a + 6 * (nz(a, o + p) - 0.5) + LAP), [x, z] = edgePt(s, sd, s.w + o + 5 * nz(o, a + p)), v = nz(a * 3 + p, o); if (g.hAt(x, z) < s.y - 12 || g.dAt(x, z) < 11) continue;
+        const s = at(p + a + 6 * (nz(a, o + p) - 0.5) + LAP), [x, z] = edgePt(s, sd, roadEdge(s, sd) + o + 5 * nz(o, a + p)), v = nz(a * 3 + p, o); if (g.hAt(x, z) < s.y - 12 || g.dAt(x, z) < 11 + roadEdge(s, sd) - s.a || steep(x, z)) continue;
         if (!kind) v > 0.8 ? tree(x, z, 9 + 4 * v, 0.9) : v > 0.5 ? shrub(x, z, 1 + v) : bush(x, z, 5 + 5 * v, 2 + 2.5 * v);
         else { v > 0.32 ? tree(x, z, 15 + 9 * nz(o, a)) : v > 0.14 ? fir(x, z, 16 + 10 * v) : pine(x, z, 16 + 6 * v); if (o < off + 16) nz(a, o) > 0.5 ? bush(x + 4, z + 3, 6 + 4 * v, 3) : shrub(x + 4, z + 3, 1.2 + v); } } };
       // dress(geometry, x, y, z, seed, rich): the plants of a rock shape placed at (x, y, z), read on its ledges (userData.spots, after any cut): pines and bushes on the tops, pines leaning out of the wide ledges, ivy over the edges and on some bare faces.
       // Beside the road only low growth: nothing leans over the lane under 14 m
       const dress = (G, ox, oy, oz, seed, rich = 1) => { const A = G.attributes.position, q = k => [A.getX(k) + ox, A.getY(k) + oy, A.getZ(k) + oz]; G.userData.spots.forEach(({ l, r, y, w, top, n }, k) => { const a = q(l), b = q(r), W = Math.hypot(b[0] - a[0], b[2] - a[2]), Y = y + oy; if (W < 1.5 || Y < 100) return;
-          let nx = -(b[2] - a[2]) / W, nzz = (b[0] - a[0]) / W; if (nx * n[0] + nzz * n[1] < 0) { nx = -nx; nzz = -nzz; } const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, ry = Math.atan2(-nzz, nx), i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z) - s.w, over = Y - s.y, v = nz(k, seed + 80), e = nz(k, seed + 81), edge = (o, t = 0) => [x - nx * o + nzz * t, z - nzz * o - nx * t], low = d < 16 && over < 14;
+          let nx = -(b[2] - a[2]) / W, nzz = (b[0] - a[0]) / W; if (nx * n[0] + nzz * n[1] < 0) { nx = -nx; nzz = -nzz; } const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, ry = Math.atan2(-nzz, nx), i = near(h, x, z), s = S[i], d = Math.hypot(s.x - x, s.z - z) - roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz), over = Y - s.y, v = nz(k, seed + 80), e = nz(k, seed + 81), edge = (o, t = 0) => [x - nx * o + nzz * t, z - nzz * o - nx * t], low = d < 16 && over < 14;
+          // clear() cuts the rock back along the road, and a ledge can go while its spot stays: within 40 m of the wall a plant needs a face of the shape less than 1.5 m from its foot
+          const held = (X, Z) => { if (d > 40) return true; X -= ox; Z -= oz; for (let j = 0; j < A.count; j += 3) { const ax = A.getX(j) - X, bx = A.getX(j + 1) - X, cx = A.getX(j + 2) - X; if (ax > 0 && bx > 0 && cx > 0 || ax < 0 && bx < 0 && cx < 0) continue;
+            const az = A.getZ(j) - Z, bz = A.getZ(j + 1) - Z, cz = A.getZ(j + 2) - Z, u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, q = u + v + w; if (q && u * q >= 0 && v * q >= 0 && w * q >= 0 && Math.abs((u * A.getY(j) + v * A.getY(j + 1) + w * A.getY(j + 2)) / q - y) < 1.5) return true; } return false; };
           if (!w) { if (v < 0.34 * rich) { const [px, pz] = edge(-0.15, (e - 0.5) * W * 0.5); ivy(px, Y - 8 * nz(k, seed + 82), pz, ry, Math.min(W * 0.7, 2.5 + 4 * e), 4 + 7 * v); } return; }
           const deep = Math.min(w, 9); if (v < 0.8 * rich) { const [px, pz] = edge(-0.1); ivy(px, Y + 0.15, pz, ry, W * (0.5 + 0.45 * e), 2 + 6 * nz(k, seed + 83)); }
-          if (e < 0.75 * rich) { const [px, pz] = edge(Math.min(deep * 0.4, 1.6), (v - 0.5) * W * 0.5); bush(px, pz, 2.4 + 2.6 * v, 1.4 + v, Y - 0.4); } if (low) return;
-          if (deep > 1.2 && e > 0.4) { const [px, pz] = edge(Math.min(deep * 0.35, 1.5)); d < 24 && over < 26 ? shrub(px, pz, 1 + e, Y - 0.3) : cliffPine(px, pz, 6 + 7 * v, ry, Y - 0.2); }
-          if (top || deep > 4.5) { const [px, pz] = edge(deep * 0.6, (e - 0.5) * W * 0.6); v > 0.25 ? pine(px, pz, 7 + 7 * e, Y - 0.4) : tree(px, pz, 8 + 4 * e, 1, Y - 0.4); } }); };
+          if (e < 0.75 * rich) { const [px, pz] = edge(Math.min(deep * 0.4, 1.6), (v - 0.5) * W * 0.5); if (held(px, pz)) bush(px, pz, 2.4 + 2.6 * v, 1.4 + v, Y - 0.4); } if (low) return;
+          if (deep > 1.2 && e > 0.4) { const [px, pz] = edge(Math.min(deep * 0.35, 1.5)); if (held(px, pz)) d < 24 && over < 26 ? shrub(px, pz, 1 + e, Y - 0.3) : cliffPine(px, pz, 6 + 7 * v, ry, Y - 0.2); }
+          if (top || deep > 4.5) { const [px, pz] = edge(deep * 0.6, (e - 0.5) * W * 0.6); if (held(px, pz)) v > 0.25 ? pine(px, pz, 7 + 7 * e, Y - 0.4) : tree(px, pz, 8 + 4 * e, 1, Y - 0.4); } }); };
       BANKG.forEach((G, q) => dress(G, 0, 0, 0, 300 + q, 0.9));
       // the towers: a sheaf of columns over each terrain pillar (the terrain is the core), a wooded crown, pines on it. Along the road the face is cut back to 6 m beyond the wall, leaning 12 cm per metre, and keeps its columns: a vertex that stood
       // `rel` metres behind the most prominent rock still does. Round the tunnel the faces that reach lower than 12.5 m above the roadway are folded away, and the stone portals of zone 4 stand in the two openings, rock columns round each
       const MIDS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]];
       const WMAX = Math.max(...S.map(s => s.w)), clear = (G, cx, cz) => { const P = G.attributes.position, cut = new Uint8Array(P.count), rel = G.userData.rel; for (let turn = 0; turn < 2; turn++) for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), i = near(h, x, z), s = S[i], lat = (x - s.x) * -s.tz + (z - s.z) * s.tx, lon = (x - s.x) * s.tx + (z - s.z) * s.tz;
-          const min = s.w + 6 + 0.12 * Math.max(0, y - s.y) + Math.min(rel[k], 11) * 0.75; if ((i - T.t0 + 14 + N) % N <= T.t1 - T.t0 + 28) { if (Math.abs(lat) < s.w + 9 && y < s.y + 12.5) cut[k] = 1; continue; } // round the tunnel: every face that reaches into the opening is removed
+          const min = roadEdge(s, lat) + 6 + 0.12 * Math.max(0, y - s.y) + Math.min(rel[k], 11) * 0.75; if ((i - T.t0 + 14 + N) % N <= T.t1 - T.t0 + 28) { if (Math.abs(lat) < s.w + 9 && y < s.y + 12.5) cut[k] = 1; continue; } // round the tunnel: every face that reaches into the opening is removed
           // a vertex of the wide foot that lands beyond the road is brought back to the tower's own side: no face may span the roadway
           const own = cx === undefined ? 0 : (cx - s.x) * -s.tz + (cz - s.z) * s.tx < 0 ? -1 : 1, wrong = own && lat * own < 0 && Math.abs(lat) < 90;
           if (y < s.y - 40 || Math.abs(lon) > 30 || (Math.abs(lat) >= min && !wrong)) continue;
           const l = (wrong ? own : lat < 0 ? -1 : 1) * min; P.setX(k, s.x + s.tx * lon - s.tz * l); P.setZ(k, s.z + s.tz * lon + s.tx * l); }
         for (let k = 0; k < P.count; k += 3) if (cut[k] || cut[k + 1] || cut[k + 2]) for (let j = 1; j < 3; j++) P.setXYZ(k + j, P.getX(k), P.getY(k), P.getZ(k)); // folded to a point: the numbering of userData.spots holds
         // a face between two vertices that are both clear can still cut the inside of a bend: its middle is measured too, and its vertices (with those that share their place) go back by what is missing
-        const lack = (k, m, gap) => { const q = c => m[0] * c(k) + m[1] * c(k + 1) + m[2] * c(k + 2), x = q(j => P.getX(j)), y = q(j => P.getY(j)), z = q(j => P.getZ(j)), i = near(h, x, z), s = S[i], d = Math.hypot(x - s.x, z - s.z); if (y < s.y - 1 || y > s.y + 80 || (i - T.t0 + 14 + N) % N <= T.t1 - T.t0 + 28) return 0; const e = s.w + gap(y - s.y) - d; return e > 0 ? [(x - s.x) / d * e, (z - s.z) / d * e, e] : 0; };
+        const lack = (k, m, gap) => { const q = c => m[0] * c(k) + m[1] * c(k + 1) + m[2] * c(k + 2), x = q(j => P.getX(j)), y = q(j => P.getY(j)), z = q(j => P.getZ(j)), i = near(h, x, z), s = S[i], d = Math.hypot(x - s.x, z - s.z); if (y < s.y - 1 || y > s.y + 80 || (i - T.t0 + 14 + N) % N <= T.t1 - T.t0 + 28) return 0; const e = roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz) + gap(y - s.y) - d; return e > 0 ? [(x - s.x) / d * e, (z - s.z) / d * e, e] : 0; };
         // clean(k): the face at k lies so far from the road that none of its points can lack anything: one lookup instead of seven
         const clean = k => { const x = (P.getX(k) + P.getX(k + 1) + P.getX(k + 2)) / 3, z = (P.getZ(k) + P.getZ(k + 1) + P.getZ(k + 2)) / 3, s = S[near(h, x, z)]; return Math.hypot(x - s.x, z - s.z) - Math.max(...[0, 1, 2].map(j => Math.hypot(P.getX(k + j) - x, P.getZ(k + j) - z))) > WMAX + 13; }, moved = new Uint8Array(P.count).fill(1);
         for (let turn = 0; turn < 8; turn++) { const go = new Map(), key = k => Math.round(P.getX(k) * 50) + ',' + Math.round(P.getY(k) * 50) + ',' + Math.round(P.getZ(k) * 50); for (let k = 0; k < P.count; k += 3) if ((moved[k] || moved[k + 1] || moved[k + 2]) && !clean(k)) for (const m of MIDS) { const v = lack(k, m, y => 4.5 + 0.1 * y); if (v) for (let j = k; j < k + 3; j++) { const c = key(j); if (!go.has(c) || go.get(c)[2] < v[2]) go.set(c, v); } }
@@ -180,15 +184,15 @@
       // the verges of the whole lap, bridge and tunnel excepted: every 4 m on each side, 3 to 12 m beyond the parapet and only on ground at road level, a fern, a shrub, a tuft, a small tree or pine, a boulder
       const open = p => !((p > 1790 && p < 2090) || (p > 2370 && p < 2510));
       for (let p = 0; p < LAP; p += 4) for (const sd of [-1, 1]) { if (!open(p)) continue;
-        const s = at(p), [x, z] = edgePt(s, sd, s.w + 3 + 9 * nz(p, sd)), v = nz(p * 1.7, sd + 2), y = g.hAt(x, z); if (Math.abs(y - s.y) > 3 || g.dAt(x, z) < s.w + 2.5) continue;
+        const s = at(p), [x, z] = edgePt(s, sd, roadEdge(s, sd) + 3 + 9 * nz(p, sd)), v = nz(p * 1.7, sd + 2), y = g.hAt(x, z); if (Math.abs(y - s.y) > 3 || g.dAt(x, z) < roadEdge(s, sd) + 2.5) continue;
         if (v > 0.9) rocks(x, z, 2 + 3 * nz(p, 4), 1.2 + 2 * nz(p, 5), p, p > 2826 ? MAT.boulderWarm : MAT.boulder); else if (v > 0.66) shrub(x, z, 0.8 + nz(p, 6)); else if (v > 0.46) bush(x, z, 3 + 3 * nz(p, 7), 1.2 + nz(p, 8));
         else if (v > 0.38) pine(x, z, 6 + 5 * nz(p, 9)); else if (v > 0.3 && p > 640) tree(x, z, 8 + 5 * nz(p, 10), 0.9); else fern(x, z, 0.8 + 0.9 * nz(p, 11)); }
       // behind them, outside the forest of zone 1: low woods on both sides all along (undergrowth, shrubs, small trees: the far view stays open over them)
       for (let p = 660; p < 3720; p += 56) for (const sd of [-1, 1]) if (open(p) && open(p + 28)) wood(p, sd, 9, 30, 56, 0);
       // pines leaning out over the void where the cliff edge comes close to the road (EDGES)
-      for (const [a, b, sd, e] of EDGES) for (let p = a + 66; p < b - 66; p += 18 + 14 * nz(p, e)) { const s = at(p), [x, z] = edgePt(s, sd, s.w + e + 1); cliffPine(x, z, 8 + 6 * nz(p, 1), h.across(s) + (sd < 0 ? Math.PI : 0), s.y); }
+      for (const [a, b, sd, e] of EDGES) for (let p = a + 66; p < b - 66; p += 18 + 14 * nz(p, e)) { const s = at(p), [x, z] = edgePt(s, sd, roadEdge(s, sd) + e + 1); cliffPine(x, z, 8 + 6 * nz(p, 1), h.across(s) + (sd < 0 ? Math.PI : 0), s.y); }
       // trees on top of the cut faces of the banks: a green line over the rock, as on the buttress of the references
-      BANKS.forEach(([a, b, sd, H]) => { for (let p = a + 40; p < b - 40; p += 9 + 8 * nz(p, H)) { const s = at(p), [x, z] = edgePt(s, sd, s.w + 12 + 1.4 * Math.ceil(H / 5) + 9 + 14 * nz(p, 2)), v = nz(p, 3); if (g.hAt(x, z) < s.y + H * 0.6 || g.dAt(x, z) < 20) continue;
+      BANKS.forEach(([a, b, sd, H]) => { for (let p = a + 40; p < b - 40; p += 9 + 8 * nz(p, H)) { const s = at(p), [x, z] = edgePt(s, sd, roadEdge(s, sd) + 12 + 1.4 * Math.ceil(H / 5) + 9 + 14 * nz(p, 2)), v = nz(p, 3); if (g.hAt(x, z) < s.y + H * 0.6 || g.dAt(x, z) < 20 + roadEdge(s, sd) - s.a) continue;
         v > 0.6 ? pine(x, z, 9 + 7 * v) : v > 0.3 ? fir(x, z, 10 + 10 * v) : v > 0.12 ? tree(x, z, 10 + 20 * v) : shrub(x, z, 2); } });
       // the floor of the ravine lies under the sea of clouds (y 80, opaque): its faces are never seen, they are dropped
       { const q = g.mesh.geometry, Y = q.attributes.position, X = q.index, n = X ? X.count : Y.count, I = [], id = k => X ? X.getX(k) : k; for (let k = 0; k < n; k += 3) { const t = [id(k), id(k + 1), id(k + 2)]; if (Math.max(...t.map(v => Y.getY(v))) > 79) I.push(...t); } q.setIndex(I); }
@@ -198,7 +202,7 @@
         const zones = (shape, v, far) => { const k = shape + v + far; return GEO.get(k) || GEO.set(k, Object.entries(SHAPES[shape](v, far))).get(k); };
         const lay = (kind, w, m, geo, mx, c, of) => { const e = mx.elements, i = Math.floor(e[12] / w), j = Math.floor(e[14] / w), k = [kind, i, j, m.userData.family || (m.map ? m.map.uuid : m.type)].join(); if (!cells.has(k)) cells.set(k, { kind, m, x: (i + 0.5) * w, z: (j + 0.5) * w, l: [], n: 0 }); const b = cells.get(k); b.l.push([geo, mx, c, of]); b.n += geo.attributes.position.count; };
         // leans: the crown would hang over the lane lower than 6 m. REACH = [spread, height of its lowest leaves], in metres at scale 1
-        const REACH = { pinPiliers: [6, 5], pinFalaisePiliers: [7, 3], sapinPiliers: [4.8, 2], bambouPiliers: [4.5, 5], arbustePiliers: [1.9, 0], taillisPiliers: [0.6, 0], feuilluPiliers: [8.5, 9.5], fougerePiliers: [1.6, 0], lierrePiliers: [0, 0] }, leans = (shape, x, y, z, s) => { const c = S[near(h, x, z)], [a, b] = REACH[shape]; return Math.hypot(x - c.x, z - c.z) - c.w < a * s[0] + 0.4 && y + b * s[1] < c.y + 6 && y > c.y - 25; };
+        const REACH = { pinPiliers: [6, 5], pinFalaisePiliers: [7, 3], sapinPiliers: [4.8, 2], bambouPiliers: [4.5, 5], arbustePiliers: [1.9, 0], taillisPiliers: [0.6, 0], feuilluPiliers: [8.5, 9.5], fougerePiliers: [1.6, 0], lierrePiliers: [0, 0] }, leans = (shape, x, y, z, s) => { const c = S[near(h, x, z)], [a, b] = REACH[shape]; return Math.hypot(x - c.x, z - c.z) - roadEdge(c, (z - c.z) * c.tx - (x - c.x) * c.tz) < a * s[0] + 0.4 && y + b * s[1] < c.y + 6 && y > c.y - 25; };
         const clearAt = (x, z) => CLEARS.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r); 
         for (const [shape, v, x, y, z, ry, s, tint, small] of PLANTS) { if (clearAt(x, z) || leans(shape, x, y, z, s)) continue; const mx = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(UP, ry), new THREE.Vector3(...s)), T2 = LEAF[tint], c = zn => color(zn === 'bark' ? BARK : zn === 'cane' ? CANE : zn === 'lit' ? T2[1] : T2[0]), cx = (Math.floor(x / C0) + 0.5) * C0, cz = (Math.floor(z / C0) + 0.5) * C0, within = g.dAt(cx, cz) < 170;
           const small2 = /taillis|arbuste|lierre/.test(shape), thin = nz(x * 0.7, z * 1.3) > 0.62, wide = mx.clone().scale(new THREE.Vector3(1.4, 1.1, 1.4)); // far off, two trees out of five, wider: the same mass

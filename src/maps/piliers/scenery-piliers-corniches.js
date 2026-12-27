@@ -4,5 +4,5 @@
   // low growth on the open side where the ledge is wide: shrubs and a few small trees, never a wall of trees
   wood(1320, 1, 12, 30, 90, 0); wood(1600, 1, 12, 26, 80, 0); wood(880, 1, 22, 30, 60, 0);
   // rare pines on the open side, off the critical angles: two together, one leaning over the edge
-  for (const p of [1040, 1380, 1530]) for (const [da, o, ht] of [[0, 8, 14], [5, 10.5, 10]]) { const s = at(p + da), [x, z] = PLACERS.edgePt(s, 1, s.w + o); pine(x, z, ht); }
+  for (const p of [1040, 1380, 1530]) for (const [da, o, ht] of [[0, 8, 14], [5, 10.5, 10]]) { const s = at(p + da), [x, z] = PLACERS.edgePt(s, 1, roadEdge(s, 1) + o); pine(x, z, ht); }
 };
