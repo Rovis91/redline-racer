@@ -9,7 +9,7 @@
   const met = (ms, k, x, y, z, ry = 0, e = 1, ey = e, rx = 0, rz = 0, ez = e) => { D0.position.set(x, y, z); D0.rotation.set(rx, ry, rz); D0.scale.set(e, ey, ez); D0.updateMatrix(); for (const m of ms) m.setMatrixAt(k, D0.matrix); };
   const hide = (ms, k) => met(ms, k, 0, -99, 0, 0, 1e-4), upd = ms => { for (const m of ms) m.instanceMatrix.needsUpdate = true; };
   // at(pk, sd, off): the point off metres beyond the wall, between two samples (smp rounds to 2 m: a bird that follows the road would step)
-  const at = (pk, sd, off) => { const f = ((pk / LAP * N) % N + N) % N, i = Math.floor(f), t = f - i, a = S[i], b = S[(i + 1) % N], L = (u, v) => u + (v - u) * t, s = { x: L(a.x, b.x), z: L(a.z, b.z), tx: L(a.tx, b.tx), tz: L(a.tz, b.tz), w: L(a.w, b.w) }, [x, z] = edgePt(s, sd, s.w + off);
+  const at = (pk, sd, off) => { const f = ((pk / LAP * N) % N + N) % N, i = Math.floor(f), t = f - i, a = S[i], b = S[(i + 1) % N], L = (u, v) => u + (v - u) * t, s = { x: L(a.x, b.x), z: L(a.z, b.z), tx: L(a.tx, b.tx), tz: L(a.tz, b.tz), w: L(roadEdge(a, sd), roadEdge(b, sd)) }, [x, z] = edgePt(s, sd, s.w + off);
     return { x, z, y: L(a.y, b.y), tx: s.tx, tz: s.tz }; };
   const out = pk => smp(pk).k > 0 ? -1 : 1, WHITE = h.mat('chauxEgee', {}, '#ffffff'), TINT = { corail: 0xed7956, bleu: 0x1c6eb0, blanc: 0xe4dccb, filet: 0xd2a23c }; // WHITE: lime tinted per instance (hulls, cloth)
   const brief = (label, p, vol, r) => { if (window.SOUND && SOUND.brief) SOUND.brief(label, p, vol, r); }, near = (car, p, r) => !!car && Math.hypot(car.x - p.x, car.z - p.z) < r;
@@ -24,7 +24,7 @@
   LIFE.push(dt => { for (const [t, u, v] of FLOWS) { t.offset.x = (t.offset.x + u * dt + 1) % 1; t.offset.y = (t.offset.y + v * dt + 1) % 1; } });
   // foam (1.2, 4.2): one strip along the foot of the quay wall and a ring round every islet, one mesh; it slides along the stone and breathes on a 5 s swell
   { const P = [], U = [], quad = (a, b, c, d, u0, u1) => { P.push(a[0], a[1], b[0], b[1], c[0], c[1], b[0], b[1], d[0], d[1], c[0], c[1]); U.push(u0, 0, u0, 1, u1, 0, u0, 1, u1, 1, u1, 0); };
-    const i0 = Math.round(4540 / LAP * N), cnt = Math.round(680 / LAP * N), e = (k, o) => { const s = S[(i0 + k) % N]; return edgePt(s, 1, s.w + o); };
+    const i0 = Math.round(4540 / LAP * N), cnt = Math.round(680 / LAP * N), e = (k, o) => { const s = S[(i0 + k) % N]; return edgePt(s, 1, roadEdge(s, 1) + o); };
     for (let k = 0; k < cnt; k++) quad(e(k, 10.02), e(k, 11.7), e(k + 1, 10.02), e(k + 1, 11.7), k * 0.25, (k + 1) * 0.25);
     const ring = (p, ry, a, b) => { const n = 22, pt = (j, r) => { const t = j / n * TAU, x = Math.cos(t) * (a + r), z = Math.sin(t) * (b + r); return [p.x + x * Math.cos(ry) + z * Math.sin(ry), p.z - x * Math.sin(ry) + z * Math.cos(ry)]; }, u = (a + b) * Math.PI / n / 8;
       for (let j = 0; j < n; j++) quad(pt(j, -1), pt(j, 4.5), pt(j + 1, -1), pt(j + 1, 4.5), j * u, (j + 1) * u); };

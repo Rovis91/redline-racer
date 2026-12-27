@@ -11,7 +11,7 @@
   for (const pk of [372, 452]) set('entrepotEgee', pk, -1, 18, { a: [20, 9, 40] });
   // the quay: a paved deck 10 m wide beyond the road wall and its stone face down into the water, from the last bend of the Descente to the end of the harbour
   const i0 = Math.round(4540 / LAP * N), cnt = Math.round(680 / LAP * N), face = h.mat('stone', { side: THREE.DoubleSide });
-  h.ribbon(i0, cnt, s => s.w, 0.03, s => s.w + 10, 0.03, MAT.pavage, 8); h.ribbon(i0, cnt, s => s.w + 10, 0.03, s => s.w + 10, -5, face, 8);
+  h.ribbon(i0, cnt, s => roadEdge(s, 1), 0.03, s => roadEdge(s, 1) + 10, 0.03, MAT.pavage, 8); h.ribbon(i0, cnt, s => roadEdge(s, 1) + 10, 0.03, s => roadEdge(s, 1) + 10, -5, face, 8);
   for (let pk = 4560; pk < LAP + 500; pk += 12) box('ocre', pk, 1, 9.1, 0.6, 0.7, 0.6, { y: smp(pk).y });                                                                // mooring blocks on the quay edge
   for (const pk of [4620, 25, 95, 200, 290, 400]) { const y = smp(pk).y; box('bois', pk, 1, 4.5, 1.5, 1.5, 1.5, { y }); box('boisB', pk + 1.9, 1, 4.8, 1.3, 1.3, 1.3, { y }); box('bois', pk + 0.9, 1, 4.7, 1.2, 1.2, 1.2, { y: y + 1.4 }); box('corail', pk - 2.6, 1, 4.2, 2.6, 0.5, 1.8, { y }); } // crates and a heap of nets
   [60, 150, 240].forEach((pk, i) => { set('pontonEgee', pk, 1, 29, { a: [40], y: SEA + 0.9 });
