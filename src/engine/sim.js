@@ -47,6 +47,7 @@
     damp: { corner: 0.15, brakes: 0.3, trac: 0.25, gripCoef: 0.35, vaq: 190 / 3.6, aq: 0.1, aqc: 0.2, rollAmt: 0, gl: 0 },
     iceSurf: { corner: 0.6, brakes: 0.7, trac: 0.7, gripCoef: 0.8, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0, gl: 0 }, // very little yaw and braking, nose very late
     snowSurf: { corner: 0.3, brakes: 0.4, trac: 0.4, gripCoef: 0.7, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.2, gl: 0.2 }, // packed: between dry and ice
+    snowDeep: { corner: 0.3, brakes: 0.4, trac: 0.4, gripCoef: 0.7, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 3, gl: 0.2 }, // the shoulder of a snowy road: the grip of snowSurf, and drag (at 4 like verge, a rear-wheel drive car bogs down in it)
     cobbles: { corner: 0.1, brakes: 0.15, trac: 0.15, gripCoef: 0.3, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.15, gl: 0.25 }, // cobbles: less grip, the car fishtails a little, it jolts
     terre: { corner: 0.05, brakes: 0.2, trac: 0.3, gripCoef: 0.6, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.5, gl: 0.5 }, // reduced traction, easy drift, the car still turns well
     verge: { corner: 0.1, brakes: 0.2, trac: 0.3, gripCoef: 0.4, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 4, gl: 0.3 }, // the shoulder of a road (M.shoulder): it forgives a wide line, and it costs speed (0.4 g of drag)

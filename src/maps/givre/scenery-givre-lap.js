@@ -62,7 +62,7 @@
   // ---------- the pass: the refuge lit on the left, the sleigh in front of it, the weather mast; then the open snowfield ----------
   const pass = ({ set, lamp, smoke, pos, hsh, h, THREE, MAT, iR, marker, S, kit }) => {
     { const G = set('refugeGivre', iR, -1, 18, { r: 17 }); smoke(G, -1, 13.7, 5, 1.2); smoke(G, -1, 13.7, -3, 1.2); for (const o of [-5, 0, 5]) lamp(iR + o, -1, 7.5, 3.4, 0xffb060, 28, 1.3); }
-    h.pose('signCol', { pole: h.mat('steelMat'), plate: h.mat('written', { emis: 1 }, 128, 42, '#1c3fa8', '#f4f8ff', 'COL DE L\'ECHINE · 1922 m', 10) }, marker(h, S[iR + 13]), [-(S[iR].w + 4), 0.3, 0]);
+    h.pose('signCol', { pole: h.mat('steelMat'), plate: h.mat('written', { emis: 1 }, 128, 42, '#1c3fa8', '#f4f8ff', 'COL DE L\'ECHINE · 1922 m', 10) }, marker(h, S[iR + 13]), [-(roadEdge(S[iR], -1) + 4), 0.3, 0]);
     set('mastGivre', iR + 24, 1, 6, { r: 3 }); set('mastGivre', iR + 12, -1, 21, {}); set('skisGivre', iR - 2, -1, 7.4); set('skisGivre', iR + 2.4, -1, 7.4); set('snowmanGivre', iR + 7, -1, 7, { a: [1], s: 1.35 });
     // the dog team, waiting before the refuge
     h.pose('boxMesh', h.mat('matGray'), set('lugeGivre', iR - 12, -1, 8.6, { a: [1], s: 1.5, ry: P2 }), [3.2, 0.42, 0], 4.8, 0.05, 0.05); for (let k = 0; k < 6; k++) set('huskyGivre', iR - 9.8 + (k >> 1), -1, 8.15 + (k & 1) * 0.9, { a: [[0x8a90a0, 0xd0d4de, 0x5a5e6a][k % 3]], ry: P2, s: 1.25 });
