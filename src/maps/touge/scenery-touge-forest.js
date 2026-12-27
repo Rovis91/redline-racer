@@ -8,7 +8,7 @@
   Object.assign(window.TOUGE, { hsh,
     // trees = [x, ground, z, heading, size] (size 1 = 18.5 m, the room left by the views and the cable); taken(x, z, margin) = a place of the scenery stands there; open(x, z) = more tall trees may grow here
     forest(h, g, nature, trees, taken, put, open) { const { S, N, W } = h, T = TOUGE, edgePt = T.edge(h), lists = {}, add = (k, p) => (lists[k] || (lists[k] = [])).push(p);
-      const lat = (x, z) => { const i = near(h, x, z), s = S[i]; return { i, d: Math.hypot(x - s.x, z - s.z) - s.w + W, side: (z - s.z) * s.tx - (x - s.x) * s.tz > 0 ? 1 : -1 }; }, field = (i, side) => T.FIELDS.some(f => f[2] === side && i > f[0] - 4 && i < f[1] + 4);
+      const lat = (x, z) => { const i = near(h, x, z), s = S[i], side = (z - s.z) * s.tx - (x - s.x) * s.tz > 0 ? 1 : -1; return { i, d: Math.hypot(x - s.x, z - s.z) - roadEdge(s, side) + W, side }; }, field = (i, side) => T.FIELDS.some(f => f[2] === side && i > f[0] - 4 && i < f[1] + 4);
       // the forest is thickened behind its first row, and covers the hills of the road cuts
       const more = []; for (let j = 0; j < N; j += 2) for (const sd of [-1, 1]) { const cut = T.cutAt(j, sd), hill = cut && cut[5]; if (j > 392 && j < 474 || cut && !hill) continue; for (let e = 0; e < 2; e++) { if (hsh(j, sd + e * 7) > (hill ? 0.6 : 0.36)) continue; const [x, z] = edgePt(S[j], sd, W + (hill ? 15 : 9) + (e + hsh(e + j, sd)) * (hill ? 17 : 13));
         if (open(x, z) && g.dAt(x, z) > W + 7) more.push([x, g.hAt(x, z), z, hsh(j, e) * 6.28, 0.95 + 0.6 * hsh(j + 5, sd + e)]); } }

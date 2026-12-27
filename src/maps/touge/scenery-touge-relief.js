@@ -1,18 +1,18 @@
 // Relief of "touge": the stretches where the road is cut into the mountain. The hillside rises behind a cut face: split rock, squared stones or a concrete grid.
 (function () {
-  const { near, inst } = PLACERS, edge = h => (s, sd, off) => PLACERS.edgePt(s, sd, off + s.w - h.W), ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  const { near, inst } = PLACERS, edge = h => (s, sd, off) => PLACERS.edgePt(s, sd, off + roadEdge(s, sd) - h.W), ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   // [first sample, last sample, side, face, height of the face, height of the hill, (metres it keeps behind)]. The faces change along the lap, each stretch has its own
   const CUTS = [[172, 282, 1, 'rock', 6.5, 17], [334, 392, 1, 'grid', 6, 15], [600, 688, -1, 'stone', 5, 24, 110], [688, 762, -1, 'rock', 6.5, 26, 110],
     [1042, 1115, -1, 'grid', 6.5, 0], [1170, 1237, 1, 'rock', 6.5, 0], [1287, 1344, -1, 'stone', 5.5, 0], [1395, 1464, 1, 'rock', 6.5, 0], [1488, 1524, 1, 'stone', 3, 10]];
   const FIELDS = [[1617, 1731, 1, 0.24], [1617, 1731, -1, 0.02]]; // tea gardens: [first sample, last sample, side, slope]
   const SLOPES = [...FIELDS, [284, 322, 1, 0.44, 9, 1]]; // and the slope of the shrine: shorter fades, a flat terrace from 22 to 31 m from the axis
   const FOOT = 12; // metres from the axis to the foot of the face where the road is W wide: 4 m behind the guardrail
-  // edge(h): the edgePt of the map, whose offsets are given for a road W wide and follow the real edge s.w in the hairpins (M.wide)
+  // edge(h): the edgePt of the map, whose offsets are given for a road W wide and follow the wall of that side (M.wide in the hairpins, M.shoulder)
   window.TOUGE = { CUTS, FIELDS, FOOT, edge,
     // (d: the distance to the edge of the road, plus 6 m)
     // hollow(x, z, y) for terrain(): lowers the ground to the road in front of the face, raises it behind. Only where this stretch is the nearest road, so no other lane is ever covered
     relief: h => { const { S, N } = h, L = { 1: [], '-1': [] }; for (const c of CUTS) for (let i = c[0]; i <= c[1]; i++) L[c[2]][i % N] = [c, ss(Math.min(i - c[0], c[1] - i) / 12)];
-      return (x, z, y) => { const n = near(h, x, z), s = S[n], d = Math.hypot(x - s.x, z - s.z) - s.w + 6, side = (z - s.z) * s.tx - (x - s.x) * s.tz > 0 ? 1 : -1, l = L[side][n], f = SLOPES.find(f => f[2] === side && n > f[0] && n < f[1]); if (d > 200) return 0;
+      return (x, z, y) => { const n = near(h, x, z), s = S[n], side = (z - s.z) * s.tx - (x - s.x) * s.tz > 0 ? 1 : -1, d = Math.hypot(x - s.x, z - s.z) - roadEdge(s, side) + 6, l = L[side][n], f = SLOPES.find(f => f[2] === side && n > f[0] && n < f[1]); if (d > 200) return 0;
         if (f) return -(Math.max(0, Math.min(d, f[5] ? 22 : 48) - 12) + (f[5] ? Math.max(0, Math.min(d, 48) - 31) : 0)) * f[3] * ss(Math.min(n - f[0], f[1] - n) / (f[4] || 20)) * (1 - ss((d - 60) / 40)); if (!l) return 0;
         const [[, , , , ht, top, keep = 44], k] = l, y0 = s.y - 0.5; if (d < 18) return Math.max(0, y - y0); // flat verge up to the face (the grid of the ground is 7 m wide: 18 m keeps its slope behind the face)
         const up = d < 45 ? ht + 0.4 + Math.max(0, top - ht) * ss((d - 18) / 27) : Math.max(top, ht), r = up * k * (1 - ss((d - keep) / 40)); return y - Math.max(y, y0 + r); }; },
