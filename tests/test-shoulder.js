@@ -23,6 +23,10 @@ for (const M of MAPS) if (M.shoulder) { const [Z] = M.shoulder, k = M.pts.length
   for (const sd of [-1, 1]) { const i = at(5), s = S[i], c = Object.assign(newCar(T), { idx: i, x: s.x - s.tz * sd * 20, z: s.z + s.tx * sd * 20, y: s.y, th: Math.atan2(s.tz, s.tx) }); step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); assert(near(Math.abs(c.d), roadEdge(S[c.idx], sd) - 1.1), 'held by the wall of its side'); }
   assert(near(lapRef(A).t, lapRef(T).t), 'the reference lap does not change');
 }
+{ // on a plaza, off the road: the ground of the plaza, not that of the shoulder
+  const T = track('paris', { shoulder: [[[20, 22, 2, 2]]] }), i = T.S.findIndex((s, k) => insidePlace(T, s.x, s.z) && insidePlace(T, s.x - s.tz * (s.w + 6), s.z + s.tx * (s.w + 6))), s = T.S[i], d = s.w + 6; assert(i >= 0);
+  const c = Object.assign(newCar(T), { idx: i, d, x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx) }); step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); assert(c.ground === SURF.cobbles, 'the plaza keeps its ground');
+}
 { // the point of it: a beginner hits the walls far less
   const o = { laps: 1 }, a = novice(track('egee', { shoulder: undefined }), o), b = novice(track('egee', { shoulder: [4] }), o); assert(a.done && b.done && b.hits < a.hits / 2, `novice: ${b.hits} hits with a shoulder, ${a.hits} without`);
   console.log(`OK  shoulder: novice on egee ${a.hits} hits per lap, ${b.hits} with 4 m on each side`);

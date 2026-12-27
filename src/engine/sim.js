@@ -58,7 +58,7 @@
   //   Everything derives from the cars' positions, at the simulation step: deterministic; online, the guest recomputes it from the received state (game.js), only the host drives above.
   const MO = { nbr: 8, sec: 0.4, stepSec: 0.15, t: 0.001, pl: 0.0015 };
   const bandStrip = (T, d) => clamp((d / T.W + 1) / 2 * MO.nbr, 0, MO.nbr - 1e-6); // position in bands (real), 0 to nbr
-  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => T.verge && Math.abs(c.d) > T.S[c.idx].a ? T.verge : T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
+  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => T.verge && Math.abs(c.d) > T.S[c.idx].a && Math.abs(c.d) <= roadEdge(T.S[c.idx], c.d) ? T.verge : T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
     : c.mo && T.surf && T.surfDry[c.idx] !== T.surf[c.idx] ? mixed(T.surfDry[c.idx], T.surf[c.idx], c.mo[c.idx * MO.nbr + (bandStrip(T, c.d) | 0)]) : surf(T, c.idx);
   function dry(R, dt) {
     const mo = R.mo; if (!mo) return; const T = R.T, nbr = MO.nbr, pl = T.rainFx;

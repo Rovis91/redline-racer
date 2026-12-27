@@ -570,7 +570,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
   const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
   if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
-    const m = mat(...(TH.shoulder ? [TH.shoulder[0], { side: THREE.DoubleSide }, ...TH.shoulder.slice(1)] : ['noise', { side: THREE.DoubleSide }]));
+    const [tex, ...tones] = TH.shoulder || ['shoulder', '#a88a66', '#8e7253', '#bb9c76', '#c4ae88'], m = mat(tex, { side: THREE.DoubleSide }, ...tones);
     for (const sg of [-1, 1]) ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * roadEdge(s, sg), 0, m, 4); }
   if (!T.vert) for (const sg of [-1, 1]) { const o = T.verge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, TH.wallH, o, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
