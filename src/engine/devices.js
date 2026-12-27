@@ -69,7 +69,7 @@
       const n = hids.indexOf(null); if (n < 0 || taken()) return; // rechecked after the wait: two searches can open the same Joy-Con at once
       const p = hids[n] = { hid: 'joycon' + n, dev: d, connected: true, axes: [0, 0], buttons: Array.from({ length: 12 }, () => ({ pressed: false, value: 0 })) }; on(d, 'inputreport', e => hidRead(e, p)); // not oninputreport: one instance per map, each must receive the reports, not only the last one built
     };
-    const hidRequest = () => nav.hid && nav.hid.requestDevice({ filters: [{ vendorId: 0x057e }] }).then(l => l.forEach(hidOpen)).catch(() => { }); // J key: browser window to authorize the Joy-Con (once)
+    const hidRequest = () => nav.hid && nav.hid.requestDevice({ filters: [{ vendorId: 0x057e }] }).then(l => l.some(JOYCON) && Promise.all(l.map(hidOpen)).then(() => says(hids.includes(null) ? 'JOY-CON AJOUTÉ. J : AJOUTER LE SECOND' : 'LES DEUX JOY-CON SONT PRÊTS'))).catch(() => { }); // J key: browser window to authorize a Joy-Con (once). It lists them all but lets only one be picked, and opens only on a key or a click: one press of J per Joy-Con
     // Joy-Con by default: at the first gesture (on the home screen), the authorization window opens by itself if no Joy-Con is authorized yet; afterwards Chrome remembers it and seek() opens them without a window
     const hidAuto = () => nav.hid && nav.hid.getDevices().then(l => { if (!l.some(JOYCON)) hidRequest(); }).catch(() => { });
     const seek = () => nav.hid ? nav.hid.getDevices().then(l => Promise.all(l.map(hidOpen))).catch(() => { }) : Promise.resolve(); // already authorized: no window
