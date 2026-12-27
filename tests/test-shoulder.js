@@ -2,7 +2,7 @@
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js'); require('./novice-robot.js');
 const H = 1 / 120, map = id => MAPS.find(m => m.id === id), track = (id, o) => buildTrack(THREE, { ...map(id), ...o });
-for (const M of MAPS) assert(!M.shoulder || M.shoulder[0] > 0, M.id + ' : a shoulder has a width');
+for (const M of MAPS) if (M.shoulder) { const [Z] = M.shoulder, k = M.pts.length; assert(Array.isArray(Z) ? Z.every(([a, b, l, r]) => a >= 0 && a < k && b >= 0 && b < k && Math.min(l, r) >= 0 && Math.max(l, r) > 0) : Z > 0, M.id + ' : a shoulder has a width'); }
 { // walls and line
   const A = track('touge', { shoulder: undefined }), B = track('touge', { shoulder: [4] }); assert(A.verge === null && A.S.every(s => s.a === s.w), 'no shoulder unless declared');
   B.S.forEach((s, i) => { assert(s.a === A.S[i].w && Math.abs(s.w - s.a - 4) < 1e-9, 'the wall moves back by 4 m'); assert(s.dl === A.S[i].dl, 'the ideal line stays on the asphalt'); });
@@ -16,6 +16,13 @@ for (const M of MAPS) assert(!M.shoulder || M.shoulder[0] > 0, M.id + ' : a shou
 { // a tunnel keeps its walls: no shoulder inside, and it closes gradually
   const T = track('ville', { shoulder: [4] }), { S, n } = T; for (let i = T.t0; i <= T.t1; i++) assert(S[i].w === S[i].a, 'no shoulder in the tunnel');
   assert(S.some(s => s.w - s.a > 3.99)); S.forEach((s, i) => assert(Math.abs(S[(i + 1) % n].w - s.w) < 0.25, 'the wall does not jump')); }
+{ // by zone and by side: the walls differ, the asphalt and the clean lap do not, a car is stopped by the wall of its own side, and a zone over the start line holds
+  const A = track('touge', { shoulder: undefined }), T = track('touge', { shoulder: [[[4, 7.5, 6, 0], [7, 9, 0, 3], [46, 1, 2, 2]]] }), { S, n } = T, at = p => { const [x, z] = map('touge').pts[p], k = map('touge').sc; return S.reduce((b, s, i) => Math.hypot(s.x - x * k, s.z - z * k) < Math.hypot(S[b].x - x * k, S[b].z - z * k) ? i : b, 0); };
+  const gap = (i, sd) => roadEdge(S[i], sd) - S[i].a, near = (v, w) => Math.abs(v - w) < 1e-9; assert(near(gap(at(5), -1), 6) && near(gap(at(5), 1), 0) && near(gap(at(8), 1), 3) && near(gap(0, -1), 2) && near(gap(at(20), 1), 0) && near(gap(at(20), -1), 0), 'left and right of each zone');
+  S.forEach((s, i) => { assert(s.a === A.S[i].w && s.dl === A.S[i].dl && s.w === Math.max(s.wl, s.wr)); for (const sd of [-1, 1]) assert(Math.abs(roadEdge(S[(i + 1) % n], sd) - roadEdge(s, sd)) < 0.35, 'the wall does not jump'); });
+  for (const sd of [-1, 1]) { const i = at(5), s = S[i], c = Object.assign(newCar(T), { idx: i, x: s.x - s.tz * sd * 20, z: s.z + s.tx * sd * 20, y: s.y, th: Math.atan2(s.tz, s.tx) }); step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); assert(near(Math.abs(c.d), roadEdge(S[c.idx], sd) - 1.1), 'held by the wall of its side'); }
+  assert(near(lapRef(A).t, lapRef(T).t), 'the reference lap does not change');
+}
 { // the point of it: a beginner hits the walls far less
   const o = { laps: 1 }, a = novice(track('egee', { shoulder: undefined }), o), b = novice(track('egee', { shoulder: [4] }), o); assert(a.done && b.done && b.hits < a.hits / 2, `novice: ${b.hits} hits with a shoulder, ${a.hits} without`);
   console.log(`OK  shoulder: novice on egee ${a.hits} hits per lap, ${b.hits} with 4 m on each side`);

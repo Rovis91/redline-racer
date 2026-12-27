@@ -46,7 +46,7 @@
     const { x, y, z } = b.p; let i = b.idx, best = far(i, x, z);
     for (let k = 1; k < n; k += n - 2) for (let j = (i + k) % n, d; (d = far(j, x, z)) < best; j = (j + k) % n) { best = d; i = j; } // forward (1), then backward (n - 1)
     b.idx = i; const s = S[i], d = (z - s.z) * s.tx - (x - s.x) * s.tz;
-    if (Math.abs(d) <= s.w) { c.x = x; c.y = y; c.z = z; c.idx = i; c.d = d; b.y0 = G.ground(T, c); }
+    if (Math.abs(d) <= G.roadEdge(s, d)) { c.x = x; c.y = y; c.z = z; c.idx = i; c.d = d; b.y0 = G.ground(T, c); }
     return b.y0; }; };
 
   // ---------- what a loose piece runs into: boxes in any direction { c (centre), u (three unit axes), e (half-extents) }, and the triangles of what stands ----------

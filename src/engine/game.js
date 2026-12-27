@@ -14,7 +14,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     // only on the map the address names: another one chosen from the menu is the real one. The map changes in place (the menu finds it in MAPS) and keeps M.trial, a short code of the options, for its own records
     if (o && !MAP_DEF.trial && new URLSearchParams(location.search).get('map') === MAP_DEF.id) { Object.assign(MAP_DEF, fu({ ...MAP_DEF }, JSON.parse(o))); MAP_DEF.trial = [...o].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36); window.__trial = 1; }
   }
-  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge ? MAP_DEF.shoulder[0] : 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge && +MAP_DEF.shoulder[0] || 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -571,12 +571,12 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
   if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
     const m = mat(...(TH.shoulder ? [TH.shoulder[0], { side: THREE.DoubleSide }, ...TH.shoulder.slice(1)] : ['noise', { side: THREE.DoubleSide }]));
-    for (const sg of [-1, 1]) { ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * s.w, 0, m, 4); if (!T.vert) ribbon(T.t1, cO, s => sg * s.w, TH.wallH, s => sg * s.w, -2, barrier); } }
-  else if (!T.vert) { ribbon(T.t1, cO, -W, TH.wallH, -W, -2, barrier); ribbon(T.t1, cO, W, TH.wallH, W, -2, barrier); }
+    for (const sg of [-1, 1]) ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * roadEdge(s, sg), 0, m, 4); }
+  if (!T.vert) for (const sg of [-1, 1]) { const o = T.verge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, TH.wallH, o, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
-      if (TH.guardM ?? 1) ribbon(T.t1, cO, s => sg * s.w, s => high(s) + TH.wallH, s => sg * s.w, s => high(s) - 2, barrier); // th.guardM = 0: the scenery places its own guardrails (stadium: not on the central area), this one would double its own
+      if (TH.guardM ?? 1) ribbon(T.t1, cO, s => sg * roadEdge(s, sg), s => high(s) + TH.wallH, s => sg * roadEdge(s, sg), s => high(s) - 2, barrier); // th.guardM = 0: the scenery places its own guardrails (stadium: not on the central area), this one would double its own
       for (let i = 0; i < N; i++) if (S[i].rc && !S[(i - 1 + N) % N].rc) { let c = 0; while (S[(i + c + 1) % N].rc) c++;
         for (let j = 0; j < 16; j++) { const o = k => s => sg * (W + (s.w - W) * k / 16), y = k => s => wallFace(s, W + (s.w - W) * k / 16); ribbon(i, c, o(j), y(j), o(j + 1), y(j + 1), tube, 16); } } // 16 facets: with 6, the chord passed up to 0.7 m above the wall of sim.js, the car sank into it
     }
@@ -669,7 +669,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       }
       if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); piers.setMatrixAt(np++, dummy.matrix); dummy.scale.set(1, 1, 1); }
       if (TH.chev && i % 6 === 0 && Math.abs(s.k) > (TH.chevK || 0.006) && cnt[s.k > 0 ? 0 : 1] < 600 && !chevExcept.some(z => z(i, 1) >= 1)) {
-        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (T.verge ? s.w : W) + 0.6;
+        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (T.verge ? roadEdge(s, side) : W) + 0.6;
         dummy.position.set(s.x + nx * side * off, s.y + 3, s.z + nz * side * off); dummy.lookAt(s.x, s.y + 3, s.z); dummy.updateMatrix();
         sg[f].setMatrixAt(cnt[f]++, dummy.matrix);
         if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); poles.setMatrixAt(npo++, dummy.matrix); } // from the ground (1.25 m below the roadway) to the top of the sign
@@ -994,7 +994,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const outdoors = i => !(T.tun && (i - T.t0 + N) % N <= T.t1 - T.t0), regolith = i => outdoors(i) && !(sceneryTick && sceneryTick.indoor && sceneryTick.indoor(i) > 0.5), MEANS = new Map(); // regolith: where th.dustBallistic applies, not on the clean floors (the tunnel, a hall the scenery declares indoor)
   const meanOf = m => { if (!MEANS.has(m)) { const im = m.map && m.map.image, k = document.createElement('canvas'), l = [[], [], []]; k.width = k.height = 16; const g = im && k.getContext('2d', { willReadFrequently: true }); if (g) { g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; for (let i = 0; i < 1024; i++) if (i % 4 < 3) l[i % 4].push(d[i] / 255); } MEANS.set(m, g ? l.map(v => v.sort((a, b) => a - b)[128]) : [1, 1, 1]); } return MEANS.get(m); }; // middle pixel of a drawing: a mean would mix in the lines painted on a road
   const SNOWBANK = /snow/i.test((TH.wall || '')[0]) && [0.97, 0.96, 0.94]; // the edge of the road is packed snow (givre): what a car tears off it is powder, never sparks
-  const inSnow = c => SNOWBANK && Math.abs(c.d) > S[c.idx].w - 1.6; // against that edge, not against another car
+  const inSnow = c => SNOWBANK && Math.abs(c.d) > roadEdge(S[c.idx], c.d) - 1.6; // against that edge, not against another car
   const groundTint = c => { const q = T.verge && c.ground || Math.abs(c.d) > W && T.surfL || T.surf[c.idx]; if (q.aq > 0.05) return [0.7, 0.77, 0.84]; /* wet: droplets */ if (q.corner >= 0.4) return [0.6, 0.78, 0.95]; if (genre(q) === 'snowSurf') return [0.88, 0.93, 1];
     const f = damage.scenery.skin(c.x, c.z); return f ? meanOf(f.mt).map((v, i) => v * f.c[i]) : meanOf(outdoors(c.idx) ? road.material : tunMats[0]); };
   const groundDust = (c, x, y, z, vx, vy, vz) => GRAIN && regolith(c.idx) ? GRAIN.emit(x, y, z, vx, vy, vz, T.grav * (TH.dustBallistic.grav || 0.4), c.y, null) : damage.car.dust(x, y, z, vx, vy, vz, groundTint(c));
@@ -1120,7 +1120,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // Purely visual and sound: driving and times know nothing of it (what slows a car is computed apart, in sim.js); online, the blows shown are those of the host (dmgOnline), reset at each start.
   const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0; const broken = []; // broken: what broke or was struck during the frame, read by the sound, then emptied
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, dust: groundDust, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
-    OFF: s => T.vert || T.verge || TH.wallH === 0 ? s.w : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
+    OFF: (s, sd) => T.vert || T.verge || TH.wallH === 0 ? roadEdge(s, sd) : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
     ground: DESTRUCTION.groundUnder(T), sound: (m, force = 14, x, z) => { if (broken.length > 40) return; let d = 0, side = 0; // sound: a material of DESTRUCTION.MATERIALS, the speed of the blow and its place (none: on the player's car), heard from the nearest view
       if (x !== undefined) { d = 1e9; for (const { car: c } of VIEWS) { const dx = x - c.x, dz = z - c.z, l = Math.hypot(dx, dz); if (l < d) { d = l; side = (dz * Math.cos(c.th) - dx * Math.sin(c.th)) / Math.max(l, 4); } } }
       broken.push({ m, force, d, side }); },
@@ -2000,7 +2000,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
     SE.cars.length = 0; for (const vu of VIEWS) { const c = vu.car, o = vu.sj || (vu.sj = {}); o.muted = vu.spec || vu.finished || (vu !== J && !J.spec && J.car === c); o.car = c; o.sp = Math.hypot(c.vx, c.vz); o.r = Math.min(1, o.sp / TOP); o.gas = vu.gas; o.hit = vu.hit; o.bump = vu.bump; o.land = vu.land; o.up = vu.up > 0; o.down = vu.up < 0; o.rpm = vu.rpm; o.gear = vu.gear; o.load = vu.load; o.spool = vu.spool; o.dmgP = damage.car.level(c); SE.cars.push(o); }
     const cm = Jm.car, jm = Jm.sj; SE.state = state; SE.car = cm; SE.T = T; SE.lapRun = race ? Math.min(race.laps - 1, Math.max(0, Math.floor(cm.dist / N))) : 0; SE.lapCount = race ? race.laps : 0; SE.hot = hot(cm.idx, 50); SE.tun = Jm.lm; SE.amb = ambAt(cm.idx); SE.broken = broken; SE.r = jm.r; SE.ru = Jm.ru; SE.sp = jm.sp; SE.hit = jm.hit; SE.bump = jm.bump; SE.finished = ses.raceEnd || VIEWS.every(v => v.finished); // finished: the radio fades behind the finish board and the cars fall silent (online, without waiting for the others)
-    { const s = S[cm.idx], L = s.w - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
+    { const s = S[cm.idx], L = roadEdge(s, cm.d) - 1.1; SE.intoWall = Math.sign(cm.d) * clamp(1 - (L - Math.abs(cm.d)) / 5, 0, 1); } // the edge we hug (+ right): its echo answers louder
     { const fx = Math.cos(cm.th), fz = Math.sin(cm.th), veh = [...(race ? race.cars.filter(c => c !== cm && !portion(c)) : []), ...trucks()]; // the two other nearest vehicles, which we hear
       SE.otherCars = veh.map(c => [c, Math.hypot(c.x - cm.x, c.z - cm.z)]).filter(a => a[1] < 150).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([c, d]) => {
         const dx = c.x - cm.x, dz = c.z - cm.z, rx = c.vx - cm.vx, rz = c.vz - cm.vz, cam = c.lane !== undefined;
@@ -2027,7 +2027,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - rc - ru; // low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
-    const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (s.w - 0.8);
+    const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
     const vib = () => Math.random() * 2 - 1, shake = 0.035 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall

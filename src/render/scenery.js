@@ -90,7 +90,8 @@
     const { THREE, S, W } = h, stepSec = o.stepSec, ground = o.ground || (s => s.y);
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
     x0 -= o.margin; z0 -= o.margin; x1 += o.margin; z1 += o.margin;
-    const nx = Math.ceil((x1 - x0) / stepSec) + 1, nz = Math.ceil((z1 - z0) / stepSec) + 1, Y = new Float32Array(nx * nz), D = new Float32Array(nx * nz), sub = S.filter((s, i) => i % 3 === 0).map(s => ({ x: s.x, z: s.z, w: s.w || W, g: ground(s), pose: ground(s) > s.y - 0.5 }));
+    const nx = Math.ceil((x1 - x0) / stepSec) + 1, nz = Math.ceil((z1 - z0) / stepSec) + 1, Y = new Float32Array(nx * nz), D = new Float32Array(nx * nz), sub = S.filter((s, i) => i % 3 === 0).map(s => ({ x: s.x, z: s.z, tx: s.tx, tz: s.tz, a: s.a, w: s.w || W, wl: s.wl, wr: s.wr, g: ground(s), pose: ground(s) > s.y - 0.5 }));
+    const reach = (s, x, z) => roadEdge(s, (z - s.z) * s.tx - (x - s.x) * s.tz), more = (s, x, z) => s.wl === undefined ? 0 : reach(s, x, z) - s.a; // the wall on that side; what a shoulder adds to it
     const R = stepSec * 1.42 + W + 1, RC = R + 48, cells = new Map(); // R: max distance between a vertex of a triangle touching the carriageway and the road sample at that point
     if (o.under) for (const s of S) { const c = Math.floor(s.x / RC) * 1e4 + Math.floor(s.z / RC); if (!cells.has(c)) cells.set(c, []); cells.get(c).push(s); } // the road stored in cells of RC metres
     const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = [];
@@ -98,11 +99,11 @@
       const x = x0 + ix * stepSec, z = z0 + iz * stepSec, k = iz * nx + ix; let sw = 0, sy = 0, dm = 1e18, pm = null;
       for (const s of sub) { const d2 = (s.x - x) ** 2 + (s.z - z) ** 2, w = 1 / ((d2 + 100) * (d2 + 100)); sw += w; sy += w * s.g; if (d2 < dm) { dm = d2; pm = s; } }
       const d = Math.sqrt(dm); let y = sy / sw - 0.5;
-      if (d < pm.w + 1 && pm.pose) y -= 1.5; // under the carriageway: we dig, the road and its low walls hide the join
+      if (d < reach(pm, x, z) + 1 && pm.pose) y -= 1.5; // under the carriageway: we dig, the road and its low walls hide the join
       if (o.isFar && d > o.isFar) y -= (d - o.isFar) * o.waterfall;
-      if (o.under && d < R) y = Math.max(y, pm.g - 1.7); // high enough that the foot of the low walls does not float
+      if (o.under && d < R + more(pm, x, z)) y = Math.max(y, pm.g - 1.7); // high enough that the foot of the low walls does not float
       if (o.under && d < RC) for (let cz = -1; cz <= 1; cz++) for (let cx = -1; cx <= 1; cx++) for (const s of cells.get((Math.floor(x / RC) + cx) * 1e4 + Math.floor(z / RC) + cz) || []) {
-        const e = Math.hypot(s.x - x, s.z - z); if (e < RC) y = Math.min(y, s.y - 0.3 + Math.max(0, e - R) * o.under); // beyond RC the rise exceeds any height difference on the map
+        const e = Math.hypot(s.x - x, s.z - z); if (e < RC) y = Math.min(y, s.y - 0.3 + Math.max(0, e - R - more(s, x, z)) * o.under); // beyond RC the rise exceeds any height difference on the map
       }
       if (o.hollow) y -= o.hollow(x, z, y); // after the hairpin ceiling: a ravine (touge) can pass under the carriageway
       Y[k] = y; D[k] = d; pos.set([x, y, z], k * 3); uv.set(o.under ? [(x + y) / 10, (z + y) / 10] : [x / 10, z / 10], k * 2); // touge: the texture also follows the height, without stretching on steep walls

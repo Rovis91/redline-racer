@@ -95,6 +95,8 @@
   // height taken on a wall has a price: climbing costs CLIMB times the energy of the height gained, descending gives it back (an exaggerated gravity along the wall, so it can be felt;
   //   symmetric: with a cost on the climb alone, the slightest tremor of the car on the steep top of the slope drained its speed)
   const CLIMB = 4;
+  // Distance from the axis to the wall on the side of d (negative: left). s.w is the wider of the two sides: a shoulder by zones (M.shoulder) makes them differ, everywhere else they are equal
+  const roadEdge = (s, d) => (d < 0 ? s.wl : s.wr) ?? s.w;
   // Rollable wall: outside the flat (s.pl), the road rises in a quarter tube of radius s.rc. wall = height, slope = signed dy/dd (towards the right), capped at 78° at the top of the tube;
   //   beyond (wall wider than 0.98 radius), a level ledge at the top, against the wall: zero slope, like the flat facet game.js draws (with the 78° slope kept up there, gravity made the car pivot)
   const tube = (s, d) => Math.min(Math.abs(d) - s.pl, 0.98 * s.rc);
@@ -139,10 +141,13 @@
     for (const [a, b, B, R] of M.trough || []) { const i0 = at(a), l = (at(b) - i0 + n) % n; for (let k = 0; k <= l; k++) { const f = Math.min(1, k / 20, (l - k) / 20), s = S[(i0 + k) % n]; s.rc = R; s.w = W + B * f * f * (3 - 2 * f); } }
     // shoulder: M.shoulder = [width, surface = 'verge'] pushes the walls back by `width` metres on each side; between the asphalt (s.a, its half-width) and the wall (s.w), the car drives on that surface. The flat of the
     // autopilot (s.pl) stays the asphalt: reference laps and rivals never use the shoulder. None in the tunnel nor along rollable walls: it closes over 60 m before them. Without the option s.a = s.w
+    // By zones, M.shoulder = [[[a, b, left, right], …], surface]: full width from point a to point b (4.5 = halfway between points 4 and 5), blended over 60 m beyond each end like M.wide; where two zones meet, the wider counts. The walls: s.wl, s.wr (roadEdge)
     S.forEach(s => s.a = s.w);
     if (M.shoulder) { const shut = S.map((s, i) => s.rc > 0 || (M.tun && (i - at(TUN[0]) + n) % n <= (at(TUN[1]) - at(TUN[0]) + n) % n)), far = new Float32Array(n).fill(30);
       for (let i = 0; i < 2 * n; i++) far[i % n] = shut[i % n] ? 0 : Math.min(far[i % n], far[(i - 1 + n) % n] + 1); for (let i = 2 * n; i-- > 0;) far[i % n] = Math.min(far[i % n], far[(i + 1) % n] + 1);
-      S.forEach((s, i) => { const f = Math.min(1, far[i] / 30); s.w += M.shoulder[0] * f * f * (3 - 2 * f); }); }
+      const [Z] = M.shoulder, whole = typeof Z === 'number', wl = new Float64Array(n).fill(whole ? Z : 0), wr = wl.slice(), ease = f => f * f * (3 - 2 * f), between = p => { const i = at(Math.floor(p)); return (i + Math.round((at(Math.ceil(p) % PTS.length) - i + n) % n * (p % 1))) % n; };
+      for (const [a, b, l, r] of whole ? [] : Z) { const i0 = between(a), c = (between(b) - i0 + n) % n; for (let k = -30; k <= c + 30; k++) { const f = ease(Math.min(1, (k + 30) / 30, (c + 30 - k) / 30)), i = (i0 + k + n) % n; wl[i] = Math.max(wl[i], l * f); wr[i] = Math.max(wr[i], r * f); } }
+      S.forEach((s, i) => { const f = ease(Math.min(1, far[i] / 30)); s.wl = s.a + wl[i] * f; s.wr = s.a + wr[i] * f; s.w = Math.max(s.wl, s.wr); }); }
     // jumps: M.jumps = [[point, length, height, pit, depth], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks
     for (const [p, L, h, F = 0, P = 0] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2);
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
@@ -320,7 +325,7 @@
   function step(c, inp, T, dt) {
     const S = T.S, n = T.n;
     c.shield = Math.max(0, c.shield - dt);
-    { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > s.w && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
+    { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
     if (c.air) flies(c, inp, T.car, dt); else rolling(c, inp, T, dt);
@@ -330,7 +335,7 @@
     for (let j = -6, jm = insidePlace(T, c.x, c.z) ? 250 : 14; j <= jm; j++) { const i = (c.idx + j + n) % n, s = S[i], d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2; if (d < bd) { bd = d; b = i; } }
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
     c.idx = b;
-    const s = S[b], nx = -s.tz, nz = s.tx, L = s.w - 1.1 / Math.hypot(1, slope(s, s.w)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
+    const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), L = e - 1.1 / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
     const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
@@ -373,7 +378,7 @@
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + CR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + CR; } d = 1; }
       const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
-      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > s.w - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
       const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }
@@ -781,5 +786,5 @@
     }
     return du;
   }
-  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
+  Object.assign(G, { WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

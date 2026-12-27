@@ -32,7 +32,7 @@ const ending = (code, msg) => { if (msg) console.log(msg); process.exit(code); }
 
 // what runs in the game page
 const PAGE = `(() => {
-  const g = __g, T = g.T, n = T.n, R = g.renderer, views = [];
+  const g = __g, T = g.T, n = T.n, R = g.renderer, views = [], edge = (s, d) => (d < 0 ? s.wl : s.wr) ?? s.w;
   requestAnimationFrame = () => 0; g.start(); let t = 1e7; while (g.state !== 'race') g.frame(t += 100);
   // sans interface : le jeu dessine son HUD dans un canevas perdu, celui que lit la passe finale reste vide
   if (!window.__planHud) for (const u of g.views) { u.hudC.getContext('2d').clearRect(0, 0, u.hudC.width, u.hudC.height); u.hg = document.createElement('canvas').getContext('2d'); }
@@ -52,9 +52,9 @@ const PAGE = `(() => {
     async impacts() {
       const V = 1000 / 60, gl = R.getContext(), px = new Uint8Array(4), out = [], rnd0 = Math.random, two = g.views.length > 1, i0 = 30, obj = g.scenery.obj;
       const place = (c, i, d, th, vx, vz) => { const s = T.S[(i + n) % n]; Object.assign(c, { x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, th, vx, vz, idx: (i + n) % n, dist: (i + n) % n, d, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, bump: 0, stun: 0, wallT: 0 }); };
-      const wall = (turn, vn, vt) => cars => { const s = T.S[i0], a = Math.atan2(s.tz, s.tx), vx = s.tx * vt + s.tz * vn, vz = s.tz * vt - s.tx * vn; place(cars[0], i0, 1.1 + vn * 0.05 - s.w, turn === null ? a : Math.atan2(vz, vx) + turn, vx, vz); };
+      const wall = (turn, vn, vt) => cars => { const s = T.S[i0], a = Math.atan2(s.tz, s.tx), vx = s.tx * vt + s.tz * vn, vz = s.tz * vt - s.tx * vn; place(cars[0], i0, 1.1 + vn * 0.05 - edge(s, -1), turn === null ? a : Math.atan2(vz, vx) + turn, vx, vz); };
       const toward = o => cars => { let b = 0, bd = 1e18; T.S.forEach((s, i) => { const d = (s.x - o.x0) ** 2 + (s.z - o.z0) ** 2; if (d < bd) { bd = d; b = i; } });
-        const s = T.S[b], c = cars[0], l = Math.max(-s.w + 1.2, Math.min(s.w - 1.2, (o.z0 - s.z) * s.tx - (o.x0 - s.x) * s.tz)); place(c, b, l, 0, 0, 0); c.x -= s.tx * 8; c.z -= s.tz * 8; const h = Math.hypot(o.x0 - c.x, o.z0 - c.z); c.vx = (o.x0 - c.x) / h * 25; c.vz = (o.z0 - c.z) / h * 25; c.th = Math.atan2(c.vz, c.vx); };
+        const s = T.S[b], c = cars[0], l = Math.max(1.2 - edge(s, -1), Math.min(edge(s, 1) - 1.2, (o.z0 - s.z) * s.tx - (o.x0 - s.x) * s.tz)); place(c, b, l, 0, 0, 0); c.x -= s.tx * 8; c.z -= s.tz * 8; const h = Math.hypot(o.x0 - c.x, o.z0 - c.z); c.vx = (o.x0 - c.x) / h * 25; c.vz = (o.z0 - c.z) / h * 25; c.th = Math.atan2(c.vz, c.vx); };
       const crash = k => cars => { const s = T.S[i0], a = Math.atan2(s.tz, s.tx); place(cars[0], i0, 0, a, s.tx * 34, s.tz * 34); for (let j = 1; j <= k; j++) place(cars[j], i0 + 2 + j, (j - 2) * (k > 1 ? 1.6 : 0) , a + Math.PI / 2 * (j - 1), 0, 0); };
       const scenes = { 'wall front': wall(0, 24, 6), 'wall corner': wall(0, 18, 18), 'wall side': wall(null, 16, 14), 'wall rear': wall(Math.PI, 22, 4), 'rival': crash(1), 'pile-up': crash(3), 'nothing': wall(null, 0, 20) };
       const loose = obj.find(o => !o.pieces), heap = obj.find(o => o.pieces); if (loose) scenes.object = toward(loose); if (heap) scenes['scenery object'] = toward(heap);
@@ -71,14 +71,14 @@ const PAGE = `(() => {
     },
     // one object of each family (name | material), the most frequent first: struck by the car if it stands on the drivable side, else by a 24 m/s blow against the wall in front of it; before, 0.2 s and 2.5 s after
     async objects(most) {
-      const V = 1000 / 60, fam = new Map(), out = []; for (const p of g.scenery.pieces) { if (p.behind) continue; /* behind a wall: it never breaks */ const k = p.name + ' | ' + p.mat, inside = !p.far && Math.abs(p.d) - p.w / 2 < T.S[p.i].w - 0.8 && p.gap < 0 && p.box[1] < T.S[p.i].y + 1.2, q = fam.get(k) || fam.set(k, { k, n: 0, p, inside }).get(k); q.n++; if (inside && !q.inside || inside === q.inside && p.gap < q.p.gap && !inside) { q.p = p; q.inside = inside; } }
+      const V = 1000 / 60, fam = new Map(), out = []; for (const p of g.scenery.pieces) { if (p.behind) continue; /* behind a wall: it never breaks */ const k = p.name + ' | ' + p.mat, inside = !p.far && Math.abs(p.d) - p.w / 2 < edge(T.S[p.i], p.d) - 0.8 && p.gap < 0 && p.box[1] < T.S[p.i].y + 1.2, q = fam.get(k) || fam.set(k, { k, n: 0, p, inside }).get(k); q.n++; if (inside && !q.inside || inside === q.inside && p.gap < q.p.gap && !inside) { q.p = p; q.inside = inside; } }
       g.start(); while (g.state !== 'race') g.frame(t += 100); if (g.race) g.race.cars.forEach((c, j) => { if (j) { const s = T.S[(n / 2 + j * 8) | 0]; Object.assign(c, { x: s.x, y: s.y, z: s.z, idx: (n / 2 + j * 8) | 0 }); } });
       const shot = label => { const cv = R.domElement, c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(cv, 0, 0, 640, 360); views.push({ c, fileName: label }); };
       for (const { k, n: count, p, inside } of [...fam.values()].sort((a, b) => b.n - a.n).slice(0, most)) {
-        const c = g.car, s = T.S[p.i], sd = Math.sign(p.d) || 1, a = Math.atan2(s.tz, s.tx), hold = Object.assign({}, c), l = Math.max(-s.w + 1.1, Math.min(s.w - 1.1, p.d)), o = inside ? l : sd * (s.w - 1.1);
+        const c = g.car, s = T.S[p.i], sd = Math.sign(p.d) || 1, a = Math.atan2(s.tz, s.tx), hold = Object.assign({}, c), l = Math.max(1.1 - edge(s, -1), Math.min(edge(s, 1) - 1.1, p.d)), o = inside ? l : sd * (edge(s, sd) - 1.1);
         const set = (u, v) => Object.assign(c, { x: s.x - s.tz * o + s.tx * u, y: s.y, z: s.z + s.tx * o + s.tz * u, th: a, vx: s.tx * v, vz: s.tz * v, idx: p.i, dist: p.i, d: o, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, bump: 0, stun: 0, wallT: 0 });
         g.view = [-sd * 150, 9, 3]; for (let q = 0; q < 12; q++) { set(-7, 0); g.frame(t += V); } shot(k.slice(0, 44) + ' x' + count); const gone0 = g.scenery.gone;
-        set(-7, 34); if (!inside) g.scenery.strike({ car: c, x: p.x - (-s.tz * sd) * (Math.abs(p.d) - s.w + 1), y: s.y, z: p.z - s.tx * sd * (Math.abs(p.d) - s.w + 1), dx: -s.tz * sd, dz: s.tx * sd, force: 24, source: 'wall', idx: p.i, side: sd });
+        set(-7, 34); if (!inside) g.scenery.strike({ car: c, x: p.x - (-s.tz * sd) * (Math.abs(p.d) - edge(s, sd) + 1), y: s.y, z: p.z - s.tx * sd * (Math.abs(p.d) - edge(s, sd) + 1), dx: -s.tz * sd, dz: s.tx * sd, force: 24, source: 'wall', idx: p.i, side: sd });
         for (let q = 0; q < 12; q++) g.frame(t += V); shot((p.gone ? 'broken' : p.shook ? 'shakes' : 'STANDS') + ' +0.2 s'); for (let q = 0; q < 138; q++) { set(2, 0); g.frame(t += V); } shot('+2.5 s'); out.push([p.gone ? 'broken' : p.shook ? 'shakes' : 'STANDS', inside ? 'car  ' : 'shock', String(g.scenery.gone - gone0).padStart(3) + ' gone', k + ' x' + count, '@' + p.i + ' gap ' + p.gap.toFixed(1)].join('  ')); await new Promise(r => setTimeout(r)); }
       g.start(); return { out, left: g.scenery.gone };
     },
@@ -97,10 +97,10 @@ const PAGE = `(() => {
     // luminance (0-100) of the road and of the shoulder on the last view, 12 to 60 m ahead, both sides: the rule of docs/ART-STYLE.md is shoulder / road >= 1.8
     measure() {
       const v = views[views.length - 1].c, x = v.getContext('2d'), cam = g.views[0].cam, i0 = g.car.idx, sum = f => { let t = 0, k = 0;
-        for (let j = 6; j <= 30; j++) for (const sd of [-1, 1]) { const s = T.S[(i0 + j) % n], d = f(s) * sd, p = new THREE.Vector3(s.x - s.tz * d, s.y, s.z + s.tx * d).project(cam); if (p.z > 1 || Math.abs(p.x) > 0.97 || Math.abs(p.y) > 0.97) continue;
+        for (let j = 6; j <= 30; j++) for (const sd of [-1, 1]) { const s = T.S[(i0 + j) % n], d = f(s, sd) * sd; if (d !== d) continue; const p = new THREE.Vector3(s.x - s.tz * d, s.y, s.z + s.tx * d).project(cam); if (p.z > 1 || Math.abs(p.x) > 0.97 || Math.abs(p.y) > 0.97) continue;
           const q = x.getImageData((p.x + 1) / 2 * v.width - 1, (1 - p.y) / 2 * v.height - 1, 3, 3).data; for (let m = 0; m < 36; m += 4) { t += 0.3 * q[m] + 0.59 * q[m + 1] + 0.11 * q[m + 2]; k++; } }
         return k ? t / k / 2.55 : NaN; };
-      return { road: sum(s => s.a * 0.55), shoulder: T.verge ? sum(s => s.a + (s.w - s.a) * 0.55) : NaN };
+      return { road: sum(s => s.a * 0.55), shoulder: T.verge ? sum((s, sd) => edge(s, sd) - s.a < 1 ? NaN : s.a + (edge(s, sd) - s.a) * 0.55) : NaN };
     },
     views: () => views.length, n,
   };

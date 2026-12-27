@@ -29,7 +29,7 @@ const BLOCKOUT = { lune: 'a crater-rim jump with a hard landing, a track that pa
 // back on track, all along every map (jumps, plazas, solid boxes, parked truck, traffic): never forward, never inside a wall, an obstacle or another vehicle, and it can drive on
 const backEverywhere = (T, M) => {
   const { S, n } = T, held = { steer: 0, gas: 0, brake: 0, hand: false, back: true }, none = { ...held, back: false }; let far = 0;
-  for (let i = 0; i < n; i += 3) for (const lap of [0, 1]) { const s = S[i], d = (i % 2 ? 1 : -1) * (s.w - 1.1), c = Object.assign(newCar(T), { idx: i, dist: lap * n + i, x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, th: i, back: 0.499, hp: wallFace(s, d) });
+  for (let i = 0; i < n; i += 3) for (const lap of [0, 1]) { const s = S[i], d = (i % 2 ? 1 : -1) * (roadEdge(s, i % 2 ? 1 : -1) - 1.1), c = Object.assign(newCar(T), { idx: i, dist: lap * n + i, x: s.x - s.tz * d, y: s.y, z: s.z + s.tx * d, d, th: i, back: 0.499, hp: wallFace(s, d) });
     const others = traffic(T, i), was = c.dist; backOnTrack(c, held, T, others, H);
     const why = `${M.id}, sample ${i}: `; const behind = (i - c.idx + n) % n; assert(c.helped && c.dist < was && behind > 0 && behind < 60 && behind === was - c.dist, why + 'put forward'); far = Math.max(far, was - c.dist);
     assert(others.every(o => Math.abs(o.y - c.y) > 3 || Math.hypot(o.x - c.x, o.z - c.z) > 7), why + 'inside a truck');
@@ -46,7 +46,7 @@ console.log('OK  back on track everywhere, m back at most: ' + MAPS.map(M => M.i
 function raceStyles(M, T, d = 2, pl = 1, grid) {
   const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid, light: true }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
   while (!R.done && R.t < 900) { stepRace(R, null, H);
-    for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= T.S[c.idx].w || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
+    for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= roadEdge(T.S[c.idx], c.d) || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
     if (R.t - tl > 20) { tl = R.t; R.cars.forEach((c, i) => { assert(c.ending || c.dist > last[i] + 25, `${M.id} : styles, car ${i} stuck at ${R.t | 0} s`); last[i] = c.dist; }); } }
   assert(R.done, M.id + ' : styles, the race does not end');
 }
@@ -55,7 +55,7 @@ function raceStyles(M, T, d = 2, pl = 1, grid) {
 for (const M of MAPS) {
   raceStyles(M, buildTrack(THREE, M));
   if (BLOCKOUT[M.id]) { const T = buildTrack(THREE, M), { S, n } = T, c = newCar(T); let t = 0;
-    while (c.dist < 2 * n && t < 900) { step(c, autopilot(c, T), T, H); t += H; assert((Math.abs(c.d) <= S[c.idx].w || insidePlace(T, c.x, c.z)) && Number.isFinite(c.x), M.id + ' : the autopilot leaves the road'); }
+    while (c.dist < 2 * n && t < 900) { step(c, autopilot(c, T), T, H); t += H; assert((Math.abs(c.d) <= roadEdge(S[c.idx], c.d) || insidePlace(T, c.x, c.z)) && Number.isFinite(c.x), M.id + ' : the autopilot leaves the road'); }
     assert(c.dist >= 2 * n, M.id + ' : the autopilot does not complete the lap');
     const ref = lapRef(T), gold = challengeRead(TRACES_GOLD[M.id]), cutoff = ref.t * (M.med || [1.1, 1.03, 0.97])[2];
     assert(!gold.err && gold.mapDef === M.id && gold.t <= cutoff, M.id + ' : gold trace unreadable or above the gold threshold: rerun node tools/build-gold-laps.js ' + M.id);
@@ -74,7 +74,7 @@ for (const M of MAPS) {
   let c = newCar(T), t = 0, t1 = 0, hits = 0, vmax = 0, vmin = 1e9, flights = 0, dur = 0;
   assert(T.vert === !!(M.jumps || M.trough), M.id + ' : relief active by mistake');
   while (c.dist < 2 * n && t < 900) {
-    const av = c.air; step(c, autopilot(c, T), T, H); t += H; assert((Math.abs(c.d) <= S[c.idx].w || insidePlace(T, c.x, c.z)) && Number.isFinite(c.x));
+    const av = c.air; step(c, autopilot(c, T), T, H); t += H; assert((Math.abs(c.d) <= roadEdge(S[c.idx], c.d) || insidePlace(T, c.x, c.z)) && Number.isFinite(c.x));
     assert(T.vert ? c.y >= ground(T, c) - 1e-9 : !c.air && c.y === ground(T, c), M.id + ' : the car leaves the ground or passes under');
     if (c.dist >= n) { if (c.air && !av) flights++; if (c.land > 9) dur++; }
     if (c.dist >= n) { if (!t1) t1 = t; const v = Math.hypot(c.vx, c.vz); vmax = Math.max(vmax, v); vmin = Math.min(vmin, v); if (c.hit > 3) hits++; }
@@ -194,7 +194,7 @@ for (const M of MAPS) {
   }
   // race: 3 laps with 4 autopilots on the map's track; everyone finishes, nobody leaves the track or gets stuck
   const R = newRace(T); let wall = 0, bump = 0;
-  while (!R.done && R.t < 900) { stepRace(R, null, H); for (const x of R.cars) { assert(Number.isFinite(x.x) && (Math.abs(x.d) <= S[x.idx].w || insidePlace(T, x.x, x.z)), M.id + ' : race, car off track'); if (x.hit > 3) wall++; if (x.bump > 3) bump++; } }
+  while (!R.done && R.t < 900) { stepRace(R, null, H); for (const x of R.cars) { assert(Number.isFinite(x.x) && (Math.abs(x.d) <= roadEdge(S[x.idx], x.d) || insidePlace(T, x.x, x.z)), M.id + ' : race, car off track'); if (x.hit > 3) wall++; if (x.bump > 3) bump++; } }
   assert(R.done, M.id + ' : the race does not end');
   // medal ghosts: the reference lap is that of the medals (tni); the map's gold trace (gold-laps.js) is replayed, stays on the road from one end to the other, starts from the line, takes its time, and that time is under the gold threshold
   // longest plausible challenge link: a lap at bronze time

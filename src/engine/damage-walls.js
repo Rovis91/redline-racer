@@ -10,9 +10,9 @@ window.DESTRUCTION.walls = K => {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), chance = (r, k) => { const x = Math.sin(r * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }; // the same draw at every race
 
   // ---------- rows ----------
-  const place = M.place, round = place ? Math.round(2 * Math.PI * place.r / 2) : 0, rows = [], heightOf = s => s.y + (T.vert ? wallFace(s, s.w) : 0);
+  const place = M.place, round = place ? Math.round(2 * Math.PI * place.r / 2) : 0, rows = [], heightOf = (s, w) => s.y + (T.vert ? wallFace(s, w) : 0);
   const row = (i, x, y, z, nx, nz, first, count) => rows.push({ r: rows.length, i, x, y, z, nx, nz, first, count, hi: 0, out: 0, deep: false, area: {}, fill: 0, mat: null, skin: null, foot: 0, carries: false, holds: false, verts: [], tris: [], slide: [], near: [] }); // n: outward; hi: height of the wall, 0 = none; out: how far outward it goes; deep: its foot is buried, it moves whole; foot: height of the ground it holds back, that part never falls; holds: why nothing of it falls; fill: how much of its face is solid, 0 to 1 (a rope rail: little); slide: triangles of the bank behind it
-  for (const sg of [-1, 1]) for (let i = 0; i < N; i++) { const s = S[i], nx = -s.tz * sg, nz = s.tx * sg; row(i, s.x + nx * s.w, heightOf(s), s.z + nz * s.w, nx, nz, sg < 0 ? 0 : N, N); }
+  for (const sg of [-1, 1]) for (let i = 0; i < N; i++) { const s = S[i], nx = -s.tz * sg, nz = s.tx * sg, w = roadEdge(s, sg); row(i, s.x + nx * w, heightOf(s, w), s.z + nz * w, nx, nz, sg < 0 ? 0 : N, N); }
   for (let j = 0; j < round; j++) { const a = j / round * 2 * Math.PI, nx = Math.cos(a), nz = Math.sin(a), x = place.c[0] + nx * place.r, z = place.c[1] + nz * place.r; let i = 0; S.forEach((s, k) => { if ((s.x - x) ** 2 + (s.z - z) ** 2 < (S[i].x - x) ** 2 + (S[i].z - z) ** 2) i = k; }); row(i, x, S[i].y, z, nx, nz, 2 * N, round); }
   const next = (r, k) => { const { first, count } = rows[r]; return first + (r - first + k + count) % count; }, lat = (R, x, z) => (x - R.x) * R.nx + (z - R.z) * R.nz, along = (R, x, z) => (z - R.z) * R.nx - (x - R.x) * R.nz;
   const CELL = 2, cells = new Map(), cell = (x, z) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
@@ -127,7 +127,7 @@ window.DESTRUCTION.walls = K => {
     marksFollow(l); }
   const around = (r, n) => { const l = []; for (let k = -n; k <= n; k++) l.push(next(r, k)); return l; };
   // the row that a car at (x, z) touches: that of its edge, or of the circle of the plaza
-  function contact(c, sg) { if (round) { const x = c.x - place.c[0], z = c.z - place.c[1], l = Math.hypot(x, z), r = 2 * N + Math.round(Math.atan2(z, x) / 2 / Math.PI * round + round) % round; if (Math.abs(l - place.r) < 2 && l - place.r < Math.abs(c.d) - S[c.idx].w) return r; } // (the nearer of the two, as in sim.js)
+  function contact(c, sg) { if (round) { const x = c.x - place.c[0], z = c.z - place.c[1], l = Math.hypot(x, z), r = 2 * N + Math.round(Math.atan2(z, x) / 2 / Math.PI * round + round) % round; if (Math.abs(l - place.r) < 2 && l - place.r < Math.abs(c.d) - roadEdge(S[c.idx], c.d)) return r; } // (the nearer of the two, as in sim.js)
     return (sg < 0 ? 0 : N) + c.idx; }
   function wallTwists(r, vn) { if (vn <= 6) return; const d = Math.min(0.3, 0.03 * (vn - 6)), n = Math.max(1, Math.round((1.5 + 0.12 * vn) / (T.len / N)));
     around(r, n).forEach((q, j) => { const u = 1 - Math.abs(j - n) / (n + 1); if (rows[q].hi) dz[q] = Math.min(rows[q].foot || rows[q].carries ? 0.05 : 0.45, dz[q] + d * u * u * (3 - 2 * u)); }); written(around(r, n)); }

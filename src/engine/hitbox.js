@@ -4,7 +4,7 @@ export function watch(THREE, T, scene) {
   const { S, n } = T, P = T.mapDef.place, pos = [], lineSegs = [], intoWall = (ax, ay, az, bx, by, bz, h) => (lineSegs.push(ax, ay + h, az, bx, by + h, bz, ax, ay, az, bx, by, bz), pos.push(ax, ay, az, bx, by, bz, bx, by + h, bz, ax, ay, az, bx, by + h, bz, ax, ay + h, az));
   const inner = (x, z) => !!P && Math.hypot(x - P.c[0], z - P.c[1]) < P.r - 1.1; // sim.js: the road has no wall inside the plaza
   for (let i = 0; i < n; i++) { const a = S[i], b = S[(i + 1) % n];
-    for (const sd of [-1, 1]) { const A = [a.x - a.tz * sd * (a.w - 1.1), a.z + a.tx * sd * (a.w - 1.1)], B = [b.x - b.tz * sd * (b.w - 1.1), b.z + b.tx * sd * (b.w - 1.1)];
+    for (const sd of [-1, 1]) { const p = sd * (roadEdge(a, sd) - 1.1), q = sd * (roadEdge(b, sd) - 1.1), A = [a.x - a.tz * p, a.z + a.tx * p], B = [b.x - b.tz * q, b.z + b.tx * q];
       if (!(inner(...A) && inner(...B))) intoWall(A[0], a.y, A[1], B[0], b.y, B[1], 3); } }
   if (P) {
     let k0 = 0, d0 = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(S[i].x - P.c[0], S[i].z - P.c[1]); if (d < d0) { d0 = d; k0 = i; } }
