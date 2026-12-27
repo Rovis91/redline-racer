@@ -130,7 +130,7 @@ for (const M of MAPS) {
   // traffic: finite positions, on the road; a car stopped in a queue gets pushed without being crossed through
   if (M.traffic) {
     for (const tt of [0, 37.3, 400]) for (const k of traffic(T, tt)) assert(Number.isFinite(k.x) && Math.abs(k.d) < W - 1.4, `${M.id} : camion hors route`);
-    let t0 = -1, free = -1; while (free < 0 && t0 < 400) free = traffic(T, ++t0).findIndex(k => Math.hypot(k.vx, k.vz) > k.v - 1 && S.every((s, i) => (i - k.idx + 10 + n) % n > 49 || Math.abs(s.k) < 1 / 2000)); // a truck out of the jam, on a straight, at the time t0
+    let t0 = -1, free = -1; while (free < 0 && t0 < 400) free = traffic(T, ++t0).findIndex(k => !k.carrier && Math.hypot(k.vx, k.vz) > k.v - 1 && S.every((s, i) => (i - k.idx + 10 + n) % n > 49 || Math.abs(s.k) < 1 / 2000)); // a truck out of the jam, on a straight, at the time t0 (not one that is a ramp there)
     const k0 = T.trucks[free], s = S[(k0.idx + 20) % n]; c = newCar(T); Object.assign(c, { x: s.x - s.tz * k0.lane, z: s.z + s.tx * k0.lane, idx: (k0.idx + 20) % n, th: Math.atan2(s.tz, s.tx) });
     let hit = 0; for (let i = 0; i < 4 / H; i++) { step(c, { steer: 0, gas: 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, t0 + i * H); hit = Math.max(hit, c.hit); }
     assert(hit > 5 && Math.hypot(c.vx, c.vz) > 5, `${M.id} : the truck does not push the car (${hit})`);
@@ -138,7 +138,7 @@ for (const M of MAPS) {
     const double = (lat, gauge = 0, turn = 0, steer = 0) => { const k = traffic(T, t0)[free], i = (k.idx - 8 + n) % n, s = S[i], d = k.lane + (k.lane > 0 ? -lat : lat), v = k.v + 30, c = newCar(T), th = Math.atan2(s.tz, s.tx) + turn; let h = 0, hard = 0, low = 1;
       Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, idx: i, th, vx: Math.cos(th) * v, vz: Math.sin(th) * v, nitro: gauge });
       for (let j = 0; j < 1 / H; j++) { step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); hitTraffic(c, T, t0 + j * H, H); h = Math.max(h, c.hit); if (c.hit > 3) hard++; low = Math.min(low, c.nitro); } return [c.nitro, h, hard, low]; };
-    const ras = double(3.4), wdth = double(5.5), inner = double(0, 1), scrape = double(0, 1, 0.1, -0.3); // scrape: steers back into the truck, hard hits more than 0.4 s apart in one contact
+    const ras = double(3.4), wdth = double(5.5), inner = double(0, 1), out = k0.lane > 0 ? -1 : 1, scrape = double(0, 1, 0.1 * out, -0.3 * out); // scrape: goes out towards the middle of the road, then steers back into the truck, hard hits more than 0.4 s apart in one contact
     assert(ras[0] > 0.05 && !ras[1] && wdth[0] === 0 && !wdth[1] && inner[1] > 5 && inner[0] === 0.75, `${M.id} : truck overtaken close in (gauge ${ras[0]}, choc ${ras[1]}), wide (${wdth}), hit (gauge ${inner[0]}, choc ${inner[1]})`);
     assert(scrape[2] > 1 && scrape[3] === 0.75, `${M.id} : a prolonged truck contact must cost a quarter of the gauge once (gauge down to ${scrape[3]}, ${scrape[2]} hard steps)`);
   }
@@ -237,10 +237,10 @@ for (const M of MAPS) {
     const w = s.name + ' : ';
     assert(!seen.has(s.name) && !seen.has(s.genre), w + 'name or genre duplicated'); seen.add(s.name); seen.add(s.genre);
     assert(s.bpm >= 80 && s.bpm <= 180 && s.name.length <= 13, w + 'tempo or name too long for the HUD');
-    if (s.file) { // a finished track: its length in bars is the one its loop is cut on, so the packed audio must last that long, plus a tail of 3 s at most
-      const ogg = Buffer.from(require('fs').readFileSync(__dirname + '/../src/audio/tracks/' + s.file + '.js', 'utf8').match(/= '([A-Za-z0-9+/=]+)'/)[1], 'base64');
-      const seconds = Number(ogg.readBigUInt64LE(ogg.lastIndexOf('OggS') + 6)) / 48000, loop = s.bars * 240 / s.bpm; // Ogg: the last page carries the length in samples
-      assert(s.bars >= 32 && seconds >= loop && seconds < loop + 3 && s.vol > 0, w + `file of ${seconds.toFixed(1)} s for a loop of ${loop.toFixed(1)} s`); continue; }
+    { // its length in bars is the one its loop is cut on, so the packed MP3 must last that long, plus a tail of 3 s at most
+      const mp3 = Buffer.from(require('fs').readFileSync(__dirname + '/../src/audio/tracks/' + s.file + '.js', 'utf8').match(/= '([A-Za-z0-9+/=]+)'/)[1], 'base64');
+      const x = mp3.indexOf('Info'), seconds = mp3.readUInt32BE(x + 8) * 1152 / 48000, loop = s.bars * 240 / s.bpm; // the Info header carries the number of frames
+      assert(x > 0 && s.bars >= 32 && seconds >= loop && seconds < loop + 3, w + `file of ${seconds.toFixed(1)} s for a loop of ${loop.toFixed(1)} s`); if (!s.form) continue; }
     assert(s.form.length * 4 >= 32 && new Set(s.form).size >= 5, w + 'form too short or too few sections');
     assert(s.sec[s.hot] && s.sec.e, w + 'chorus or variation missing');
     if (s.raceTheme) {
@@ -339,6 +339,19 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
   for (const M of MAPS) for (let v = 0, was = 0; v < 110; v += 1 / 3.6) { const r = rush(M, v); assert(r >= was && r - was < 0.03, `${M.id}: the speed effect jumps from ${was} to ${r} at ${v} m/s`); was = r; }
   assert(at('egee') < 0.15 && at('egee', 120 / 95) > 0.5 && at('wangan') === 1);
   console.log('OK  speed effect at the peak: ' + MAPS.map(M => `${M.id} ${at(M.id).toFixed(2)}`).join(', ')); }
+// the ramp trucks: wherever the flap is down, a car that drives up it jumps, lands on the road at the speed it had and touches nothing; where the road turns the flap is up, and the back of the truck stops the car as any other
+for (const M of MAPS.filter(M => M.truck && M.truck.ramp)) { const T = buildTrack(THREE, M), n = T.n, S = T.S; let jumps = 0, blows = 0, longest = 0;
+  for (const v of [60, T.car.vmax || 88]) for (let t0 = 0; t0 < 260; t0 += 3.1) traffic(T, t0).map((k, j) => [j, k.carrier, k.ramp, k.idx]).filter(k => k[1]).forEach(([j, , open, idx]) => {
+    if (open > 0 && open < 1 || T.ramps[(idx + (open ? 8 : 55)) % n] > 0.5 !== open > 0) return; // moving, up by the time the car gets there, or down before the end
+    const i = (idx - 14 + n) % n, s = S[i], c = Object.assign(newCar(T), { x: s.x, y: s.y, z: s.z, idx: i, dist: i, d: 0, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v }); let hit = 0, high = 0, off = 0, x0 = 0;
+    for (let q = 0; q < 3.5 / H; q++) { const la = S[(c.idx + 12) % n], a = Math.atan2(la.z - c.z, la.x - c.x) - c.th; step(c, { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 4)), gas: Math.hypot(c.vx, c.vz) < v ? 1 : 0, brake: 0, hand: false }, T, H); hitTraffic(c, T, t0 + q * H, H);
+      if (open || c.truckT > 0) hit = Math.max(hit, c.hit); high = Math.max(high, c.y - S[c.idx].y); if (c.air && c.airT > 0.1) x0 = x0 || c.dist; else if (x0 && !off) off = c.dist - x0; }
+    if (open) { jumps++; longest = Math.max(longest, off * 2); assert(high > 3.5 && !c.hop && hit < 1 && Math.hypot(c.vx, c.vz) > v * 0.9, `${M.id}: ramp at ${idx}, ${v} m/s: ${high.toFixed(1)} m high, hit ${hit.toFixed(1)}, ${Math.hypot(c.vx, c.vz).toFixed(0)} m/s after`); }
+    else if (hit > 3) { blows++; assert(high < 0.5, `${M.id}: a folded ramp at ${idx} threw the car ${high} m up`); } });
+  assert(jumps > 20 && blows > 20, `${M.id}: ${jumps} jumps, ${blows} blows`);
+  { const c = newCar(T); let same = 0; for (let q = 0; q < 200 / H; q++) { step(c, autopilot(c, T), T, H); same += c.hop || c.air ? 1 : 0; } assert.strictEqual(same, 0, `${M.id}: without a truck the car never leaves the road`); }
+  console.log(`OK  ${M.id}: ${jumps} jumps off a ramp truck, ${longest} m at most, ${blows} folded ramps`); }
+
 // traffic in a race: a lane is always open, the start is clear, everybody meets the same trucks, and the rivals pass them without piling up
 for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T = buildTrack(THREE, M), n = T.n, apart = (a, b) => Math.abs((a - b + 1.5 * n) % n - n / 2) * T.len / n;
   for (let t = 0; t < 600; t += 0.5) { const q = traffic(T, t); for (const a of q) for (const b of q) assert(a === b || apart(a.idx, b.idx) > 60, `${id}: two trucks side by side at ${t} s`); }
@@ -355,6 +368,6 @@ for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T
   // CASSE: the rivals must not pin each other against a truck and follow it (they did, for a lap, 749 s for the last car)
   if (id === 'wangan') { const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[0].k), DIFF[0].el, { diff: DIFF[0], broken: true }); let behind = 0; for (let k = 1; k < 300 * 120; k++) { stepRace(R, autopilot(R.cars[0], T, 1, traffic(T, R.t)), H); if (k % 120 === 0 && R.t > 10 && R.cars.slice(1).some(c => !c.out && c.vf < 36 && T.trucks.some(q => apart(q.idx, c.idx) < 15))) behind++; }
     assert(behind < 40, `${id}, CASSE: rivals held behind a truck for ${behind} s`); }
-  { const R = newRace(T), c = R.cars[0], k = traffic(T, H)[0], s = T.S[(k.idx - 5 + n) % n]; Object.assign(c, { x: s.x - s.tz * k.lane, z: s.z + s.tx * k.lane, y: s.y, idx: (k.idx - 5 + n) % n, dist: k.idx - 5, d: k.lane, th: Math.atan2(s.tz, s.tx), vx: s.tx * 60, vz: s.tz * 60 }); let hit = 0, src = '';
+  { const R = newRace(T), c = R.cars[0], k = traffic(T, H).find(k => !k.carrier), s = T.S[(k.idx - 5 + n) % n]; Object.assign(c, { x: s.x - s.tz * k.lane, z: s.z + s.tx * k.lane, y: s.y, idx: (k.idx - 5 + n) % n, dist: k.idx - 5, d: k.lane, th: Math.atan2(s.tz, s.tx), vx: s.tx * 60, vz: s.tz * 60 }); let hit = 0, src = '';
     for (let i = 0; i < 60; i++) { const v = [c.vx, c.vz]; stepRace(R, { steer: 0, gas: 1, brake: 0, hand: false }, H); for (const m of impacts(c, T, ...v)) if (m.force > hit) { hit = m.force; src = m.source; } } assert(hit > 10 && src === 'obstacle', `${id}: a truck hit in a race (${hit}, ${src})`); }
 }

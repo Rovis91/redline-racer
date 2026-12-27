@@ -60,6 +60,9 @@
   // ---------- the jump (Z3-01, J-01 to J-04): the guide lights run toward the lip, the radio counts down in beeps, the altimeter beeps faster as the floor comes up, the landing thumps; the mouth beacons breathe in turn ----------
   for (let k = 0; k < 8; k++) for (const sd of [-1, 1]) { const s = S[iLip - 74 + k * 10], [x, z] = edgePt(s, sd, s.w + 1.5), grp = new THREE.Group(); grp.position.set(x, s.y, z); grp.name = 'baliseLune'; kit.add(grp); h.pose('baliseLune', MAT, grp, [0, 0, 0], 3.5); // a pair of guide lights every 20 m of the run-up
     light(V3(x, s.y + 4, z), 2.4, AMBER, t => { const u = (((t * 1.5 - k * 0.125) % 1) + 1) % 1 / 1.5; return 0.3 + 0.7 * bump(u, 0.09, 0.05, 0.3); }); } // the chase: a swell running post to post toward the lip, 1.5 times a second; no light ever goes dark
+  // the lamps of the marker posts and of the bend poles light the road beside them (h.emis), each with a halo in the colour of its side
+  for (const [name, y] of [['pieuLune', 2], ['poteauLune', 3.25]]) for (const { grp, a } of REG[name] || []) { const p = wp(grp, 0, y, 0), sd = name === 'pieuLune' ? a[0] : a[1], c = sd > 0 ? AMBER : 0x6fd8ff; light(p, 1.1, c, () => 0.9);
+    if (name === 'pieuLune') { let i = 0, m = 1e9; S.forEach((s, j) => { const d = (s.x - p.x) ** 2 + (s.z - p.z) ** 2; if (d < m) { m = d; i = j; } }); h.emis(i, p.x, p.y + 0.8, p.z, c, 15, 1.3); } }
   // guidance (round 5): a soft halo on each arrow board of the bends
   for (const { grp, a } of REG.flecheLune || []) light(wp(grp, a[0] * 0.5, 4.6, 0.6), 4.5 * grp.scale.x, a[0] > 0 ? AMBER : 0x6fd8ff, () => 0.8, 2, 0.7);
   { const B = (REG.baliseLune || []).filter(b => (b.a[0] ?? 9) === 6); B.forEach(({ grp }, n) => light(wp(grp, 0, 6.5, 0), 3, AMBER, t => 0.3 + 0.7 * ss(0.5 + 0.5 * Math.sin(t * 4.488 + n * PI)))); } // the two beacons of the mouth, in anti-phase, 1.4 s: the target from the top of the flight

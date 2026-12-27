@@ -1,4 +1,4 @@
-// Redline Racer — audio: the music, the engines and the places are synthesised (original, adaptive soundtrack), except the stations played from a file (schedFile), the blows, the tyres, the nitro and the crowds are recordings. Each map's stations: RADIO in maps.js.
+// Redline Racer — audio: the music is played from MP3s (schedFile) recorded from written scores, whose synthesiser is here too (sched, for the music editor and tools/render-music.js); the engines and the places are synthesised, the blows, the tyres, the nitro and the crowds are recordings. Each map's stations: RADIO in maps.js.
 // Interface (window.SOUND): init() on the first gesture · frame(dt, e) every frame · quitGame() / reprendre(m) around a map change in the menu · setStation(i), drawStation(), toggleMusic(), mapDef(M), volume(family, v) ·
 // beep(f), radio(syllables, pitch, rate), crash(), stinger(rec), thunder() · music editor: audition, resync(), note(portion, n), backdrop, stepSec, timbres, kits · read by the game: station, name, fq, genre, musicOn, beat, pulse, ana · listening bench and measure:
 // init(offline context), pump(), readyMs, live, vol, stations, raceEvent(), monitor(gain), vu, and the one-shot sounds clack(), lever(), impact(v), hiss(),
@@ -11,7 +11,9 @@
   const hz = m => 440 * 2 ** ((m + TR - 69) / 12), R = -99, OUT = 0.56, CLACK = 0.6, LEV = 1; // R: silence in a theme (see seq() in maps.js)
   let M = MAP_DEF, ST = M.radio, TH = M.th;
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
-  const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
+  const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false, score: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
+  // Music comes from the MP3s of src/audio/tracks/; EC.score = true (music editor, tools/render-music.js) plays the written scores instead. rec: the record on the turntable, the station's or the menu's
+  const filed = st => st.file && !(EC.score && st.form), rec = () => menu ? menuRec() : ST[station], FILE_VOL = 0.69; // FILE_VOL: the masters share one loudness (tools/music.py), so one level for all
   const pv = (st, p) => (EC.solo ? EC.solo === p : !EC.mute[p]) ? (st.mx && st.mx[p] != null ? st.mx[p] : 1) : 0; // level of a part: st.mx, set in the editor
   let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
@@ -40,6 +42,7 @@
     paris: { v: 1.37, pad: 'strings', arp: 'bell', oct: 12, lp: 8000 },   // clear strings, octave bells
     canal: { v: 1.35, pad: 'warm', arp: 'epFM', oct: 0, lp: 2600 },       // round pad, electric piano
   };
+  const menuOf = id => ({ id, file: 'menu-' + id, form: 1, bpm: MENU.bpm, bars: MENU.CH.length }), menuRec = () => menuOf(MENU[M.id] ? M.id : 'ville');
   let resumed = false; // the track has just been resumed mid-bar: pad and bass come in at once, without waiting for the next bar
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
@@ -345,21 +348,21 @@
   const smp = {};
   // a station's kit: its drum machine, completed by its own sounds (st.drumset: snare, hi-hat…), redone if the editor changes either
   const kitOf = st => { if (!st.drumset) return KIT[st.kit] || KIT.k909; const de = st.kit + JSON.stringify(st.drumset); return st.Kb && st.Kb.de === de ? st.Kb : (st.Kb = { ...(KIT[st.kit] || KIT.k909), ...st.drumset, de }); };
-  // stations played from a file (st.file, src/audio/tracks/, packed by tools/music.py): decoded only for the map in play (~25 MB each)
+  // the MP3s (src/audio/tracks/, packed by tools/music.py): decoded only for the map in play (~30 MB each)
   const tracks = {}, tracksP = {};
   const loadTrack = n => tracksP[n] || (tracksP[n] = new Promise(ok => { if (typeof document === 'undefined') return ok(); const s = document.createElement('script'); s.src = HERE + 'tracks/' + n + '.js'; s.onload = s.onerror = ok; document.head.appendChild(s); })
     .then(() => AC.decodeAudioData(Uint8Array.from(atob(window.TRACKS[n]), ch => ch.charCodeAt(0)).buffer)).then(b => { delete window.TRACKS[n]; if (tracksP[n]) tracks[n] = b; }).catch(() => { delete tracksP[n]; })); // not arrived: the station stays silent, the next loadRadios tries again
   // sampled instruments (smp timbre, see instruments.js): decoded only for the stations in play (decoded, an instrument weighs ~6 MB)
   const ins = {}, insP = {};
-  // the notes (instruments-notes.js, 3.7 MB compressed) arrive at the first station, not at start-up: in the meantime the timbres play their oscillators (o)
+  // the notes (instruments-notes.js, 3.7 MB compressed) only come for a score: in the meantime the timbres play their oscillators (o)
   let notesP = null, recent = [];
   const notes = () => notesP || (notesP = new Promise(ok => { if (typeof document === 'undefined') return ok(); const s = document.createElement('script'); s.src = 'src/audio/instruments-notes.js'; s.onload = s.onerror = ok; document.head.appendChild(s); }));
   function loadRadios(...radios) {
-    recent = radios;
-    if (AC && !window.INS) return notes().then(() => window.INS && loadRadios(...recent)); // the stations may have changed during the download
-    if (!AC) return Promise.resolve(); const j = JSON.stringify(radios), labels = new Set(Object.keys(PATCH).filter(k => PATCH[k].smp && j.includes('"' + k + '"')).map(k => PATCH[k].smp));
+    recent = radios; const scores = radios.flat().filter(x => !filed(x));
+    if (AC && !window.INS && scores.length) return notes().then(() => window.INS && loadRadios(...recent)); // the stations may have changed during the download
+    if (!AC) return Promise.resolve(); const j = JSON.stringify(scores), labels = new Set(Object.keys(PATCH).filter(k => PATCH[k].smp && j.includes('"' + k + '"')).map(k => PATCH[k].smp));
     if (radios.length === 1) for (const n of Object.keys(ins)) if (!labels.has(n)) { delete ins[n]; delete insP[n]; }
-    const files = new Set(radios.flat().map(x => x.file).filter(Boolean));
+    const files = new Set([...radios.flat(), menuRec()].filter(filed).map(x => x.file));
     if (radios.length === 1) for (const n of Object.keys(tracksP)) if (!files.has(n)) { delete tracks[n]; delete tracksP[n]; }
     return Promise.all([...files].map(loadTrack).concat([...labels].filter(n => INS[n]).map(n => insP[n] || (insP[n] = Promise.all(Object.entries(INS[n]).map(([m, b64]) => new Promise(ok => // a decoding already started is awaited, not restarted
       AC.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok))))))));
@@ -451,17 +454,19 @@
     if (q === 0 || resumed) { const n = 16.5 - q; resumed = false; for (const x of ch) tone(mn.pad, hz(x), t, S16 * n, 0.05 * (PATCH[mn.pad].lv || 1), strip.d.in); osc('sine', hz(ch[0] - 24), t, S16 * Math.max(1, n - 2.5), 0.2, duckG); }
     if (a !== '.') tone(mn.arp, hz(ch[+a] + 12 + mn.oct + (bar & 1 ? 12 : 0)), t, 0.9, 0.05 * (PATCH[mn.arp].lv || 1), strip.a.in);
   }
-  // A station played from a file: the sequencer only starts the passes of the track, each on the bar line where the previous one ends (its tail rings on underneath).
+  // The sequencer only starts the passes of the track, each on the bar line where the previous one ends (its tail rings on underneath).
   // Silent during the countdown, it starts on GO. Last lap: a semitone higher, hence 6% faster (tempoFile keeps the beat grid on it).
-  let track = null, fileIn, counting = false; // track: { src the current pass, g, rate, end the step where the next pass starts }
-  const step16 = st => 15 / st.bpm / (st.file ? 2 ** (TR / 12) : 1);
+  let track = null, fileIn, counting = false; // track: { file, src the current pass, g, end the step where the next pass starts }
+  const step16 = st => 15 / st.bpm / (filed(st) && !menu ? 2 ** (TR / 12) : 1), pace = () => 15 / rec().bpm / S16; // pace: playback rate that keeps the record on the beat grid (last lap, DJ transition)
   function schedFile(st, s, t) {
-    if (!tracks[st.file] || counting || (track && s < track.end)) return;
-    if (!track) { track = { g: gain(1, fileIn), rate: 2 ** (TR / 12) }; t0 = t; }
-    const src = track.src = AC.createBufferSource(); src.buffer = tracks[st.file]; src.playbackRate.value = track.rate; src.connect(track.g); src.start(t); track.end = s + st.bars * 16;
+    if (!tracks[st.file] || counting || (track && track.file === st.file && s < track.end)) return;
+    if (track && track.file !== st.file) stopFile(t, 0.15); // in the menu, another map: same tune, another colour
+    const at = menu ? s % (st.bars * 16) : 0; // the menu tune is picked up where it was
+    if (!track) { track = { file: st.file, g: gain(1, fileIn) }; if (menu) { track.g.gain.setValueAtTime(0, t); track.g.gain.setTargetAtTime(1, t, 0.1); } else t0 = t; }
+    const src = track.src = AC.createBufferSource(); src.buffer = tracks[st.file]; src.playbackRate.value = pace(); src.connect(track.g); src.start(t, at * S16); track.end = s + st.bars * 16 - at;
   }
-  function stopFile(t) { if (!track) return; track.g.gain.setTargetAtTime(0, t, 0.02); track.src.stop(t + 0.3); track = null; }
-  function tempoFile(t) { const st = ST[station], k = step16(st) / S16; if (!st.file || menu) return; S16 *= k; t0 = t - (t - t0) * k; nextT = t + (nextT - t) * k; if (track) { track.rate = 2 ** (TR / 12); track.src.playbackRate.setValueAtTime(track.rate, t); } }
+  function stopFile(t, fade = 0.02) { if (!track) return; track.g.gain.setTargetAtTime(0, t, fade); track.src.stop(t + 0.3 + 4 * fade); track = null; }
+  function tempoFile(t) { const st = ST[station], k = step16(st) / S16; if (!filed(st) || menu) return; S16 *= k; t0 = t - (t - t0) * k; nextT = t + (nextT - t) * k; if (track) track.src.playbackRate.setValueAtTime(pace(), t); }
   // A sixteenth-note step. The station gives a form (a sequence of 4-bar sections: intro, verses, chorus, break, rise…); each
   // section says which parts play and with which pattern variant (format: see RADIO in maps.js). The race adds to it: nothing but the
   // countdown tick; in the hot sector and on the last sector (big), parts marked "!" come in.
@@ -471,8 +476,8 @@
   // human feel: DR[p] the offset of part p, which drifts slowly (a musician is ahead or behind several notes in a row, never pure chance)
   const DR = {};
   function sched(s, t) {
+    const st = rec(); if (filed(st)) return schedFile(st, s, t);
     if (menu) return schedMenu(s, t);
-    const st = ST[station]; if (st.file) return schedFile(st, s, t);
     const K = kitOf(st); t += (s & 1) * (st.sw || 0) * S16; // swing: the odd sixteenth notes drag
     const bar = s >> 4, q = s % 16, d = drums, fmi = (bar >> 2) % st.form.length, nxt = st.form[(fmi + 1) % st.form.length];
     if ((q === 0 && ((bar & 3) === 0 || mix > 0.5 || ending || boostL)) || (boostL && !bigS && q % 4 === 0)) { const b = !entering && (mix > 0.5 || ending || boostL); if (bigS && !b) exitAt = bar >> 2; bigS = b; } // the nitro is an action: it opens the chorus from the next beat // the hot-sector chorus comes in at the next bar and only restarts at the end of a section: never in the middle of a bar
@@ -560,20 +565,20 @@
     else swF.frequency.setTargetAtTime(sec.lo && !big ? 400 * 30 ** pos : 20000, t, 0.25); // filtered section: the low-pass opens over the course of the section
   }
   const justTune = (n, ok) => ok.has(((n % 12) + 12) % 12) ? n : ok.has(((n - 1) % 12 + 12) % 12) ? n - 1 : n + 1; // note set to the scale and chord of the bar: never a wrong bass note
-  const lvl = () => menu ? (MENU[M.id] || MENU.ville).v * 0.5 : ST[station].vol == null ? 1 : ST[station].vol; // station level: set per bar so that all come out at the same volume; the menu music plays at half its own, behind the first screens
+  const lvl = () => { const st = rec(); return (menu ? 0.5 : 1) * (filed(st) ? FILE_VOL : menu ? (MENU[M.id] || MENU.ville).v : st.vol == null ? 1 : st.vol); }; // the menu music plays at half its level, behind the first screens; v, vol: levels of the scores
   // guitar amp of each part (timbres bus: 'fuzz'): st.fz its attack (1 = the original saturation), st.mx its output level
   function retune(t, retain) { // guard: the editor changes a setting while listening, the sequencer does not restart from the beginning // (re)sets the sequencer, the bus and the mix slices to the station or to the menu loop
     const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = menu ? 15 / MENU.bpm : step16(st); if (!retain) { stopFile(t); t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
     if (!AC) return;
     // The race themes retain their drum transients; the older stations and the menu loop go through the hard compression they were mixed with. It works on the music alone:
     // on the master, a loud station pulled the engine down with it, by 6 to 15 dB. trim: takes back the gain the compressor adds by itself
-    const soft = !menu && (st.raceTheme || st.file), compression = soft ? [0, 1, 0, 0.003, 0.25] : [-24, 12, 30, 0.003, 0.25];
+    const soft = filed(rec()) || !menu && st.raceTheme, compression = soft ? [0, 1, 0, 0.003, 0.25] : [-24, 12, 30, 0.003, 0.25];
     musTrim.gain.cancelScheduledValues(t); musTrim.gain.setValueAtTime(soft ? 1 : 0.7, t);
     for (const [i, parameter] of ['threshold', 'ratio', 'knee', 'attack', 'release'].entries()) {
       musComp[parameter].cancelScheduledValues(t);
       musComp[parameter].setValueAtTime(compression[i], t);
     }
-    const e = menu ? [3, 0.5] : st.echo || [3, 0.4], q = menu ? [0, 1000, 0, 0] : st.eq || [0, 1000, 0, 0];
+    const e = menu ? [3, 0.5] : st.echo || [3, 0.4], q = menu || filed(st) ? [0, 1000, 0, 0] : st.eq || [0, 1000, 0, 0];
     dly.delayTime.value = Math.min(0.95, S16 * e[0]); dlyFb.gain.value = e[1];
     const dv = menu ? 0 : st.drive || 0; busDry.gain.value = 1 - 0.7 * dv; busDrv.gain.value = 0.45 * dv; // saturation of the whole bus (saturated electro, industrial techno)
     if (!retain) { swF.frequency.cancelScheduledValues(t); swF.frequency.setValueAtTime(menu ? mn.lp : st.sweep ? 500 : 20000, t); } swF.Q.value = !menu && st.sweep ? 5 : 0.7;
@@ -854,8 +859,8 @@
   const pose = d => ({ ST, station, S16, t0, nextT, stp, strip, was, drumF, drumG, kdrv, swF, busDry, busDrv, duckG, bsat, fuzz, acid, dly, dlyFb, echoIn, choIn, revIn, mrevG, drumRv,
     eqL, eqM, eqH, hpF, djF, djL, fad, secG, dipG, tuneG, bigS, lastFill, lastRoll, exitAt, curRoot, lastN, lastB, voiceL, entering, track, fileIn } = d);
   // each map's station in MULTI-PISTE: club tracks with a steady kick drum, easy to line up with one another
-  // By name; elsewhere, the first station played by the sequencer: a file cannot follow the shared tempo.
-  const DJS = ['NEON CITY FM', 'KARASU SPEED', 'BAY 138', 'FILTRE FM', '808 BOULEVARD', 'KOP 170', 'POLAIRE 118', 'GARRIGUE FM'], djSt = m => { const i = m.radio.findIndex(s => DJS.includes(s.name)); return i < 0 ? m.radio.findIndex(s => !s.file) : i; };
+  // By name; elsewhere, the first station that has a score. The records follow the shared tempo by their speed, as on real turntables.
+  const DJS = ['NEON CITY FM', 'KARASU SPEED', 'BAY 138', 'FILTRE FM', '808 BOULEVARD', 'KOP 170', 'POLAIRE 118', 'GARRIGUE FM'], djSt = m => { const i = m.radio.findIndex(s => DJS.includes(s.name)); return i < 0 ? m.radio.findIndex(s => s.form) : i; };
   // mixer(M2, dur), SOUND.mix: the transition to map M2's station, finished after dur seconds. On the grid of the old track (A):
   //   turntable B starts at the next bar, locked to A's tempo and beats, without its bass (low cut), and fades in;
   //   halfway, the bass is swapped (A's low end leaves, B's arrives); A closes (a falling high cut), then A stops
@@ -883,13 +888,13 @@
   function endMix() { // turntable B becomes the home turntable (forced: cut short, and the old one falls silent at once)
     const now = AC.currentTime, A = stash(), d = dk; dk = null; pose(d.B); entering = false; S16 = 60 / ST[station].bpm / 4;
     for (const [p, v] of [[A.fad.gain, 0], [fad.gain, 1], [djF.frequency, 10], [djL.frequency, 20000], [mixDry.gain, 1], [mixW.gain, 0]]) { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, 0.05); }
-    if (A.track) A.track.src.stop(now + 6);
+    if (track) track.src.playbackRate.setValueAtTime(pace(), now); if (A.track) A.track.src.stop(now + 6);
     if (live) setTimeout(() => A.fad.disconnect(), 6000); // the old turntable's echoes have died out
     M = d.M2; TH = M.th; mixDone = M; buildAmb();
   }
   function advance(ah) { // writes the home turntable's steps up to ah seconds ahead of the clock (during a transition: at the shared tempo)
     while (nextT < AC.currentTime - 0.2) { nextT += S16; stp++; } // tab in the background: skip ahead instead of catching up
-    while (nextT < AC.currentTime + ah) { if (dk) S16 = 60 / bpmA(nextT) / 4; sched(stp++, nextT); nextT += S16; }
+    while (nextT < AC.currentTime + ah) { if (dk) { S16 = 60 / bpmA(nextT) / 4; if (track) track.src.playbackRate.setValueAtTime(pace(), nextT); } sched(stp++, nextT); nextT += S16; }
   }
   function pump() { // advances the sequencer up to 0.25 s ahead of the audio clock (0.5 s during a DJ transition: the next map is being built): a frame that stalls (rain at the WAN-9 port, garbage collection, compiled shader) no longer leaves a gap; the music reacts to race events up to 0.25 s later
     if (EC.pause) { nextT = Math.max(nextT, AC.currentTime + 0.05); return; } // music editor stopped: the sequencer waits, the context stays open to try a note
@@ -1024,11 +1029,11 @@ registerProcessor('engine', Moteur);`;
     const pan = AC.createPanner(); pan.panningModel = 'HRTF'; pan.distanceModel = 'linear'; pan.rolloffFactor = 0; pan.connect(V.motorFam); const g = gain(0, pan), lp = filt('lowpass', 8000, 0.7, g), eng = gain(1, lp), wh = gain(0, pan); ns.connect(filt('bandpass', 700, 0.8, wh));
     const v = { eng, g, lp, pan, wh, src: [], node: null, typ: null }; if (modOk) plug(v); return v;
   }
-  function klaxon(t = AC.currentTime, d = V.motorFam) { // a truck's air horn: two notes in chord, brassy, one long blast
-    for (const f of [155, 196]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(filt('lowpass', 1800, 1, g)); g.connect(d);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.1); o.start(t); o.stop(t + 1.15); }
+  function klaxon(t = AC.currentTime, d = V.motorFam, notes = [155, 196], dur = 0.9, bright = 1800) { // a truck's air horn: two notes in chord, brassy, one long blast; the player's own is higher and shorter (horn)
+    for (const f of notes) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(filt('lowpass', bright, 1, g)); g.connect(d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.2); o.start(t); o.stop(t + dur + 0.25); }
   }
-  const HIT = 0.7, LAND = 0.7, NITRO = 0.3; // levels of the recordings, set against the engine and the music
+  const HIT = 0.35, LAND = 0.7, NITRO = 0.3; // levels of the recordings, set against the engine and the music
   function landing(l, t = AC.currentTime, d = V.impact) { // landing a jump: the tyres and suspension absorb it; beyond that, the body bottoms out
     const v = Math.min(1, 0.25 + (l - 3) * 0.08); take('land', t, LAND * v, d); if (l > 8) take('wallSoft', t + 0.01, LAND * 0.5 * v, d, 0.85);
   }
@@ -1105,7 +1110,7 @@ registerProcessor('engine', Moteur);`;
     })));
     modOk = false; const ac0 = AC, url = URL.createObjectURL(new Blob([MOTOR_JS], { type: 'application/javascript' }));
     modP = AC.audioWorklet ? AC.audioWorklet.addModule(url).then(() => { if (AC !== ac0) return; modOk = true; for (const v of [...VX, ...AU]) plug(v); }, () => { }) : Promise.resolve(); // without AudioWorklet: no engine, the rest plays
-    radioAssetsPending = preparatory; readyMs = Promise.all([readyMs, modP, preparatory ? Promise.resolve() : loadRadios(ST)]);
+    radioAssetsPending = preparatory; readyMs = Promise.all([readyMs, modP, preparatory ? loadRadios([]) : loadRadios(ST)]); // []: the menu music alone
     const ns = AC.createBufferSource(); ns.buffer = nbuf; ns.loop = true; ns.start();
     gbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); // gravel: tight 7 ms impacts, played faster with speed
     { const x = gbuf.getChannelData(0); let a = 0; for (let i = 0; i < x.length; i++) { if (Math.random() < 0.012) a = 0.3 + 0.7 * Math.random(); x[i] = (Math.random() * 2 - 1) * a; a *= 0.997; } }
@@ -1155,7 +1160,7 @@ registerProcessor('engine', Moteur);`;
     nz(tt, 0.025, LEV * 0.6, d, 'bandpass', 900, 1.5); osc('sine', 110, tt, 0.09, LEV * 0.35, d);
     for (const [k, v] of [[1, 0.12], [2.76, 0.04]]) osc('sine', f * k, tt, 0.07, LEV * v, d); // the metal locking in, lower when downshifting
   }
-  const BREAK = 1; // level of the breaks beside the blow of the car itself (impact)
+  const BREAK = 0.5; // level of the breaks beside the blow of the car itself (impact)
   let snowBank = false; // the edge of the road is a snowdrift (givre): the car sinks into it, no sheet metal against concrete
   function snowHit(hit, t = AC.currentTime) { const v = Math.min(1, hit * 0.06); take('land', t, HIT * v, V.impact, 0.9); } // the car sinking into the drift: a muffled thump under the packed snow (breakFx)
   function impact(hit, t = AC.currentTime) { // a wall: the car's own sheet metal, a knock when it is light, a crumple when it is hard (what the wall is made of: damage-walls.js, through breakFx). No glass here: a lamp or a window that breaks says so itself
@@ -1179,7 +1184,7 @@ registerProcessor('engine', Moteur);`;
     const v = breakLevel(force, d); for (let i = RINGING.length; i--;) if (RINGING[i] < t) RINGING.splice(i, 1);
     if (!BREAKS || !BREAKS[m] || v < 0.03 || RINGING.length >= BREAK_VOICES || t - lastBreak[m] < 0.05) return; lastBreak[m] = t;
     const pan = AC.createStereoPanner(), rate = 1.2 - 0.35 * clamp(force / 28, 0, 1), R = DESTRUCTION.MATERIALS[m].sound; let s;
-    if (R.take) { s = take(R.take, t, R.level * v, pan, rate); if (!s) return; s.out = pan; } else { s = AC.createBufferSource(); s.buffer = BREAKS[m][Math.random() * 2 | 0]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); s.connect(gain(BREAK * v, pan)); s.out = pan; s.start(t); }
+    if (R.take) { s = take(R.take, t, BREAK * R.level * v, pan, rate); if (!s) return; s.out = pan; } else { s = AC.createBufferSource(); s.buffer = BREAKS[m][Math.random() * 2 | 0]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); s.connect(gain(BREAK * v, pan)); s.out = pan; s.start(t); }
     pan.pan.value = side * 0.8; pan.connect(V.impact); RINGING.push(t + s.buffer.duration / s.playbackRate.value);
   }
   function contact(bump, t = AC.currentTime) { // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
@@ -1244,7 +1249,7 @@ registerProcessor('engine', Moteur);`;
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
     k(scrapeF.frequency, snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // along a snowdrift: a muffled hiss, not metal
-    k(scrapeG.gain, rub || rubT > 0 ? 0.2 + 0.4 * r : 0, 0.05);
+    k(scrapeG.gain, rub || rubT > 0 ? 0.1 + 0.2 * r : 0, 0.05);
     if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) { if (snowBank) { breakFx('snow', hit * 2, 0, 0, t); snowHit(hit, t); } else impact(hit, t); } else contact(bump, t); // a wall: the impact; another car: its own contact
       if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; dip = 1; } } // the music barely reacts: a 1 dB dip, on a wall impact only, at most every 4 s. Pitch, tempo, notes and timbre never change
     // drift (car.dd, car.driftT): the tension builds over 1.5 s, plateau at 0.6 s (the nitro gauge then fills at full rate); nitro triggered (car.boost): everything opens up at once and the chorus plays as long as it pushes
@@ -1271,7 +1276,7 @@ registerProcessor('engine', Moteur);`;
     if (racing && !drums && !menu) {
       stopFile(t); S16 = step16(ST[station]);
       nextT = Math.max(nextT, t);
-      stp = ST[station].raceTheme || ST[station].file ? 0 : 64; // the new themes open with their pre-intro; older stations open on the first verse
+      stp = ST[station].raceTheme || filed(ST[station]) ? 0 : 64; // the new themes open with their pre-intro; older stations open on the first verse
       if (!stp) t0 = nextT;
       for (const p of 'kbdcgal') was[p] = true;
       bigS = false;
@@ -1322,10 +1327,10 @@ registerProcessor('engine', Moteur);`;
     volume(fmly, v) { vol[fmly] = v; if (V[fmly]) V[fmly].gain.value = v; },
     raceEvent: () => { ambT = 0; },
     get live() { return live; },
-    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(),
+    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500),
     monitor(v) { if (outG) outG.gain.value = OUT * v; }, get vu() { return vu; }, // listening bench gain: no effect on the game
     get vol() { return vol; }, get readyMs() { return readyMs; }, get recordings() { return Promise.all(Object.values(packs)); }, // recordings: those asked for so far, for the renders
-    get stations() { return ST; },
+    get stations() { return ST; }, get menus() { return Object.keys(MENU).filter(k => MENU[k].pad).map(menuOf); }, // menus: the menu tunes, for tools/render-music.js
     get station() { return station; }, get label() { return ST[station].name; }, get fq() { return ST[station].fq; }, get genre() { return ST[station].genre; }, get musicOn() { return musicOn; },
     get beat() { return AC ? Math.max(0, (AC.currentTime - t0) / (4 * S16)) : 0; }, // time elapsed since the start of the station, locked to the kick
     get pulse() { return AC ? Math.exp(-(this.beat % 1) * 5) : 0; },
