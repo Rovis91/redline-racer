@@ -9,7 +9,7 @@
   const soft = (label, o, ...a) => h.mat(label, { emis: 1, transparent: true, depthWrite: false, side: DS, ...o }, ...a);                // a self-lit translucent material
   const veil = (label, o, ...a) => new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: h.tx(label, ...a), transparent: true, depthWrite: false, side: DS, ...o }); // a white veil whose opacity is a drawing (foam, cloud): white stays white at any distance
   const close = (car, x, z, r) => !car || (x - car.x) ** 2 + (z - car.z) ** 2 < r * r, all = n => REG[n] || [], wp = e => e.o.getWorldPosition(new V3());
-  const beside = (i, sd, off) => { const s = S[(Math.round(i) % N + N) % N], [x, z] = edgePt(s, sd, s.w + off); return [x, s.y, z]; }; // the point off metres behind the wall at sample i, at road level
+  const beside = (i, sd, off) => { const s = S[(Math.round(i) % N + N) % N], [x, z] = edgePt(s, sd, roadEdge(s, sd) + off); return [x, s.y, z]; }; // the point off metres behind the wall at sample i, at road level
   const along = (i, sd, off) => { const i0 = Math.floor(i), f = i - i0, a = beside(i0, sd, off), b = beside(i0 + 1, sd, off); return a.map((v, k) => v + (b[k] - v) * f); };                     // the same, between two samples
   kit.updateMatrixWorld(true);
   const out = o => { scene.attach(o); o.traverse(m => { m.userData.dyn = 1; }); return o; };                                             // out of the kit, same place: it will not be merged
@@ -28,9 +28,9 @@
     for (let z = 8; z < L; z += 12) loc(-10.8, z, -1, 0); loc(-6, L + 5, -0.7, 0.7); loc(6, L + 5, 0.7, 0.7); for (let z = L - 4; z > 8; z -= 12) loc(10.8, z, 1, 0); HEADS.push(...P.filter(p => p[0] > e.o.position.x - 5)); chain(P, 6, 0.9); }
   { let P = []; const flush = () => { if (P.length > 2) chain(P, 7, 0.85); P = []; };
     for (let i = 0; i < N; i += 6) { const s = S[i], pk = i / N * LAP; let hit = null;
-      const beach = VOLCAN.beach(pk); if (beach) hit = edgePt(s, 1, s.w + beach);                                                       // the black sand (scenery-volcan-relief.js)
+      const beach = VOLCAN.beach(pk); if (beach) hit = edgePt(s, 1, roadEdge(s, 1) + beach);                                                       // the black sand (scenery-volcan-relief.js)
       else if (pk > 6402 || pk < 290) hit = edgePt(s, 1, 27.5);                                                                                // the foot of the quay wall
-      else for (let off = 4; off < 300; off += 3) { const [x, z] = edgePt(s, 1, s.w + off), y = g.hAt(x, z); if (!(y > 0.15)) { hit = y === y ? [x, z] : null; break; } }
+      else for (let off = 4; off < 300; off += 3) { const [x, z] = edgePt(s, 1, roadEdge(s, 1) + off), y = g.hAt(x, z); if (!(y > 0.15)) { hit = y === y ? [x, z] : null; break; } }
       const q = P[P.length - 1]; if (!hit || (q && Math.hypot(hit[0] - q[0], hit[1] - q[1]) > 45)) flush();
       if (hit) { const dx = hit[0] - s.x, dz = hit[1] - s.z, l = Math.hypot(dx, dz) || 1; P.push([hit[0], hit[1], dx / l, dz / l, beach ? 3 : 7]); } } flush(); }
   const foamBuild = () => { const n = RIBS.length, P = new Float32Array(n * 6), U = new Float32Array(n * 4), I = [], G = new THREE.BufferGeometry(), B = THREE.BufferAttribute;

@@ -1,7 +1,7 @@
 // "volcan", zone 8b: La Flore (the low ground: farmland PK 420 to 1500, the slopes of the approach 1500 to 3740, the descent 4670 to 5900): the ground texture gets relief from tufts.
 // Subarctic island: nothing taller than a person: tussock grass (straw and green), dwarf birch and willow scrub in low mounds, pale lichen boulders; fewer and fewer with altitude, none on the bare lava of the pass and the caldera.
 // Placed along the road, 1 to 45 m off it (the sea side only a few metres, up to the cliff edge), by fixed hashes (frac), on ground that is not steep and not far below the road. set() and frac() are described in scenery-volcan.js.
-(window.VOLCAN = window.VOLCAN || {}).flore = ({ g, at, set, frac, beside }) => {
+(window.VOLCAN = window.VOLCAN || {}).flore = ({ g, at, set, frac, beside, room }) => {
   const ss = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a))), STEP = 6;
   const slope = (x, z) => (Math.abs(g.hAt(x + 2, z) - g.hAt(x - 2, z)) + Math.abs(g.hAt(x, z + 2) - g.hAt(x, z - 2))) / 4;
   let n = 0;
@@ -15,5 +15,5 @@
       if (alt < 0.5) { if (!steep) set('rocherVolcan', x, z, { m: 'lichenRock', a: [r * 2, r * 1.3, r * 2, (i + k) % 4] }); }
       else if (c === 'scrub') set('buissonVolcan', x, z, { ry, a: [Math.round(r * 5) / 4, (i + k) % 2] });
       else set('touffeVolcan', x, z, { ry, s: r * 2, a: [0.5, (i * 3 + k) % 8, c] });
-      if (!(n++ % 9) && !steep) set('rocherVolcan', x + 1.5, z + 1, { m: 'lichenRock', a: [r * 1.8, r, r * 1.6, i % 4] }); } }
+      if (!(n++ % 9) && !steep) { const q = room(x + 1.5, z + 1, r * 0.9 - 1) ? 1 : -1; /* on the other side of the tuft when it would bite into the road's wall */ set('rocherVolcan', x + 1.5 * q, z + q, { m: 'lichenRock', a: [r * 1.8, r, r * 1.6, i % 4] }); } } }
 };
