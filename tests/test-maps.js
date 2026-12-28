@@ -44,7 +44,7 @@ const backEverywhere = (T, M) => {
 console.log('OK  back on track everywhere, m back at most: ' + MAPS.map(M => M.id + ' ' + backEverywhere(buildTrack(THREE, M), M)).join(' · '));
 // the race as the game runs it, rivals with their style (d = difficulty, pl = level of the player's car, grid: see newRace): everybody finishes, nobody leaves the road, no rival stands still for 20 s (stuck)
 function raceStyles(M, T, d = 2, pl = 1, grid) {
-  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid, light: true }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
+  const R = newRace(T, 3, AI_LVL.map(l => l * DIFF[d].k), DIFF[d].el, { diff: DIFF[d], grid, light: true, launch: true }), last = R.cars.map(c => c.dist); let tl = 0; R.cars[0].lvl = pl;
   while (!R.done && R.t < 900) { stepRace(R, null, H);
     for (const c of R.cars) assert(Number.isFinite(c.x) && (Math.abs(c.d) <= roadEdge(T.S[c.idx], c.d) || insidePlace(T, c.x, c.z)), M.id + ' : styles, car off track');
     if (R.t - tl > 20) { tl = R.t; R.cars.forEach((c, i) => { assert(c.ending || c.dist > last[i] + 25, `${M.id} : styles, car ${i} stuck at ${R.t | 0} s`); last[i] = c.dist; }); } }
@@ -360,7 +360,7 @@ for (const id of ['wangan', 'paris']) { const M = MAPS.find(M => M.id === id), T
   // two races stepped in turn, at different times, share the trucks of the track: the same race each time (an online guest replays the past all the time)
   const run = (R, s, seen) => { while (!R.done && R.t < s) { stepRace(R, null, H); if (seen) seen(R); } return R; }, sum = R => JSON.stringify(R.cars.map(c => [c.x, c.z, c.th, c.ending]));
   { const a = newRace(T, 1), b = newRace(T, 1); run(b, 7); while (a.t < 80) { stepRace(a, null, H); if (b.t < 80) stepRace(b, null, H); } assert(sum(a) === sum(b), `${id}: the race is not the same twice`); }
-  for (const D of DIFF) { const race = () => newRace(T, 3, AI_LVL.map(l => l * D.k), D.el, { diff: D, light: true }), hits = [0, 0, 0, 0], was = [0, 0, 0, 0], met = new Set();
+  for (const D of DIFF) { const race = () => newRace(T, 3, AI_LVL.map(l => l * D.k), D.el, { diff: D, light: true, launch: true }), hits = [0, 0, 0, 0], was = [0, 0, 0, 0], met = new Set();
     const R = run(race(), 600, R => R.cars.forEach((c, i) => { if (c.truckT > 0.399 && !was[i]) hits[i]++; was[i] = c.truckT > 0; if (!i) T.trucks.forEach((k, j) => { if (apart(k.idx, c.idx) < 5) met.add(j + ':' + c.lap); }); }));
     const kept = T.trucks; T.trucks = []; const free = run(race(), 600); T.trucks = kept; const worst = R => Math.max(...R.cars.map(c => c.ending));
     assert(R.done && worst(R) < 1.08 * worst(free), `${id}, ${D.label}: the trucks hold the race up (${worst(R)} s, ${worst(free)} s without them)`); assert(Math.max(...hits.slice(1)) < 5, `${id}, ${D.label}: rivals against trucks ${hits}`); assert(met.size, `${id}: no truck met`);

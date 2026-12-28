@@ -125,6 +125,12 @@ for (const how of ['close', 'crash']) {
   console.log('OK  online: host lost before the start and in the room, refusals, cut of more than 30 s');
 }
 
+{ // drag start: each player's own revs, the same launch for the host and the guest
+  const w = room(2), [a, b] = w.P; w.opt = { launch: true }; a.inp = c => ({ ...drives(c), rev: 0.2 }); b.inp = c => ({ ...drives(c), rev: 0.8 }); race(w, 1.2); const go = p => p.R.glob.map(c => +c.go.toFixed(2));
+  assert.deepStrictEqual(go(a), go(b)); assert(go(a)[b.NET.self] > go(a)[a.NET.self] + 10, 'launches: ' + go(a));
+  console.log('OK  online: drag start, each with their own revs');
+}
+
 { // back on track: the host does it; the guest sees it at once, without a jump back
   const w = room(2), [a, b] = w.P; w.P.forEach(p => { p.inp = drives; }); race(w, 8); const i = b.NET.self, h = a.R.glob[i], g = b.R.cars[0]; h.nitro = 0.8; w.wait(0.5);
   b.inp = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, back: true }; w.wait(0.6); assert(g.helped && Math.hypot(g.vx, g.vz) < 8, 'the guest is put back at once'); w.wait(0.5); assert(h.helped && h.nitro <= 0.45 && Math.hypot(h.vx, h.vz) < 8, 'the host has done it');
