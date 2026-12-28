@@ -123,7 +123,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const vu = { cam: Object.assign(new THREE.PerspectiveCamera(70, 1, 0.5, 3000), { layers: Object.assign(new THREE.Layers(), { mask: 1 | 1 << 2 | 1 << 3 }) }), rt, rs, hb, eye: 0, hudC, hg: hudC.getContext('2d'), hudT, w: 480, rw: 480, // w: width of the HUD grid; rw: that of the target (the same without a style)
       self: null, hu: HUM[VIEWS.length], car: null, cth: 0, carY: 0, pitch: 0, roll: 0, // followed car; camera heading, height, pitch and roll smoothed
       lookA: 0, lookP: 0, lookT: 0, // free mouse camera: angle around the car, extra height, delay before it returns
-      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, tunnel fade
+      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, mg: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, mega boost fade, tunnel fade
       gear: 0, shiftT: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
       n: VIEWS.length, periph: '', inp: null, gas: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame
@@ -1026,7 +1026,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     if (inSnow(car) && (hit > 3 || car.rub && sp > 8)) { const s = S[car.idx], sg = Math.sign(car.d), v = hit > 3 ? 1 : 0.4; for (let i = 0; i < (hit > 3 ? 24 : 3); i++) damage.car.dust(car.x - s.tz * sg + jit(1.5), carY + 0.3 + Math.random() * 0.6, car.z + s.tx * sg + jit(1.5), car.vx * 0.6 + jit(9 * v), 1 + Math.random() * 5 * v, car.vz * 0.6 + jit(9 * v), SNOWBANK); }
     else if (hit > 3) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 16; i++) emit(car.x - s.tz * sg, carY + 0.5, car.z + s.tx * sg, car.vx * 0.5 + jit(14), 2 + Math.random() * 7, car.vz * 0.5 + jit(14), 0.5, 1, 0.75, 0.25, 22); }
     else if (car.rub && sp > 8) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 3; i++) emit(car.x - s.tz * sg, carY + 0.4, car.z + s.tx * sg, car.vx * 0.6 + jit(5), 1 + Math.random() * 4, car.vz * 0.6 + jit(5), 0.35, 1, 0.75, 0.25, 22); } // continuous friction: finer spray than the impact
-    for (const fl of hu.fl) { fl.visible = car.boost > 0; fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2); } // nitro: two flickering exhaust flames, the trails turn blue
+    for (const fl of hu.fl) { fl.visible = car.boost > 0; fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
     const gl = car.dd && sp > 10 && !car.air;
     if (gl && car.driftT > 0.6) for (const sd of [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * xr + rx * sd, carY + 0.08, car.z + fz * xr + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
@@ -1771,12 +1771,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       });
     }
     if (car.boost <= 0 && car.asp > 0.15) tag('ASPIRATION', HW - 66, HH - 52, Y); // above the gauge: in the centre, it chased the rivals' labels up into the sky
-    if (state !== 'title') { // nitro gauge, alone at the bottom right (no speed is displayed): 10 segments; it rises while sliding, close to a wall or a truck, in the slipstream; full, it blinks; it empties while it is triggered
+    if (state !== 'title') { // nitro gauge, alone at the bottom right (no speed is displayed): 10 segments; it rises while sliding, close to a wall or a truck, in the slipstream; full, it blinks and turns pink as the mega boost charges (sim.js, NI); it empties while it is triggered
       const f = car.nitro, full = f >= 1 && blink, n = car.sec ? Math.floor(f * 10) : Math.ceil(f * 10); // a lit segment = usable nitro (when empty, sim.js NI.sec, it waits for a full segment)
-      panel(HW - 126, HH - 34, 120, 28); txt('NITRO', HW - 120, HH - 29, 8, car.boost > 0 ? C : f > 0 ? Y : '#6a6a78');
+      const PINK = '#ff3ad0', punch = car.punch > 0, ready = car.mega >= 1, mg = punch || ready && !blink ? 0 : Math.floor(car.mega * 10);
+      panel(HW - 126, HH - 34, 120, 28); txt(punch || ready ? 'MÉGA NITRO' : 'NITRO', HW - 120, HH - 29, 8, punch || ready && blink ? PINK : car.boost > 0 ? C : f > 0 ? Y : '#6a6a78');
       // th.graze: grazing the wall fills the gauge (sim.js, wall); the gauge lights up while it rubs, and 0.3 s after, the segment filling in white
       const fro = !!TH.graze && (vu.fro = car.rub && Math.hypot(car.vx, car.vz) > 15 ? 0.3 : Math.max(0, (vu.fro || 0) - dt)) > 0 && car.boost <= 0;
-      for (let i = 0; i < 10; i++) R(hg, fro && i === Math.min(n, 9) ? '#ffffff' : i >= n ? '#30303c' : car.boost > 0 ? C : full ? '#ffffff' : fro ? '#fff2a0' : Y, HW - 120 + i * 11, HH - 17 - (fro && i === Math.min(n, 9)), 9, 7 + 2 * (fro && i === Math.min(n, 9)));
+      for (let i = 0; i < 10; i++) R(hg, fro && i === Math.min(n, 9) ? '#ffffff' : i >= n ? '#30303c' : punch || i < mg ? PINK : car.boost > 0 ? C : full ? '#ffffff' : fro ? '#fff2a0' : Y, HW - 120 + i * 11, HH - 17 - (fro && i === Math.min(n, 9)), 9, 7 + 2 * (fro && i === Math.min(n, 9)));
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
@@ -1970,7 +1971,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       vu.pitch += (tg - vu.pitch) * Math.min(1, dt * 10); vu.roll += (rl - vu.roll) * Math.min(1, dt * 10); // pitch and roll (slope, wall, flight): on their own line, a comment had swallowed them
       if (state === 'title') vu.cth += dt * 0.22; else vu.cth += wrap(c.th - vu.cth) * Math.min(1, dt * 6); // in the menu, the camera orbits the car to show the map
       if ((vu.lookT -= dt) < 0) { const k = Math.exp(-dt * 5); vu.lookA *= k; vu.lookP *= k; } // mouse still for 2.5 s: the camera returns behind the car
-      vu.nit = clamp(vu.nit + (c.boost > 0 ? dt / 0.7 : -dt / 1.1), 0, 1); // nitro: 0.7 s to enter, 1.1 s to exit
+      vu.nit = clamp(vu.nit + (c.boost > 0 ? dt / 0.7 : -dt / 1.1), 0, 1); vu.mg += ((c.punch > 0 ? 1 : 0) - vu.mg) * Math.min(1, dt * (c.punch > 0 ? 9 : 3)); // nitro: 0.7 s to enter, 1.1 s to exit; the mega boost opens the view at once
       vu.lm += ((sceneryTick && sceneryTick.indoor ? Math.max(zone(c.idx, 10), sceneryTick.indoor(c.idx)) : zone(c.idx, 10)) - vu.lm) * Math.min(1, dt * 8); // tick.indoor(i): 0..1, a hall or underground the scenery builds itself (area51) darkens, adapts the eye and sounds like a tunnel; without it, the engine tunnel alone // light: neon night ↔ interchange on red alarm, beating with the music
     }
     const { carY, lm } = J;
@@ -2056,7 +2057,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
     cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + 20 * rc + 12 * ru + 3 * car.slide + 3 * nitE; // the wide angle of the speed effect: the tunnel effect
+    cam.fov = 62 + 20 * rc + 12 * ru + 3 * car.slide + 3 * nitE + 12 * vu.mg; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
@@ -2091,7 +2092,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     vu.ec = inSnow(car) ? 0 : Math.max((vu.ec || 0) - dt * 5, vu.hit > 3 ? 1.5 : car.rub && sp > 8 ? 0.8 + 0.4 * Math.random() : 0);
     if (vu.ec > 0) { const s = S[car.idx], sg = Math.sign(car.d); const o = ENCt.z / 2 + 0.1; put(car.x - s.tz * sg * o, carY + 1.6, car.z + s.tx * sg * o, ETIN, 12, vu.ec * 4 * (0.5 + nightV)); }
     // car lights (rear, neon, nitro): without the shadow box. Low and very close to it, they projected it as crisp rectangles onto the road and the walls around (especially the nitro while drifting, the box sideways)
-    if (car.boost > 0) put(car.x - fx * 3.2, carY + 0.45, car.z - fz * 3.2, BLUE, -10, 2.5 * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
+    if (car.boost > 0) put(car.x - fx * 3.2, carY + 0.45, car.z - fz * 3.2, BLUE, -10, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
     if (fl) put(car.x + 30, carY + 70, car.z - 20, FLASH, 140, 2.2 * fl);
     // the two nearest vehicles (opponents, or traffic trucks): a headlight beam in front, red lights behind
     const d2 = c => (c.x - car.x) ** 2 + (c.z - car.z) ** 2;

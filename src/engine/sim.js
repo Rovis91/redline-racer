@@ -74,9 +74,10 @@
   //   dur = seconds of thrust from a full gauge; acc = thrust (m/s²) at TOP and beyond, up to (1 + rep) times more at standstill: it also serves to restart after a mistake
   //   filling, in gauge per second: gl = held drift (at TOP, full rate after 0.6 s of drift); intoWall = rubbing a wall without hitting it; plucked = driving within a metre of the wall without touching it, where the map says so (M.racingLine); cam = overtaking a truck close; asp = in the slipstream of a rival
   //   a solid impact (wall or truck) halves it, once per contact
+  // Mega boost: what still comes in once the gauge is full goes to c.mega (0 to 1), fill times faster; charged, it waits for the next burst, which starts with a blow of hit m/s² for punch seconds (c.punch: what is left of it), button held or not. A partial charge is kept; a hard impact does not touch it
   // Slipstream (race): behind a car, from 3 to ad m, in a cone that opens by ac per metre: up to acx less drag, when very close
-  const NI = { dur: 3, sec: 0.1, acc: 6, rep: 1, gl: 0.3, intoWall: 0.5, racingLine: 0.5, cam: 0.6, asp: 0.12, ad: 30, ac: 0.08, acx: 0.5 };
-  const gains = (c, x) => { c.nitro = Math.min(1, c.nitro + x); };
+  const NI = { dur: 3, sec: 0.1, acc: 6, rep: 1, gl: 0.3, intoWall: 0.5, racingLine: 0.5, cam: 0.6, asp: 0.12, ad: 30, ac: 0.08, acx: 0.5, fill: 2, hit: 35, punch: 0.4 };
+  const gains = (c, x) => { const over = c.nitro + x - 1; c.nitro = Math.min(1, c.nitro + x); if (over > 0) c.mega = Math.min(1, c.mega + NI.fill * over); };
   // Drift mode: the score, computed apart from the physics (points() only reads the car: no lap time depends on it). Held for any car, read by the Drift mode.
   //   c.ongoing = points of the drift in progress; c.score = points earned; c.mult = chain multiplier
   //   k = points per second, per m/s of speed, drifting broadside (c.slide = drift angle relative to its ceiling) and multiplier at 1
@@ -223,7 +224,7 @@
     const i = T.n - 8, s = T.S[i]; // 16 m before the line
     return { x: s.x, z: s.z, th: Math.atan2(s.tz, s.tx), vx: 0, vz: 0, steer: 0, yaw: 0, idx: i, dist: -8, d: 0, hit: 0, vf: 0, vl: 0,
       score: 0, ongoing: 0, mult: 1, glD: 0, glT: 0, // drift mode (see GL); glD, glT: duration of the current drift, time since the last one
-      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, boost: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
+      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
       y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
@@ -287,7 +288,7 @@
     if (c.gear !== c.lastGear) { c.shiftT = 0.25; c.lastGear = c.gear; }
     const ratio = CARD.ratios[c.gear], wr = av * K * ratio, er = Math.max(wr, c.gear === 0 && inp.gas ? 3500 : CARD.idle); // in 1st, the clutch slips around 3500 rpm on pull-away
     c.rpm += (Math.min(er, CARD.red + 150) - c.rpm) * Math.min(1, dt * 18);
-    const spacer = inp.nitro && inp.gas && c.nitro > 0 && !c.sec ? 1 : 0; if (spacer && !c.boost) c.nBoost++;
+    const spacer = inp.nitro && inp.gas && c.nitro > 0 && !c.sec ? 1 : 0; if (spacer && !c.boost) { c.nBoost++; if (c.mega >= 1) { c.mega = 0; c.punch = NI.punch; } }
     let acc = 0, rup = false;
     if (c.shiftT > 0) c.shiftT -= dt;
     else if (wr > CARD.red * (c.gear === CARD.ratios.length - 1 ? 1 - (c.limp || 0) : 1) && !(spacer && c.gear === CARD.ratios.length - 1)) { acc = -6 * Math.sign(vf); rup = true; } // over-rev: rev limiter and heavy engine braking
@@ -296,8 +297,9 @@
       acc = Math.min(CARD.trac * (1 - Q.trac), tqe * ratio * CARD.final * CARD.eff / CARD.wheel / CARD.mass); // capped by grip (~1.1 g in 4WD, less in rear-wheel drive)
     }
     if (ca && acc > 0) acc *= ca.p; // damaged engine: less thrust
-    c.boost = spacer; // (on the last gear nitro goes past the limiter: it also pushes a car at the end of a straight; on the others the limiter holds, otherwise a 1st gear held in a manual gearbox would keep all its torque beyond max rpm)
+    c.boost = spacer || c.punch > 0 ? 1 : 0; // (on the last gear nitro goes past the limiter: it also pushes a car at the end of a straight; on the others the limiter holds, otherwise a 1st gear held in a manual gearbox would keep all its torque beyond max rpm)
     if (spacer) { c.nitro = Math.max(0, c.nitro - dt / NI.dur); acc += NI.acc * (rup ? 1 : 1 + NI.rep * Math.max(0, 1 - av / TOP)); } // at the limiter, the base thrust only: it always holds
+    if (c.punch > 0) { c.punch -= dt; acc += NI.hit; }
     if (c.nitro <= 0) c.sec = 1; else if (c.nitro >= NI.sec) c.sec = 0; // dry gauge: nitro waits for a segment (NI.sec); otherwise drift, slipstream or the wall would make it push endlessly on a net, with the gauge shown empty
     if (c.stun > 0) { c.stun -= dt; if (acc > 0) acc *= 0.2; }
     vf += acc * dt;
@@ -414,7 +416,7 @@
       const i = (c.idx - k + T.n) % T.n, s = T.S[i];
       if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
       const p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, dist: c.dist - k, th: Math.atan2(s.tz, s.tx), vx: s.tx * BACK.v, vz: s.tz * BACK.v, vf: BACK.v, vl: 0, vy: 0, air: false, airT: 0, land: 0, hop: 0,
-        steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, ongoing: 0, glD: 0, mult: 1, boost: 0, nitro: c.nitro / 2, stun: 0.8, gear: 0, lastGear: 0, shiftT: 0, hit: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0, shield: BACK.shield, helped: true };
+        steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, ongoing: 0, glD: 0, mult: 1, boost: 0, punch: 0, nitro: c.nitro / 2, stun: 0.8, gear: 0, lastGear: 0, shiftT: 0, hit: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0, shield: BACK.shield, helped: true };
       p.y = ground(T, p); const q = { ...p }; let free = true;
       for (let j = 0; j < 120 && free; j++) { step(q, roll, T, 1 / 120); free = !q.rub; }
       if (free) { Object.assign(c, p); return; }

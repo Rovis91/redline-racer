@@ -25,7 +25,7 @@
   let djF, djL, fad, entering = false, musIn, mixDry, mixW, dk = null, mixDone = null; // DJ pass (see mix()): low cut, high cut and turntable fade; entering: the incoming turntable does not go to the chorus; mix bus and its compression; dk: the pass in progress; mixDone: the map where it led
   let bigS = false, lastFill = -9, exitAt = -1, dip = 0, curRoot = 33, lap = 1, lapN = -1; let was = {}; // lap: 0 first lap (subdued), 1 normal, 2 last lap (the most intense); // chorus in progress; last restart; parts that were playing at the previous bar
   let W = {}, strip = {}; // custom waves; mix slices per part (b bass, d pad, c g chords, a arpeggio, l theme)
-  let mix = 0, inten = 0, driftL = 0, drums = 0, ending = false, wasIn = false, wasNear = false, wasBoost = false;
+  let mix = 0, inten = 0, driftL = 0, drums = 0, ending = false, wasIn = false, wasNear = false, wasBoost = false, wasPunch = false, wasMega = false;
   let rubT = 0; // brief friction between cars
   const VX = [], UN = [], PANJ = 0.35; // engine + gearbox + tyre voices: VX[0] the solo one (centre, plugged in as always), VX[1] and VX[2] those of the split screen (player 1 on the left, player 2 on the right); UN: single-player list, reused when the game does not pass one
   let scrapeG, scrapeF, windG, windL, windF, nitroG, gbuf, acoustic, AU = [], rainFx, ambBed, ambT = 2, inZone = false, uiF, CH = null, ambZG = [], ambEvG = null, ambPos = 0, ambUnder = 0, ambCall = 0; // CH: the sounds specific to chapada (soundChapada)
@@ -1193,6 +1193,10 @@ registerProcessor('engine', Moteur);`;
   function boostFx(t = AC.currentTime) { // nitro start: the flame catches
     take('ignite', t, NITRO, V.impact);
   }
+  function megaFx(t = AC.currentTime) { // mega boost: a lower, louder flame over a dive in the bass
+    take('ignite', t, NITRO * 1.6, V.impact, 0.7); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+  }
+  const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
   function backfire(spool = 1, t = AC.currentTime, d = V.motorFam) { nz(t, 0.25, 0.04 * spool, d, 'bandpass', 1400, 1.5); for (let i = 0; i < 3; i++) pop(t + 0.08 + Math.random() * 0.4, d, 0.12); } // lift off the throttle at high rpm
   function hiss(s = 1, t = AC.currentTime, d = V.motorFam) { const h = nz(t, 0.4, 0.14 * s, d, 'bandpass', 1800, 1.5, nbuf, 0.01); h && h.frequency.exponentialRampToValueAtTime(700, t + 0.35); } // turbo blow-off valve
@@ -1257,7 +1261,8 @@ registerProcessor('engine', Moteur);`;
     glisse = gl > 0.15; acquired = gl > 0.6; if (!glisse) acqSaid = false; boostL = racing && car.boost > 0;
     if (car.boost > 0 && !wasBoost && !still) { boostFx(t); tens = 0; /* no cymbal: a short nitro was over before the beat it fell on, and it was heard as a hiss at the end */ }
     tens += (aim - tens) * Math.min(1, dt * (aim > tens ? 8 : 3)); k(hpF.frequency, 20 * 20 ** tens, 0.08); // high-pass: from 20 to 400 Hz, the low end thins without disappearing
-    wasBoost = car.boost > 0;
+    if (car.punch > 0 && !wasPunch && !still) megaFx(t); if (car.mega >= 1 && !wasMega && !still) megaReady(t);
+    wasBoost = car.boost > 0; wasPunch = car.punch > 0; wasMega = car.mega >= 1;
     // ambience of the place: the whole lap, louder in its zones (e.amb, fade done by the game), never in the menu or in a tunnel; events spaced at random
     const place = state === 'title' ? 0 : AMBZ[M.id] ? 1 : 0.6 + 0.4 * (e.amb || 0), amb = place * (1 - tun);
     const ambE = AMBZ[M.id] ? place : amb; ambPos = car ? car.idx / N : 0; ambUnder = tun; // zoned map: the events continue under the vault

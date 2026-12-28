@@ -92,6 +92,12 @@ assert(c.nitro > 0.02 && c.nitro < 0.5, 'a held skid must fill the nitro gauge, 
   // manual gearbox: nitro only goes past the rev limiter on the top gear; held in 1st, it does not push past the limiter's 72 km/h
   const m1 = newCar(T); m1.manual = true; m1.nitro = 1; run(m1, { ...I(0, 1), nitro: true }, 3);
   assert(m1.gear === 0 && m1.vf * 3.6 < 80, `nitro en 1re : ${m1.vf * 3.6} km/h, the rev limiter no longer holds`);
+  // mega boost: a full gauge goes on charging it; the next burst spends it in one blow, a partial charge gives nothing and is kept
+  { const c = newCar(T); run(c, I(0, 1), 5); c.nitro = 0.9; let t = 0, early = 0; while (c.mega < 1 && t < 20) { step(c, { ...I(1, 1), hand: true }, T, H); t += H; if (c.nitro < 1) early = Math.max(early, c.mega); }
+    assert(c.mega === 1 && c.nitro === 1 && !early && t > 1, `the mega boost charges once the gauge is full: ${c.mega} in ${t} s, ${early} before`);
+    const blow = (mega, held = 1) => { const c = newCar(T); run(c, I(0, 1), 4); c.nitro = 1; c.mega = mega; const v = c.vf; run(c, { ...I(0, 1), nitro: true }, held); run(c, I(0, 1), 1 - held); return [c.vf - v, c]; }, [plain] = blow(0), [half, h] = blow(0.9), [mega, m] = blow(1), [tapped] = blow(1, 0.05);
+    assert(half === plain && h.mega === 0.9 && m.mega === 0 && !(m.punch > 0), 'only a complete charge goes off, once');
+    assert(mega > plain + 9 && tapped > 9, `the mega boost must be felt at once: +${mega} m/s in 1 s against +${plain}, +${tapped} for a tap`); }
   // a hard impact against the wall costs a quarter of the gauge, never more, and cuts the engine for a third of a second (lighter losses: the author's request)
   const c = newCar(T); c.nitro = 1; run(c, I(0, 1), 4);
   const s = S[c.idx], th = Math.atan2(s.tz, s.tx) + 0.9, v0 = c.vf, o = W - 1.3 - c.d; c.x += -s.tz * o; c.z += s.tx * o; c.th = th; c.vx = Math.cos(th) * v0; c.vz = Math.sin(th) * v0;
