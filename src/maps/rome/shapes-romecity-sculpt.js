@@ -64,6 +64,28 @@
     galereRome: () => city('galley'), // same, with oars and sail
     colosseRome: () => city('colossus'),
     fontaineConeRome: () => city('fountainCone'),
+    // what breaks the rows of flats
+    galeriesRome: () => city('tenement'), // three storeys of wooden galleries, 20 x 11 m
+    colombageRome: () => city('timbered'), // timber frame over a pillared passage, a vine on the roof, 13 x 12 m
+    taverneRome: () => city('tavern'), // 14 x 13 m, its tables in front
+    bainsRome: () => city('balnea'), // baths of the quarter, 20 x 17 m, domes
+    teinturiersRome: () => city('dyers'), // dyers' yard, 18 x 14 m, cloths drying
+    macellumRome: () => city('macellum'), // round market hall, 24 m
+    laraireRome: () => city('shrine'), // crossroads shrine, 4 m
+    chantierRome: () => city('scaffold'), // house being built, 20 x 17 m
+    aqueducRueRome: () => city('aqueductStreet'), // over the road: opening 30 m wide, 17 m clear, 42 m along X; the spans of aqueducRome carry on beside it
+    terrasseRome: () => city('terrace'), // one bay of a garden terrace, 12 m
+    parterreRome: () => city('parterre'), // square of formal garden, 14 m
+    // the far bank
+    pyramideRome: () => city('pyramid'),
+    tombeauRome: (v = 0) => city('tomb' + v), // 0: round tower, 11 m; 1: small temple, 7 x 9 m; 2: stele, 4 m
+    fermeRome: () => city('farm'),
+    vigneRome: () => city('vines'), // 12 x 9 m of vineyard
+    bleRome: () => city('wheat'), // 12 x 10 m of wheat
+    chantierNavalRome: () => city('shipshed'), // 26 x 30 m, open towards the water
+    tenteRome: (v = 0) => city(v ? 'tentGeneral' : 'tent'),
+    murailleRome: (v = 0) => city(v ? 'cityTower' : 'cityWall'), // 20 m of the city wall; 1: with a tower
+    pecheurRome: () => city('fisher'),
     // people (1.75 m), statues on their pedestals, animals, plants, street and port things
     senateurRome: () => life('senator'), // zones tunic and cloak of the people: their clothes, picked by the placement
     orateurRome: () => life('orator'),
