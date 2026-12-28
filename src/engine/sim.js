@@ -224,7 +224,7 @@
     const i = T.n - 8, s = T.S[i]; // 16 m before the line
     return { x: s.x, z: s.z, th: Math.atan2(s.tz, s.tx), vx: 0, vz: 0, steer: 0, yaw: 0, idx: i, dist: -8, d: 0, hit: 0, vf: 0, vl: 0,
       score: 0, ongoing: 0, mult: 1, glD: 0, glT: 0, // drift mode (see GL); glD, glT: duration of the current drift, time since the last one
-      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
+      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, go: 0, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
       y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
@@ -524,12 +524,20 @@
   // the leading BOTS ease off a little when the player is far behind and push when they lead. Level capped at LVL_MAX: beyond that the autopilot touches the wallMeshes.
   // Aggression: room = distance a rival keeps between its axis and another car's (m; they touch at 2.2); door = what a defender leaves free on the inside, on top of the line's 2.1 m (null: it does not defend);
   // late = braking the attacker counts on (4 x m/s², see vAllowed: 40 for everybody else, 72 is all the car has).
-  const DIFF = [{ label: 'DÉTENTE', k: 0.9, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
+  const DIFF = [{ label: 'DÉTENTE', go: 0.3, k: 0.9, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', go: 0.6, k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', go: 0.8, k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
   const CR = 1.1, CO = 1.2; // a car = 2 circles of radius CR, at ±CO m along its axis (4.6 m × 2.2 m)
 
+  // Drag start: nobody leaves the line at a standstill. The revs held at GO (rev, 0 to 1: built up during the countdown, game.js) give the speed of the launch, in m/s:
+  // min to mid below the green zone, max inside it (lo to hi), spin above (the wheels slip). late = s after GO during which revs that come in later (online) still count; c.go = the launch already given
+  const LAUNCH = { lo: 0.68, hi: 0.9, min: 8, mid: 20, max: 28, spin: 14, late: 1.5 };
+  function launch(c, T, rev) {
+    const L = LAUNCH, v = rev > L.hi ? L.spin : rev >= L.lo ? L.max : L.min + (L.mid - L.min) * rev / L.lo, more = v - c.go, R = T.car; if (more <= 0) return;
+    c.go = v; c.vx += Math.cos(c.th) * more; c.vz += Math.sin(c.th) * more; c.vf += more;
+    while (c.gear < R.ratios.length - 1 && v * R.final * 30 / (Math.PI * R.wheel) * R.ratios[c.gear] > R.up) c.gear++; c.lastGear = c.gear; // already in the right gear, manual gearbox too
+  }
   function newRace(T, laps = 3, lvls = AI_LVL, el = 0, opt = {}) {
     const h = opt.humans || 1, N = h + lvls.length; // humans first (0 = player 1, 1 = player 2), at the back of the grid: player 1 last, as in solo
     const cars = [...Array(h).fill(1), ...lvls].map((lvl, i) => {
@@ -539,7 +547,7 @@
     const mo = T.rainFx.some(p => p) ? new Float32Array(T.n * MO.nbr).fill(1) : null; cars.forEach(c => { c.mo = mo; }); // race wetness (see MO), shared by its cars
     if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); }); else if (opt.light) cars.forEach(c => { c.limp = c.pull = 0; c.light = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1 }; });
     if (opt.diff && !opt.broken) cars.slice(h).forEach(c => { c.sty = { press: 0, wide: 0, out: 0, cover: 0, within: false }; }); // (CASSE has its own temperament, see seek)
-    return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
+    return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, launch: !!opt.launch, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
   }
 
   // Championship: all the maps in a row, points at each handle. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
@@ -616,6 +624,7 @@
     R.t += dt;
     // inp: one input per human (or a single one, outside the array, for the lone player); missing input = the autopilot drives this human
     const inps = Array.isArray(inp) ? inp : [inp], ia = cars.map((c, i) => i >= R.h || !inps[i]);
+    if (R.launch && R.t < LAUNCH.late) cars.forEach((c, i) => launch(c, T, i < R.h ? inps[i] && inps[i].rev || 0 : Math.max(0, (R.diff ? R.diff.go : 0.6) - 0.1 * (i - R.h)))); // rivals: the first on the grid leaves best, so that they do not run into each other
     // rubber band: the gap to the average of the humans still racing (all finished or out: to their average), so as not to favour either; with one human, it's the gap to car 0
     const hum = cars.slice(0, R.h), enc = hum.filter(c => !c.ending && !c.out), ref = enc.length ? enc : hum, pd = ref.reduce((s, c) => s + c.dist, 0) / ref.length;
     const trucks = traffic(T, R.t), rub = c => Math.min(LVL_MAX, c.lvl * (1 - R.el * clamp((c.dist - pd) / 150, -1, 1)));
@@ -813,5 +822,5 @@
     }
     return du;
   }
-  Object.assign(G, { RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
+  Object.assign(G, { RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, LAUNCH, launch, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

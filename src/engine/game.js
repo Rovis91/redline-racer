@@ -126,7 +126,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
       hit: 0, bump: 0, land: 0, stun: 0, nit: 0, mg: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, mega boost fade, tunnel fade
       gear: 0, shiftT: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
-      n: VIEWS.length, periph: '', inp: null, gas: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame
+      n: VIEWS.length, periph: '', inp: null, gas: 0, rev: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame; revs held on the grid (LAUNCH, sim.js)
       finished: false, spec: false, lap0: null, // race: arrived or exited; spec: eliminated, the view looks at the leader (vu.car is no longer the player's car, which stays vu.self); counters at the start of the lap (skids, nitro uses, walls) — reset by follows()
       brightIdx: -1, brights: BRIGHTS.map(l => ({ l, d: 0 })), // light fixtures sorted by distance to the followed car
       rainO: [0, 0, 0], splP: new Float32Array(SN * 3), splA: splA.slice(), splD: new Float32Array(SN) }; // drops (their cumulative offset, see rain) and impacts: same starting draws for all views, rnd is not drawn
@@ -1022,7 +1022,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     // emissions
     if (land > 3 && !GRAIN) for (let i = 0; i < Math.min(14, land * 1.5); i++) { const sd = i & 1 ? 1 : -1, av = i & 2 ? 1.4 : -1.4; // landing: a puff of dust blown from each wheel, outward
       groundDust(car, car.x + fx * av - fz * sd * 0.9, carY + 0.15, car.z + fz * av + fx * sd * 0.9, car.vx * 0.6 - fz * sd * (3 + Math.random() * 5), 0.5 + Math.random() * 2, car.vz * 0.6 + fx * sd * (3 + Math.random() * 5)); }
-    if ((car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air && !GRAIN) for (const sd of [-0.9, 0.9]) SMOKE.emit(car.x - fx * 1.4 + rx * sd + jit(0.4), carY + 0.25, car.z - fz * 1.4 + rz * sd + jit(0.4), car.vx * 0.65 + rx * sd * 2 + jit(3), 0.6 + Math.random(), car.vz * 0.65 + rz * sd * 2 + jit(3)); // tyre smoke: a cloud that swells and rises, blown outward; it keeps part of the speed, otherwise it passes behind the camera before it has swelled
+    if (((car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air || (state === 'count' || goT > 0) && vu.rev > LAUNCH.hi && Math.random() < 0.08) && !GRAIN) for (const sd of [-0.9, 0.9]) SMOKE.emit(car.x - fx * 1.4 + rx * sd + jit(0.4), carY + 0.25, car.z - fz * 1.4 + rz * sd + jit(0.4), car.vx * 0.65 + rx * sd * 2 + jit(3), 0.6 + Math.random(), car.vz * 0.65 + rz * sd * 2 + jit(3)); // tyre smoke: a cloud that swells and rises, blown outward; it keeps part of the speed, otherwise it passes behind the camera before it has swelled. Wheels slipping on the grid: a few puffs, the camera goes through them
     if (inSnow(car) && (hit > 3 || car.rub && sp > 8)) { const s = S[car.idx], sg = Math.sign(car.d), v = hit > 3 ? 1 : 0.4; for (let i = 0; i < (hit > 3 ? 24 : 3); i++) damage.car.dust(car.x - s.tz * sg + jit(1.5), carY + 0.3 + Math.random() * 0.6, car.z + s.tx * sg + jit(1.5), car.vx * 0.6 + jit(9 * v), 1 + Math.random() * 5 * v, car.vz * 0.6 + jit(9 * v), SNOWBANK); }
     else if (hit > 3) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 16; i++) emit(car.x - s.tz * sg, carY + 0.5, car.z + s.tx * sg, car.vx * 0.5 + jit(14), 2 + Math.random() * 7, car.vz * 0.5 + jit(14), 0.5, 1, 0.75, 0.25, 22); }
     else if (car.rub && sp > 8) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 3; i++) emit(car.x - s.tz * sg, carY + 0.4, car.z + s.tx * sg, car.vx * 0.6 + jit(5), 1 + Math.random() * 4, car.vz * 0.6 + jit(5), 0.35, 1, 0.75, 0.25, 22); } // continuous friction: finer spray than the impact
@@ -1291,7 +1291,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const car = vu.car, v = Math.hypot(car.vx, car.vz), g = car.manual ? car.gear : shownGear(M, v, vu.gear), up = Math.sign(g - vu.gear); vu.gear = g; // +1 gear up, -1 gear down
     vu.shiftT = up ? 0.25 : Math.max(0, vu.shiftT - dt);
     let tgt = car.manual ? car.rpm / CARD.red : car.air && gas ? 1 : Math.min(1, Math.max(shownRpm(M, v, g), g === 0 && gas ? 3500 : 0) / CARD.red); // in the air the engine revs freely; in 1st the clutch slips, as in sim.js
-    if (state === 'count' && gas) tgt = 0.8 + 0.05 * Math.sin(performance.now() / 22); // rev limiter on the grid
+    if (state === 'count') tgt = Math.max(shownRpm(M, 0, 0) / CARD.red, vu.rev * 0.97 + (vu.rev > LAUNCH.hi ? 0.03 * Math.sin(performance.now() / 22) : 0)); // on the grid: the revs of the drag start
     vu.rpm += (tgt - vu.rpm) * Math.min(1, dt * 14); vu.load += ((vu.shiftT > 0 ? 0 : gas) - vu.load) * Math.min(1, dt * 12); vu.spool += ((gas ? vu.rpm : 0) - vu.spool) * Math.min(1, dt * 2.5);
     return up;
   }
@@ -1440,7 +1440,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     cup = false; if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
     if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1; back in a race under way, the laps already timed
     if (race) race.cars.forEach((c, i) => { c.k = i < nj ? (i ? 2 + i : -1) : i - nj; }); // rank of each car in OPP and opps: player 2 takes the last model, the rivals the first ones
-    const onlyMap = race ? null : newCar(T); VIEWS.forEach((vu, i) => { follows(vu, race ? race.cars[i] : onlyMap); vu.gear = 0; vu.splitMsg = null; }); VIEWS[0].self.manual = manual1(); // (outside a race, a mode without rivals started with two players: both views follow the single car)
+    const onlyMap = race ? null : newCar(T); VIEWS.forEach((vu, i) => { follows(vu, race ? race.cars[i] : onlyMap); vu.gear = vu.rev = 0; vu.splitMsg = null; }); VIEWS[0].self.manual = manual1(); // (outside a race, a mode without rivals started with two players: both views follow the single car)
     state = 'count'; count = 3; shown = 0; tTraffic = 0; acc = 0; dmgReset(); SOUND.drawStation(); touchPause(); // (turned to portrait while loading)
     spike = null; spikeT = 0; said.clear(); if (race && isRaceMode() && VIEWS.length === 1 && !demo && !online()) { const r = race.cars.filter(c => c.k >= 0 && c.k < 3); peakAt(r[Math.random() * r.length | 0], 'grid'); }
   }
@@ -1804,6 +1804,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mode === 'tourAll' && state === 'count') tag('MANCHE ' + (tnOu().handle + 1) + '/' + EVENING.length + ' · ' + M.hour, cx, 88, C); // the time of night at which the round is run
     if (online() && (NET.lost || state === 'race' && NET.still || state === 'count' && !NET.started)) tag(NET.lost ? 'CONNEXION PERDUE : REPRISE EN COURS' : 'EN ATTENTE DES AUTRES JOUEURS', cx, 104, Y);
     if (state === 'count' && shown || goT > 0) { const s = goT > 0 ? 'GO' : String(shown); R(hg, HU.backdrop, cx - 20 - s.length * 30, 66, 40 + s.length * 60, 78); txt(s, cx + 4, 74, 64, Y, 'center', 3); } // on a backdrop, at the top: neither the gantry nor the cars pass behind
+    const good = vu.rev >= LAUNCH.lo && vu.rev <= LAUNCH.hi, GREEN = '#30ff60'; // drag start: the revs to hold in the green, then how it went
+    if (state === 'count' && shown && !demo && !AUTO) { const x = cx - 80, r = k => Math.round(160 * k); R(hg, HU.backdrop, x - 6, 146, 172, 30); R(hg, '#30303c', x, 151, 160, 8); R(hg, '#1c7a38', x + r(LAUNCH.lo), 149, r(LAUNCH.hi) - r(LAUNCH.lo), 12); R(hg, '#7a1c28', x + r(LAUNCH.hi), 151, 160 - r(LAUNCH.hi), 8);
+      R(hg, good ? GREEN : vu.rev > LAUNCH.hi ? RD : Y, x, 153, r(vu.rev), 4); R(hg, '#ffffff', x + r(vu.rev) - 1, 148, 2, 14); txt('RÉGIME DANS LE VERT', cx, 165, 8, good ? GREEN : Y, 'center'); }
+    else if (goT > 0 && vu.rev >= LAUNCH.lo) tag(good ? 'DÉPART PARFAIT' : 'PATINAGE', cx, 148, good ? GREEN : RD);
     if (result && state !== 'title' && !(race && finished) && (result.T -= dt) > 0) { // result of the lap just completed, without stopping the race
       tag('TOUR ' + result.n + '  ' + fmt(result.t), cx, 28, Y); if (result.pos) tag('PLACE ' + result.pos + '/' + result.of, cx, 44, C); else tag(result.void ? 'NON COMPTÉ' : result.first ? 'PREMIER TEMPS' : result.rec ? 'NOUVEAU RECORD' : '+' + result.diff.toFixed(2) + ' S', cx, 44, result.rec ? C : RD);
       const b = result.b, m = medal(result.t), L = [];
@@ -1829,9 +1833,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (!ses.raceEnd) txt(VIEWS.length > 2 ? "D'AUTRES JOUEURS ROULENT ENCORE" : "L'AUTRE JOUEUR ROULE ENCORE", cx, 200, 8, C, 'center');
     }
     if (spike && state !== 'title' && (spike.T -= dt) > 0) { // a rival's line, radio-style: a line without background, black outline, name in its colour; fades out over the last half second
-      hg.globalAlpha = Math.min(1, spike.T * 2); castiron('8px ' + PS); const n = tr(spike.n) + ' ', wn = hg.measureText(n).width, x = Math.round(cx - (wn + hg.measureText(tr(spike.s)).width) / 2);
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) { txt(n, x + dx, 166 + dy, 8, '#000'); txt(spike.s, x + wn + dx, 166 + dy, 8, '#000'); } // black outline: readable without background
-      txt(n, x, 166, 8, spike.c); txt(spike.s, x + wn, 166, 8, '#fff'); hg.globalAlpha = 1; }
+      hg.globalAlpha = Math.min(1, spike.T * 2); castiron('8px ' + PS); const n = tr(spike.n) + ' ', wn = hg.measureText(n).width, x = Math.round(cx - (wn + hg.measureText(tr(spike.s)).width) / 2), y = state === 'count' ? 181 : 166; // under the revs of the start
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) { txt(n, x + dx, y + dy, 8, '#000'); txt(spike.s, x + wn + dx, y + dy, 8, '#000'); } // black outline: readable without background
+      txt(n, x, y, 8, spike.c); txt(spike.s, x + wn, y, 8, '#fff'); hg.globalAlpha = 1; }
     if ((spikeT -= dt) < 0) spikeT = 0;
     if (demo) { // demo mode: the time and the map, and the invitation to take back control
       R(hg, 'rgba(8,8,12,.7)', 0, 132, HW, 34); txt('DÉMO · ' + M.hour + ' · ' + M.label, cx, 137, 8, C, 'center'); if ((performance.now() / 500 | 0) % 2) txt('APPUIE SUR UNE TOUCHE', cx, 151, 8, Y, 'center');
@@ -1926,7 +1930,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const real = state === 'pause' ? 0 : clamp((now - last) / 1000 || 0, 0, 0.1), dt = slowT > 0 ? real * (1 - 0.7 * Math.min(1, slowT / 0.25)) : real; slowT -= real; last = Math.max(last, now); // paused, time stops, the image stays
     if (state === 'count') {
       count = online() ? NET.countdown() : count - dt; const k = Math.ceil(count); // one second per digit; online, shared, and 4 while waiting for someone
-      if (count <= 0) { state = 'race'; goT = 0.8; SOUND.beep(880); SOUND.crash(); }
+      if (count <= 0) { state = 'race'; goT = 0.8; SOUND.beep(880); SOUND.crash(); if (!race) launch(VIEWS[0].self, T, VIEWS[0].rev); if (VIEWS.some(vu => vu.rev >= LAUNCH.lo && vu.rev <= LAUNCH.hi)) SOUND.boost(); } // (in a race stepRace does it, for everyone)
       else if (k !== shown && k < 4) { shown = k; SOUND.beep(440); }
     }
     if (goT > 0) goT -= dt;
@@ -1936,6 +1940,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
       const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.back || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, race ? [] : trucks()) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
+      if (state === 'count' && count < 3) vu.rev = clamp(vu.rev + (k.gas > 0.3 ? dt / 1.1 : -dt / 0.9), 0, 1); else if (race && race.t < LAUNCH.late) vu.inp.rev = vu.rev; // throttle pressed as the 1 comes up: in the green at GO
       vu.gas = state === 'count' ? k.gas : vu.inp.gas; vu.hit = vu.bump = vu.land = 0;
     }
     if (!two() && !ses.raceEnd && !VIEWS[0].finished) VIEWS[0].self.manual = manual1(); // the touch screen comes and goes during a race; past the finish the autopilot shifts by itself

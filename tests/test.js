@@ -78,6 +78,16 @@ assert(c.yaw > 0, 'steering must not reverse the skid');
 assert(c.nitro > 0.02 && c.nitro < 0.5, 'a held skid must fill the nitro gauge, gradually: ' + c.nitro);
 { const j = c.nitro, v = c.vf; run(c, I(0, 1), H); assert(!c.drift && !c.boost && c.nitro === j && c.vf < v + 0.2, 'coming out of a skid must no longer push on its own'); }
 
+// ---------- drag start: the revs held at GO give the speed of the launch; never a standstill, and one launch only ----------
+{
+  const go = (rev, k = 1) => { const R = newRace(T, 1, AI_LVL, 0, { launch: true, diff: DIFF[k] }); stepRace(R, { ...I(0, 1), rev }, H); return R; }, v = rev => go(rev).cars[0].vf, [none, low, good, over] = [0, 0.5, 0.8, 1].map(v);
+  assert(none > 5 && low > none + 3 && good > low + 3 && over > none && over < low + 3, `speeds of the launch: ${[none, low, good, over]}`);
+  const late = go(0); run2(late, 0.3, 0); const slow = late.cars[0].vf; run2(late, H, 0.8); const up = late.cars[0].vf - slow; run2(late, 0.2, 0.8); assert(up > 15 && late.cars[0].vf < slow + up + 5, 'revs that arrive late (online) still count, once: ' + up);
+  const tooLate = go(0); run2(tooLate, 2, 0); const w = tooLate.cars[0].vf; run2(tooLate, H, 0.8); assert(tooLate.cars[0].vf < w + 1, 'long after GO, revs give nothing');
+  for (const k of [0, 1, 2]) assert(go(0, k).cars.slice(1).every(c => c.vf > 5), 'the rivals launch too'); assert(newRace(T).cars.every(c => c.vx === 0), 'nothing moves before GO');
+  function run2(R, t, rev) { for (let i = 0; i < t / H - 0.5; i++) stepRace(R, { ...I(0, 1), rev }, H); }
+}
+
 // ---------- nitro: a gauge (c.nitro, 0 to 1) that the player spends with the nitro control ----------
 {
   const straight = (nitro, gauge, sec = 5) => { const c = newCar(T); c.nitro = gauge; run(c, { ...I(0, 1), nitro }, sec); return c; }, gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -517,7 +527,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   B.mo.set(A.mo); B.moT = A.moT; // (the drying line travels apart, less often)
   for (let i = 0; i < 60; i++) { stepRace(A, [I(0, 1), null], H); stepRace(B, [I(0, 1), null], H); } // and nothing the physics needs was left out: both races go on alike
   B.cars.forEach((c, i) => assert(Math.hypot(c.x - A.cars[i].x, c.z - A.cars[i].z) < 1e-6, 'the copy drives on like the original, car ' + i));
-  assert.deepStrictEqual(NET.clean({ steer: 9, gas: -1, brake: 'x', hand: 1, nitro: 0, cheat: 1 }), { steer: 1, gas: 0, brake: 0, hand: true, nitro: false, back: false });
+  assert.deepStrictEqual(NET.clean({ steer: 9, gas: -1, brake: 'x', hand: 1, nitro: 0, cheat: 1 }), { steer: 1, gas: 0, brake: 0, hand: true, nitro: false, back: false, rev: 0 });
   assert(NET.clean('x') === null && NET.clean(null) === null, 'invalid input: the autopilot');
   console.log('OK  online: state packed and set, the race goes on alike; input bounded');
 }
