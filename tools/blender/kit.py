@@ -31,6 +31,13 @@ def box(w, d, h, at, rz=0): # w along x, d along y, h up, `at` = centre
     for v in bm.verts: x, y, z = v.co.x * w, v.co.y * d, v.co.z * h; v.co = Vector((x * c - y * s + at[0], x * s + y * c + at[1], z + at[2]))
     return bm
 def bevel(bm, w=.04): return bake(obj(bm), ('BEVEL', dict(width=w, segments=1, limit_method='ANGLE', angle_limit=.6)), ('TRIANGULATE', {}))
+def prism(P, y0, y1): # a flat outline [(x, z), ...] given a thickness along y; it may be hollow (concave)
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y0, z)) for x, z in P]); r = bmesh.ops.extrude_face_region(bm, geom=[f]); [setattr(v.co, 'y', y1) for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
+    bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
+def lathe(P, n, at=(0, 0, 0), turn=0): # a profile [(radius, z), ...] turned round the vertical; a radius of 0 closes the shape
+    bm = bmesh.new(); R = [[bm.verts.new((at[0] + math.cos(turn + i / n * math.tau) * r, at[1] + math.sin(turn + i / n * math.tau) * r, at[2] + z)) for i in range(n)] for r, z in P]
+    for a, b in zip(R, R[1:]): [bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); return bm
 def outcrop(seed, blocks): # a rock split along big planes: one main block and fallen ones, beds nearly horizontal. Then fitted into 1 x 1 x 1: the placement gives the real size
     rnd = random.Random(seed); bms = []
     for r, s, at, n in blocks:

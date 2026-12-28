@@ -269,6 +269,9 @@
       "rome": [
         "src/maps/rome/shapes-rome-blender.js",
         "src/maps/rome/shapes-rome-sculpt.js",
+        "src/maps/rome/shapes-romecity-blender.js",
+        "src/maps/rome/shapes-romecity-sculpt.js",
+        "src/maps/rome/textures-rome.js",
         "src/maps/rome/chariot-rome.js",
         "src/maps/rome/scenery-rome.js"
       ]

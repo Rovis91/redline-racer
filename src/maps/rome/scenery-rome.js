@@ -92,7 +92,11 @@
       // all the boxes of one colour in one mesh: a draw call per colour instead of one per building
       for (const L of lots.values()) { const G = L.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; h.scene.remove(m); return q.applyMatrix4(m.matrix); }), g = new THREE.BufferGeometry();
         for (const k in G[0].attributes) { const A = G.map(q => q.attributes[k].array), a = new Float32Array(A.reduce((n, b) => n + b.length, 0)); A.reduce((o, b) => (a.set(b, o), o + b.length), 0); g.setAttribute(k, new THREE.BufferAttribute(a, G[0].attributes[k].itemSize)); } h.scene.add(new THREE.Mesh(g, L[0].material)); }
-      h.scene.userData.skin = {}; // read by pages/gallery.html once the shapes exist
+      // the materials of the finished scenery, by zone of its shapes: nothing uses them on the circuit until the layout is approved
+      { const VC = { vertexColors: true }, of = (name, ...a) => h.mat(name, VC, ...a), cloth = c => h.mat('matiereRome', { ...VC, ...DS }, c, 0.12);
+        h.scene.userData.skin = { trav: of('travertineRome'), marble: of('marbleRome'), frieze: of('friezeRome'), plaster: of('enduitRome'), plaster2: of('enduitRome', '#c98468'), dado: of('soubassementRome'), brick: of('briqueRome'), tile: of('tuileRome'), dark: of('ombreRome'), shaft: of('canneluresRome'), water: of('bassinRome'), wood: of('boisRome'), straw: of('matiereRome', '#cfae62', 0.3), cloth: h.mat('velumRome', { ...VC, ...DS }), sail: h.mat('velumRome', { ...VC, ...DS }, '#c8503a'),
+          leaf: of('feuillageRome'), flower: of('feuillageRome', '#d8628a'), flame: h.mat('matiereRome', { ...VC, emis: 1 }, '#ffb040', 0.3), tunic: cloth('#e2d4b4'), toga: cloth('#eee6d4'), cloak: cloth('#a83a34'), paintRed: cloth('#a83226'),
+          ...Object.fromEntries(Object.entries({ white: '#e6dfd0', stone: '#d0bf9a', gold: '#d9a83a', iron: '#6a6c70', lead: '#8c8a84', granite: '#a8705e', ochreStone: '#cf9c4e', clay: '#b8683e', bark: '#7a5a42', rope: '#a88a58', skin: '#c08a62', hair: '#3a2418', leather: '#5a3820', ox: '#d8ccb4', hide: '#8a6444', fruit: '#e08a34', grape: '#5c3458', rock: '#a8967a' }).map(([z, c]) => [z, of('matiereRome', c)])) }; } // read by pages/gallery.html
       return () => { };
     }
   });
