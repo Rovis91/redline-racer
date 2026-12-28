@@ -1081,7 +1081,7 @@
     lune: [track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36), themes.lune, relocated.mayak],
     autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
-  RADIO.rome = [themes.rome, ...RADIO.perse]; // after its own theme, the plucked strings of the Royal Road: the closest to a lyre
+  RADIO.rome = [track('gladius', 'GLADIVS 136', '92.3', 'WAR-DRUM BEAT', 136, 40), track('nero', 'NERO 148', '98.6', 'BRASS SYNTHWAVE', 148, 40), track('lyra', 'LYRA 126', '105.7', 'LYRE HOUSE', 126, 40), themes.rome];
 
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
