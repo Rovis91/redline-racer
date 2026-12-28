@@ -64,6 +64,7 @@
     // maps
     'VILLE A PLEIN REGIME': 'FULL THROTTLE CITY', 'PREMIER METRO': 'FIRST TRAIN', 'GRAND VACARME': 'GRAND ROAR', 'NUIT BLANCHE': 'WHITE NIGHT', 'SPECIALE DES OCRES': 'OCHRE STAGE', 'LIGNE DE BAIE': 'BAYSHORE LINE', 'DESCENTE DE NUIT': 'NIGHT DOWNHILL',
     'ARENE COUVERTE · COMPLET': 'INDOOR ARENA · SOLD OUT', 'COL FERME': 'PASS CLOSED', 'AUBE': 'DAWN', '5 H 30': '5:30 AM', 'SPECIALE 7 · FIN DE JOURNEE': 'STAGE 7 · LATE AFTERNOON', 'HEURE DOREE': 'GOLDEN HOUR',
+    'PANEM ET CIRCENSES': 'PANEM ET CIRCENSES', 'ROME · 134 · 16 H 00': 'ROME · 134 AD · 4:00 PM', 'PAVES / SABLE': 'COBBLES / SAND', 'SOUFFLE': 'BREATH', 'PAS': 'WALK', 'GALOP': 'GALLOP',
     'ROUTE ROYALE': 'ROYAL ROAD', 'COUCHANT': 'SUNSET', 'BARRAGE': 'DAM', 'VIDANGE DE PRINTEMPS': 'SPRING RELEASE', '6 H 40': '6:40 AM', 'MANUSCRIT': 'MANUSCRIPT', 'LA CITE PERDUE': 'THE LOST CITY', 'MIDI': 'NOON',
     'FALAISES EGEENNES': 'AEGEAN CLIFFS', 'SIGNAL INCONNU': 'SIGNAL UNKNOWN', 'PILIERS DU CIEL': 'SKY PILLARS', 'COURONNE BRISEE': 'BROKEN CROWN', 'AVANT-POSTE LUNAIRE': 'LUNAR OUTPOST', 'AUTOROUTE ENGLOUTIE': 'SUNKEN HIGHWAY',
     '14 H 30': '2:30 PM', 'HEURE BLEUE': 'BLUE HOUR', 'PETIT MATIN': 'EARLY MORNING', 'ATLANTIQUE NORD · 17 H 30': 'NORTH ATLANTIC · 5:30 PM', 'MATIN LUNAIRE': 'LUNAR MORNING', 'VILLE EVACUEE': 'EVACUATED CITY',
@@ -76,7 +77,7 @@
     .replace(EN_RX, k => EN[k]).replace(/ : /g, ': ').replace(/(\d),(\d)/g, '$1.$2'); // "3E SUR 4" -> "3RD OF 4" ; "4,2 KM" -> "4.2 KM"
   const ordSuffix = (n, language) => translated(n + (n === 1 ? 'ER' : 'E'), language).slice(String(n).length); // the suffix of a place, drawn apart from its figure
   const HEADING_EN = { ville: ['FULL THROTTLE', 'CITY'], paris: ['FIRST', 'TRAIN'], stade: ['GRAND', 'ROAR'], givre: ['WHITE', 'NIGHT'], terre: ['OCHRE', 'STAGE'], perse: ['ROYAL', 'ROAD'],
-    egee: ['AEGEAN', 'CLIFFS'], area51: ['SIGNAL', 'UNKNOWN'], piliers: ['SKY', 'PILLARS'], volcan: ['BROKEN', 'CROWN'], lune: ['LUNAR', 'OUTPOST'], autoroute: ['SUNKEN', 'HIGHWAY'] }; // titles on two lines: the word order changes
+    egee: ['AEGEAN', 'CLIFFS'], area51: ['SIGNAL', 'UNKNOWN'], piliers: ['SKY', 'PILLARS'], volcan: ['BROKEN', 'CROWN'], lune: ['LUNAR', 'OUTPOST'], autoroute: ['SUNKEN', 'HIGHWAY'], rome: ['PANEM ET', 'CIRCENSES'] }; // titles on two lines: the word order changes
   const headingMap = (id, fr, language) => language === 'en' && HEADING_EN[id] || fr; // menu title on two lines; fr = that of the map's theme
   Object.assign(G, { EN, EN_RX, HEADING_EN, translated, ordSuffix, headingMap });
 })(typeof window !== 'undefined' ? window : globalThis);

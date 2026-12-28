@@ -912,6 +912,7 @@
   // n: cylinders (firings per two-revolution cycle); irr: force difference between cylinders and from one cycle to the next (the grain); off: timing offset of each (cross-plane V8: slightly uneven, hence the gallop); ign: ignition duration (fraction of a cycle)
   // optional: pitch = share of the heard rpm kept from half revs up (idle hardly moves; the turbo whistle follows), body = dB added at 120 Hz, lv = level, to make up for what the ear loses that low; the rivals, heard from afar, only take pitch
   const MOTOR = {
+    hooves: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1 }, // a team of horses: the engine sleeps, its beats are played by hooves()
     l4: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5 },
     l5: { n: 5, ign: 0.016, irr: 0.25, int: 90, exh: 110, ext: 90, str: 140, muf: [12, 17, 23, 29], out: 6 },
     l6: { n: 6, ign: 0.024, irr: 0.08, int: 110, exh: 125, ext: 110, str: 165, muf: [13, 19, 26, 33], out: 8, pitch: 0.7, body: 2, lv: 0.6 }, // straight six (ville): soft and round, well under the music
@@ -1029,6 +1030,13 @@ registerProcessor('engine', Moteur);`;
     const pan = AC.createPanner(); pan.panningModel = 'HRTF'; pan.distanceModel = 'linear'; pan.rolloffFactor = 0; pan.connect(V.motorFam); const g = gain(0, pan), lp = filt('lowpass', 8000, 0.7, g), eng = gain(1, lp), wh = gain(0, pan); ns.connect(filt('bandpass', 700, 0.8, wh));
     const v = { eng, g, lp, pan, wh, src: [], node: null, typ: null }; if (modOk) plug(v); return v;
   }
+  // Hooves of a team (MOTOR.hooves): gait 0 to 3 (walk, trot, gallop, charge), when the feet land in a stride, as shares of it, and strides per second. Four horses never land together: each beat is a small cluster.
+  // v.hoof: where the stride is; soft: 0 on paving (a clop), 1 on sand (a thud); d: where it comes out
+  const GAIT = [[[0, 0.25, 0.5, 0.75], 1], [[0, 0.5], 1.6], [[0, 0.14, 0.44], 2], [[0, 0.12, 0.4], 2.6]];
+  function hooves(v, dt, t, gait, x, soft, vol, d) { const [beats, rate] = GAIT[gait], a = v.hoof || 0, b = a + dt * rate * (0.9 + 0.2 * x); v.hoof = b % 1;
+    for (const p of beats) for (const q of [p, p + 1]) if (q >= a && q < b) for (let i = 0; i < (gait > 1 ? 3 : 2); i++) { const at = t + i * 0.022 + Math.random() * 0.018, l = vol * (0.6 + 0.5 * Math.random());
+      if (soft < 0.7) nz(at, 0.05, l * (1 - soft), d, 'bandpass', 900 + Math.random() * 900, 3, nbuf, 0.001); nz(at, 0.09, l * (0.7 + 0.8 * soft), d, 'lowpass', 260 + 160 * Math.random(), 1, nbuf, 0.002); osc('sine', 78 + Math.random() * 30, at, 0.07, l * 0.5, d); } }
+  const whipFx = (t = AC.currentTime, d = V.impact) => { nz(t, 0.16, 0.05, d, 'bandpass', 900, 1.2, nbuf, 0.12); nz(t + 0.17, 0.035, 0.5, d, 'highpass', 1800, 0.8, nbuf, 0.001); nz(t + 0.18, 0.12, 0.1, d, 'bandpass', 2600, 1); }; // the lash through the air, then the crack
   function klaxon(t = AC.currentTime, d = V.motorFam, notes = [155, 196], dur = 0.9, bright = 1800) { // a truck's air horn: two notes in chord, brassy, one long blast; the player's own is higher and shorter (horn)
     for (const f of notes) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(filt('lowpass', bright, 1, g)); g.connect(d);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.2); o.start(t); o.stop(t + dur + 0.25); }
@@ -1191,10 +1199,10 @@ registerProcessor('engine', Moteur);`;
     const k = Math.min(1, bump / 10); take('bump', t, HIT * (0.2 + 0.5 * k), V.impact, 1.1 - 0.2 * k); if (k > 0.6) take('wallHard', t, HIT * 0.5 * k, V.impact, 1.05);
   }
   function boostFx(t = AC.currentTime) { // nitro start: the flame catches
-    take('ignite', t, NITRO, V.impact);
+    if (M.car.engine === 'hooves') return whipFx(t); take('ignite', t, NITRO, V.impact);
   }
   function megaFx(t = AC.currentTime) { // mega boost: a lower, louder flame over a dive in the bass
-    take('ignite', t, NITRO * 1.6, V.impact, 0.7); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('ignite', t, NITRO * 1.6, V.impact, 0.7); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
   }
   const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
@@ -1223,16 +1231,17 @@ registerProcessor('engine', Moteur);`;
       k(v.vm.gain, 1, 0.05); k(v.vp.gain, 1, 0.05);
       // engine (under the music): timbre of its architecture, brighter and rougher under load, dark when lifting off; contact breaker, turbo, gears, backfires
       if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro makes no noise of its own: no blow-off valve in the two seconds after it
-      if (j.up || j.down) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
-      const P = MOTOR[CARD.engine] || MOTOR.l6;
+      const P = MOTOR[CARD.engine] || MOTOR.l6; if (P.hoof) sleep(v, 1);
+      if ((j.up || j.down) && !P.hoof) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
+      if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.1 + 0.07 * load, v.motorFam); }
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
       v.airS = c.air ? (v.airS || 0) + dt : 0; const fly = TH.vacuum && v.airS > 0.25; // th.vacuum (lune): after a quarter of a second in the air the cabin falls silent, the engine drops to a murmur (the tyres are already cut in the air)
-      k(v.out.gain, (0.045 + 0.04 * load + 0.023 * rpm) * (P.lv || 1) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // level with the music
+      k(v.out.gain, P.hoof ? 0 : (0.045 + 0.04 * load + 0.023 * rpm) * (P.lv || 1) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // level with the music
       const li = j.gas && rpm > 0.985 && !topGear(j) ? 0.5 : 0; /* no stutter flat out in top gear: some maps hold it for most of the lap */ k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
       const tb = CARD.turbo ? j.spool : 0; k(v.tw.frequency, (900 + 2600 * tb) * (P.pitch || 1), 0.1); k(v.twG.gain, 0.005 * tb * tb * (0.25 + 0.75 * load), 0.1);
-      if (v.gas && !j.gas && racing) { if (rpm > 0.55 && j.spool > 0.5 && !spent) backfire(j.spool, t, v.motorFam); if (tb > 0.4 && !spent) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
-      if (j.gas || !racing) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second
+      if (v.gas && !j.gas && racing && !P.hoof) { if (rpm > 0.55 && j.spool > 0.5 && !spent) backfire(j.spool, t, v.motorFam); if (tb > 0.4 && !spent) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
+      if (j.gas || !racing || P.hoof) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second
       v.gas = j.gas;
       if (racing && j.dmgP > 0.3 && j.sp > 3 && Math.random() < dt * (3 + 12 * j.r) * (j.dmgP - 0.3)) nz(t + Math.random() * 0.02, 0.012, 0.03 * j.dmgP, v.motorFam, 'bandpass', 2500 + Math.random() * 2500, 6, mbuf, 0.001); // rattle: a loose part knocking
       // rolling: depending on the ground under the car (c.ground, see SURF in sim.js), cut in the air
@@ -1249,7 +1258,7 @@ registerProcessor('engine', Moteur);`;
     }
     const w = still ? 0 : clamp((r - 0.2) / 0.8, 0, 1) * (1 - tun) * (TH.vacuum ? 0 : 1); // th.vacuum (lune): no air, no wind roar
     const ru = e.ru || 0; k(windL.gain, 0.05 * w * w * (1 + ru), 0.2); k(windG.gain, 0.035 * w ** 3 * (1 + 2 * ru), 0.2); k(windF.frequency, 500 + 1300 * r + 600 * ru, 0.3); // wind: rises with speed, cut in a tunnel; r is full long before the peak of a fast map, the speed effect (e.ru) carries it on
-    k(nitroG.gain, racing && !still && car.boost > 0 ? NITRO * 0.45 : 0, car.boost > 0 ? 0.08 : 0.1); // it dies down, without a purge
+    k(nitroG.gain, racing && !still && car.boost > 0 && CARD.engine !== 'hooves' ? NITRO * 0.45 : 0, car.boost > 0 ? 0.08 : 0.1); // it dies down, without a purge
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
     k(scrapeF.frequency, snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // along a snowdrift: a muffled hiss, not metal
@@ -1308,7 +1317,8 @@ registerProcessor('engine', Moteur);`;
       if (!o || still) { k(v.g.gain, 0, 0.15); k(v.wh.gain, 0, 0.15); sleep(v, 1); continue; }
       const P = o.lorry ? TRUCK : MOTOR[CARD.engine] || MOTOR.l6, d = Math.max(3, o.dist), dop = clamp(343 / (343 - clamp(o.vr, -150, 150)), 0.7, 1.5), a = 1 - Math.exp(-dt / 0.12);
       v.dop = v.dop ? v.dop + (dop - v.dop) * a : dop; v.oc = (v.oc || 0) + ((o.occ || 0) * (0.4 + 0.6 * (ACOUSTICS[M.id] || ACOUSTICS.attempt).intoWall) - (v.oc || 0)) * (1 - Math.exp(-dt / 0.25)); // Doppler and occlusion smoothed (the closing speed jumps from one frame to the next); on open ground, nothing really masks
-      sleep(v, (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
+      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (hoof && racing && d < 60 && o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 0.5, v.lp);
+      sleep(v, hoof || (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), (o.lorry ? o.rpm : tuned(P, o.rpm / CARD.red) * CARD.red) * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
       k(v.g.gain, (o.lorry ? 0.2 : 0.18) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);
       if (v.pan.positionX) { k(v.pan.positionX, o.lat, 0.05); k(v.pan.positionZ, -o.fwd, 0.05); } else v.pan.setPosition(o.lat, 0, -o.fwd);
@@ -1332,7 +1342,7 @@ registerProcessor('engine', Moteur);`;
     volume(fmly, v) { vol[fmly] = v; if (V[fmly]) V[fmly].gain.value = v; },
     raceEvent: () => { ambT = 0; },
     get live() { return live; },
-    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500),
+    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),
     monitor(v) { if (outG) outG.gain.value = OUT * v; }, get vu() { return vu; }, // listening bench gain: no effect on the game
     get vol() { return vol; }, get readyMs() { return readyMs; }, get recordings() { return Promise.all(Object.values(packs)); }, // recordings: those asked for so far, for the renders
     get stations() { return ST; }, get menus() { return Object.keys(MENU).filter(k => MENU[k].pad).map(menuOf); }, // menus: the menu tunes, for tools/render-music.js

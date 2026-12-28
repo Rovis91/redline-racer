@@ -211,6 +211,55 @@
       },
       form: "iiaabbccddxxccffee",
     }),
+    rome: raceTheme({ // a games day: brass fanfare, plucked lyre, war drums over a house beat
+      name: "TRIUMPHUS 132",
+      fq: "88.1",
+      genre: "BRASS HOUSE",
+      bpm: 132,
+      key: 50,
+      scl: "mineur",
+      kit: "k909",
+      drumset: {"kf": 230, "kd": 0.24, "sS": "clap2", "sV": 0.7, "hS": "tmb", "hA": "hhcp", "fill": null},
+      game: 0.45,
+      vol: 1.2,
+      pump: 0.6,
+      pumpT: 0.12,
+      drive: 0,
+      eq: [1, 1500, -1, 2],
+      rev: 0.2,
+      echo: [3, 0.2],
+      cO: -12,
+      pan: {"b": 0, "c": -0.2, "a": 0.25, "l": 0},
+      brightness: 1.4,
+      prog: ["Dm Dm C C Bb Bb C Dm", "Gm Gm Dm Dm Bb C Dm Dm"],
+      k: ["x...x...x...x...|x...x...x..xx...", "x...x..xx...x...|x...x...x...x..x", "x.......x..x....|x..x....x......."],
+      s: ["....c.......c...", "....c.......c...|....c.......c..c", "....r.......r..."],
+      h: ["..x...x...x...x.", "x.x.x.x.x.x.x.x.", "x...x...x...x..."],
+      p: ["1..1..2.1..1..3.|1..1..2.1.1.2.3.", "1.......1..1....|1.......1...2.3."],
+      b: [
+        "bString",
+        "0 - - - . . 0 - 0 - - - . . 7 -",
+        "0 - . 0 . . 7 - 0 - . 0 . . 12 -",
+        "0 - - - - - 7 - 0 - - - - - 12 -",
+      ],
+      a: ["santour", "0.2.4.2.0.2.4.2.", "0124012401240124"],
+      c: ["brassStab", "x..x..x.........|x..x..x...x.....", "x.......x.......", "x..x..x...x..x.."],
+      l: [
+        "ldBrass",
+        "12 - - 12 19 - - - 19 - 17 - 15 - - - | 14 - - - 12 - - - 7 - - - - - - - | 10 - - 10 17 - - - 17 - 19 - 14 - - - | 17 - - - 14 - - - 10 - - - - - - - | 12 - - 12 20 - - - 20 - 19 - 17 - - - | 19 - - - 17 - - - 15 - - - 12 - - - | 14 - - - 17 - - - 22 - - - 19 - - - | 24 - - - - - - - 19 - - - . - - -",
+        "17 - - - 20 - - - 24 - - - 22 - 20 - | 22 - - - - - 20 - 17 - - - - - - - | 19 - - - 15 - - - 12 - - - 15 - 17 - | 19 - - - - - - - 12 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 14 - - - 17 - - - 22 - - - 20 - - - | 19 - - - - - 17 - 15 - - - 14 - - - | 12 - - - - - - - . - - - . - - -",
+      ],
+      mx: {"k": 1.05, "b": 1.1, "s": 0.65, "h": 0.5, "p": 0.9, "c": 0.7, "a": 0.8, "l": 0.8},
+      sec: {
+        i: "k0 s0 h0 p1 b0 a0",
+        a: "k0 s0 h0 p0 b0 a0 c1",
+        b: "k1 s1 h1 p0 b1 a1 c0",
+        c: "k1 s1 h1 p0 b1 c0 l0",
+        x: "k2 s2 h2 p1 b2 a0 l1 P1",
+        e: "k1 s1 h1 p0 b1 a1 c2 l1 P1",
+      },
+      form: "iaabbccxxeeccxeecc",
+    }),
     egee: raceTheme({
       name: "MELTEMI 140",
       fq: "91.2",
@@ -1032,6 +1081,7 @@
     lune: [track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36), themes.lune, relocated.mayak],
     autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
+  RADIO.rome = [themes.rome, ...RADIO.perse]; // after its own theme, the plucked strings of the Royal Road: the closest to a lyre
 
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
@@ -1300,7 +1350,8 @@
   // The blocks themselves are untouched (their sessions edit them); the loop closes just above "const q", where the map asked for (asked) is selected again. NEW: id -> [label, title on two lines, rivals, line under the title], which replace what the block says (the game is written in French, lang.js translates).
   const NEW = { egee: ['FALAISES ÉGÉENNES', ['FALAISES', 'ÉGÉENNES'], ['NIKOS', 'ELENI', 'YANNIS'], 'CYCLADES · 14 H 30'], area51: ['SIGNAL INCONNU', ['SIGNAL', 'INCONNU'], ['WADE', 'RHONDA', 'CODY'], 'NEVADA · HEURE BLEUE'],
     piliers: ['PILIERS DU CIEL', ['PILIERS', 'DU CIEL'], ['WEI', 'MEILIN', 'BO'], 'HUNAN · PETIT MATIN'], volcan: ['COURONNE BRISÉE', ['COURONNE', 'BRISÉE'], ['SIGRUN', 'EINAR', 'FREYA'], 'ATLANTIQUE NORD · 17 H 30'],
-    lune: ['AVANT-POSTE LUNAIRE', ['AVANT-POSTE', 'LUNAIRE'], ['GENE', 'VALYA', 'DEKE'], 'MATIN LUNAIRE · 1978'], autoroute: ['AUTOROUTE ENGLOUTIE', ['AUTOROUTE', 'ENGLOUTIE'], ['NOE', 'MAYA', 'ELIAS'], 'VILLE ÉVACUÉE · HEURE DORÉE'] }, asked = id;
+    lune: ['AVANT-POSTE LUNAIRE', ['AVANT-POSTE', 'LUNAIRE'], ['GENE', 'VALYA', 'DEKE'], 'MATIN LUNAIRE · 1978'], autoroute: ['AUTOROUTE ENGLOUTIE', ['AUTOROUTE', 'ENGLOUTIE'], ['NOE', 'MAYA', 'ELIAS'], 'VILLE ÉVACUÉE · HEURE DORÉE'],
+    rome: ['PANEM ET CIRCENSES', ['PANEM ET', 'CIRCENSES'], ['DIOCLES', 'FLAVIA', 'SCORPUS'], 'ROME · 134 · 16 H 00'] }, asked = id;
   for (id in NEW) { G.MAP_DEF = null; // the next line is then a no-op kept in place (a buffer line for merges): the block of this id sets G.MAP_DEF
   G.MAP_DEF = G.MAP_DEF || G.MAPS.find(m => m.id === id) || G.MAPS[0];
   // Sky Pillars (Zhangjiajie): ?map=piliers
@@ -1471,6 +1522,19 @@
         orb: { dir: [-0.5, 0.7, 0.4], col: '#fff8e0', shadows: '#fff8e0', imgSize: 200, spokes: 0.35 }, hemi: [0xdfeaff, 0xcfd6e0, 0.8], sun: [0xfff4dc, 0.72], headlights: 0, bloom: 0.015, scan: 0.05,
         chev: 1, chevK: 0.014, wallH: 0, road: ['#3a3d42', '#46494f', '#d6cfbe', '#d6cfbe', '#3a3d42', '#3a3d42', false], intoWall: ['#c9b48e', '#e6dece', '#a98c66', '#9a7e5c'], startLine: [0xd74e92, 0xf7efe0, '#f7efe0'],
         hud: { y: '#ffffff', c: '#a4e0ff', r: '#ff7a9c', backdrop: 'rgba(16,62,138,.9)', edge: { top: 'meander', round: 1 }, gauge: 'dome', split: 0, jp: 'ΓΥΡΟΣ' } } }; }
+  // PANEM ET CIRCENSES: ?map=rome. Rome under Hadrian, a games day, 16:00, the storm rising behind the low sun. The real plan of the city, shortened: every monument stands on its true side of the others. Scenery: src/maps/rome/.
+  // Order of the points: Circus Maximus (0), Palatine (11), Forum (21), Colosseum (26), Subura (33), Trajan's Column (41), Campus Martius (44), Pons Aelius (50), gardens of the Tiber (52), Tiber Island (58), the river port (61, a sunken quay in the open), Forum Boarium (66) and back into the circus through the starting gates.
+  if (id === 'rome') {
+    G.MAP_DEF = { id: 'rome', label: 'PANEM ET CIRCENSES', W: 8, camH: 3.9, wide: [[0, 10, 12], [21, 33, 10], [33, 41, 6.5], [41, 50, 9.5], [52, 58, 9], [58, 61, 7], [66, 0, 9]], shoulder: [[[14, 20, 2, 2], [44, 49, 2, 2], [52, 57, 4, 4]]],
+      surf: { backdrop: 'cobbles', zones: [[0, 11, 'terre', 0.7], [52, 58, 'terre', 0.8], [61, 66, 'damp', 0.6]] },
+      dial: [95, 244], grip: 21, sc: 1, hotList: [26, 33], sect: [26, 50], amb: [[0, 66]], lookAhead: 1,
+      // a quadriga: the figures of a small rear-driven car, four gaits for a gearbox. engine 'hooves': no engine, the horses are heard (audio.js); look.team: the horses and the driver (src/maps/rome/chariot-rome.js)
+      car: car({ label: 'QUADRIGA RUSSATA', ratios: [2.5, 1.55, 1.05, 0.78], final: 3.7, wheel: 0.28, mass: 800, idle: 1000, red: 7500, cd: 0.42, area: 1.8, tq: [0, 170, 230, 265, 290, 300, 296, 280, 236], trac: 11, sound: 1, engine: 'hooves', look: { type: 'quadriga', team: 'rome', col: 0xb8231c } }), radio: RADIO[id],
+      pts: [[46.9, 57.3, 0], [174.4, 136.3, 0], [259.4, 189, 0], [291.7, 209.1, 0], [312.9, 212.8, 0], [328.6, 202.6, 0], [330.8, 183.9, 0], [318, 166.6, 0], [268.7, 136, 0], [183.7, 83.3, 0], [130.6, 45.6, 0], [105.6, 4.3, 1.5], [112.8, -30.1, 5], [150.6, -45.5, 9.5], [207.7, -21.8, 14.5], [262.4, 3.8, 19], [306, 3.8, 22], [320.5, -27.2, 21], [291.8, -62.6, 18], [224.4, -105.7, 13], [189.4, -146.1, 9], [192.1, -184.5, 6.5], [236.1, -194.9, 5.5], [309.5, -157.6, 6], [385.5, -109.3, 10], [441.8, -67.3, 12.5], [486.6, -6.6, 8.5], [516.5, 59, 6], [576.6, 104.5, 5], [652.9, 104.7, 5], [705.1, 54.7, 5], [708.1, -22.3, 6.5], [663.3, -83, 9], [610.6, -115.6, 11], [588.8, -156.3, 13], [598.3, -202.1, 14], [581.1, -244.5, 14], [534.6, -251.1, 13], [493.2, -226.1, 12], [447.7, -224.9, 11], [401.9, -259.2, 10], [333.9, -310.8, 8.5], [249.5, -345.4, 6.5], [156.6, -385.4, 4], [72.6, -439.8, 3], [-3.8, -458.9, 3], [-64.7, -446.1, 3], [-122, -458.1, 3], [-164, -513.6, 3], [-191.3, -583.4, 4.5], [-252.5, -636.7, 8], [-341.1, -664.5, 7], [-420.1, -660.5, 4], [-476.6, -607.3, 3], [-495.9, -519.3, 3], [-491.3, -422.3, 3], [-485.7, -336.4, 3], [-467.9, -260.7, 4.5], [-423.2, -209.4, 7.5], [-355.8, -185.3, 6], [-287.4, -172.3, 7], [-227.4, -155.1, 3], [-190.2, -120.3, -0.8], [-160.3, -73.5, -3], [-113.6, -35.1, -3], [-64.7, -9.5, -1.2], [-21.1, 15.1, -0.1]],
+      th: { small: [['amphora'], ['basket'], ['sacks'], ['jar'], ['melons'], ['crates']], scenery: 'rome', bevel: 1, shoulder: ['shoulder', '#b09468', '#94784e', '#c2a87c', '#cdb78e'], gloss: 0.02, shadows: { soft: 1 }, fog: 0xd9b88a, fogD: [260, 2600], isFar: 3600, sky: [[0, '#39455e'], [0.22, '#4a5872'], [0.36, '#6f7687'], [0.44, '#b79c86'], [0.48, '#ecc48c'], [0.5, '#d9b88a'], [1, '#d9b88a']], stars: 0,
+        orb: { dir: [-0.72, 0.4, 0.5], col: '#ffe2a8', shadows: '#ffe2a8', imgSize: 260, spokes: 0.35 }, hemi: [0xa9b4d2, 0xd0b48c, 0.75], sun: [0xffd29a, 0.9], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.8, 0.66, 0.46],
+        chev: 0, wallH: 0, guardM: 0, withoutCones: 1, nObjects: 0, road: ['#8d8375', '#9a9082', '#b3a896', '#8d8375', '#9d9384', '#8d8375', false], intoWall: ['#dccba6', '#b8231c', '#a98c66', '#8a6f4e'], startLine: [0xf2e8d2, 0xb8231c, '#f2e8d2'],
+        hud: { y: '#ffd45c', c: '#f0e2c0', r: '#ff4a34', backdrop: 'rgba(74,16,18,.9)', edge: { top: 'meander', round: 1 }, gauge: 'arcade', lit: '#ffd890', gears: ['PAS', 'TROT', 'GALOP', 'CHARGE'], split: 0, jp: null } } }; }
   // Driving test track (outside MAPS: no menu, no tests, no shared records): ?map=essai&grip=1&ground=sec|mouille|neige|terre|glace&car=<id of a map>
   // Flat, 9 m half-width: straight, fast sweeper, 90° straight, tight hairpin like the pass's, straight, chicane, long bend, S run, long straight and return.
   // Scenery, radio and car (default) of the pass.
@@ -1478,7 +1542,7 @@
     { const [label, heading, rivals, sub] = NEW[id]; Object.assign(G.MAP_DEF, { label, rivals }); Object.assign(G.MAP_DEF.th.hud, { heading, over: [null, sub] }); G.MAPS.push(G.MAP_DEF); } }
   id = asked; G.MAP_DEF = G.MAPS.find(m => m.id === id) || G.MAPS[0];
   // La Tournée runs one day round, from the afternoon to the next noon: its heats in clock order, not menu order. hour: what the clock shows at the heat (demo mode follows the same order)
-  G.EVENING = [['egee', '14:30'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
+  G.EVENING = [['egee', '14:30'], ['rome', '16:00'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
     .map(([id, hour]) => Object.assign(G.MAPS.find(m => m.id === id), { hour }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {

@@ -244,6 +244,15 @@
         B2('blackM', 0.06, 0.62, 0.06, -0.62, 1.3, 0.8), B('blackM', 0.06, 0.06, 1.66, -0.62, 1.62, 0), B('blackM', 0.5, 0.28, 1.5, -0.92, 0.92, 0), // rack, toolbox
         B('blackM', 0.18, 0.16, 1.92, 2.6, 0.48, 0), B('blackM', 0.18, 0.16, 1.92, -2.56, 0.48, 0),
         B2('headlight', 0.04, 0.16, 0.3, 2.55, 0.8, 0.68), B2('fire', 0.04, 0.28, 0.12, -2.52, 0.72, 0.86), B2('carBody', 0.14, 0.1, 0.16, 0.84, 1.12, 0.98, 1)]
+    },
+    // Quadriga (Panem et Circenses): a racing chariot, a light floor between two tall wheels, a curved breastwork that falls to the rear, open at the back. The front wheels only exist for the physics (not drawn);
+    // the shell, the wheels, the horses and the charioteer are sculpted in Blender (src/maps/rome/shapes-rome-sculpt.js)
+    quadriga: {
+      above: [[-0.7, 0.42], [-0.66, 0.6], [-1.92, 0.6], [-1.96, 0.42]], low: 0.42, w: 1.24, arches: [],
+      cab: [[-0.66, 0.6], [-0.68, 1.1], [-0.74, 1.1], [-0.74, 0.6]], cabCh: 0.02, wc: 0.7, wheels: [-1.34, 1.02, 0.44, 0.1, 0.3, 0.3], doors: [-1, -1.5], plate: 0.5,
+      wheel: r => SHAPES.wheelRome(r), // carved, with real spokes
+      pieces: (B, B2, R2, E2) => [['carBody', SHAPES.shellRome(), 0, 0, 0], B('blackM', 0.09, 0.09, 1.5, -1.34, 0.44, 0), B('blackM', 0.1, 0.08, 1.1, -1.96, 0.5, 0), // the shell sculpted in Blender, the axle, the sill
+        B2('headlight', 0.05, 0.12, 0.12, -0.56, 0.98, 0.42), B2('fire', 0.05, 0.1, 0.1, -1.95, 0.62, 0.52)] // oil lamps
     }
   };
 
@@ -253,14 +262,15 @@
       const m = MODELS[K], [xr, xf, r, tw, plus = 0, plusF = 0] = m.wheels, ra = r + 0.03, w = m.w;
       const B = (zn, l, h, ww, x, y, z, unison) => [zn, boxMesh(l, h, ww), x, y, z, unison], B2 = (zn, l, h, ww, x, y, z, unison) => [B(zn, l, h, ww, x, y, z, unison), B(zn, l, h, ww, x, y, -z, unison)];
       const R2 = (zn, rr, x, y, z) => [[zn, roundTone(rr), x, y, z], [zn, roundTone(rr), x, y, -z]], E2 = (p, ww, z, ch = 0.03) => [['carBody', extru(p, ww, ch), 0, 0, z], ['carBody', extru(p, ww, ch), 0, 0, -z]];
-      const pieces = [['carBody', extru(profReport(m.above, m.low, [xr, xf], r, ra), w, 0.04), 0, 0, 0], ['carBody', extru(m.cab, m.wc, 0.11), 0, 0, 0],
-        ...[xr, xf].map(x => B('blackM', 2 * ra, ra + 0.08, w - 2 * tw - 0.12, x, r + (ra - 0.12) / 2, 0)), // wheel arches: the back, so as not to see through
+      const pieces = [['carBody', extru(profReport(m.above, m.low, m.arches || [xr, xf], r, ra), w, 0.04), 0, 0, 0], ['carBody', extru(m.cab, m.wc, m.cabCh || 0.11), 0, 0, 0],
+        ...(m.arches || [xr, xf]).map(x => B('blackM', 2 * ra, ra + 0.08, w - 2 * tw - 0.12, x, r + (ra - 0.12) / 2, 0)), // wheel arches: the back, so as not to see through
         ...m.pieces(B, B2, R2, E2).flatMap(p => Array.isArray(p[0]) ? p : [p])]; // B2, R2, E2 give a pair of parts
       const zf = w / 2 - tw / 2 - 0.05; // tyre sidewall set back from the wing
       return { zones: melt(pieces), wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above }, plan) };
     },
     // wheel: tyre and rim in one part, axis along z. The wheel's livery (textures-cars.js): the sidewall and the rim as a disc in the centre, the tread band at the bottom
-    wheelCar: (r, w) => {
+    wheelCar: (r, w, K) => {
+      if (K && MODELS[K].wheel) return MODELS[K].wheel(r); // a model with a wheel of its own
       const g = new THREE.CylinderGeometry(r, r, w, 14), uv = g.attributes.uv, n = g.attributes.normal;
       for (let i = 0; i < uv.count; i++) if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 0.84, 0.54 + (uv.getY(i) - 0.5) * 0.84); else uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 0.09);
       g.rotateX(Math.PI / 2); return g;

@@ -265,6 +265,12 @@
         "src/maps/egee/scenery-egee-balcon.js",
         "src/maps/egee/scenery-egee-descente.js",
         "src/maps/egee/scenery-egee-life.js"
+      ],
+      "rome": [
+        "src/maps/rome/shapes-rome-blender.js",
+        "src/maps/rome/shapes-rome-sculpt.js",
+        "src/maps/rome/chariot-rome.js",
+        "src/maps/rome/scenery-rome.js"
       ]
     },
     "dependencies": {

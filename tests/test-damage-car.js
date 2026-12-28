@@ -1,6 +1,6 @@
-// The breakable body of the 18 cars (damage-body.js): cutting, parts, frame. The picture itself is judged on captures (tools/plan.js <map> impacts).
+// The breakable body of the cars (damage-body.js): cutting, parts, frame. The picture itself is judged on captures (tools/plan.js <map> impacts).
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
-globalThis.THREE = THREE; globalThis.SHAPES = globalThis.SHAPES || {};
+globalThis.THREE = THREE; globalThis.window = globalThis; require('../src/render/shapes.js'); require('../src/maps/rome/shapes-rome-blender.js'); require('../src/maps/rome/shapes-rome-sculpt.js'); // the quadriga is sculpted
 require('../src/data/maps.js'); require('../src/render/shapes-cars.js'); require('../src/engine/destruction.js'); require('../src/engine/damage-body.js');
 const { breakable, KIND, REACH, STEER, NODES, N_PARTS } = DESTRUCTION, models = [...new Set(MAPS.map(m => m.car.look.type))];
 assert(models.length >= 15, 'the models of the maps are found: ' + models);

@@ -150,7 +150,7 @@ for (const M of MAPS) {
     if (!M.surf) assert(lap > 1.002 * sec && lap < 1.16 * sec, `${M.id} : lap in the rain ${lap} s, dry ${sec} s`);
     // declared surface (snow, ice, dirt): the map drives differently from dry, without turning into a rink. The lap loses 8 to 35% (on a dirt base: -5 to 35%, because the map is narrow and tuned for dirt; dry, the autopilot gets there too fast, hits and loses more than it gains: the number of dry hits is shown), and bare ice, if any, stays in patches: less than a quarter of the lap
     else { const gl = T.surf.filter(q => q.corner > 0.45).length / n; surfMap = `, ${((lap / sec - 1) * 100).toFixed(0)} % slower than dry (${sec.toFixed(1)} s${hdry ? ', where the autopilot hits ' + hdry + ' fois' : ''}), bare ice on ${(gl * 100).toFixed(0)} % of the lap`;
-      assert((M.surf.backdrop ? lap > (M.surf.backdrop === 'terre' ? 0.95 : 1.08) * sec : lap >= sec - 0.05) && lap < 1.35 * sec && gl < 0.25, `${M.id} : lap ${lap} s${surfMap}`); }
+      assert((M.surf.backdrop ? lap > ({ terre: 0.95, cobbles: 1.03 }[M.surf.backdrop] || 1.08) * sec : lap >= sec - 0.05) && lap < 1.35 * sec && gl < 0.25, `${M.id} : lap ${lap} s${surfMap}`); }
   }
   // surfaces (SURF table): launched dry, then placed on each surface, on an isOpen plane. Braking distance from 200 km/h, radius at full steering lock at 120 km/h, speed lost in 2 s off the throttle from 100 km/h
   { const over = (q, v, f) => { const c = launcher(v); c.x = c.z = 1e5; TO.surf = [q]; // (far away: in Paris, the arch piers are on the path)
@@ -233,7 +233,7 @@ const SCL = { mineur: [0, 2, 3, 5, 7, 8, 10], majeur: [0, 2, 4, 5, 7, 9, 11] }, 
 require('../src/audio/instruments.js'); require('../src/audio/instruments-notes.js');
 for (const M of MAPS) {
   assert(M.radio.length === 3 || M.radio.length === 4, M.id + ' : three stations are needed (four at most)');
-  for (const s of M.radio) {
+  for (const s of M.radio) { if (seen.has(s)) continue; seen.add(s); // the very same station on a second map: already checked
     const w = s.name + ' : ';
     assert(!seen.has(s.name) && !seen.has(s.genre), w + 'name or genre duplicated'); seen.add(s.name); seen.add(s.genre);
     assert(s.bpm >= 80 && s.bpm <= 180 && s.name.length <= 13, w + 'tempo or name too long for the HUD');

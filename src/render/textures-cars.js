@@ -25,11 +25,15 @@
   Object.assign(TEXTURES, {
     // livery of a car in the game: p = the plan of SHAPES.vehicle, col = body tint, bande = stripe tint (Viper)
     livery: (p, col, bandStrip) => [128, 128, (g, o) => {
-      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(giulia|sw22|delta|heron)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
+      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
       col = [16, 8, 0].reduce((s, d) => s | Math.round((col >> d & 255) * (1 - k) + 230 * k) << d, 0);
       const { R, veil, rand } = o, C = css(col), [xr, xf] = p.xs, ra = p.ra, belt = p.cab[0][1], beltR = p.cab[3][1], hw = p.wc / 2 - 0.11, W = p.w / 2;
       const nose = Math.max(...p.aboveBody.map(q => q[0])), tail = Math.min(...p.aboveBody.map(q => q[0]));
       R(g, C, 0, 0, 128, 128);
+      if (p.K === 'quadriga') { const Y = '#e0b040'; veil(g, 0.25, () => { rv(g, p.sideOf, -2.7, 0.62, 2.7, 0.4, '#000'); }); rv(g, p.above, -1.96, -0.62, -0.72, 0.62, '#6b4526'); // a racing chariot: the colour of the faction, bronze edges and studs, a laurel wreath on the front, a plank floor
+        for (const v of [p.av, p.ar]) { rv(g, v, -1, 1.12, 1, 1.18, Y); rv(g, v, -1, 0.6, 1, 0.64, Y); for (let z = -0.55; z < 0.6; z += 0.22) rv(g, v, z, 0.68, z + 0.05, 0.73, Y); } { const [cx, cy] = p.av(0, 0.89); g.strokeStyle = Y; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.stroke(); R(g, Y, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2); }
+        { const top = x => { const k = Math.max(0, Math.min(1, (-0.72 - x) / 0.95)); return 1.2 - 0.5 * k * k * (3 - 2 * k) + 0.1 * Math.max(0, (-1.72 - x) / 0.2); }, X = Array.from({ length: 13 }, (_, i) => -0.45 - i * 0.125); poly(g, p.sideOf, [...X.map(x => [x, top(x) + 0.06]), ...X.reverse().map(x => [x, top(x) - 0.05])], Y); } // the rail, along the edge of the shell (tools/blender/rome.py) rv(g, p.sideOf, -1.95, 0.6, -0.6, 0.64, Y); for (let x = -1.7; x < -0.8; x += 0.22) rv(g, p.sideOf, x, 0.67, x + 0.05, 0.71, Y);
+        for (let z = -0.6; z < 0.6; z += 0.15) rv(g, p.above, -1.95, z, -0.7, z + 0.02, '#1a0e06'); R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }
       if (p.K === 'delorean') veil(g, 0.1, () => { for (let y = 0; y < 128; y++) R(g, rand() < 0.5 ? '#fff' : '#000', 0, y, 128, 1); }); // unpainted brushed steel: fine streaks along the car, under everything else
       // modelling: light shoulder, darker lower body, reflection along the bonnet and roof
       veil(g, 0.14, () => { rv(g, p.sideOf, -2.7, 0.45, 2.7, p.low, '#000'); rv(g, p.av, -1.05, 0.34, 1.05, 0, '#000'); rv(g, p.ar, -1.05, 0.34, 1.05, 0, '#000'); });
@@ -122,6 +126,7 @@
       const { R, veil } = o, cx = 32, cy = 29.5, rj = 19;
       R(g, '#141416', 0, 0, 64, 64); for (let x = 0; x < 64; x += 4) R(g, '#08080a', x, 58, 2, 6); // rubber and grooves: the rotation can be read
       const disc = (r, c) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = c; g.fill(); };
+      if (K === 'quadriga') { disc(27, '#3a3026'); disc(25.5, '#7a4c26'); disc(20, '#1c140c'); g.strokeStyle = '#b8863c'; g.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * 21, cy + Math.sin(a) * 21); g.stroke(); } disc(6, '#e0b040'); disc(3, '#5a3a1a'); return; } // eight wooden spokes, an iron tyre
       disc(26, '#1a1a1e'); veil(g, 0.4, () => { g.strokeStyle = '#3a3a40'; g.beginPath(); g.arc(cx, cy, 23, 0, 7); g.stroke(); });
       disc(rj + 1, '#9a9ca4'); disc(rj - 1, '#26262c'); R(g, '#6a2024', 41, 20, 3, 5); // rim well, disc and caliper
       const c = { buggy: '#f0f0ec', berlinette: '#d8c890', groupeb: '#d4b050', pickup: '#b0b2b8', delorean: '#a8aab2', molab: '#c8c4b4', giulia: '#d8d8dc', sw22: '#d4b050', delta: '#f0f0ec', heron: '#b0b2b8' }[K] || (K === 'onca' ? '#e2ddcc' : K === 'peykan' ? '#e4dcc8' : K === 'r5' ? '#d8d8dc' : K === 'gts' ? '#c8cad0' : K === 'fd' ? '#b8bac2' : K === 'a80' ? '#a8aab2' : '#7a7c84');

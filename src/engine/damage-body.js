@@ -9,7 +9,7 @@
   const KIND = { tray: 5, back: 6 }; // 0: ordinary; 1 to 4: a window [front, rear, side z < 0, side z > 0]; tray: the dark bottom behind a panel, seen once it opens; back: the inner face of a panel
   const STEER = 0.45; // rad: how far the front wheels turn, as drawn by game.js
   const REACH = 0.42; // m: the furthest a point of the body moves
-  const LACKS = { bonnet: /^molab$/, boot: /^(buggy|pickup|bison|molab)$/, doors: /^(buggy|molab)$/ }; // open beds, bare engine, sealed pod: the profile alone does not tell
+  const LACKS = { bonnet: /^(molab|quadriga)$/, boot: /^(buggy|pickup|bison|molab|quadriga)$/, doors: /^(buggy|molab|quadriga)$/ }; // open beds, bare engine, sealed pod: the profile alone does not tell
   const NAMES = ['body', 'bumperF', 'bumperR', 'bonnet', 'boot', 'doorL', 'doorR', 'wingFL', 'wingFR', 'wingRL', 'wingRR', 'spoiler', 'roof', 'mirrorL', 'mirrorR', 'lampL', 'lampR', 'tailL', 'tailR', 'board'], N_PARTS = NAMES.length; // L: z < 0
 
   function breakable(THREE, VO) {

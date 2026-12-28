@@ -52,6 +52,8 @@
       R(g, c, x + 1, y - 2, 1, 2); R(g, c, x + 2, y - 3, 2, 1); R(g, c, x - 1, y - 2, 2, 1); } },
     basalt: { n: 14, w: 9, off: '#403c46', top: (f, i) => 13 + 28 * f + pebble(i) * 1.6, skin: (g, x, y, w, h, on, c) => { // six-sided columns, fire inside
       R(g, c, x, y + 1, w - 1, h - 1); R(g, c, x + 1, y, w - 3, 1); R(g, on ? 'rgba(255,240,170,.75)' : 'rgba(255,255,255,.14)', x + 1, y, w - 3, 2); R(g, 'rgba(0,0,0,.32)', x + w - 3, y + 2, 2, h - 2); R(g, 'rgba(0,0,0,.45)', x, y + 13, w - 1, 1); } },
+    arcade: { n: 14, w: 9, off: '#5a3430', top: f => f < 0.36 ? 17 : f < 0.7 ? 32 : 47, skin: (g, x, y, w, h, on, c) => { // an amphitheatre: storeys of arches that light up, one more storey as the horses warm up
+      R(g, c, x, y, w, h); for (let q = y; q < H; q += 15) { R(g, on ? '#fff6dc' : '#74443c', x, q, w, 2); R(g, on ? '#7a2a18' : '#2c1418', x + 2, q + 6, 5, 9); R(g, on ? '#7a2a18' : '#2c1418', x + 3, q + 5, 3, 1); } R(g, 'rgba(0,0,0,.3)', x + w - 1, y + 2, 1, h - 2); } },
     stairs: { n: 14, w: 9, off: '#34365c', top: f => 8 + 36 * f, skin: (g, x, y, w, h, on, c, i) => { // the great stairway: a tread, and a guard on every other step
       R(g, c, x, y, w, h); R(g, on ? '#fff2c0' : '#3a3a58', x, y, w, 1); R(g, 'rgba(0,0,0,.35)', x + w - 1, y + 1, 1, h - 1); for (let q = y + 7; q < H; q += 7) R(g, 'rgba(0,0,0,.28)', x, q, w, 1);
       if (i % 2) { R(g, c, x + 3, y - 4, 3, 4); R(g, c, x + 4, y - 5, 1, 1); } } },
