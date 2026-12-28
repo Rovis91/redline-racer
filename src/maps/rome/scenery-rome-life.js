@@ -1,0 +1,21 @@
+// "rome": what moves and sounds in the city, called by scenery-rome.js after the districts: the spectators of the circus, the mill, barges on the Tiber, gulls, the smoke of the altars. Pure scenery: nothing collides, nothing depends on the race.
+// All motion runs on the sum of dt: pause freezes it. What moves carries userData.dyn = 1 and stays out of the packed blocks.
+(window.ROME = window.ROME || {}).life = ({ h, g, THREE, S, N, MAT, zone, xz, AXIS, RIVER, TIBER, near }) => {
+  const { insts } = PLACERS, D = new THREE.Object3D(), TAU = Math.PI * 2; D.rotation.order = 'YXZ'; let T = 0, up = 0, pos = 0, seen = null;
+  const batch = (label, n) => { const l = insts(h, label, MAT, Array.from({ length: n }, () => [0, -99, 0])); for (const m of l) { m.userData.dyn = 1; m.castShadow = false; } return l; }, move = (ms, k, x, y, z, ry, rx = 0, rz = 0, s = 1) => { D.position.set(x, y, z); D.rotation.set(rx, ry, rz); D.scale.setScalar(s); D.updateMatrix(); for (const m of ms) m.setMatrixAt(k, D.matrix); }, done = ms => { for (const m of ms) m.instanceMatrix.needsUpdate = true; };
+  // the wheel of the mill, at the end of its two brackets
+  const F = ROME.mill, wheel = batch('roueMoulinRome', 1), c = Math.cos(F.ry), s = Math.sin(F.ry), W = [F.x + 5 * c + 4.6 * s, F.y + 3.4, F.z - 5 * s + 4.6 * c];
+  // two barges going down the river, one behind the other, and back to its top out of sight
+  const L = TIBER.slice(1).map((b, i) => Math.hypot(b[0] - TIBER[i][0], b[1] - TIBER[i][1])), LEN = L.reduce((a, b) => a + b), barges = batch('bargeRome', 2), at = d => { let i = 0; while (i < L.length - 1 && d > L[i]) d -= L[i++]; const [a, b] = [TIBER[i], TIBER[i + 1]], k = d / L[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  // gulls in slow rings over the river and the port
+  const RINGS = [[...xz(-560, 380), 34, 26], [...xz(-440, 10), 30, 30], [...xz(-180, 10), 26, 24], [...xz(-600, 200), 40, 32]], gulls = batch('mouetteRome', RINGS.length * 5);
+  for (const [u, n, y] of [[178, 1, 5.2], [252, 1, 5.2]]) h.steam(...(([x, z]) => [x, y, z])(xz(u, n))); // smoke of the altars
+  if (window.SOUND && SOUND.spots) { const line = (a, b, n, y) => Array.from({ length: 9 }, (_, k) => { const [x, z] = xz(a + (b - a) * k / 8, n); return [x, y, z]; }), street = (a, b) => Array.from({ length: 12 }, (_, k) => { const p = S[(a + Math.round((b - a) * k / 11)) % N]; return [p.x, p.y, p.z]; }), stands = [...line(60, 390, -48, 8), ...line(170, 390, 48, 8)], point = (u, n, y) => { const [x, z] = xz(u, n); return { x, y, z }; };
+    SOUND.spots(h.M.id, [{ along: stands, sound: 'crowd', r: 200, vol: 0.5 }, { along: stands, hit: 'cheer', every: [4, 9], r: 150, vol: 0.9 }, { p: point(520, 318, 20), sound: 'crowd', r: 170, vol: 0.3 }, { along: street(zone.colosseum, zone.trajan), sound: 'murmurEgee', r: 60, vol: 0.5 }, { along: street(zone.port, zone.boarium), sound: 'murmurEgee', r: 60, vol: 0.4 }, { p: { x: W[0], y: W[1], z: W[2] }, sound: 'waterfall', r: 90, vol: 0.4 }]); }
+  return (dt, now, car) => { T += dt; up -= dt;
+    move(wheel, 0, ...W, F.ry, 0, -T * 0.7); done(wheel);
+    for (let k = 0; k < 2; k++) { const d = (T * 1.6 + 120 + k * LEN * 0.45) % (LEN - 12), [x, z] = at(d), [X, Z] = at(d + 10); move(barges, k, x, RIVER + 0.08 * Math.sin(T * 0.9 + k), z, Math.atan2(z - Z, X - x), 0.02 * Math.sin(T * 0.7 + k), 0.012 * Math.sin(T * 1.1 + k)); } done(barges);
+    RINGS.forEach(([x, z, y, r], j) => { for (let i = 0; i < 5; i++) { const a = T * 0.22 * (j & 1 ? -1 : 1) + i * 0.33 + j, q = r * (1 + 0.18 * Math.sin(T * 0.13 + i * 2)); move(gulls, j * 5 + i, x + Math.cos(a) * q, y + 3 * Math.sin(T * 0.3 + i), z + Math.sin(a) * q, -a + (j & 1 ? Math.PI / 2 : -Math.PI / 2), 0.35 * Math.sin(T * (3 + i * 0.2) + i) * (Math.sin(T * 0.4 + i) > 0 ? 1 : 0.15), 0, 1.5); } }); done(gulls);
+    if (car && car.pos) { if (car !== seen) { seen = car; pos = car.pos; } if ((car.pos < pos || car.hit > 8) && up < 0) { up = 2.6; if (window.SOUND && (car.idx < zone.palatine || car.idx > zone.boarium)) SOUND.cheers(); } pos = car.pos; } // the stands rise when the player overtakes or hits a wall
+    MAT.public.map.offset.y = up > 0 || Math.sin(T * 2.1) + Math.sin(T * 5.7) > 1.1 ? 0.5 : 0; };
+};

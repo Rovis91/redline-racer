@@ -273,7 +273,9 @@
         "src/maps/rome/shapes-romecity-sculpt.js",
         "src/maps/rome/textures-rome.js",
         "src/maps/rome/chariot-rome.js",
-        "src/maps/rome/scenery-rome.js"
+        "src/maps/rome/scenery-rome.js",
+        "src/maps/rome/scenery-rome-districts.js",
+        "src/maps/rome/scenery-rome-life.js"
       ]
     },
     "dependencies": {
