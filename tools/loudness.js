@@ -13,7 +13,7 @@ const until = async u => { for (let i = 0; i < 60; i++) { try { return await get
 
 // in the page
 function inPage() {
-  const SR = 48000, biquad = (x, [b0, b1, b2, a1, a2]) => { const y = new Float32Array(x.length); let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * p + b2 * q - a1 * r - a2 * s; q = p; p = x[i]; s = r; r = y[i] = v; } return y; };
+  const ALL = [...MAPS, ...(window.DRAFTS || [])], SR = 48000, biquad = (x, [b0, b1, b2, a1, a2]) => { const y = new Float32Array(x.length); let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * p + b2 * q - a1 * r - a2 * s; q = p; p = x[i]; s = r; r = y[i] = v; } return y; };
   const HP = (() => { const w = 2 * Math.PI * 300 / SR, a = Math.sin(w) / Math.SQRT2, c = Math.cos(w), k = 1 + a; return [(1 + c) / 2 / k, -(1 + c) / k, (1 + c) / 2 / k, -2 * c / k, (1 - a) / k]; })(); // high-pass at 300 Hz
   const lufs = (buf, from, mids) => { // K weighting at 48 kHz, 400 ms blocks every 100 ms, absolute gate at -70, relative gate at -10
     const C = [0, 1].map(c => biquad(biquad(buf.getChannelData(c), [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585]), [1, -2, 1, -1.99004745483398, 0.99007225036621])).map(x => mids ? biquad(x, HP) : x), P = [];
@@ -21,13 +21,13 @@ function inPage() {
     const L = e => -0.691 + 10 * Math.log10(e + 1e-12), mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length), a = P.filter(e => L(e) > -70), g = L(mean(a)) - 10; return L(mean(a.filter(e => L(e) > g))); };
   window.__loudness = async (id, i, how, dur) => {
     const ctx = new OfflineAudioContext(2, SR * dur, SR), hot = how === 'hot';
-    SOUND.mapDef([...MAPS, ...DRAFTS].find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
+    SOUND.mapDef(ALL.find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
     const e = { state: 'race', T: { n: 1000, h0: 500, h1: 700 }, car: { idx: hot ? 600 : 100, dist: 1, vl: 0 }, hot: hot ? 1 : 0, lapRun: how === 'first' ? 0 : 1, lapCount: 3, r: 0.85, sp: 60, rpm: 0.6, load: 1, gas: 1, spool: 0.5 };
     const step = () => { for (let k = 0; k < 3; k++) SOUND.frame(1 / 30, e); SOUND.pump(); };
     step(); for (let t = 0.1; t < dur; t += 0.1) ctx.suspend(t).then(() => { step(); ctx.resume(); });
     const b = await ctx.startRendering(); let peak = 0; for (const c of [0, 1]) for (const x of b.getChannelData(c)) peak = Math.max(peak, Math.abs(x));
     return { lufs: lufs(b, 2), mids: lufs(b, 2, true), peak: 20 * Math.log10(peak) }; };
-  return [...MAPS, ...DRAFTS].map(m => [m.id, m.radio.map(s => [s.name])]);
+  return ALL.map(m => [m.id, m.radio.map(s => [s.name])]);
 }
 
 (async () => {

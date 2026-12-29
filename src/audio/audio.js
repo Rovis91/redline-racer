@@ -18,6 +18,7 @@
   let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
   const vol = { mus: 1, motorFam: 1, tire: 1, wind: 1, amb: 1, impact: 1, ui: 1, rainFx: 1 }, V = {}; // volume per family (listening bench) and their nodes
+  const MIX = { berlin: { amb: 0.45, impact: 0.6, tire: 0.65, motorFam: 0.75, wind: 0.6 } }, famLevel = k => vol[k] * ((MIX[M.id] || 0)[k] || 1); // a map where a war goes on around the car: everything but the music steps back
   // musical state driven by the race: mix = hot sector, inten = speed, driftL = skid, drums = drums, fin = last sector
   const MX = { b: 1, d: 1.6, c: 2, g: 2, a: 2, l: 1.6 }; // level of each slice: the mids and highs must not disappear under the bass
   let tens = 0, glisse = false, acquired = false, acqSaid = false, boostL = false; // skid: tension (0..1), in progress, boost earned, plateau already played, boost in progress
@@ -63,6 +64,7 @@
     area51: [['bandpass', 380, 0.6, 0.035, 0.07, 0.6], ['lowpass', 120, 0.7, 0.06, 0.04, 0.4], ['bandpass', 100, 8, 0.012]], // desert wind, the low rumble of the base, a narrow band at 100 Hz that reads as mains hum (+ beds per zone: AMBZ; place sounds: SOUND.spots)
     volcan: [['bandpass', 420, 0.6, 0.026, 0.08, 0.6], ['lowpass', 120, 0.7, 0.04, 0.06, 0.5]], // a cold westerly over bare ground, gusting; the swell on distant rock (+ the beds and events per zone: AMBZ; lava, vents, generators, bell and fog horn are placed by the scenery: SOUND.spots)
     autoroute: [['bandpass', 480, 0.6, 0.03, 0.06, 0.6], ['lowpass', 110, 0.7, 0.04, 0.04, 0.4], ['highpass', 5200, 0.7, 0.005, 0.13, 0.9]], // wind among the towers, the deep murmur of a city with nothing in it, a faint insect band (+ the beds and events per zone: AMBZ; the broken main is placed by the scenery: SOUND.spots)
+    berlin: [['bandpass', 420, 0.6, 0.03, 0.08, 0.6], ['lowpass', 85, 0.7, 0.13, 0.17, 0.7]], // wind over open ground, the front rumbling without end (+ fires and sirens: SOUND.spots; shells, guns, aircraft: SOUND.brief, all from the scenery)
     mekong: [['lowpass', 380, 0.7, 0.045, 0.25, 0.6], ['bandpass', 480, 0.6, 0.02, 0.08, 0.6]], // the river lapping, a light air (+ the beds and events per zone: AMBZ)
     lune: [['lowpass', 90, 0.7, 0.05, 0.04, 0.3], ['bandpass', 700, 0.8, 0.018, 0.2, 0.95], ['highpass', 6500, 0.6, 0.003, 0.37, 0.9]], // no air outside: the bed is the cabin. Life-support hum, the suit's breathing (one breath in 5 s), a trace of radio carrier (+ the radio and its beeps: ambEvent; pings, chimes and thumps: SOUND.brief from the scenery)
   };
@@ -661,6 +663,8 @@
     loudspeaker: d => { const bp = filt('bandpass', 1300, 2.5, d); for (const f of [392, 494, 587]) oscV('square', f, 0.12, bp, 5.5, 3); noiseV('highpass', 3000, 0.5, 0.03, d); }, // a street loudspeaker: a nasal chord that wobbles
     lavaVolcan: d => { noiseV('lowpass', 110, 0.8, 0.9, d, 0.7, 0.5); noiseV('bandpass', 260, 3, 0.25, d, 1.9, 0.9); }, // volcan: the lava lake, a low burble that heaves, and a plop that comes and goes
     hissVolcan: d => { noiseV('highpass', 4000, 0.6, 0.5, d, 0.23, 0.35); noiseV('bandpass', 1800, 1.2, 0.12, d, 0.4, 0.5); }, // volcan: a steam vent
+    fireBerlin: d => { noiseV('lowpass', 260, 0.7, 0.8, d, 2.3, 0.4); noiseV('highpass', 2600, 0.6, 0.12, d, 13, 0.9); }, // berlin: a house or a wreck that burns, a breath and its crackle
+    sirenBerlin: d => { oscV('sawtooth', 430, 0.5, filt('bandpass', 900, 1.2, d), 0.11, 170); }, // berlin: an air-raid siren, one wail in 9 s
   };
   const unplug = l => { if (l.on) { l.pan.disconnect(); l.on = false; } };
   const PEOPLE = /^(crowd|fans|murmurEgee|cheer|roar|toot)$/;
@@ -728,15 +732,34 @@
     chimeLune: (t, d) => { const lp = filt('lowpass', 2200, 1, d); noteL(t, 0.3, 0.2, lp, 'sine', 880); noteL(t + 0.3, 0.45, 0.2, lp, 'sine', 660); }, // lune: the two-note chime of a pressure door
     hissLune: (t, d) => { gustB(t, 0.5, 0.5, d, 'highpass', 3000); }, // lune: air at the mouth of a pressurised place
     thumpLune: (t, d) => { noteL(t, 1.2, 0.9, d, 'sine', 55, 38); gustB(t, 0.9, 0.9, d, 'lowpass', 120); }, // lune: a blow carried by the ground (a touchdown, a lift-off, a meteor impact, the rover's own landing)
+    // berlin: the war. The low end carries the blow, a short crack in front of it lets it through the engine
+    boomBerlin: (t, d) => { const f = 74 + Math.random() * 22; gustB(t, 0.14, 4.2, d, 'bandpass', 1100, 0.6); noteL(t, 0.5, 0.75, d, 'sine', f, 30); gustB(t + 0.02, 0.8, 1.2, d, 'lowpass', 420); gustB(t + 0.35, 1.5, 0.9, d, 'lowpass', 1100); }, // a shell, then the earth that falls back
+    splashBerlin: (t, d) => { noteL(t, 0.4, 0.7, d, 'sine', 70, 34); gustB(t, 0.5, 1, d, 'lowpass', 420); gustB(t + 0.25, 1.6, 0.6, d, 'bandpass', 1900, 0.5); }, // in the water
+    gunBerlin: (t, d) => { gustB(t, 0.12, 4.4, d, 'bandpass', 900, 0.6); noteL(t, 0.3, 0.7, d, 'sine', 120, 42); gustB(t + 0.03, 0.5, 1, d, 'lowpass', 600); }, // a gun fires
+    farBerlin: (t, d) => { for (let k = 0; k < 2; k++) gustB(t + k * (0.25 + Math.random() * 0.3), 1.1, 3.4, d, 'lowpass', 170); }, // the guns beyond the horizon
+    burstBerlin: (t, d) => { for (let k = 0; k < 8; k++) { gustB(t + k * 0.075, 0.045, 4.5, d, 'bandpass', 1300 + Math.random() * 500, 0.9); noteL(t + k * 0.075, 0.04, 1, d, 'sine', 190, 90); } }, // a machine gun
+    flakBerlin: (t, d) => { gustB(t, 0.07, 4, d, 'bandpass', 800, 0.8); gustB(t + 0.03, 0.35, 2.4, d, 'lowpass', 400); }, // a shell that bursts up in the sky
+    diveBerlin: (t, d) => { const lp = filt('lowpass', 1500, 0.8, d), o = AC.createOscillator(), g = gain(0, lp); o.type = 'sawtooth'; o.frequency.setValueAtTime(168, t); o.frequency.linearRampToValueAtTime(176, t + 0.9); o.frequency.linearRampToValueAtTime(104, t + 1.5); o.frequency.linearRampToValueAtTime(92, t + 3.2); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.75, t + 1.1); g.gain.linearRampToValueAtTime(0, t + 3.2); o.connect(g); o.start(t); o.stop(t + 3.3); gustB(t + 0.2, 2.4, 0.9, d, 'bandpass', 620, 0.7); }, // a fighter passes low: its engine drops a third as it goes by
+    droneBerlin: (t, d) => { const lp = filt('lowpass', 420, 0.7, d); for (const f of [71, 73.5, 107]) noteL(t, 7, 0.4, lp, 'sawtooth', f, f * 0.94); }, // a formation of bombers, their engines beating against each other
+    rocketBerlin: (t, d) => { for (let k = 0; k < 9; k++) { const o = t + k * 0.28; gustB(o, 0.9, 0.7, d, 'bandpass', 900 + Math.random() * 500, 1.6); noteL(o, 0.7, 0.22, d, 'sawtooth', 520, 230); } }, // a salvo of rockets, howling one after the other
+    fallBerlin: (t, d) => { gustB(t, 2.6, 1.3, d, 'lowpass', 300); for (let k = 0; k < 12; k++) gustB(t + 0.2 + k * 0.13 + Math.random() * 0.1, 0.12, 2.6 - k * 0.14, d, 'bandpass', 500 + Math.random() * 900, 0.8); noteL(t + 0.5, 0.9, 0.6, d, 'sine', 60, 28); }, // a street front comes down
+    bellBerlin: (t, d) => { for (const [k, v] of [[1, 0.7], [2, 0.3], [2.76, 0.22], [5.4, 0.07]]) osc('sine', 196 * k, t, 4 / Math.sqrt(k), v, d); }, // the bells of the end of the war
   };
+  // The war of Berlin fires several blows a second, each up to fifty audio nodes: each one is synthesised live the first time, rendered in the background, then played as a recording.
+  const TAKES = {}, TAKE_S = { droneBerlin: 7.2, bellBerlin: 4.2, diveBerlin: 3.4, rocketBerlin: 3.4, fallBerlin: 2.9 }; // seconds, 2.1 for the others
+  function renderTakes(label) { TAKES[label] = []; if (!window.OfflineAudioContext) return;
+    for (let k = 0; k < 3; k++) { const real = AC, off = new OfflineAudioContext(1, Math.ceil((TAKE_S[label] || 2.1) * real.sampleRate), real.sampleRate); AC = off; try { HITS[label](0, off.destination); } finally { AC = real; } off.startRendering().then(b => TAKES[label].push(b)); } }
+  let warT = 0, warV = 0; // the last blow of the war of Berlin heard, and how loud: one at a time, a louder one passes; none over a crash of the player
   function spotHit(label, p, vol = 1, r = 200) {
     if (!AC || !nbuf || !HITS[label]) return; const t = AC.currentTime + 0.02, dx = p.x - EAR.x, dz = p.z - EAR.z, d = Math.hypot(dx, dz, (p.y || 0) - EAR.y), a = clamp(1 - d / r, 0, 1); if (a <= 0) return;
-    const pan = AC.createStereoPanner(); pan.pan.value = earSideO(dx, dz, d); pan.connect(V.amb); HITS[label](t, gain(0.4 * vol * a * a, pan)); // 0.4: peaks stay under the music (listening bench, offline measurement)
+    if (/Berlin$/.test(label)) { const v = vol * a * a; if (v < 1.5 * warV && t - warT < 0.6 || t - lastHit < 0.5) return; warT = t; warV = v; }
+    const pan = AC.createStereoPanner(); pan.pan.value = earSideO(dx, dz, d); pan.connect(V.amb); const out = gain(0.4 * vol * a * a, pan), takes = /Berlin$/.test(label) && (TAKES[label] || renderTakes(label));
+    if (takes && takes.length) { const s = AC.createBufferSource(); s.buffer = takes[Math.random() * takes.length | 0]; s.connect(out); s.start(t); } else HITS[label](t, out); // 0.4: peaks stay under the music (listening bench, offline measurement)
     if (live) setTimeout(() => pan.disconnect(), 9000);
   }
   const RECORDED = { crowd: 1, voices: 1 }; // beds that are recordings
   let ambPeople = []; // the people of the beds, stopped with their map
-  function buildAmb() {
+  function buildAmb() { for (const k in V) V[k].gain.value = famLevel(k);
     load('effects'); for (const l of ambPeople.splice(0)) l.stop(); // effects: again, if they did not come
     if (M.id === 'givre' && !(BELLS && BELLS.ac === AC)) BELLS = Object.assign(bells(), { ac: AC }); breakBufs(); snowBank = /snow/i.test((M.th.wall || '')[0]); // written here rather than during the race
     if (acoustic) { const P = ACOUSTICS[M.id] || ACOUSTICS.attempt, n = Math.round(AC.sampleRate * P.dur), ir = AC.createBuffer(2, n, AC.sampleRate); // the room of the place
@@ -1104,11 +1127,11 @@ registerProcessor('engine', Moteur);`;
     for (const k of ['createOscillator', 'createBufferSource', 'createConstantSource']) { const f = AC[k].bind(AC); AC[k] = () => { const n = f(); n.addEventListener('ended', () => { n.disconnect(); if (n.out) n.out.disconnect(); }); return n; }; }
     masterComp = AC.createDynamicsCompressor(); outG = gain(OUT, AC.destination); masterComp.connect(outG);
     vu = AC.createAnalyser(); vu.fftSize = 2048; outG.connect(vu); // what actually comes out, for the listening bench's VU meter
-    lastHit = 0; lastMus = cheered = -9; ambT = 2; rubT = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; dip = tens = 0; glisse = acquired = acqSaid = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
+    lastHit = warT = warV = 0; lastMus = cheered = -9; ambT = 2; rubT = 0; bigS = false; lastFill = lastRoll = -9; exitAt = -1; dip = tens = 0; glisse = acquired = acqSaid = boostL = false; for (const p in was) was[p] = false; drums = 0; mix = inten = driftL = 0; ending = inZone = false; // a new context restarts from stopped
     master = gain(0.9, masterComp); ana = AC.createAnalyser(); ana.fftSize = 64; master.connect(ana);
     masterComp.threshold.value = -16; masterComp.ratio.value = 3; masterComp.knee.value = 12; masterComp.attack.value = 0.018; masterComp.release.value = 0.1;
     musTrim = gain(1, master); musComp = AC.createDynamicsCompressor(); musComp.connect(musTrim);
-    for (const k in vol) V[k] = gain(vol[k], k === 'mus' ? musComp : master);
+    for (const k in vol) V[k] = gain(famLevel(k), k === 'mus' ? musComp : master);
     nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // tunnel reverb: noise that dies out in 1.6 s; the music and the engine are sent to it according to e.tun
@@ -1363,7 +1386,7 @@ registerProcessor('engine', Moteur);`;
     crash: () => AC && crash(),
     thunder: () => { if (!AC) return; const t = AC.currentTime + 0.4; nz(t, 2.4, 0.5, V.amb, 'lowpass', 140); nz(t, 1.2, 0.12, V.amb, 'bandpass', 600, 0.6); }, // rumble + crackle in the mids
     toggleMusic() { musicOn = !musicOn; if (AC) musicG.gain.value = musicOn ? 1 : 0; },
-    volume(fmly, v) { vol[fmly] = v; if (V[fmly]) V[fmly].gain.value = v; },
+    volume(fmly, v) { vol[fmly] = v; if (V[fmly]) V[fmly].gain.value = famLevel(fmly); },
     raceEvent: () => { ambT = 0; },
     get live() { return live; },
     clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),

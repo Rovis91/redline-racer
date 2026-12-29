@@ -25,7 +25,7 @@
   Object.assign(TEXTURES, {
     // livery of a car in the game: p = the plan of SHAPES.vehicle, col = body tint, bande = stripe tint (Viper)
     livery: (p, col, bandStrip) => [128, 128, (g, o) => {
-      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|longtail)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
+      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|sherman|longtail)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
       col = [16, 8, 0].reduce((s, d) => s | Math.round((col >> d & 255) * (1 - k) + 230 * k) << d, 0);
       const { R, veil, rand } = o, C = css(col), [xr, xf] = p.xs, ra = p.ra, belt = p.cab[0][1], beltR = p.cab[3][1], hw = p.wc / 2 - 0.11, W = p.w / 2;
       const nose = Math.max(...p.aboveBody.map(q => q[0])), tail = Math.min(...p.aboveBody.map(q => q[0]));
@@ -34,6 +34,9 @@
         for (const v of [p.av, p.ar]) { rv(g, v, -1, 1.12, 1, 1.18, Y); rv(g, v, -1, 0.6, 1, 0.64, Y); for (let z = -0.55; z < 0.6; z += 0.22) rv(g, v, z, 0.68, z + 0.05, 0.73, Y); } { const [cx, cy] = p.av(0, 0.89); g.strokeStyle = Y; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.stroke(); R(g, Y, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2); }
         { const top = x => { const k = Math.max(0, Math.min(1, (-0.72 - x) / 0.95)); return 1.2 - 0.5 * k * k * (3 - 2 * k) + 0.1 * Math.max(0, (-1.72 - x) / 0.2); }, X = Array.from({ length: 13 }, (_, i) => -0.45 - i * 0.125); poly(g, p.sideOf, [...X.map(x => [x, top(x) + 0.06]), ...X.reverse().map(x => [x, top(x) - 0.05])], Y); } // the rail, along the edge of the shell (tools/blender/rome.py) rv(g, p.sideOf, -1.95, 0.6, -0.6, 0.64, Y); for (let x = -1.7; x < -0.8; x += 0.22) rv(g, p.sideOf, x, 0.67, x + 0.05, 0.71, Y);
         for (let z = -0.6; z < 0.6; z += 0.15) rv(g, p.above, -1.95, z, -0.7, z + 0.02, '#1a0e06'); R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }
+      if (p.K === 'sherman') { // olive drab, no glass: mud on the lower hull, no marking
+        veil(g, 0.35, () => { for (const v of [p.sideOf, p.av, p.ar]) rv(g, v, -2.7, 0.7, 2.7, 0, '#4a3c26'); }); veil(g, 0.3, () => { rv(g, p.above, -1.1, -0.6, -1.14, 0.6, '#000'); for (let x = -2.1; x < -1.2; x += 0.18) rv(g, p.above, x, -0.5, x + 0.05, 0.5, '#000'); });
+        R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }
       if (p.palette) { p.palette.forEach(([a, b, c, own], i) => R(g, own ? css([16, 8, 0].reduce((s, d) => s | Math.min(255, Math.round((col >> d & 255) * a)) << d, 0)) : `rgb(${a | 0},${b | 0},${c | 0})`, i % 32 * 4, (i >> 5) * 4, 4, 4)); return; }
       if (p.K === 'longtail') { for (const [y, c] of [[0.5, '#f2e6c4'], [0.3, '#2f8f86'], [0.1, '#e0b040']]) rv(g, p.sideOf, -2.7, y, 2.7, y - 0.08, c); // painted bands along the hull, planks inside
         rv(g, p.above, -2.1, -0.45, 1.7, 0.45, '#8a6238'); veil(g, 0.3, () => { for (let x = -2; x < 1.7; x += 0.3) rv(g, p.above, x, -0.45, x + 0.05, 0.45, '#000'); }); R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }

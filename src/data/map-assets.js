@@ -266,6 +266,17 @@
         "src/maps/egee/scenery-egee-descente.js",
         "src/maps/egee/scenery-egee-life.js"
       ],
+      "berlin": [
+        "src/maps/berlin/shapes-berlin-blender.js",
+        "src/maps/berlin/shapes-berlin-sculpt.js",
+        "src/maps/berlin/textures-berlin.js",
+        "src/maps/berlin/textures-berlin-road.js",
+        "src/maps/berlin/tank-berlin.js",
+        "src/maps/berlin/shapes-berlin-war.js",
+        "src/maps/berlin/scenery-berlin-front.js",
+        "src/maps/berlin/scenery-berlin-war.js",
+        "src/maps/berlin/scenery-berlin.js"
+      ],
       "mekong": [
         "src/maps/mekong/textures-mekong.js",
         "src/maps/mekong/shapes-mekong-boats.js",

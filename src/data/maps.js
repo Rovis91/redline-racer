@@ -1084,6 +1084,7 @@
     autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
   RADIO.rome = [track('gladius', 'GLADIVS 136', '92.3', 'WAR-DRUM BEAT', 136, 40), track('nero', 'NERO 148', '98.6', 'BRASS SYNTHWAVE', 148, 40), track('lyra', 'LYRA 126', '105.7', 'LYRE HOUSE', 126, 40), themes.rome];
+  RADIO.berlin = [track('overlord', 'OVERLORD 172', '94.4', 'BRASS DNB', 172, 52), track('victory', 'VICTORY 146', '101.9', 'ELECTRO SWING', 146, 48), track('berlin', 'BERLIN 152', '88.4', 'RAVE TECHNO', 152, 48), themes.barrage];
   RADIO.mekong = [raceTheme({ // dawn on the delta: a bamboo flute over a plucked zither, congas and a house beat, in the five notes of the region
     name: 'DELTA 138', fq: '94.7', genre: 'DELTA HOUSE', bpm: 138, key: 57, scl: 'mineur', kit: 'k909', drumset: { kd: 0.24, sS: 'clap2', sV: 0.65, hS: 'shk', hA: 'hhcp', fill: null }, game: 0.45, vol: 1.2, sw: 0.1, pump: 0.65, pumpT: 0.12, drive: 0, eq: [1, 1500, -1, 2], rev: 0.22, echo: [3, 0.25],
     cO: -12, pan: { b: 0, c: -0.25, a: 0.25, l: 0 }, brightness: 1.4, prog: ['Am Am F G Am Am C G', 'F G Am Am Dm F G Am'],
@@ -1657,8 +1658,54 @@
   }
   id = asked; G.MAP_DEF = G.MAPS.find(m => m.id === id) || G.MAPS[0];
   // Drafts: maps in the making, played with ?map=<id> only. Outside MAPS: no menu card, no Tournée, no records, no reference lap to keep. A draft moves up into MAPS once its layout is accepted.
-  G.DRAFTS = [];
-  G.MAP_DEF = G.DRAFTS.find(m => m.id === id) || G.MAP_DEF;
+  // ROAD TO BERLIN: from the beach of 6 June 1944 to the Brandenburg Gate, one road, 7 km, in a Sherman. Scenery: src/maps/berlin/.
+  // The road is written as the plan gives it: legs [length in m, turn in degrees (+ = left), name], then the altitude and the FULL width [m from the start, value]. The curvature of a bend rises over its first fifth and falls over its last one.
+  // x = east; z = -north, or the whole map would be mirrored. One control point every 10 m: point k is k × 10 m from the start, 687 = the finish, then the run-out, then the ramp of the landing craft before the start.
+  {
+    const legs = [
+      [50, 0, 'D-DAY-01 PORTE DE LA PÉNICHE'], [130, 0, 'D-DAY-02 PLAGE SOUS LE FEU'], [150, 85, 'D-DAY-03 VIRAGE DES HÉRISSONS'], [140, 0, 'D-DAY-04 PIED DE LA FALAISE'],
+      [90, -40, 'D-DAY-05 DÉBUT DE LA MONTÉE'], [110, 50, 'D-DAY-06 CORNICHE'], [110, -45, 'D-DAY-07 CORNICHE HAUTE'], [70, 0, 'D-DAY-08 VUE SUR LA MER'],
+      [90, 40, 'D-DAY-09 DERNIÈRE RAMPE'], [170, -130, 'D-DAY-10 SOMMET DE LA FALAISE'], [90, 0, 'D-DAY-11 VERS LE BOCAGE'], [60, 0, 'BOCAGE-01 ENTRÉE DANS LE BOCAGE'],
+      [125, 80, 'BOCAGE-02 COURBE DU VERGER'], [45, 0, 'BOCAGE-03 COURT RÉPIT'], [130, -105, 'BOCAGE-04 VIRAGE DU CHEMIN CREUX'], [105, 90, 'BOCAGE-05 CONTRE-APPUI'],
+      [90, 0, 'BOCAGE-06 CHAMP OUVERT'], [125, 65, 'BOCAGE-07 CONTOUR DE FERME'], [130, -110, 'BOCAGE-08 RELANCE SUR LE CHEMIN'], [40, 0, 'BOCAGE-09 ENTRÉE DE VILLE'],
+      [90, 0, 'CAEN-01 RUE D’ACCÈS'], [110, 90, 'CAEN-02 CARREFOUR PAVÉ'], [80, 0, 'CAEN-03 RUE DES FAÇADES'], [125, -95, 'CAEN-04 VIRAGE DU CLOCHER'],
+      [90, 0, 'CAEN-05 BOULEVARD'], [100, -80, 'CAEN-06 ENTRÉE DE PLACE'], [60, 0, 'CAEN-07 PLACE OUVERTE'], [135, 115, 'CAEN-08 DRIFT DE LA PLACE'],
+      [110, -35, 'CAEN-09 SORTIE DE VILLE'], [100, 0, 'ARDENNES-01 ENTRÉE DE FORÊT'], [170, 95, 'ARDENNES-02 GRANDE COURBE FORESTIÈRE'], [120, -65, 'ARDENNES-03 CONTRE-APPUI EN DESCENTE'],
+      [115, -100, 'ARDENNES-04 VIRAGE DE VALLÉE'], [50, 0, 'ARDENNES-05 APPROCHE DU LACET'], [180, 155, 'ARDENNES-06 LACET FORESTIER'], [120, -55, 'ARDENNES-07 RELANCE BOISÉE'],
+      [100, 0, 'ARDENNES-08 CLAIRIÈRE'], [145, 65, 'ARDENNES-09 DESCENTE VERS LE RHIN'], [50, 0, 'ARDENNES-10 TRANSITION ROCHEUSE'], [120, -80, 'RHIN-01 DESCENTE DU VERSANT'],
+      [80, 0, 'RHIN-02 VUE SUR LE FLEUVE'], [190, -90, 'RHIN-03 GRANDE COURBE DU VERSANT'], [110, 75, 'RHIN-04 ALIGNEMENT DU PONT'], [130, 0, 'RHIN-05 APPROCHE FERROVIAIRE'],
+      [250, 0, 'RHIN-06 PONT DU RHIN'], [130, 55, 'RHIN-07 SORTIE DU PONT'], [140, 0, 'RHIN-08 TRANSITION VERS BERLIN'], [120, 0, 'BERLIN-01 ENTRÉE DE BANLIEUE'],
+      [64, -90, 'BERLIN-02 ANGLE DES ENTREPÔTS'], [130, 0, 'BERLIN-03 BOULEVARD BARRÉ'], [64, 90, 'BERLIN-04 CARREFOUR DES TRAMWAYS'], [130, 0, 'BERLIN-05 AVENUE EN RUINES'],
+      [64, 90, 'BERLIN-06 ANGLE DE LA BARRICADE'], [100, 0, 'BERLIN-07 RUE ÉTROITE'], [64, -90, 'BERLIN-08 ANGLE DU MÉTRO'], [120, 0, 'BERLIN-09 RUE DES TRAMWAYS'],
+      [64, -90, 'BERLIN-10 ANGLE DE LA GARE'], [90, 0, 'BERLIN-11 AVENUE DU CHAR BRÛLÉ'], [64, 90, 'BERLIN-12 ENTRÉE DE LA PLACE'], [76, 0, 'BERLIN-13 PLACE MONUMENTALE'],
+      [190, -145, 'BERLIN-14 GRAND DRIFT FINAL'], [120, 45, 'BERLIN-15 ALIGNEMENT FINAL'], [160, 0, 'BERLIN-16 PORTE DE BRANDEBOURG']],
+      alt = [[0, 2.6], [50, 1.4], [180, 2], [330, 3], [470, 4], [560, 9], [670, 17], [780, 25], [850, 29.5], [940, 33], [1110, 33], [1200, 31], [1325, 33], [1450, 39], [1585, 35], [1740, 43], [1870, 48], [2050, 50], [2260, 49], [2490, 53], [2700, 50], [2950, 55], [3050, 60], [3220, 69], [3340, 63], [3455, 57], [3505, 56], [3685, 68], [3805, 73], [3905, 72], [4050, 64], [4100, 60], [4220, 53], [4300, 48], [4490, 35], [4600, 29], [4730, 28], [4980, 28], [5110, 35], [5250, 42], [5370, 44], [5628, 48], [5986, 45], [6324, 43], [6500, 42], [6870, 42]],
+      width = [[0, 17], [38, 17], [75, 32], [180, 40], [330, 36], [460, 30], [560, 26], [670, 24], [850, 24], [1000, 30], [1110, 28], [1200, 24], [1450, 25], [1750, 30], [2000, 26], [2050, 22], [2140, 24], [2250, 20], [2380, 24], [2440, 34], [2550, 36], [2650, 42], [2790, 40], [2900, 30], [3000, 32], [3250, 38], [3500, 40], [3700, 44], [3850, 38], [4000, 36], [4200, 36], [4400, 38], [4600, 30], [4720, 24], [4990, 24], [5120, 32], [5250, 32], [5360, 24], [5434, 30], [5480, 38], [5550, 36], [5628, 28], [5690, 36], [5750, 30], [5815, 18], [5925, 18], [5990, 28], [6040, 36], [6100, 30], [6170, 20], [6255, 20], [6330, 42], [6400, 42], [6590, 32], [6710, 26], [6870, 26]],
+      // what stands on the drivable ground, solid: [m from the start, m to the right of the axis, half-width across, half-length along, turn in degrees, kind (scenery-berlin.js), height]. Keep 6 m free on one side at least
+      wrecks = [[100, -10, 6, 1.2, 0, 'hedgehogs', 1.6], [170, 9, 6, 1.2, 0, 'hedgehogs', 1.6], [235, 11, 1.4, 2.5, 20, 'tank', 2.6], [300, -10, 4, 1.2, 0, 'hedgehogs', 1.6], [365, 10, 6, 1.2, 0, 'hedgehogs', 1.6], [430, -8, 4.5, 1.2, 0, 'hedgehogs', 1.6],
+        [5492, 3.5, 1.4, 6.5, 0, 'tram', 3.2], [5535, 9.5, 7, 1.5, 0, 'barricade', 2.2], [5668, -7, 6, 3.5, 0, 'rubble', 2.6], [5718, 8, 7, 3.5, 0, 'rubble', 2.6], [5872, -5, 2.6, 1.2, 15, 'car', 1.6], [6045, 7, 5, 1.4, 20, 'tram', 3.2], [6085, -8, 6, 1.5, 0, 'barricade', 2.2], [6222, -4, 1.4, 2.5, 25, 'tank', 2.6], [6362, 0, 3, 3, 0, 'column', 42]];
+    // smooth curve through the points that never overshoots them (monotone cubic, Fritsch-Carlson)
+    const smooth = P => { const n = P.length, d = P.slice(1).map((p, i) => (p[1] - P[i][1]) / (p[0] - P[i][0])), h = P.slice(1).map((p, i) => p[0] - P[i][0]);
+      const m = P.map((_, i) => { if (!i || i === n - 1) return d[i ? n - 2 : 0]; if (d[i - 1] * d[i] <= 0) return 0; const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1]; return (a + b) / (a / d[i - 1] + b / d[i]); });
+      return s => { if (s <= P[0][0]) return P[0][1]; if (s >= P[n - 1][0]) return P[n - 1][1]; const i = P.findIndex(p => p[0] > s) - 1, t = (s - P[i][0]) / h[i], u = 1 - t; return P[i][1] * (1 + 2 * t) * u * u + m[i] * h[i] * t * u * u + P[i + 1][1] * t * t * (3 - 2 * t) - m[i + 1] * h[i] * t * t * u; }; };
+    const y = smooth(alt), w = smooth(width), END = 687, OUT = 26, r = v => Math.round(v * 100) / 100, pts = [], segs = [];
+    let s0 = 0; for (const [len, turn, name] of legs) { segs.push({ a: s0, b: s0 += len, turn, name }); }
+    const bend = s => { const g = segs.find(g => s < g.b); if (!g) return 0; const f = (s - g.a) / (g.b - g.a); return g.turn * Math.PI / 180 / (0.8 * (g.b - g.a)) * Math.min(1, f / 0.2, (1 - f) / 0.2); };
+    let x = 0, z = 0, th = 0; // th: heading, + = left
+    for (let s = 0; s <= (END + OUT) * 10; s++) { if (s % 10 === 0) pts.push([r(x), r(z), r(y(s)), r(w(s) / 2)]); const t2 = th + (bend(s) + bend(s + 1)) / 2; x += (Math.cos(th) + Math.cos(t2)) / 2; z -= (Math.sin(th) + Math.sin(t2)) / 2; th = t2; }
+    for (let k = -8; k < 0; k++) pts.push([k * 10, 0, 2.6, 8.5]);
+    const obst = wrecks.map(([s, d, hx, hz, a, kind, ht]) => { const i = Math.floor(s / 10), f = s / 10 - i, [p, q] = [pts[i], pts[i + 1]], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz); return [r(p[0] + dx * f - dz / l * d), r(p[1] + dz * f + dx / l * d), hx, hz, r(Math.atan2(-dx, -dz) + a * Math.PI / 180), r(y(s)), kind, ht]; });
+    G.DRAFTS = [
+      { id: 'berlin', label: 'ROAD TO BERLIN', W: 22, camH: 3.9, sprint: [END, END + OUT], laps: 1, dial: [150, 270], grip: 21, sc: 1, hotList: [525, 687], sect: [295, 525], amb: [[1, 686]], lookAhead: 1, pts, segs, obst, surf: { zones: [[5, 48, 'terre', 0.7]] },
+        car: car({ label: 'SHERMAN M4', ratios: [2.9, 1.85, 1.35, 1.02, 0.78], final: 3.7, wheel: 0.31, mass: 1500, idle: 700, red: 5200, cd: 0.38, area: 2.2, tq: [0, 400, 500, 560, 560, 510, 410, 280, 130], trac: 8, rwd: 0, grip: 0.7, sound: 1, engine: 'v8', look: { type: 'sherman', col: 0x4f5634, team: 'sherman' } }),
+        radio: RADIO.berlin, rivals: ['FRANK', 'EDDIE', 'WALT'],
+        th: { small: [['crates'], ['jerrycans'], ['tyres'], ['sacks'], ['redpost'], ['drumRust']], scenery: 'berlin', waterMirror: 0, bevel: 1, gloss: 0.02, shadows: { soft: 1 }, fog: 0xa9a59b, fogD: [180, 1100], sky: [[0, '#5f666c'], [0.3, '#80847f'], [0.46, '#a9a295'], [0.5, '#a9a59b'], [1, '#a9a59b']], stars: 0,
+          orb: { dir: [-0.5, 0.6, 0.4], col: '#e8dcc0', shadows: '#e8dcc0', imgSize: 120 }, hemi: [0xc8ccd0, 0x8a8472, 1], sun: [0xf0e2c4, 0.7], headlights: 0, bloom: 0.02, scan: 0.05, dust: [0.55, 0.5, 0.42],
+          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, road: ['#57554f', '#605e57', '#8f8a7c', '#8f8a7c', '#57554f', '#57554f', false], intoWall: ['#8f8a7c', '#6b6a5c', '#4a4a40', '#3a3a34'], startLine: [0x6b7046, 0xe8e2cf, '#e8e2cf'],
+          hud: { y: '#f2ecd8', c: '#c2c89a', r: '#e0482e', backdrop: 'rgba(30,32,24,.9)', gauge: 'basalt', split: 0, jp: null, over: [null, '6 JUIN 1944 · 8 MAI 1945'], heading: ['ROAD TO', 'BERLIN'] } } },
+    ];
+    G.MAP_DEF = G.DRAFTS.find(m => m.id === id) || G.MAP_DEF;
+  }
   // La Tournée runs one day round, from the afternoon to the next noon: its heats in clock order, not menu order. hour: what the clock shows at the heat (demo mode follows the same order)
   G.EVENING = [['egee', '14:30'], ['rome', '16:00'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['mekong', '05:40'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
     .map(([id, hour]) => Object.assign(G.MAPS.find(m => m.id === id), { hour }));
