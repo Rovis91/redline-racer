@@ -9,7 +9,7 @@ const vOf = tr => { const v = []; for (let i = 4; i < tr.length; i += 4) v.push(
 const effect = (M, v) => Math.round(100 * v.reduce((s, x) => s + rush(M, x), 0) / v.length);
 const average = T => { const c = newCar(T), v = []; let lap = 0; while (c.dist < 2 * T.n && v.length < 1e5) { const a = autopilot(c, T), sp = Math.hypot(c.vx, c.vz), va = vAllowed(T, c.idx, 32) * 0.88; a.gas = sp < va ? 1 : 0; a.brake = sp > va + 3 ? 1 : 0; step(c, a, T, H); if (c.dist >= T.n) { if (!lap) { lap = 1; c.nitro = 1; } v.push(sp); } } return v; };
 ids.forEach((id, k) => {
-  const M = MAPS.find(m => m.id === id); if (!M) return console.log('unknown map: ' + id);
+  const M = [...MAPS, ...DRAFTS].find(m => m.id === id); if (!M) return console.log('unknown map: ' + id);
   if (!k && process.env.CAR) Object.assign(M.car, JSON.parse(process.env.CAR));
   if (!k && process.env.MAP) Object.assign(M, JSON.parse(process.env.MAP));
   const T = buildTrack(THREE, M), n = T.n, c = newCar(T), C = M.car, top = C.ratios.length - 1;
@@ -22,7 +22,7 @@ ids.forEach((id, k) => {
     rec.push([v, dd]);
     if (c.gear === top && c.rpm > 0.97 * C.red) { lim++; limd += dd; }
   }
-  const ref = lapRef(T).trace, gold = challengeRead(TRACES_GOLD[id]).trace || ref;
+  const ref = lapRef(T).trace, gold = (TRACES_GOLD[id] && challengeRead(TRACES_GOLD[id]).trace) || ref;
   const vm = Math.max(...rec.map(r => r[0])); rec.forEach(r => { if (r[0] >= 0.97 * vm) { nr++; nrd += r[1]; } });
   const p = (a, b) => `${(100 * a / N).toFixed(0)}/${(100 * b / D).toFixed(0)}`, q = x => Math.round(sp.slice().sort((a, b) => a - b)[Math.floor(x * (sp.length - 1))]);
   rows.push({ id, dial: M.dial.join('-'), 'speed effect, gold/ref/average %': [vOf(gold), vOf(ref), average(T)].map(v => effect(M, v)).join('/'), vg: Math.round(vg), '3% of lap max t/d%': p(nr, nrd), 'limiter t/d%': p(lim, limd), 'disp p10/50/90/max': [q(.1), q(.5), q(.9), q(1)].map(x => Math.round(dialKmh(M, x / 3.6))).join('/'), true: [q(.5), q(.9), q(1)].join('/') });

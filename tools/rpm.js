@@ -5,7 +5,7 @@ const THREE = require('../vendor/three/three.module.js'); globalThis.window = gl
 require('../src/data/maps.js'); require('../src/data/gold-laps.js'); require('../src/engine/sim.js');
 const H = 1 / 120, ids = process.argv.slice(2);
 ids.forEach((id, k) => {
-  const M = MAPS.find(m => m.id === id); if (!M) return console.log('unknown map: ' + id);
+  const M = [...MAPS, ...DRAFTS].find(m => m.id === id); if (!M) return console.log('unknown map: ' + id);
   if (!k && process.env.CAR) Object.assign(M.car, JSON.parse(process.env.CAR), JSON.parse(process.env.CAR).red ? { up: JSON.parse(process.env.CAR).red * 0.94, down: JSON.parse(process.env.CAR).red * 0.775 } : {});
   if (!k && process.env.PTS) M.pts = JSON.parse(process.env.PTS);
   if (!k && process.env.MAP) Object.assign(M, JSON.parse(process.env.MAP));
