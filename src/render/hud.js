@@ -63,6 +63,9 @@
     // the last sunset over the canal: a row of palm trees that catch the light
     palms: { n: 13, w: 9, off: '#241230', top: (f, i) => 17 + 25 * f + pebble(i) * 0.7, paint: g => { ['#3a1a40', '#4e2044', '#642844', '#7c3244'].forEach((c, j) => R(g, c, 0, j * 12, W, 13)); for (let j = 0; j < 20; j++) if (j % 5 !== 4 || j < 8) { const w = Math.round(Math.sqrt(400 - (19 - j) ** 2)); R(g, '#8c3c48', 63 - w, 29 + j, w * 2, 1); } },
       skin: (g, x, y, w, h, on, c) => { for (let q = 4; q < h; q++) R(g, on && q % 3 === 0 ? '#c8641e' : c, x + 4 + (q < 9), y + q, 2, 1); ['.hh...hh.', 'cccc.cccc', 'c..ccc..c', '..ccccc..', '.cc.c.cc.', '.c..c..c.'].forEach((r, j) => { for (let i = 0; i < w; i++) if (r[i] !== '.') R(g, on && r[i] === 'h' ? '#fff0c0' : c, x + i, y + j, 1, 1); }); } },
+    // the river village: thatched houses on their stilts, a lamp lit in each as the revs reach it
+    stilts: { n: 13, w: 9, off: '#35544e', top: (f, i) => 15 + 28 * f + pebble(i) * 0.8, skin: (g, x, y, w, h, on, c) => { R(g, c, x + 3, y, 3, 1); R(g, c, x + 1, y + 1, 7, 1); R(g, c, x, y + 2, 9, 2);
+      R(g, on ? '#7a4a28' : '#1e3834', x + 1, y + 4, 7, 6); R(g, on ? '#ffe6a0' : '#2a4a44', x + 3, y + 6, 3, 2); R(g, c, x + 1, y + 10, 1, h - 10); R(g, c, x + 7, y + 10, 1, h - 10); R(g, c, x, y + 10, 9, 1); } },
     // the packed stand: seated in the dark, then on their feet with their arms up
     crowd: { n: 13, w: 9, off: '#3e3a50', top: f => 16 + 32 * f, skin: (g, x, y, w, h, on, c, i, red) => { for (let q = y + 3, j = 0; q < H; q += 11, j++) { const shirt = !on || red ? c : ['#ffc21a', '#40c8ff', '#ffffff', '#5ad860', '#ff8a2a'][(i * 2 + j * 3) % 5], skin = on ? ['#f0b888', '#8a5638', '#d89868'][(i + j) % 3] : '#57506a';
       R(g, shirt, x + 2, q + 5, 5, Math.min(5, H - q - 5)); R(g, skin, x + 3, q + 1, 3, Math.min(4, H - q - 1)); if (on) for (const a of [0, 7]) { R(g, skin, x + a, q - 2, 2, 2); R(g, shirt, x + a, q, 2, Math.min(6, H - q)); } } } },

@@ -16,7 +16,7 @@ for (const m of MAPS) { SOUND.mapDef(m); const seen = new Set(); let last = SOUN
 { const first = new Set(); for (let k = 0; k < 80; k++) { SOUND.mapDef(map('canal')); first.add(SOUND.station); } assert.strictEqual(first.size, map('canal').radio.length, 'the first station is not drawn at random'); }
 
 // all the music comes from files: every station and menu tune has its MP3, and no file is left without a player
-assert.deepStrictEqual(require('fs').readdirSync(__dirname + '/../src/audio/tracks').map(f => f.slice(0, -3)).sort(), [...new Set([...MAPS.flatMap(m => m.radio), ...SOUND.menus].map(s => s.file))].sort()); // a station may play on two maps
+assert.deepStrictEqual(require('fs').readdirSync(__dirname + '/../src/audio/tracks').map(f => f.slice(0, -3)).sort(), [...new Set([...[...MAPS, ...DRAFTS].flatMap(m => m.radio), ...SOUND.menus].map(s => s.file))].sort()); // a station may play on two maps
 
 (async () => {
 SOUND.init(AC); await SOUND.recordings; started = 0; SOUND.impact(12); SOUND.landing(9); SOUND.boost(); frame(0); assert.deepStrictEqual(came, [], 'the scripts of the recordings failed: silence'); assert(asked.some(u => /effects/.test(u)));

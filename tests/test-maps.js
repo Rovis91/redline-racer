@@ -101,8 +101,8 @@ for (const M of MAPS) {
   assert(r120l < ext && r120l < 0.9 * r120, `${M.id} : at 120 km/h, radius ${r120} m on the throttle, ${r120l} m off the throttle (bend of ${rmin} m, ${ext} m with the half-width)`);
   // the radius depends little on speed: doubling the speed does no more than tripling it (a grip limit would quadruple it)
   assert(r240 < 3 * r120, `${M.id} : rayon ${r120} m at 120 km/h, ${r240} m at 240`);
-  // but at top speed, without sliding, the tightest bend does not get through: you have to lift off, brake or slide
-  assert(rtop > ext, `${M.id} : at ${vtop * 3.6} km/h the radius (${rtop} m) gets round the tightest bend without doing anything`);
+  // but at top speed, without sliding, the tightest bend does not get through: you have to lift off, brake or slide (not on a map meant to be driven flat out, M.steady)
+  assert(M.steady || rtop > ext, `${M.id} : at ${vtop * 3.6} km/h the radius (${rtop} m) gets round the tightest bend without doing anything`);
   // slide (button held): at 200 km/h, steering inward it tightens much more than on grip; at neutral then outward it opens, without ever changing direction; at 120 km/h it gets round the tightest bend
   assert(gin120 < ext && gin < 0.8 * g200 && gin < gn && gn < gout && gout > 0, `${M.id} : slide at 200 km/h, radii ${gin} / ${gn} / ${gout} m (grip ${g200} m)`);
   // steering response: at 120 km/h, 0.2 s after the steering input the car is already turning at 85% of its rate
@@ -126,7 +126,7 @@ for (const M of MAPS) {
   assert(boosts > 1 && tskid < lap * (M.surf && M.surf.backdrop === 'snowSurf' ? 1.02 : 1), // on snow, the (gentle) slide does not necessarily pay any more: within 2%
      `${M.id} : slide lap (${tskid} s, ${boosts} coups de nitro, ${hskid} hits) not faster than the clean lap (${lap} s)`);
   // soft walls (sim.js WALL_*, cut 70 % at the author's request): riding them flat out is a tactic now (up to ~2 % faster than the clean lap, stade), so only check that it does hit them
-  assert(hfull, `${M.id} : flat out never touched a wall (${tfull} s against ${lap} s)`);
+  assert(M.steady || hfull, `${M.id} : flat out never touched a wall (${tfull} s against ${lap} s)`);
   // traffic: finite positions, on the road; a car stopped in a queue gets pushed without being crossed through
   if (M.traffic) {
     for (const tt of [0, 37.3, 400]) for (const k of traffic(T, tt)) assert(Number.isFinite(k.x) && Math.abs(k.d) < W - 1.4, `${M.id} : camion hors route`);
@@ -150,7 +150,7 @@ for (const M of MAPS) {
     if (!M.surf) assert(lap > 1.002 * sec && lap < 1.16 * sec, `${M.id} : lap in the rain ${lap} s, dry ${sec} s`);
     // declared surface (snow, ice, dirt): the map drives differently from dry, without turning into a rink. The lap loses 8 to 35% (on a dirt base: -5 to 35%, because the map is narrow and tuned for dirt; dry, the autopilot gets there too fast, hits and loses more than it gains: the number of dry hits is shown), and bare ice, if any, stays in patches: less than a quarter of the lap
     else { const gl = T.surf.filter(q => q.corner > 0.45).length / n; surfMap = `, ${((lap / sec - 1) * 100).toFixed(0)} % slower than dry (${sec.toFixed(1)} s${hdry ? ', where the autopilot hits ' + hdry + ' fois' : ''}), bare ice on ${(gl * 100).toFixed(0)} % of the lap`;
-      assert((M.surf.backdrop ? lap > ({ terre: 0.95, cobbles: 1.03 }[M.surf.backdrop] || 1.08) * sec : lap >= sec - 0.05) && lap < 1.35 * sec && gl < 0.25, `${M.id} : lap ${lap} s${surfMap}`); }
+      assert((M.surf.backdrop ? lap > ({ terre: 0.95, cobbles: 1.03, damp: 1 }[M.surf.backdrop] || 1.08) * sec : lap >= sec - 0.05) && lap < 1.35 * sec && gl < 0.25, `${M.id} : lap ${lap} s${surfMap}`); }
   }
   // surfaces (SURF table): launched dry, then placed on each surface, on an isOpen plane. Braking distance from 200 km/h, radius at full steering lock at 120 km/h, speed lost in 2 s off the throttle from 100 km/h
   { const over = (q, v, f) => { const c = launcher(v); c.x = c.z = 1e5; TO.surf = [q]; // (far away: in Paris, the arch piers are on the path)
@@ -231,7 +231,7 @@ const SRC = require('fs').readFileSync(__dirname + '/../src/audio/audio.js', 'ut
 new Function(SRC); // audio.js parses without syntax error (otherwise the game stays silent: SOUND does not exist)
 const SCL = { mineur: [0, 2, 3, 5, 7, 8, 10], majeur: [0, 2, 4, 5, 7, 9, 11] }, LABELS = ['do', 'do#', 'ré', 'mib', 'mi', 'fa', 'fa#', 'ground', 'lab', 'la', 'sib', 'si'];
 require('../src/audio/instruments.js'); require('../src/audio/instruments-notes.js');
-for (const M of MAPS) {
+for (const M of [...MAPS, ...DRAFTS]) {
   assert(M.radio.length === 3 || M.radio.length === 4, M.id + ' : three stations are needed (four at most)');
   for (const s of M.radio) { if (seen.has(s)) continue; seen.add(s); // the very same station on a second map: already checked
     const w = s.name + ' : ';

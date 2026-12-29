@@ -63,6 +63,7 @@
     area51: [['bandpass', 380, 0.6, 0.035, 0.07, 0.6], ['lowpass', 120, 0.7, 0.06, 0.04, 0.4], ['bandpass', 100, 8, 0.012]], // desert wind, the low rumble of the base, a narrow band at 100 Hz that reads as mains hum (+ beds per zone: AMBZ; place sounds: SOUND.spots)
     volcan: [['bandpass', 420, 0.6, 0.026, 0.08, 0.6], ['lowpass', 120, 0.7, 0.04, 0.06, 0.5]], // a cold westerly over bare ground, gusting; the swell on distant rock (+ the beds and events per zone: AMBZ; lava, vents, generators, bell and fog horn are placed by the scenery: SOUND.spots)
     autoroute: [['bandpass', 480, 0.6, 0.03, 0.06, 0.6], ['lowpass', 110, 0.7, 0.04, 0.04, 0.4], ['highpass', 5200, 0.7, 0.005, 0.13, 0.9]], // wind among the towers, the deep murmur of a city with nothing in it, a faint insect band (+ the beds and events per zone: AMBZ; the broken main is placed by the scenery: SOUND.spots)
+    mekong: [['lowpass', 380, 0.7, 0.045, 0.25, 0.6], ['bandpass', 480, 0.6, 0.02, 0.08, 0.6]], // the river lapping, a light air (+ the beds and events per zone: AMBZ)
     lune: [['lowpass', 90, 0.7, 0.05, 0.04, 0.3], ['bandpass', 700, 0.8, 0.018, 0.2, 0.95], ['highpass', 6500, 0.6, 0.003, 0.37, 0.9]], // no air outside: the bed is the cabin. Life-support hum, the suit's breathing (one breath in 5 s), a trace of radio carrier (+ the radio and its beeps: ambEvent; pings, chimes and thumps: SOUND.brief from the scenery)
   };
 
@@ -99,6 +100,11 @@
       { de: 0.29, a: 0.50, c: [['bandpass', 900, 3, 0.02, 0.09, 0.7], ['bandpass', 2300, 8, 0.004, 1.3, 0.9]] }, // the antenna field: wind in the lattice, a halyard
       { de: 0.47, a: 0.60, c: [['bandpass', 45, 4, 0.05, 0.07, 0.9], ['bandpass', 57, 6, 0.02, 0.11, 0.8]] }, // the ridge: the sub-bass hum of the signal, swelling every 14 s like its glow (not phase-locked to it)
       { de: 0.66, a: 0.97, c: [['bandpass', 300, 0.5, 0.03, 0.06, 0.6], ['lowpass', 90, 0.7, 0.06]] }], // the airfield: wider, lower wind over the lake bed
+    mekong: [{ de: 0.1, a: 0.258, c: [['voices', 0, 0, 0.13], ['bandpass', 140, 0.8, 0.02, 0.4, 0.5]] }, // the floating market: the hubbub from boat to boat, small engines idling
+      { de: 0.258, a: 0.396, c: [['voices', 0, 0, 0.045], ['bandpass', 1500, 0.8, 0.012, 0.6, 0.8]] }, // the village: a few voices, water between the stilts
+      { de: 0.385, a: 0.681, c: [['highpass', 6200, 0.7, 0.008, 55, 0.9], ['highpass', 5200, 0.7, 0.006, 0.13, 0.9], ['bandpass', 800, 0.5, 0.022, 0.09, 0.6]] }, // the palm grove: cicadas (the chapada recipe), palm leaves
+      { de: 0.681, a: 0.8825, c: [['bandpass', 100, 3, 0.05, 1.3, 0.3], ['lowpass', 160, 0.7, 0.05, 0.05, 0.3]] }, // the port: cargo boats idling
+      { de: 0.8825, a: 1, c: [['bandpass', 420, 0.6, 0.035, 0.07, 0.6]] }], // the Great Mekong: open wind
     lune: [{ tun: 1, c: [['lowpass', 160, 0.7, 0.07], ['bandpass', 900, 1.5, 0.02, 0.13, 0.6], ['bandpass', 480, 0.9, 0.02, 0.17, 0.5]] }], // the two pressurised places, the start hall (the scenery declares it indoor) and the tunnel: air handlers, a ventilation drone
   };
   const gain = (v, dest) => { const g = AC.createGain(); g.gain.value = v; g.connect(dest); return g; };
@@ -714,6 +720,8 @@
     bellPiliers: (t, d) => { for (const [f, v, dur] of [[220, 0.5, 4.5], [519, 0.25, 3], [607, 0.15, 2.2], [1188, 0.06, 1.2]]) osc('sine', f, t, dur, v, d); }, // a temple bell: a low hum and inharmonic partials that die one after the other
     chimePiliers: (t, d) => { for (let k = 0; k < 4; k++) osc('sine', [1568, 1760, 2093, 2349, 2637][Math.random() * 5 | 0], t + k * 0.12 + Math.random() * 0.2, 1.2, 0.12, d); }, // wind chimes under the eaves
     bellVolcan: (t, d) => { for (const [k, v] of [[1, 0.6], [2, 0.28], [2.76, 0.2], [5.4, 0.07]]) osc('sine', 440 * k, t, 3.2 / Math.sqrt(k), v, d); }, // volcan: the bell of the village church, one stroke
+    lungeMekong: (t, d) => { for (let k = 0; k < 13; k++) gustB(t + k / 15, 0.075, 1.6 * Math.sin(Math.PI * (k + 1) / 14), d, 'bandpass', 150 + Math.random() * 50, 2.5); noteL(t, 0.85, 0.35, filt('lowpass', 260, 1, d), 'sawtooth', 58, 44); gustB(t + 0.15, 0.7, 0.35, d, 'highpass', 1800); }, // mekong: a crocodile launches itself, a rattling growl and the water it throws
+    snapMekong: (t, d) => { gustB(t, 0.03, 1.8, d, 'bandpass', 1300, 1.2); noteL(t, 0.09, 0.9, d, 'sine', 190, 90); gustB(t + 0.04, 0.5, 0.9, d, 'lowpass', 900); gustB(t + 0.06, 0.6, 0.35, d, 'highpass', 2600); }, // mekong: its jaws close, then the splash
     pingLune: (t, d) => { osc('sine', 1320, t, 0.12, 0.35, d); osc('sine', 660, t + 0.05, 0.5, 0.14, d); }, // lune: the cabin radio picks up the transponder of a navigation antenna as the car passes it
     bipLune: (t, d) => { noteL(t, 0.06, 0.3, d, 'sine', 1000); }, // lune: the radar altimeter in flight (the scenery spaces them by the height left), and the countdown before the lip
     goLune: (t, d) => { noteL(t, 0.3, 0.3, d, 'sine', 1500); }, // lune: the long high beep that ends the countdown, at the lip
@@ -838,6 +846,15 @@
       if (p < 0.16 || p > 0.92) { for (let i = 0, n = 2 + Math.random() * 4 | 0, f = rnd(2600, 4000); i < n; i++) { const o = osc('sine', f, t + i * 0.11, 0.08, 0.035, D); o && o.frequency.exponentialRampToValueAtTime(f * rnd(0.8, 1.4), t + i * 0.11 + 0.07); } return rnd(3, 8); } // songbirds in the woods
       if ((p > 0.16 && p < 0.42) || (p > 0.7 && p < 0.9)) { const o = osc('sine', rnd(2300, 2700), t, 0.8, 0.03, D); o && o.frequency.exponentialRampToValueAtTime(1500, t + 0.7); return rnd(8, 15); } // a raptor's cry over the void, far
       return rnd(4, 8); }
+    if (id === 'mekong') { const p = ambPos, pan = AC.createStereoPanner(), D = pan; pan.pan.value = rnd(-0.8, 0.8); pan.connect(ambEvG); // the place decides the event (fractions of the lap, as AMBZ.mekong)
+      if (live) setTimeout(() => pan.disconnect(), 6000);
+      if (p < 0.114 || p > 0.258 && p < 0.396) { if (Math.random() < 0.5) { [[0, 0.13, 620, 700], [0.17, 0.13, 760, 820], [0.34, 0.55, 900, 560]].forEach(([at, dur, f, f1]) => noteL(t + at, dur, 0.035, filt('bandpass', 1500, 1.5, D), 'sawtooth', f, f1)); return rnd(5, 10); } // the fishermen and the village at dawn: a cock crows
+        for (let i = 0, n = 2 + (Math.random() * 2 | 0); i < n; i++) nz(t + i * 0.28, 0.12, 0.05, D, 'bandpass', rnd(420, 560), 3); return rnd(4, 8); } // or a dog, far off
+      if (p < 0.258) { if (Math.random() < 0.5) for (let i = 0; i < 2; i++) osc('triangle', 1250, t + i * 0.22, 0.3, 0.03, D); else { const o = osc('sawtooth', rnd(240, 320), t, 0.6, 0.028, filt('bandpass', 1200, 2, D)); o && o.frequency.linearRampToValueAtTime(rnd(300, 420), t + 0.35); } return rnd(1.5, 3.5); } // the market: a vendor's bell, or their call
+      if (p < 0.681) { if (Math.random() < 0.3) { for (let i = 0; i < 4; i++) { noteL(t + i * 0.5, 0.09, 0.03, D, 'triangle', 900, 1150); noteL(t + i * 0.5 + 0.13, 0.16, 0.035, D, 'triangle', 720, 560); } return rnd(6, 11); } // the palm grove: a tokay gecko says its name
+        for (let i = 0, n = 2 + Math.random() * 4 | 0, f = rnd(2200, 3600); i < n; i++) { const o = osc('sine', f, t + i * 0.12, 0.09, 0.035, D); o && o.frequency.exponentialRampToValueAtTime(f * rnd(0.7, 1.4), t + i * 0.12 + 0.08); } return rnd(1.5, 4); } // or birds
+      if (p < 0.8825) { if (Math.random() < 0.35) { HITS.horn(t, gain(0.14, D)); return rnd(8, 14); } nz(t, 0.05, 0.05, D, 'bandpass', 2200, 3); osc('triangle', rnd(380, 520), t, 0.6, 0.025, D); return rnd(2, 5); } // the port: a cargo boat's horn, or metal struck on a deck
+      for (const [k, v] of [[1, 0.04], [2.36, 0.02], [2.76, 0.012]]) osc('sine', 220 * k, t, 3.5 / k, v, D); return rnd(9, 15); } // the Great Mekong: a temple bell across the water
     if (id === 'perse') { const p = ambPos, D = ambEvG; // the place decides the event: fractions of the lap, or the vault (ambUnder)
       if (ambUnder > 0.5) { if (Math.random() < 0.6) { const f = rnd(1900, 2700), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) osc('triangle', f * (i % 2 ? 1.5 : 1), t + i * 0.19, 0.09, 0.035, D); } // a coppersmith's hammer
         else { const o = osc('sawtooth', rnd(170, 230), t, 0.9, 0.03, filt('bandpass', 950, 2, D)); o && o.frequency.linearRampToValueAtTime(rnd(240, 300), t + 0.5); } return rnd(0.8, 2.2); } // or a merchant's call
@@ -910,6 +927,7 @@
   // (intake, cylinder, exhaust, manifold) whose valves open and close the ends; the manifolds join in a straight tube, a silencer
   // (waveguides in parallel) and an exitAt. What you hear: the exhaust outlet, plus the intake and the vibrations of the blk. Lengths in samples at 44.1 kHz.
   // n: cylinders (firings per two-revolution cycle); irr: force difference between cylinders and from one cycle to the next (the grain); off: timing offset of each (cross-plane V8: slightly uneven, hence the gallop); ign: ignition duration (fraction of a cycle)
+  // hull: a boat. No tyres and no gearbox: the water along the hull instead, and wood instead of sheet metal when it hits
   // optional: pitch = share of the heard rpm kept from half revs up (idle hardly moves; the turbo whistle follows), body = dB added at 120 Hz, lv = level, to make up for what the ear loses that low; the rivals, heard from afar, only take pitch
   const MOTOR = {
     hooves: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1 }, // a team of horses: the engine sleeps, its beats are played by hooves()
@@ -919,6 +937,7 @@
     l6b: { n: 6, ign: 0.018, irr: 0.22, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, pitch: 0.6, body: 4, lv: 1.25 }, // big straight six (wangan): long pipes, heard deep
     v8: { n: 8, ign: 0.012, irr: 0.3, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, off: [0, 0.14, 0.24, 0.395, 0.5, 0.61, 0.76, 0.855] },
     v10: { n: 10, ign: 0.01, irr: 0.18, int: 90, exh: 100, ext: 90, str: 150, muf: [11, 16, 22, 28], out: 6 },
+    longtail: { n: 4, ign: 0.009, irr: 0.3, int: 80, exh: 70, ext: 60, str: 90, muf: [6, 9, 13, 17], out: 3, pitch: 0.95, lv: 0.85, hull: 1 }, // a car engine on a pole, four short open pipes: raw and uneven
     rot: { n: 4, ign: 0.03, irr: 0.1, int: 60, exh: 50, ext: 60, str: 100, muf: [8, 12, 16, 20], out: 4 },
   };
   const TRUCK = { n: 6, ign: 0.02, irr: 0.2, int: 160, exh: 200, ext: 160, str: 260, muf: [20, 28, 36, 46], out: 10 }; // heavy traffic diesel, running around 1,500 rpm
@@ -942,6 +961,7 @@
     perse: { slap: 0.045, sl: 0.22, intoWall: 0.7, rv: 0.09, dur: 2.6, lp: 3400, spots: [[0.455, 0.468, 3.5], [0.523, 0.624, 4.5]] }, // earth facades; spots = [from, to, factor] on the place's room, in fractions of the lap: the passage under the Porte des Nations, the hall of a hundred columns
     area51: { slap: 0.13, sl: 0.08, intoWall: 0.3, rv: 0.04, dur: 1.8, lp: 2800 }, // open basin; the hall and the underground take the tunnel reverb (the scenery declares them indoor)
     autoroute: { slap: 0.05, sl: 0.25, intoWall: 0.9, rv: 0.1, dur: 1.5, lp: 3600, spots: [[0.669, 0.703, 3.5], [0.898, 0.935, 4.5]] }, // facades both sides: a quick slap; a longer room in the cave and in the tram stop (the covered trench takes the tunnel reverb)
+    mekong: { slap: 0.12, sl: 0.08, intoWall: 0.4, rv: 0.04, dur: 1.4, lp: 3000 }, // open water, houses and trees that answer softly
     lune: { slap: 0.012, sl: 0.03, intoWall: 0.15, rv: 0.01, dur: 0.5, lp: 1400 }, // no air: no echo at all outside, only the cabin; the hall and the tunnel take the tunnel reverb
     attempt: { slap: 0.04, sl: 0.1, intoWall: 0.5, rv: 0.05, dur: 1, lp: 3000 },
   };
@@ -1171,7 +1191,8 @@ registerProcessor('engine', Moteur);`;
   const BREAK = 0.5; // level of the breaks beside the blow of the car itself (impact)
   let snowBank = false; // the edge of the road is a snowdrift (givre): the car sinks into it, no sheet metal against concrete
   function snowHit(hit, t = AC.currentTime) { const v = Math.min(1, hit * 0.06); take('land', t, HIT * v, V.impact, 0.9); } // the car sinking into the drift: a muffled thump under the packed snow (breakFx)
-  function impact(hit, t = AC.currentTime) { // a wall: the car's own sheet metal, a knock when it is light, a crumple when it is hard (what the wall is made of: damage-walls.js, through breakFx). No glass here: a lamp or a window that breaks says so itself
+  const hull = () => (MOTOR[M.car.engine] || {}).hull;
+  function impact(hit, t = AC.currentTime) { if (hull()) { const v = Math.min(1, 0.3 + hit * 0.045); take('wood', t, HIT * v, V.impact, 0.8); take('land', t, HIT * v, V.impact, 0.8); return; } // a wall: the car's own sheet metal, a knock when it is light, a crumple when it is hard (what the wall is made of: damage-walls.js, through breakFx). No glass here: a lamp or a window that breaks says so itself
     const v = Math.min(1, 0.2 + hit * 0.045), hard = clamp((hit - 5) / 10, 0, 1); take('wallSoft', t, HIT * v * Math.sqrt(1 - hard), V.impact); take('wallHard', t, HIT * v * Math.sqrt(hard), V.impact);
   }
   // What breaks: one sound per material of destruction.js (its `sound`): a recording (take: its name, level), or, for the others, two buffers written when the map loads. A break costs one source, whatever its sound is made of.
@@ -1195,7 +1216,7 @@ registerProcessor('engine', Moteur);`;
     if (R.take) { s = take(R.take, t, BREAK * R.level * v, pan, rate); if (!s) return; s.out = pan; } else { s = AC.createBufferSource(); s.buffer = BREAKS[m][Math.random() * 2 | 0]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); s.connect(gain(BREAK * v, pan)); s.out = pan; s.start(t); }
     pan.pan.value = side * 0.8; pan.connect(V.impact); RINGING.push(t + s.buffer.duration / s.playbackRate.value);
   }
-  function contact(bump, t = AC.currentTime) { // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
+  function contact(bump, t = AC.currentTime) { if (hull()) return void take('wood', t, HIT * (0.2 + 0.5 * Math.min(1, bump / 10)), V.impact, 1.1); // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
     const k = Math.min(1, bump / 10); take('bump', t, HIT * (0.2 + 0.5 * k), V.impact, 1.1 - 0.2 * k); if (k > 0.6) take('wallHard', t, HIT * 0.5 * k, V.impact, 1.05);
   }
   function boostFx(t = AC.currentTime) { // nitro start: the flame catches
@@ -1232,7 +1253,7 @@ registerProcessor('engine', Moteur);`;
       // engine (under the music): timbre of its architecture, brighter and rougher under load, dark when lifting off; contact breaker, turbo, gears, backfires
       if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro makes no noise of its own: no blow-off valve in the two seconds after it
       const P = MOTOR[CARD.engine] || MOTOR.l6; if (P.hoof) sleep(v, 1);
-      if ((j.up || j.down) && !P.hoof) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
+      if ((j.up || j.down) && !P.hoof && !P.hull) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
       if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.1 + 0.07 * load, v.motorFam); }
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
@@ -1253,6 +1274,9 @@ registerProcessor('engine', Moteur);`;
       const slip = Math.abs(c.vl), a = air * (j.sp > 8 ? clamp((slip - 4) / 14, 0, 1) : 0), dur = (1 - loose) * (1 - 0.6 * ice);
       k(v.g.gain, GL * a * dur, a > (v.sk || 0) ? 0.1 : 0.05); v.sk = a; if (v.skid.s) k(v.skid.s.playbackRate, 0.92 + 0.16 * a, 0.1); // they let go quickly: nothing marks the end of a slide but the grip coming back
       k(v.spray.gain, loose * (0.5 * a + 0.25 * clamp(slip / 12, 0, 1) * j.r), 0.1);
+      if (P.hull) { const wash = air * (0.35 * j.r + clamp(slip / 14, 0, 1) * sv); // the water: a rush along the hull, louder when the boat slides, and slaps under the bow
+        k(v.rollAmt.gain, air * 0.06 * j.r ** 1.2, 0.1); k(v.rl.frequency, 350 + 450 * j.r, 0.1); k(v.looseG.gain, 0, 0.1); k(v.cobble.gain, 0, 0.1); k(v.limp.gain, 0.09 * wash, 0.12); k(v.g.gain, 0, 0.05); k(v.spray.gain, 0, 0.05);
+        if (racing && air && j.sp > 8 && Math.random() < dt * (2 + 5 * j.r)) nz(t + Math.random() * 0.03, 0.1, 0.16 * j.r * (0.5 + Math.random()), v.vp, 'lowpass', 220 + 200 * Math.random(), 1); }
       if ((j.land || 0) > 3.5 && t - (v.landT || 0) > 0.3 && racing) { v.landT = t; landing(j.land, t); } // jump landing (separate from impacts)
       hit = Math.max(hit, j.hit || 0); bump = Math.max(bump, j.bump || 0); rub = rub || !!c.rub;
     }
@@ -1261,7 +1285,7 @@ registerProcessor('engine', Moteur);`;
     k(nitroG.gain, racing && !still && car.boost > 0 && CARD.engine !== 'hooves' ? NITRO * 0.45 : 0, car.boost > 0 ? 0.08 : 0.1); // it dies down, without a purge
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
-    k(scrapeF.frequency, snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // along a snowdrift: a muffled hiss, not metal
+    k(scrapeF.frequency, hull() ? 900 : snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // wood on wood is dull; along a snowdrift: a muffled hiss, not metal
     k(scrapeG.gain, rub || rubT > 0 ? 0.1 + 0.2 * r : 0, 0.05);
     if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) { if (snowBank) { breakFx('snow', hit * 2, 0, 0, t); snowHit(hit, t); } else impact(hit, t); } else contact(bump, t); // a wall: the impact; another car: its own contact
       if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; dip = 1; } } // the music barely reacts: a 1 dB dip, on a wall impact only, at most every 4 s. Pitch, tempo, notes and timbre never change

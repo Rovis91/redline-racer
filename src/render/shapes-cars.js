@@ -253,8 +253,26 @@
       wheel: r => SHAPES.wheelRome(r), // carved, with real spokes
       pieces: (B, B2, R2, E2) => [['carBody', SHAPES.shellRome(), 0, 0, 0], B('blackM', 0.09, 0.09, 1.5, -1.34, 0.44, 0), B('blackM', 0.1, 0.08, 1.1, -1.96, 0.5, 0), // the shell sculpted in Blender, the axle, the sill
         B2('headlight', 0.05, 0.12, 0.12, -0.56, 0.98, 0.42), B2('fire', 0.05, 0.1, 0.1, -1.95, 0.62, 0.52)] // oil lamps
+    },
+    // racing long-tail boat (Mekong Rush), the shape the physics and the damage read; on the map, drawn with the detailed boat of shapes-mekong-boats.js (see painted): slender hull at the waterline, upswept prow with its ribbons, engine on its pivot, long shaft, pilot at the stern. No wheels: those the physics needs are a speck inside the hull
+    longtail: {
+      above: [[1.5, -0.12], [2.35, 0.55], [2.62, 1.12], [2.5, 1.12], [1.9, 0.52], [-2.1, 0.42], [-2.2, -0.12]], low: -0.12, w: 1.15, arches: [],
+      cab: [[0.9, 0.42], [0.7, 0.56], [-0.5, 0.56], [-0.7, 0.42]], wc: 0.7, wheels: [-1.4, 1.4, 0.3, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.3,
+      wheel: () => new THREE.BoxGeometry(0.02, 0.02, 0.02),
+      pieces: (B, B2, R2, E2) => [B2('blackM', 3.8, 0.1, 0.12, -0.1, 0.47, 0.55), B('blackM', 0.16, 0.34, 0.2, 2.44, 0.95, 0), B2('fire', 0.2, 0.1, 0.14, 2.4, 0.8, 0.2), B('blackM', 0.5, 0.12, 0.34, 2.24, 0.26, 0), // gunwales, garlands on the prow, rope fender on the stem
+        B('blackM', 0.75, 0.42, 0.5, -1.75, 0.78, 0), B('headlight', 0.2, 0.12, 0.3, -1.6, 1.04, 0), ['blackM', new THREE.CylinderGeometry(0.045, 0.045, 2.4, 6).rotateZ(Math.PI / 2 + 0.3), -3.2, 0.42, 0], // engine, air filter, shaft
+        B('blackM', 0.5, 0.34, 0.46, -0.85, 0.66, 0), B('carBody', 0.34, 0.5, 0.44, -0.9, 1.05, 0, 1), B('headlight', 0.26, 0.26, 0.26, -0.86, 1.44, 0), B2('blackM', 0.8, 0.09, 0.09, -1.25, 1.05, 0.24)] // the pilot, seated in front of the engine, a hand on the tiller
     }
   };
+
+  // a model whose hues are in its vertex colours, made into a car body: each hue becomes a square of the livery (plan.palette, 32 x 32 squares), because the damage only keeps position, normal and uv.
+  // The squares in the hue `own` take the colour of the car: [red, green, blue, 1 if it is that of the car]
+  const painted = (zones, own) => { const P = [], n = [], U = [], palette = [], seen = new Map();
+    for (const { attributes: { position, normal, color } } of Object.values(zones)) for (let i = 0; i < position.count; i += 3) {
+      const c = [0, 1, 2].map(k => Math.round((color.array[i * 3 + k] + color.array[i * 3 + 3 + k] + color.array[i * 3 + 6 + k]) / 3 * 20) * 12.75), l = Math.max(...c) / Math.max(...own), key = c.join(); // shades in twentieths
+      if (!seen.has(key)) { seen.set(key, palette.length); palette.push(own.every((o, k) => Math.abs(o * l - c[k]) < 14) ? [l, l, l, 1] : [...c, 0]); }
+      const k = seen.get(key) % 1024; for (let j = 0; j < 9; j++) { P.push(position.array[i * 3 + j]); n.push(normal.array[i * 3 + j]); } for (let j = 0; j < 3; j++) U.push((k % 32 + 0.5) / 32, 1 - ((k >> 5) + 0.5) / 32); }
+    const g = new THREE.BufferGeometry(); for (const [name, A, s] of [['position', P, 3], ['normal', n, 3], ['uv', U, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(A, s)); return [g, palette]; };
 
   Object.assign(SHAPES, {
     // a car: { zones: { carBody, blackM, headlight, fire } merged geometries, wheels: [rear x, front x, rear z, front z, radius, width], plan: what the livery must draw }
@@ -266,6 +284,8 @@
         ...(m.arches || [xr, xf]).map(x => B('blackM', 2 * ra, ra + 0.08, w - 2 * tw - 0.12, x, r + (ra - 0.12) / 2, 0)), // wheel arches: the back, so as not to see through
         ...m.pieces(B, B2, R2, E2).flatMap(p => Array.isArray(p[0]) ? p : [p])]; // B2, R2, E2 give a pair of parts
       const zf = w / 2 - tw / 2 - 0.05; // tyre sidewall set back from the wing
+      if (K === 'longtail' && SHAPES.boatLongtailMekong) { const [body, palette] = painted(SHAPES.boatLongtailMekong(), [0xc8, 0x30, 0x2a]); // a fender on the stem and small lamps, against the hull: every car has these zones
+        const lamps = B2('headlight', 0.06, 0.1, 0.08, 2.24, 0.8, 0.09); return { zones: { ...melt([B('blackM', 0.24, 0.12, 0.2, 1.98, 0.32, 0), ...B2('fire', 0.12, 0.08, 0.08, 2.14, 0.7, 0.1), ...lamps]), carBody: body }, wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, palette, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above.map(([x, y]) => [Math.min(2.25, Math.max(x, -1.75)), y]) }, plan) }; }
       return { zones: melt(pieces), wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above }, plan) };
     },
     // wheel: tyre and rim in one part, axis along z. The wheel's livery (textures-cars.js): the sidewall and the rim as a disc in the centre, the tread band at the bottom

@@ -21,13 +21,13 @@ function inPage() {
     const L = e => -0.691 + 10 * Math.log10(e + 1e-12), mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length), a = P.filter(e => L(e) > -70), g = L(mean(a)) - 10; return L(mean(a.filter(e => L(e) > g))); };
   window.__loudness = async (id, i, how, dur) => {
     const ctx = new OfflineAudioContext(2, SR * dur, SR), hot = how === 'hot';
-    SOUND.mapDef(MAPS.find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
+    SOUND.mapDef([...MAPS, ...DRAFTS].find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
     const e = { state: 'race', T: { n: 1000, h0: 500, h1: 700 }, car: { idx: hot ? 600 : 100, dist: 1, vl: 0 }, hot: hot ? 1 : 0, lapRun: how === 'first' ? 0 : 1, lapCount: 3, r: 0.85, sp: 60, rpm: 0.6, load: 1, gas: 1, spool: 0.5 };
     const step = () => { for (let k = 0; k < 3; k++) SOUND.frame(1 / 30, e); SOUND.pump(); };
     step(); for (let t = 0.1; t < dur; t += 0.1) ctx.suspend(t).then(() => { step(); ctx.resume(); });
     const b = await ctx.startRendering(); let peak = 0; for (const c of [0, 1]) for (const x of b.getChannelData(c)) peak = Math.max(peak, Math.abs(x));
     return { lufs: lufs(b, 2), mids: lufs(b, 2, true), peak: 20 * Math.log10(peak) }; };
-  return MAPS.map(m => [m.id, m.radio.map(s => [s.name])]);
+  return [...MAPS, ...DRAFTS].map(m => [m.id, m.radio.map(s => [s.name])]);
 }
 
 (async () => {

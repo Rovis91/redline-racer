@@ -266,6 +266,14 @@
         "src/maps/egee/scenery-egee-descente.js",
         "src/maps/egee/scenery-egee-life.js"
       ],
+      "mekong": [
+        "src/maps/mekong/textures-mekong.js",
+        "src/maps/mekong/shapes-mekong-boats.js",
+        "src/maps/mekong/shapes-mekong-buildings.js",
+        "src/maps/mekong/shapes-mekong-nature.js",
+        "src/maps/mekong/shapes-mekong-crocodile.js",
+        "src/maps/mekong/scenery-mekong.js"
+      ],
       "rome": [
         "src/maps/rome/shapes-rome-blender.js",
         "src/maps/rome/shapes-rome-sculpt.js",
@@ -279,6 +287,9 @@
       ]
     },
     "dependencies": {
+      "mekong": [
+        "src/maps/chapada/shapes-chapada-flora.js"
+      ],
       "wangan": [
         "src/maps/paris/textures-paris.js",
         "src/maps/paris/shapes-paris.js"
