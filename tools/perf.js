@@ -35,7 +35,7 @@ export async function lapRun({ images = 0 } = {}) {
   sync();
   // cpu: frame() time frame by frame (the game and sending draw commands); batch: real time per frame over BATCH consecutive frames, GPU included
   const cpu = [], where = [], drawCalls = [], tris = [], batch = [], whereBatch = []; let ending = performance.now() + 12, t0 = performance.now();
-  while (images ? cpu.length < images : g.car.dist < N + 20 && cpu.length < 20000) {
+  while (images ? cpu.length < images : g.car.dist < (g.T.fin || N + 20) && cpu.length < 20000) { // T.fin: a road from A to B ends there, no second lap comes
     const np = info.programs.length, qq = ext && gl.createQuery(); if (qq) gl.beginQuery(ext.TIME_ELAPSED_EXT, qq); cpu.push(one()); if (qq) { gl.endQuery(ext.TIME_ELAPSED_EXT); gq.push([qq, cpu.length - 1]); if (cpu.length % 8 === 0) readQ(); } parts.push('rendu ' + part.graphics.toFixed(1) + ' son ' + part.sound.toFixed(1) + (info.programs.length > np ? ' shader ' + info.programs.slice(np).map(p => p.name).join('+') : '')); where.push(g.car.idx); drawCalls.push(info.render.calls); tris.push(info.render.triangles); // "shader": a program compiled in the middle of the measurement, that is the hitch
     if (cpu.length % BATCH === 0) { sync(); batch.push((performance.now() - t0) / BATCH); whereBatch.push(g.car.idx); if (performance.now() > ending) { await yieldNow(); ending = performance.now() + 12; } t0 = performance.now(); } // yields control between batches: the tab does not freeze
   }

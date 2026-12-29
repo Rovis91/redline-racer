@@ -124,7 +124,10 @@
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
   function buildTrack(THREE, M) {
     const W = M.W, CARD = M.car, SC = M.sc, HGT = M.pts.map(p => p[2]), PTS = M.pts.map(p => [p[0] * SC, p[1] * SC]), KT = { ...KT0 };
-    const curve = new THREE.CatmullRomCurve3(PTS.map((p, i) => new THREE.Vector3(p[0], HGT[i], p[1])), true, 'centripetal');
+    // M.sprint = [finish, last]: a road from A to B instead of a loop. pts: the start [0] … the finish … the run-out up to point `last`, then the straight that leads to the start. Nothing joins that point to the next one: T.seam is the sample before the gap, T.fin the finish line.
+    // A lap still counts n samples: at the finish line step() adds what is left of it, and puts the car back on the start line unless its race is over
+    const SP = M.sprint, m0 = PTS.length, ord = PTS.map((_, i) => SP ? (i + SP[1] + 1) % m0 : i);
+    const curve = new THREE.CatmullRomCurve3(ord.map(i => new THREE.Vector3(PTS[i][0], HGT[i], PTS[i][1])), !SP, 'centripetal');
     curve.arcLengthDivisions = 4000;
     const len = curve.getLength(), n = Math.round(len / 2), P = curve.getSpacedPoints(n), S = [];
     for (let i = 0; i < n; i++) {
@@ -132,11 +135,15 @@
       S.push({ x: p.x, y: p.y, z: p.z, tx: dx / l, tz: dz / l, k: 0, sl: (q.y - p.y) / l, dl: 0, kl: 0 }); // sl = slope; dl, kl = offset from centre and curvature of the autopilot's path
     }
     // signed curvature (>0 = bend to the right), smoothed over ±3 samples
-    S.forEach((s, i) => { const a = S[(i - 3 + n) % n], b = S[(i + 3) % n]; s.k = s.kl = (a.tx * b.tz - a.tz * b.tx) / (6 * len / n); });
+    const side3 = i => S[SP ? clamp(i, 0, n - 1) : (i + n) % n];
+    S.forEach((s, i) => { const a = side3(i - 3), b = side3(i + 3); s.k = s.kl = (a.tx * b.tz - a.tz * b.tx) / (6 * len / n); });
+    // a fourth number in pts: the half-width of the road there, straight from one point to the next (the road is drawn at that width: T.fit)
+    const fit = M.pts[0].length > 3; if (fit) S.forEach((s, i) => { const u = curve.getUtoTmapping(i / n) * (SP ? m0 - 1 : m0), j = Math.floor(u), a = M.pts[ord[j]][3], b = M.pts[ord[(j + 1) % m0]][3]; s.w = a + (b - a) * (u - j); });
     const near = p => { let b = 0, bd = 1e9; S.forEach((s, i) => { const d = (s.x - p[0]) ** 2 + (s.z - p[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+    let seam, fin; if (SP) { const lead = near(PTS[0]); S.push(...S.splice(0, lead)); seam = n - lead - 1; fin = near(PTS[SP[0]]); }
     const at = i => near(PTS[i]), TUN = M.tun || [0, 0];
     // variable width: M.wide = [[a, b, w], …] half-width w (wider or narrower than W) between points a and b, blended over 60 m on each side; elsewhere W (s.w = half-width at the sample)
-    S.forEach(s => s.w = W);
+    if (!fit) S.forEach(s => s.w = W);
     for (const [a, b, w] of M.wide || []) { const i0 = at(a), l = (at(b) - i0 + n) % n; for (let k = -30; k <= l + 30; k++) { const f = Math.min(1, (k + 30) / 30, (l + 30 - k) / 30), s = S[(i0 + k + n) % n]; s.w = (w < W ? Math.min : Math.max)(s.w, W + (w - W) * f * f * (3 - 2 * f)); } }   // w < W: the track narrows (beach footbridge); no other map sets one
     // rollable walls: M.trough = [[a, b, width, radius], …] adds on each side of the flat, between points a and b, a quarter tube opening over 40 m (s.pl = half-width of the flat, s.rc = radius of the tube)
     S.forEach(s => { s.pl = s.w; s.rc = 0; });
@@ -190,6 +197,7 @@
         let lo = LO[j], best = null; const gap = (a, b) => { if (b > a && (!best || Math.max(a, -b, 0) < Math.max(best[0], -best[1], 0))) best = [a, b]; };
         for (const [a, b] of I.sort((p, q) => p[0] - q[0])) { gap(lo, Math.min(a, HI[j])); lo = Math.max(lo, b); } gap(lo, HI[j]);
         if (best) { LO[j] = best[0]; HI[j] = best[1]; } else LO[j] = HI[j] = 0; }
+      if (SP) for (let k = -2; k < 4; k++) { const j = (Math.floor(seam / m) + k) % N; LO[j] = HI[j] = 0; } // both ends of the road: on the axis, or the far side of the gap would pull the path
       for (let it = 0; it < 6000; it++) for (let j = 0; j < N; j++) {
         const a = (j - 1 + N) % N, b = (j + 1) % N, a2 = (j - 2 + N) % N, b2 = (j + 2) % N;
         const ax = X[a] - TZ[a] * D[a], az = Z[a] + TX[a] * D[a], bx = X[b] - TZ[b] * D[b], bz = Z[b] + TX[b] * D[b];
@@ -215,7 +223,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[(i * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -339,6 +347,8 @@
     // on the plaza you cut where you like: we search for the nearest sample well further ahead
     for (let j = -6, jm = insidePlace(T, c.x, c.z) ? 250 : 14; j <= jm; j++) { const i = (c.idx + j + n) % n, s = S[i], d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2; if (d < bd) { bd = d; b = i; } }
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
+    if (c.idx < T.fin && b >= T.fin && b <= T.seam) { // the finish line of a road from A to B (M.sprint)
+      c.dist += n - b; if (!(c.dist >= c.goal)) return void Object.assign(c, placed(T, c, 0, LAUNCH.mid), { hit: 0, rub: 0 }); }
     c.idx = b;
     const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), L = e - 1.1 / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
@@ -408,6 +418,9 @@
   // Back on track: inp.back held for BACK.hold s puts the car back behind where it was, at the centre of the road, nose along it, at low speed. Called before the step, by stepRace for the humans, by game.js outside a race.
   // It costs half of the nitro, the drift chain and 0.8 s of engine, as after a real impact (without it, a car standing at the start would gain from its 5 m/s); c.helped: this lap does not count for records (session.js). others: the vehicles to keep clear of.
   // The place: the first sample behind from where a copy of the car can roll for 1 s without touching anything (step() knows every wall and solid object), away from the other vehicles.
+  // car c put down on the axis at sample i, rolling at v
+  function placed(T, c, i, v) { const s = T.S[i], p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, vl: 0, vy: 0, air: false, airT: 0, land: 0, hop: 0,
+    steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, boost: 0, punch: 0, gear: 0, lastGear: 0, shiftT: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0 }; p.y = ground(T, p); return p; }
   const BACK = { hold: 0.5, v: 5, shield: 2, clear: 8 }; // s, m/s, s, m
   function backOnTrack(c, inp, T, others, dt) {
     const was = c.back; c.back = inp.back ? was + dt : 0; if (was >= BACK.hold || c.back < BACK.hold) return; // once per press
@@ -415,9 +428,8 @@
     for (let k = 1; k < T.n; k++) {
       const i = (c.idx - k + T.n) % T.n, s = T.S[i];
       if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
-      const p = { ...c, x: s.x, y: s.y, z: s.z, d: 0, hp: 0, idx: i, dist: c.dist - k, th: Math.atan2(s.tz, s.tx), vx: s.tx * BACK.v, vz: s.tz * BACK.v, vf: BACK.v, vl: 0, vy: 0, air: false, airT: 0, land: 0, hop: 0,
-        steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, ongoing: 0, glD: 0, mult: 1, boost: 0, punch: 0, nitro: c.nitro / 2, stun: 0.8, gear: 0, lastGear: 0, shiftT: 0, hit: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0, shield: BACK.shield, helped: true };
-      p.y = ground(T, p); const q = { ...p }; let free = true;
+      const p = Object.assign(placed(T, c, i, BACK.v), { dist: c.dist - k, ongoing: 0, glD: 0, mult: 1, nitro: c.nitro / 2, stun: 0.8, hit: 0, shield: BACK.shield, helped: true });
+      const q = { ...p }; let free = true;
       for (let j = 0; j < 120 && free; j++) { step(q, roll, T, 1 / 120); free = !q.rub; }
       if (free) { Object.assign(c, p); return; }
     }
@@ -544,6 +556,7 @@
       const c = newCar(T), k = opt.grid ? opt.grid[i] : i < h ? N - 1 - i : i - h, j = T.n - 8 - 4 * k, s = T.S[j], d = k % 2 ? 3 : -3; // grille en quinconce, 8 m entre deux places
       return Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx), idx: j, dist: -8 - 4 * k, d, file: d, lvl, cool: 0, pos: k + 1, lap: 1, ending: 0, out: 0, bump: 0 });
     });
+    if (T.fin) for (const c of cars) c.goal = (opt.elim ? N : laps) * T.n; // past it, a car is not sent back to the start
     const mo = T.rainFx.some(p => p) ? new Float32Array(T.n * MO.nbr).fill(1) : null; cars.forEach(c => { c.mo = mo; }); // race wetness (see MO), shared by its cars
     if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); }); else if (opt.light) cars.forEach(c => { c.limp = c.pull = 0; c.light = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1 }; });
     if (opt.diff && !opt.broken) cars.slice(h).forEach(c => { c.sty = { press: 0, wide: 0, out: 0, cover: 0, within: false }; }); // (CASSE has its own temperament, see seek)
@@ -632,7 +645,7 @@
     const circuit = R.elim || R.broken ? cars.filter(c => !c.out) : cars; // the cars still racing: the only ones that touch, slipstream and avoid each other
     const others = trucks.length ? [...circuit, ...trucks] : circuit, around = trucks.length ? [...cars, ...trucks] : cars; // what the autopilot keeps clear of; what a car put back on the road keeps clear of
     const byTruck = c => R.broken && trucks.some(o => { const g = ahead(c, o, T.n); return g > -6 && g < 40; }); // CASSE: near a truck, a rival drives as in a race (no style) and seeks no contact: otherwise they pin each other against the truck and follow it for a lap
-    const ins = cars.map((c, i) => c.out ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c) * (c.dd ? SLIDE.lvl : 1), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
+    const ins = cars.map((c, i) => c.out || c.ending && T.fin ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c) * (c.dd ? SLIDE.lvl : 1), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
     ins.forEach((p, i) => { const c = cars[i]; if (i < R.h || c.out || c.ending) return;
       if (c.boost && !p.nitro) c.cool = R.t + 1; else if (!c.boost && R.t < c.cool) p.nitro = false; // a second between two bursts: held up by a car, it lit the nitro at every other step
       Object.assign(p, slides(c, T, p, SLIDE.start, SLIDE.hold, p.tgt, others.every(o => { const g = ahead(c, o, T.n); return o === c || g < -5 || g > (o.half ? 25 : 6); }))); }); // no drift started with a car alongside or a truck close ahead

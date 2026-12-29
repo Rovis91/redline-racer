@@ -85,7 +85,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   }
   // halftone: four inks from darkest to lightest, and one signal ink (lights, red neons), per map
   const PAL = { ville: [0x0a0614, 0x3a1a6a, 0xff3a8a, 0xfff0c8, 0xff2a3a], touge: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], wangan: [0x060a16, 0x1a3a6a, 0xf0a040, 0xfff4d8, 0xff3030],
-    paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
+    berlin: [0x14160f, 0x4a4c3a, 0xa9a088, 0xf2ecd8, 0xe0482e], paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
 
   // ---------- low-definition rendering: scene → 270p target → final pass (speed blur, HUD, scanlines) ----------
   const renderer = window.__rendered || (window.__rendered = new THREE.WebGLRenderer({ antialias: false })); // a single one for the whole session: it keeps the shaders from one map to the next
@@ -548,7 +548,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     for (let k = 0; k <= cnt; k++) {
       const s = S[(i0 + k) % N], nx = -s.tz, nz = s.tx;
       pos.push(s.x + nx * f(oa, s), s.y + f(ya, s), s.z + nz * f(oa, s), s.x + nx * f(ob, s), s.y + f(yb, s), s.z + nz * f(ob, s)); uv.push(0, k * 2 / vLen, 1, k * 2 / vLen);
-      if (k < cnt) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      if (k < cnt && (i0 + k) % N !== T.seam) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -565,14 +565,15 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   const cT = T.t1 - T.t0, cO = N - cT; // no tunnel: cT = 0, the open-air road goes all the way round
   // road: wet, it returns the lights, neons, moon or sun as stretched reflections (dynamic light)
-  const road = ribbon(T.t1, cO, -W, 0, W, 0, mat(TH.roadTex || 'roadway', { // th.roadTex: another roadway drawing, same th.road settings (roadwayFine: textures.js)
+  const road = ribbon(T.t1, cO, T.fit ? s => -s.a : -W, 0, T.fit ? s => s.a : W, 0, mat(TH.roadTex || 'roadway', { // th.roadTex: another roadway drawing, same th.road settings (roadwayFine: textures.js)
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1;
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
   const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
   if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
     const [tex, ...tones] = TH.shoulder || ['shoulder', '#a88a66', '#8e7253', '#bb9c76', '#c4ae88'], m = mat(tex, { side: THREE.DoubleSide }, ...tones);
     for (const sg of [-1, 1]) ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * roadEdge(s, sg), 0, m, 4); }
-  if (!T.vert) for (const sg of [-1, 1]) { const o = T.verge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, TH.wallH, o, -2, barrier); }
+  const atEdge = T.verge || T.fit; // the guardrail and the corner signs stand at the real edge of the road, not at W
+  if (!T.vert) for (const sg of [-1, 1]) { const o = atEdge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, TH.wallH, o, -2, barrier); }
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
@@ -646,7 +647,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
       label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), light0: LIGHTS[0] = mat('paint', { emis: 1 }), light1: LIGHTS[1] = mat('paint', { emis: 1 }), light2: LIGHTS[2] = mat('paint', { emis: 1 }), lampObj: mat('lampObj', { emis: 1 }),
-    }, g, [0, 0, 0], WS);
+    }, g, [0, 0, 0], T.fit ? s.a : WS);
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)
@@ -669,7 +670,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       }
       if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); piers.setMatrixAt(np++, dummy.matrix); dummy.scale.set(1, 1, 1); }
       if (TH.chev && i % 6 === 0 && Math.abs(s.k) > (TH.chevK || 0.006) && cnt[s.k > 0 ? 0 : 1] < 600 && !chevExcept.some(z => z(i, 1) >= 1)) {
-        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (T.verge ? roadEdge(s, side) : W) + 0.6;
+        const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (atEdge ? roadEdge(s, side) : W) + 0.6;
         dummy.position.set(s.x + nx * side * off, s.y + 3, s.z + nz * side * off); dummy.lookAt(s.x, s.y + 3, s.z); dummy.updateMatrix();
         sg[f].setMatrixAt(cnt[f]++, dummy.matrix);
         if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); poles.setMatrixAt(npo++, dummy.matrix); } // from the ground (1.25 m below the roadway) to the top of the sign
@@ -1026,7 +1027,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     if (inSnow(car) && (hit > 3 || car.rub && sp > 8)) { const s = S[car.idx], sg = Math.sign(car.d), v = hit > 3 ? 1 : 0.4; for (let i = 0; i < (hit > 3 ? 24 : 3); i++) damage.car.dust(car.x - s.tz * sg + jit(1.5), carY + 0.3 + Math.random() * 0.6, car.z + s.tx * sg + jit(1.5), car.vx * 0.6 + jit(9 * v), 1 + Math.random() * 5 * v, car.vz * 0.6 + jit(9 * v), SNOWBANK); }
     else if (hit > 3) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 16; i++) emit(car.x - s.tz * sg, carY + 0.5, car.z + s.tx * sg, car.vx * 0.5 + jit(14), 2 + Math.random() * 7, car.vz * 0.5 + jit(14), 0.5, 1, 0.75, 0.25, 22); }
     else if (car.rub && sp > 8) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 3; i++) emit(car.x - s.tz * sg, carY + 0.4, car.z + s.tx * sg, car.vx * 0.6 + jit(5), 1 + Math.random() * 4, car.vz * 0.6 + jit(5), 0.35, 1, 0.75, 0.25, 22); } // continuous friction: finer spray than the impact
-    if (TEAM && car.boost > 0 && !(hu.bo > 0)) TEAM.crack(hu.g); hu.bo = car.boost; for (const fl of hu.fl) { fl.visible = car.boost > 0 && !TEAM; fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
+    if (TEAM && car.boost > 0 && !(hu.bo > 0)) TEAM.crack(hu.g); hu.bo = car.boost; for (const fl of hu.fl) { fl.visible = car.boost > 0 && (!TEAM || TEAM.flames); fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
     const gl = car.dd && sp > 10 && !car.air;
     if (gl && car.driftT > 0.6) for (const sd of [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * xr + rx * sd, carY + 0.08, car.z + fz * xr + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
@@ -1122,7 +1123,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // the four wheels of a car in one draw call (and one in the shadow) instead of four: the wheel groups (children 1 to 4) stay and turn as before, their meshes are hidden,
   // and wheelsInst copies their pose into the instance, added as the last child (the order of the others does not change)
   const RI = [carG, ...opps].map(g => { const w = g.children[1].children[0], m = new THREE.InstancedMesh(w.geometry, w.material, 4); if (L.team) m.count = 2; /* a chariot: the rear pair only */ m.castShadow = true; g.add(m); for (let r = 1; r < 5; r++) g.children[r].children[0].visible = false; return [g, m]; }), mRI = new THREE.Matrix4();
-  const TEAM = L.team && TEAMS[L.team]({ models: [carG, ...opps].map((g, i) => [g, i ? OPP[i - 1][1] : L.col]), dial: v => dialKmh(M, v), illuminates, SHDC, shdM }); // M.car.look.team: what draws the vehicle in place of an engine (map file), animated on the pose of each model
+  const TEAM = L.team && TEAMS[L.team]({ models: [carG, ...opps].map((g, i) => [g, i ? OPP[i - 1][1] : L.col]), dial: v => dialKmh(M, v), mat, illuminates, SHDC, shdM }); // M.car.look.team: what draws the vehicle in place of an engine (map file), animated on the pose of each model
   const wheelsInst = () => { for (const [g, m] of RI) if (g.visible) { for (let r = 1; r < 5; r++) { const st = g.children[r], w = st.children[0]; st.updateMatrix(); w.updateMatrix(); m.setMatrixAt(r - 1, mRI.multiplyMatrices(st.matrix, w.matrix)); } m.instanceMatrix.needsUpdate = true; } };
 
   backdrop && await whoosh();
@@ -1616,7 +1617,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   window.__menuTr = tr; const UI = window.__menuUI || (window.__menuUI = MenuUI()); // one canvas for all maps, the text in this map's language
   const TOUR = { id: 'tour' }, ONLINE_V = MAPS[Math.random() * MAPS.length | 0].id; // the online tile shows a random map
   let mstep = 'pick', mpick = 0, mrow = 0, quick = false, uiScreen = '';
-  const wheelMaps = () => two() || online() ? MAPS : [...MAPS, TOUR];
+  const wheelMaps = () => { const own = MAPS.includes(M) ? [] : [M]; return two() || online() ? [...own, ...MAPS] : [...own, ...MAPS, TOUR]; }; // own: a draft (DRAFTS of maps.js), listed only while it is open
   const modeList = () => online() ? ['raceCase'] : two() ? MODES2 : MODES.filter(m => m !== 'tourAll');
   const MODE_UI = { solo: ['CONTRE-LA-MONTRE', 'TOURS LANCÉS CONTRE TON FANTÔME', 'FANTÔMES BRONZE, ARGENT, OR'], glisse: ['GLISSE', 'DEUX TOURS, CHAQUE DÉRAPAGE PAYE', 'LES MURS CASSENT LA SÉRIE'],
     raceCase: ['COURSE', 'TROIS TOURS CONTRE TROIS IA', 'DÉPART ARRÊTÉ'], broken: ['CASSE', 'LES DÉGÂTS COMPTENT', 'POINTS : PLACE + TAKEDOWNS'], elim: ['ÉLIMINATION', 'QUATRE TOURS', 'LE DERNIER SORT À CHAQUE PASSAGE'],
@@ -1971,7 +1972,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const beat = SOUND.beat, pulse = SOUND.pulse; // beat synced to the kick
     // smoothed state of each view, before touching the scene: shake, displayed RPM, height and attitude of the followed car, camera heading, nitro and tunnel fades
     for (const vu of VIEWS) { const c = vu.car, [tg, rl] = attitude(c, Math.max(0, SHOWN));
-      if (vu.hit > 8) vu.stun = 0.7; if (vu.land > 7) vu.stun = Math.max(vu.stun, Math.min(0.45, (vu.land - 6) * 0.08)); vu.stun -= dt; // a hard landing shakes too
+      if (vu.hit > 8) vu.stun = 0.7; if (vu.land > 7) vu.stun = Math.max(vu.stun, Math.min(0.45, (vu.land - 6) * 0.08)); if (sceneryTick && sceneryTick.jolt && !calm.matches) vu.stun = Math.max(vu.stun, sceneryTick.jolt()); vu.stun -= dt; // a hard landing shakes too; tick.jolt(): so does what the scenery blows up nearby (berlin)
       vu.up = drivetrain(vu, dt, vu.gas);
       { const [df, dr] = tilt(T, c), ax = Math.cos(c.th), az = Math.sin(c.th), q = (df * (c.vx * ax + c.vz * az) + dr * (c.vz * ax - c.vx * az)) * dt; if (q && !c.air) { vu.cy += q; vu.ly += q; } if (M.fallCam && c.air) { vu.cy += c.vy * dt; vu.ly += c.vy * dt; } } vu.carY = rideY(T, c, Math.max(0, SHOWN)); // q: the slope of craters (M.dents, M.bowls), zero on a map without them, added to the two smoothed heights of the camera (cy, ly), which lagged 1.7 m behind a car diving into a crater
       vu.pitch += (tg - vu.pitch) * Math.min(1, dt * 10); vu.roll += (rl - vu.roll) * Math.min(1, dt * 10); // pitch and roll (slope, wall, flight): on their own line, a comment had swallowed them

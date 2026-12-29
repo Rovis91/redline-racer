@@ -25,6 +25,8 @@ The whole map with plain boxes at their final size, each with its name above it 
 - Tune the gearbox so that the car is rarely at the limiter (`node tools/rpm.js <map>`).
 - Look at the limits of the road with `?hitbox`: the car must only stop against something it sees.
 
+Until then the map is a draft: its entry goes in `DRAFTS` of `src/data/maps.js`, not in `MAPS`. It opens with `?map=<id>` only, and nobody else sees it.
+
 The author plays it. **Then layout, relief, water and blocks are frozen.**
 
 ## 3. The scenery

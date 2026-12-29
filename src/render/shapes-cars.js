@@ -253,6 +253,12 @@
       wheel: r => SHAPES.wheelRome(r), // carved, with real spokes
       pieces: (B, B2, R2, E2) => [['carBody', SHAPES.shellRome(), 0, 0, 0], B('blackM', 0.09, 0.09, 1.5, -1.34, 0.44, 0), B('blackM', 0.1, 0.08, 1.1, -1.96, 0.5, 0), // the shell sculpted in Blender, the axle, the sill
         B2('headlight', 0.05, 0.12, 0.12, -0.56, 0.98, 0.42), B2('fire', 0.05, 0.1, 0.1, -1.95, 0.62, 0.52)] // oil lamps
+    },
+    // Sherman M4 (Road to Berlin): only what the physics, the lamps and the wear need, inside the model drawn over it (src/maps/berlin/tank-berlin.js)
+    sherman: {
+      above: [[1.3, 0.5], [1.4, 0.7], [1.1, 1.0], [-1.7, 1.0], [-1.8, 0.8], [-1.75, 0.5]], low: 0.5, w: 1.1, arches: [],
+      cab: [[0.5, 1.0], [0.4, 1.4], [-0.3, 1.4], [-0.4, 1.0]], wc: 0.7, wheels: [-1.4, 1.0, 0.18, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.5,
+      pieces: (B, B2, R2, E2) => [R2('headlight', 0.07, 1.62, 0.98, 0.62), B2('fire', 0.04, 0.09, 0.13, -2.02, 0.98, 0.78)]
     }
   };
 

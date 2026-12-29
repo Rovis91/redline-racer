@@ -1,0 +1,29 @@
+// The ground under the tank in "berlin" (Road to Berlin), one surface per zone, and the signs along it. Nothing modern: no painted lane, no yellow chevron, no overhead gantry.
+// Surfaces: 128 x 128 px for 16 m, x across the road. They are blended into each other along the road by scenery-berlin.js (road), which also darkens the wheel tracks: no track is drawn here.
+(() => {
+  const S = 128;
+  const grain = (g, { R, rand, veil }, n, a, c = '#000', d = '#fff') => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, i % 3 ? c : d, rand() * S | 0, rand() * S | 0, 1 + (rand() * 2 | 0), 1); });
+  const blots = (g, { R, rand, veil }, n, a, c, w = 16, h = 12) => veil(g, a, () => { for (let i = 0; i < n; i++) { const x = rand() * S | 0, y = rand() * S | 0, r = 0.4 + rand() * 0.6; for (let k = 0; k < 7; k++) R(g, c, x + (rand() - 0.5) * w * r | 0, y + (rand() - 0.5) * h * r | 0, w * r * (0.3 + rand() * 0.5) | 0, h * r * (0.3 + rand() * 0.4) | 0); } });
+  const crack = (g, { R, rand, veil }, x, y, len, a = 0.45) => veil(g, a, () => { for (let i = 0; i < len; i++) { if (rand() < 0.45) x += rand() < 0.5 ? -1 : 1; R(g, '#0c0b0a', (x + S) % S, (y + i) % S, 1, 1); } });
+  // rows of setts across the road, one tone each, the joints darker; h = depth of a row, w0 to w1 = width of a sett, in pixels
+  const setts = (g, { R, rand, veil }, base, joint, tones, h, w0, w1) => { R(g, joint, 0, 0, S, S); for (let y = 0; y < S; y += h) for (let x = -(rand() * w0 | 0); x < S;) { const w = w0 + (rand() * (w1 - w0 + 1) | 0); R(g, base, x, y, w - 1, h - 1); veil(g, 0.3, () => R(g, tones[rand() * tones.length | 0], x, y, w - 1, h - 1)); veil(g, 0.2, () => R(g, '#fff', x, y, w - 1, 1)); x += w; } };
+  Object.assign(TEXTURES, {
+    // track of beaten earth and chalk, Normandy: stones, damp patches, a few tufts
+    pisteBerlin: () => [S, S, (g, o) => { const { R, rand } = o; R(g, '#8a7a5e', 0, 0, S, S); blots(g, o, 16, 0.16, '#5c4a32'); blots(g, o, 12, 0.16, '#b8a884'); grain(g, o, 900, 0.16); for (let i = 0; i < 110; i++) { const x = rand() * 126 | 0, y = rand() * 126 | 0; R(g, '#4a3e2c', x, y + 1, 2, 1); R(g, i % 3 ? '#a89a7c' : '#c4b898', x, y, 1 + (rand() * 2 | 0), 1); } for (let i = 0; i < 40; i++) R(g, i & 1 ? '#6a7040' : '#565e36', rand() * 126 | 0, rand() * 126 | 0, 1 + (rand() * 2 | 0), 1); }],
+    // streets of Caen: warm limestone setts under the dust of the ruins
+    paveCaenBerlin: () => [S, S, (g, o) => { setts(g, o, '#8f8672', '#4c4538', ['#5a5040', '#c8baa0', '#7a6e58', '#a89a80'], 4, 4, 7); blots(g, o, 14, 0.22, '#b4a88c'); blots(g, o, 8, 0.2, '#3a3428', 12, 10); grain(g, o, 300, 0.12); }],
+    // road of the Ardennes: snow packed by the convoys, ice in long smears, the earth showing through in places
+    neigeRouteBerlin: () => [S, S, (g, { R, rand, veil }) => { R(g, '#b2babf', 0, 0, S, S); veil(g, 0.3, () => { for (let i = 0; i < 90; i++) R(g, ['#8c989f', '#c8d0d4', '#7c858a'][i % 3], rand() * S | 0, rand() * 110 | 0, 1 + (rand() * 4 | 0), 8 + rand() * 26 | 0); }); veil(g, 0.35, () => { for (let i = 0; i < 30; i++) R(g, '#6c6252', rand() * S | 0, rand() * 116 | 0, 1 + (rand() * 3 | 0), 3 + rand() * 9 | 0); }); grain(g, { R, rand, veil }, 260, 0.08); }],
+    // concrete slabs of the Reich roads, 8 x 5.3 m: tarred joints, cracks, corners gone
+    dallesBerlin: () => [S, S, (g, o) => { const { R, rand, veil } = o; R(g, '#86847c', 0, 0, S, S); for (let y = 0; y < S; y += 64) for (let x = 0; x < S; x += 43) veil(g, 0.12, () => R(g, rand() < 0.5 ? '#000' : '#fff', x, y, 43, 64)); blots(g, o, 10, 0.12, '#2c2a26'); grain(g, o, 700, 0.1); for (const y of [0, 64]) R(g, '#35322d', 0, y, S, 1); for (const x of [0, 43, 86]) R(g, '#35322d', x, 0, 1, S);
+      for (const [x, y, l] of [[20, 6, 50], [66, 70, 44], [104, 20, 38]]) crack(g, o, x, y, l); for (const [x, y] of [[43, 64], [86, 0], [2, 60]]) R(g, '#57534a', x, y, 6, 4); }],
+    // streets of Berlin: large dark granite setts, asphalt repairs, brick dust, shell scars
+    paveBerlinBerlin: () => [S, S, (g, o) => { const { R, rand, veil } = o; setts(g, o, '#6e6c69', '#35332f', ['#3e3e40', '#96928a', '#58544e', '#7e7468'], 5, 6, 9); for (const [x, y, w, h] of [[10, 18, 34, 22], [78, 76, 28, 34]]) { R(g, '#4c4b49', x, y, w, h); veil(g, 0.2, () => { for (let i = 0; i < 60; i++) R(g, i & 1 ? '#000' : '#fff', x + rand() * w | 0, y + rand() * h | 0, 1, 1); }); }
+      blots(g, o, 9, 0.2, '#8a6a58', 14, 10); for (const [x, y] of [[58, 48], [104, 22], [24, 96]]) { veil(g, 0.55, () => { R(g, '#1c1a17', x - 3, y - 2, 7, 5); R(g, '#1c1a17', x - 2, y - 3, 5, 7); }); veil(g, 0.4, () => { for (let k = 0; k < 14; k++) { const a = rand() * 6.3, r = 4 + rand() * 6; R(g, '#1c1a17', x + Math.cos(a) * r | 0, y + Math.sin(a) * r | 0, 1, 1); } }); } }],
+    // bend board: 'fr' = white planks, a black arrow painted by hand; 'de' = white board with red arrowheads. It points to the left of the drawing; flip: to the right; snow lies on its top edge
+    flecheBerlin: (kind, flip, snow) => [48, 24, (g, { R, rand, veil }) => { if (flip) { g.translate(48, 0); g.scale(-1, 1); } R(g, kind === 'de' ? '#e4e0d2' : '#d8d2bc', 0, 0, 48, 24); g.fillStyle = kind === 'de' ? '#a8281e' : '#1c1a16';
+      if (kind === 'de') for (const x of [4, 18, 32]) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 8, 2); g.lineTo(x + 14, 2); g.lineTo(x + 6, 12); g.lineTo(x + 14, 22); g.lineTo(x + 8, 22); g.fill(); }
+      else { g.beginPath(); g.moveTo(4, 12); g.lineTo(18, 3); g.lineTo(18, 9); g.lineTo(43, 9); g.lineTo(43, 15); g.lineTo(18, 15); g.lineTo(18, 21); g.fill(); }
+      veil(g, 0.35, () => { if (kind !== 'de') for (const y of [7, 16]) R(g, '#3a2c1c', 0, y, 48, 1); for (let i = 0; i < 14; i++) R(g, i & 1 ? '#5a4228' : '#fff', rand() * 46 | 0, rand() * 22 | 0, 1 + rand() * 4 | 0, 1); }); R(g, '#4a3c2a', 0, 23, 48, 1); if (snow) { R(g, '#dfe6ea', 0, 0, 48, 3); for (let x = 0; x < 48; x += 3) R(g, '#dfe6ea', x, 3, 3, rand() * 3 | 0); } }],
+  });
+})();

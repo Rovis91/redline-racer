@@ -2,7 +2,7 @@
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 globalThis.THREE = THREE; globalThis.window = globalThis; require('../src/render/shapes.js'); require('../src/maps/rome/shapes-rome-blender.js'); require('../src/maps/rome/shapes-rome-sculpt.js'); // the quadriga is sculpted
 require('../src/data/maps.js'); require('../src/render/shapes-cars.js'); require('../src/engine/destruction.js'); require('../src/engine/damage-body.js');
-const { breakable, KIND, REACH, STEER, NODES, N_PARTS } = DESTRUCTION, models = [...new Set(MAPS.map(m => m.car.look.type))];
+const { breakable, KIND, REACH, STEER, NODES, N_PARTS } = DESTRUCTION, models = [...new Set([...MAPS, ...DRAFTS].map(m => m.car.look.type))];
 assert(models.length >= 15, 'the models of the maps are found: ' + models);
 let seed = 7, deepest = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const area = g => { const p = g.attributes.position.array; let s = 0; for (let i = 0; i < p.length; i += 9) { const u = [0, 1, 2].map(k => p[i + 3 + k] - p[i + k]), v = [0, 1, 2].map(k => p[i + 6 + k] - p[i + k]); s += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; } return s; };
