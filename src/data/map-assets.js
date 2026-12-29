@@ -294,6 +294,11 @@
         "src/maps/steam/scenery-steam-events.js"
       ],
       "roomba": [
+        "src/maps/roomba/textures-roomba.js",
+        "src/maps/roomba/shapes-roomba-base.js",
+        "src/maps/roomba/shapes-roomba-ground.js",
+        "src/maps/roomba/shapes-roomba-upper.js",
+        "src/maps/roomba/skin-roomba.js",
         "src/maps/roomba/scenery-roomba.js"
       ],
       "berlin": [

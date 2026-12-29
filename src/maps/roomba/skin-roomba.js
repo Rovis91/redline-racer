@@ -1,0 +1,4 @@
+// The materials of "roomba" (Roomba Rush) by zone name: what the shapes of shapes-roomba*.js are dressed in. SKIN_ROOMBA(h) is called once by the scenery and read by pages/gallery.html. The colours are in the vertices of the shapes.
+window.SKIN_ROOMBA = h => { const V = { vertexColors: true }, D = { ...V, side: h.THREE.DoubleSide }, of = (name, o = V) => h.mat(name + 'Roomba', o);
+  return { ...Object.fromEntries(['wood', 'carpet', 'stone', 'parquet', 'lino', 'mosaic', 'grass', 'slat', 'books', 'grille', 'ceiling', 'paperSalon', 'paperTable', 'paperTiles', 'paperSuite'].map(z => [z, of(z)])),
+    cloth: of('cloth', D), leaf: of('leaf', D), matter: of('matter', { ...V, gloss: 0.25 }), chrome: of('chrome', { ...V, emis: 1 }), lit: h.mat('matterRoomba', { ...V, emis: 1 }), glass: h.mat('matterRoomba', { ...V, transparent: true, opacity: 0.42, depthWrite: false }) }; };

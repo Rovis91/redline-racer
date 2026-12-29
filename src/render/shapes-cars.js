@@ -268,6 +268,12 @@
       cab: [[0.5, 1.0], [0.4, 1.4], [-0.3, 1.4], [-0.4, 1.0]], wc: 0.7, wheels: [-1.4, 1.0, 0.18, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.5,
       pieces: (B, B2, R2, E2) => [R2('headlight', 0.07, 1.62, 0.98, 0.62), B2('fire', 0.04, 0.09, 0.13, -2.02, 0.98, 0.78)]
     },
+    // robot vacuum cleaner (Roomba Rush), the shape the physics and the damage read; on the map, drawn with the detailed shell of src/maps/roomba/shapes-roomba-base.js (see painted)
+    robovac: {
+      above: [[1.5, 0.3], [1.56, 0.6], [1.35, 0.9], [-1.35, 0.9], [-1.56, 0.6], [-1.5, 0.3]], low: 0.3, w: 2.4, arches: [],
+      cab: [[0.7, 0.9], [0.6, 1.3], [0.2, 1.3], [0, 0.9]], wc: 0.7, wheels: [-0.75, 0.75, 0.28, 0.2, -0.1, -0.1], doors: [-1, -1.5], plate: 0.5,
+      pieces: (B, B2) => [B('headlight', 0.06, 0.1, 0.42, 0.82, 1.15, 0), B2('fire', 0.05, 0.16, 0.16, -1.62, 0.6, 0.5), B('blackM', 1.6, 0.06, 1.4, 0, 0.24, 0)] // eye, tail lamps, belly
+    },
     // racing long-tail boat (Mekong Rush), the shape the physics and the damage read; on the map, drawn with the detailed boat of shapes-mekong-boats.js (see painted): slender hull at the waterline, upswept prow with its ribbons, engine on its pivot, long shaft, pilot at the stern. No wheels: those the physics needs are a speck inside the hull
     longtail: {
       above: [[1.5, -0.12], [2.35, 0.55], [2.62, 1.12], [2.5, 1.12], [1.9, 0.52], [-2.1, 0.42], [-2.2, -0.12]], low: -0.12, w: 1.15, arches: [],
@@ -300,6 +306,7 @@
       const zf = w / 2 - tw / 2 - 0.05; // tyre sidewall set back from the wing
       if (K === 'longtail' && SHAPES.boatLongtailMekong) { const [body, palette] = painted(SHAPES.boatLongtailMekong(), [0xc8, 0x30, 0x2a]); // a fender on the stem and small lamps, against the hull: every car has these zones
         const lamps = B2('headlight', 0.06, 0.1, 0.08, 2.24, 0.8, 0.09); return { zones: { ...melt([B('blackM', 0.24, 0.12, 0.2, 1.98, 0.32, 0), ...B2('fire', 0.12, 0.08, 0.08, 2.14, 0.7, 0.1), ...lamps]), carBody: body }, wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, palette, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above.map(([x, y]) => [Math.min(2.25, Math.max(x, -1.75)), y]) }, plan) }; }
+      if (K === 'robovac' && SHAPES.vacuumRoomba) { const [body, palette] = painted(SHAPES.vacuumRoomba(), [0xe9, 0x6a, 0x19]); return { zones: { ...melt(m.pieces(B, B2, R2, E2).flatMap(p => Array.isArray(p[0]) ? p : [p])), carBody: body }, wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, palette, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above }, plan) }; }
       return { zones: melt(pieces), wheels: [xr, xf, zf + plus, zf + plusF, r, tw], plan: Object.assign({ K, cab: m.cab, wc: m.wc, w, xs: [xr, xf], r, ra, doors: m.doors, plate: m.plate, low: m.low, aboveBody: m.above }, plan) };
     },
     // wheel: tyre and rim in one part, axis along z. The wheel's livery (textures-cars.js): the sidewall and the rim as a disc in the centre, the tread band at the bottom
