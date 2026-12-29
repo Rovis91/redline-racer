@@ -296,6 +296,9 @@
       "roomba": [
         "src/maps/roomba/scenery-roomba.js"
       ],
+      "london": [
+        "src/maps/london/scenery-london.js"
+      ],
       "berlin": [
         "src/maps/berlin/shapes-berlin-blender.js",
         "src/maps/berlin/shapes-berlin-sculpt.js",
