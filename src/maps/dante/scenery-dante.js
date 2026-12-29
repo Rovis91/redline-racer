@@ -18,16 +18,17 @@
   Object.assign(SCENERY, {
     dante(h) {
       const { THREE, S, N, T, M } = h, K = M.scale, DS = { side: THREE.DoubleSide }, lead = T.seam + 1, hsh = (i, j = 0) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); }, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-      const P0 = Array.from({ length: M.sprint[1] + 1 }, (_, i) => pt(h, i)), at = m => { if (m < 0) return (N + Math.round(m * K / 2)) % N; const u = Math.min(m / 20, P0.length - 1.001), i = Math.floor(u); return Math.round(P0[i] + (P0[i + 1] - P0[i]) * (u - i)); };
-      const metre = new Float64Array(N); for (let i = 0, j = 0; i < N; i++) { if (i >= lead) { metre[i] = (i - N) * 2 / K; continue; } while (j < P0.length - 2 && P0[j + 1] <= i) j++; metre[i] = 20 * (j + (i - P0[j]) / (P0[j + 1] - P0[j])); } // sample to metre of the plan, for what goes sample by sample
-      const zoneAt = m => { let z = 0; while (z < 8 && M.zones[z + 1] * 20 <= m) z++; return z; }, order = j => (lead + j) % N; // order: the samples as they are driven, from the run-up to the end of the run-out
-      const falls = M.jumps.map(([p], k) => { const lip = P0[p]; return { lip, land: lip + [47, 28][k], end: lip + [115, 85][k] }; }); // land: where the road starts again, on the landing slope
+      const P0 = Array.from({ length: M.sprint[1] + 1 }, (_, i) => pt(h, i)), at = m => { if (m < 0) return (N + Math.round(m * K / 2)) % N; const u = Math.min(m / M.step, P0.length - 1.001), i = Math.floor(u); return Math.round(P0[i] + (P0[i + 1] - P0[i]) * (u - i)); };
+      const metre = new Float64Array(N); for (let i = 0, j = 0; i < N; i++) { if (i >= lead) { metre[i] = (i - N) * 2 / K; continue; } while (j < P0.length - 2 && P0[j + 1] <= i) j++; metre[i] = M.step * (j + (i - P0[j]) / (P0[j + 1] - P0[j])); } // sample to metre of the plan, for what goes sample by sample
+      const zoneAt = m => { let z = 0; while (z < 8 && M.zones[z + 1] <= m) z++; return z; }, order = j => (lead + j) % N; // order: the samples as they are driven, from the run-up to the end of the run-out
+      const falls = M.jumps.map(([p], k) => { const lip = P0[p]; return { lip, land: lip + [60, 36][k], end: lip + [135, 105][k] }; }); // land: where the road starts again, on the landing slope
 
       // ---------- road: one stretch per zone, none over the falls; its pale edges read in the dark ----------
-      const road = TONES.map(t => h.mat('roadway', { ...DS, gloss: 0.03 }, t[1], t[1], h.TH.road[2], h.TH.road[3], t[1], t[1], false)), edge = TONES.map(t => h.mat('paint', { ...DS, c: t[2], emis: 0.22 })), side = TONES.map(t => h.mat('paint', { ...DS, c: t[0] }));
-      const cuts = [0, ...M.zones.slice(1).map(p => at(p * 20)), T.seam]; const stretches = []; for (let z = 0; z < 9; z++) { let a = z ? cuts[z] : lead - N; for (const f of falls) if (f.lip > a && f.lip < cuts[z + 1]) { stretches.push([z, a, f.lip]); a = f.land; } stretches.push([z, a, cuts[z + 1]]); }
+      const road = TONES.map(t => h.mat('roadway', { ...DS, gloss: 0.03 }, t[1], t[1], h.TH.road[2], h.TH.road[3], t[1], t[1], false)), edge = TONES.map(t => h.mat('paint', { ...DS, c: t[2], emis: 0.22 })), side = TONES.map(t => h.mat('paint', { ...DS, c: t[0] })), open = TONES.map(t => h.mat('paint', { ...DS, c: new THREE.Color(t[0]).multiplyScalar(0.95).getHex() }));
+      const cuts = [0, ...M.zones.slice(1).map(p => at(p)), T.seam]; const stretches = []; for (let z = 0; z < 9; z++) { let a = z ? cuts[z] : lead - N; for (const f of falls) if (f.lip > a && f.lip < cuts[z + 1]) { stretches.push([z, a, f.lip]); a = f.land; } stretches.push([z, a, cuts[z + 1]]); }
       const E = (s, sg) => sg * roadEdge(s, sg);
       for (const [z, a, b] of stretches) { const i = (a + N) % N, n = b - a; h.ribbon(i, n, s => -s.a, 0, s => s.a, 0, road[z], 32);
+        for (const sg of [-1, 1]) h.ribbon(i, n, s => E(s, sg), -0.02, s => sg * s.a, -0.02, open[z], 32); // the floor of a hall, from the road to the wall: the car drives there too
         for (const sg of [-1, 1]) { h.ribbon(i, n, s => E(s, sg) - sg * 1.1, 0.03, s => E(s, sg) - sg * 0.35, 0.03, edge[z], 8); h.ribbon(i, n, s => E(s, sg) - sg * 0.35, 1, s => E(s, sg) - sg * 0.35, -0.2, edge[z], 8); h.ribbon(i, n, s => E(s, sg) - sg * 0.35, 1, s => E(s, sg) + sg * 0.5, 1, side[z], 8); h.ribbon(i, n, s => E(s, sg) + sg * 0.5, 1, s => E(s, sg) + sg * 0.5, -3, side[z], 8); } } // the low wall: its inner face is where the car stops
       const scree = h.mat('paint', { ...DS, c: 0x2e4656 }), ice = h.mat('paint', { ...DS, c: 0x3c5c70 });
       for (const { lip, land, end } of falls) { h.ribbon(lip, land - lip, s => -s.w, 0, s => s.w, 0, scree, 8); // the foot of the cliff: ground for the car that falls short, and no road
@@ -36,7 +37,7 @@
 
       // ---------- caverns: a faceted shell along the road, narrowed inside the bends and between two arms of the road ----------
       const step = 4, count = Math.floor(N / step), ring = Array.from({ length: count }, (_, j) => order(j * step)), cave = m => { let k = CAVES.length - 1; while (k && CAVES[k][0] > m) k--; const a = CAVES[k], b = CAVES[Math.max(0, k - 1)], f = ss((m - a[0]) / 12); return a.map((v, q) => b[q] + (v - b[q]) * f); };
-      const shell = ring.map(i => cave(metre[i])), wide = [-1, 1].map((sg, q) => { const lim = ring.map((i, j) => { const s = S[i]; let d = shell[j][1 + q] + s.w; for (const o of ring) { const away = Math.abs(((o - i + N + N / 2) % N) - N / 2); if (away > 110 && Math.abs(S[o].y - s.y) < 150) d = Math.min(d, Math.hypot(S[o].x - s.x, S[o].z - s.z) / 2 - 2); } if (s.k * sg > 0) d = Math.min(d, 0.85 / Math.abs(s.k)); return Math.max(d, s.w + 2.5); });
+      const shell = ring.map(i => cave(metre[i])), wide = [-1, 1].map((sg, q) => { const lim = ring.map((i, j) => { const s = S[i]; let d = shell[j][1 + q] + roadEdge(s, sg); for (const o of ring) { const away = Math.abs(((o - i + N + N / 2) % N) - N / 2); if (away > 110 && Math.abs(S[o].y - s.y) < 150) d = Math.min(d, Math.hypot(S[o].x - s.x, S[o].z - s.z) / 2 - 2); } if (s.k * sg > 0) d = Math.min(d, 0.85 / Math.abs(s.k)); return Math.max(d, roadEdge(s, sg) + 2.5); });
         return lim.map((_, j) => { let v = 0, n = 0; for (let k = -3; k <= 3; k++) if (lim[j + k]) { v += Math.min(lim[j], lim[j + k]); n++; } return v / n; }); });
       const rock = TONES.map(() => []), quad = (out, a, b, c, d) => out.push(...a, ...b, ...c, ...b, ...d, ...c), profile = (j, q) => { const i = ring[j], s = S[i], sg = q ? 1 : -1, [, , , H, dl, dr] = shell[j], D = wide[q][j], w = roadEdge(s, sg), deep = (q ? dr : dl) * Math.min(1, (D - w) / 20), r = (k, a) => (hsh(j, k + q * 9) - 0.5) * a * Math.min(1, (D - w) / 30), P = (o, y) => [s.x - s.tz * sg * o, s.y + y, s.z + s.tx * sg * o];
         return [P(w + 0.5, -1.2), P(w + Math.min(4, (D - w) * 0.3), -1.2 - deep * 0.55), P(w + Math.min(14, (D - w) * 0.6), -1.2 - deep), P(D + r(1, 5), -1 - deep * 0.9 + r(2, 4)), P(D + r(3, 9), H * 0.45), P(D * 0.72 + r(4, 9), H * 0.85 + r(5, 8)), P(0, H)]; };
@@ -49,7 +50,7 @@
       // ---------- lamps on the edges, closer in the bends; the ones of a fall mark its landing ----------
       const post = [], heads = TONES.map(() => []); let next = lead - N + 10, sd = 1;
       for (let i = next; i < T.seam; i++) { if (i < next || falls.some(f => i > f.lip && i < f.land)) continue; const s = S[(i + N) % N], bend = Math.abs(s.k) > 0.005, z = zoneAt(metre[(i + N) % N]); sd = bend ? -Math.sign(s.k) : -sd; next = i + (bend ? 11 : 18); // on the outside of a bend
-        const [x, zz] = edgePt(s, sd, s.w + 0.9); post.push([x, s.y + 2, zz, 0]); heads[z].push([x, s.y + 4.3, zz, 0]); h.emis((i + N) % N, x - (x - s.x) * 0.12, s.y + 4.4, zz - (zz - s.z) * 0.12, TONES[z][3], 34, 0.8); }
+        const [x, zz] = edgePt(s, sd, roadEdge(s, sd) + 0.9); post.push([x, s.y + 2, zz, 0]); heads[z].push([x, s.y + 4.3, zz, 0]); h.emis((i + N) % N, x - (x - s.x) * 0.12, s.y + 4.4, zz - (zz - s.z) * 0.12, TONES[z][3], 34, 0.8); }
       PLACERS.inst(h, new THREE.BoxGeometry(0.25, 5, 0.25), h.mat('paint', { c: 0x3a342c }), post); heads.forEach((l, z) => l.length && PLACERS.inst(h, new THREE.BoxGeometry(0.7, 0.9, 0.7), h.mat('paint', { c: TONES[z][3], emis: 1 }), l));
 
       // ---------- what carries and what covers the road ----------
@@ -61,8 +62,11 @@
       gate('PORTAIL DE LA MINE', 92, 22, 10, 0xc7b9a2); gate('PORTAIL DE LA CITE', 1674, 42, 18, 0xc0a060); gate('GRANDE NEF', 2846, 48, 6, 0x9a5a44); gate('SEUIL DU PUITS', 5306, 34, 8, 0x8ab0c4);
       for (const [m, d] of [[700, 0], [775, 0], [812, 0]]) { const s = S[at(m)]; block(h, 'DRAPERIES', 0xd8d0c8, 2 * s.w + 14, 9, 0.6, s.x, s.y + 15 + d, s.z, h.across(s)); }
 
+      // ---------- what stands in the halls: the solid boxes of the map (M.obst), a pale band at the foot so that they read from far away ----------
+      M.things.forEach(([m, , , , H, label], k) => { const [x, z, hx, hz, ry, y] = M.obst[k], t = TONES[zoneAt(m)], c = new THREE.Color(t[0]).lerp(new THREE.Color(0xffffff), 0.3).getHex(); block(h, label, c, 2 * hx, H + 2, 2 * hz, x, y - 2, z, ry + Math.PI); const b = h.pose('boxMesh', edge[zoneAt(m)], h.scene, [x, y + 0.9, z], 2 * hx + 0.3, 1, 2 * hz + 0.3); b.rotation.y = ry; });
+
       // ---------- the volumes of the plan ----------
-      const beside = (m, off, half) => { const i = at(m), s = S[i], sg = Math.sign(off), [x, z] = edgePt(s, sg || 1, sg && Math.abs(off) - half + s.w); return [s, x, z, h.across(s)]; };
+      const beside = (m, off, half) => { const i = at(m), s = S[i], sg = Math.sign(off), [x, z] = edgePt(s, sg || 1, sg && Math.abs(off) - half + roadEdge(s, sg)); return [s, x, z, h.across(s)]; };
       for (const [label, m, off, half, L, H, depth, foot, c] of VOLUMES) { const [s, x, z, ry] = beside(m, off, half); block(h, label, c, depth, H, L, x, s.y - foot, z, ry); }
       for (const [label, m, off, half, L, B, deep, c, glow] of POOLS) { const [s, x, z, ry] = beside(m, off, half), b = h.pose('boxMesh', h.mat('paint', { c, emis: glow }), h.scene, [x, s.y - deep - 1, z], B, 2, L); b.rotation.y = ry; }
       { const s = S[T.seam], k = 62; block(h, 'LUCIFER', 0x7fb4cc, 85, 105, 38, s.x + s.tx * k, s.y - 12, s.z + s.tz * k, h.across(s)); }
