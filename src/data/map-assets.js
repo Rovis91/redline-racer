@@ -293,6 +293,9 @@
         "src/maps/steam/scenery-steam-soul.js",
         "src/maps/steam/scenery-steam-events.js"
       ],
+      "roomba": [
+        "src/maps/roomba/scenery-roomba.js"
+      ],
       "berlin": [
         "src/maps/berlin/shapes-berlin-blender.js",
         "src/maps/berlin/shapes-berlin-sculpt.js",
