@@ -11,10 +11,12 @@ assert(Math.abs(S.reduce((a, s) => a + s.k * T.len / n, 0) - 2 * Math.PI) < 0.1,
 { const w = S.map(s => s.wl + s.wr).sort((a, b) => a - b); assert(w[0] > 14 && w[0] < 17, `narrowest street ${w[0]}`); assert(w[Math.round(n * 0.8)] > 26, `no wide boulevard ${w[Math.round(n * 0.8)]}`);
   S.forEach((s, i) => { const b = S[(i + 1) % n]; assert(Math.abs(s.wl - b.wl) < 3 && Math.abs(s.wr - b.wr) < 3, `the front jumps at sample ${i}`); }); }
 
-// every circus has a street the race leaves aside, and a way through on both sides of its monument
+// every circus has a street the race leaves aside and a way through on the left of its monument; at Piccadilly Circus the barrage shuts the right side, from the monument to the fronts
 for (const [x, z, r, e] of M.circus) { assert(M.streets.some(([, p]) => p.some(q => Math.hypot(q[0] - x, q[1] - z) < r)), `no side street at ${x}, ${z}`);
   const s = S.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a)), d = (z - s.z) * s.tx - (x - s.x) * s.tz, open = r === M.place.r, left = open ? r : s.wl + d, right = open ? r : s.wr - d;
-  assert(Math.min(left, right) - e * Math.SQRT2 > 8, `the monument at ${x}, ${z} leaves ${left} and ${right} m`); }
+  assert((M.barrage ? left : Math.min(left, right)) - e * Math.SQRT2 > 8, `the monument at ${x}, ${z} leaves ${left} and ${right} m`);
+  const gaps = M.barrage.map(([ax, az, bx, bz]) => [[ax, az], [bx, bz]].map(([px, pz]) => { const q = S.reduce((a, b) => (Math.hypot(b.x - px, b.z - pz) < Math.hypot(a.x - px, a.z - pz) ? b : a)); return Math.min(Math.hypot(px - x, pz - z) - e, q.wr - ((pz - q.z) * q.tx - (px - q.x) * q.tz)); })).flat();
+  assert(gaps.every(v => v < 3.5), `the barrage leaves a gap: ${gaps.map(v => v.toFixed(1))}`); }
 
 // where the race turns, no closed street carries on straight ahead: the driver would follow it into the hoarding
 M.legs.forEach(([m]) => { const i = Math.round(m / T.len * n), a = S[i], b = S[(i + 60) % n], turn = Math.acos(Math.max(-1, Math.min(1, a.tx * b.tx + a.tz * b.tz))); if (turn < 0.5) return;

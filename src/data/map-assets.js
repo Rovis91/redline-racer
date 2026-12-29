@@ -294,7 +294,14 @@
         "src/maps/steam/scenery-steam-events.js"
       ],
       "london": [
-        "src/maps/london/scenery-london.js"
+        "src/maps/london/textures-london.js",
+        "src/maps/london/skin-london.js",
+        "src/maps/london/shapes-london-kit.js",
+        "src/maps/london/shapes-london.js",
+        "src/maps/london/shapes-london-landmarks.js",
+        "src/maps/london/roller-london.js",
+        "src/maps/london/scenery-london.js",
+        "src/maps/london/scenery-london-life.js"
       ],
       "berlin": [
         "src/maps/berlin/shapes-berlin-blender.js",
