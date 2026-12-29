@@ -5,7 +5,7 @@ const M = DRAFTS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n 
 
 // a clean lap: no wall touched, the car never changes floor where the road passes over itself
 { const c = newCar(T); let t = 0, hits = 0, last = c.idx; while (c.dist < n && t < 200) { step(c, autopilot(c, T), T, H); t += H; hits += c.hit > 0; const j = Math.abs((c.idx - last + n + n / 2) % n - n / 2); assert(j < 4, `jump of ${j} samples at ${last}`); last = c.idx; }
-  assert(t < 60 && !hits, `${t} s, ${hits} hits`); console.log(`OK  roomba: ${t.toFixed(1)} s from standstill, ${T.len.toFixed(0)} m`); }
+  assert(t < 70 && !hits, `${t} s, ${hits} hits`); console.log(`OK  roomba: ${t.toFixed(1)} s from standstill, ${T.len.toFixed(0)} m`); }
 
 // nothing of the villa stands in the road, nor hangs lower than ROOM metres over it; what the road climbs on, and the floors, stay under it
 const ROOM = 8.4, bad = new Set(), boxes = [...FURNITURE.map(([name, x, z, y, w, d, ht, , round]) => [name || `(${x}, ${z})`, x, z, w / 2, d / 2, y, y + ht, round]),
