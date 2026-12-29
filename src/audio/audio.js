@@ -60,6 +60,7 @@
     barrage: [['bandpass', 520, 0.5, 0.035, 0.09, 0.6], ['lowpass', 150, 0.7, 0.07]], // valley wind, water in the distance; the place sounds (fall, turbines, trains…) are placed by the scenery: SOUND.spots
     perse: [['bandpass', 420, 0.6, 0.03, 0.07, 0.6], ['lowpass', 150, 0.7, 0.05]], // warm westerly wind over the plain (+ the beds and events per zone: AMBZ)
     egee: [['bandpass', 420, 0.6, 0.035, 0.07, 0.6], ['lowpass', 190, 0.7, 0.07, 0.09, 0.6]], // the meltemi in the air, the swell on the rocks, 11 s (+ the beds and events per zone: AMBZ; the place sounds are placed by the scenery: SOUND.spots)
+    steam: [['bandpass', 420, 0.6, 0.026, 0.07, 0.6], ['lowpass', 140, 0.7, 0.045, 0.05, 0.4]], // mountain air and the depth of the valleys (+ the beds and events per zone: AMBZ; trains, falls, crowds and bells are placed by the scenery: SOUND.spots)
     piliers: [['bandpass', 380, 0.6, 0.022, 0.08, 0.6], ['lowpass', 110, 0.7, 0.035, 0.05, 0.4]], // wind over the pillars, deep air of the ravine (+ the beds and events per zone: AMBZ; falls, machinery and bells are placed by the scenery: SOUND.spots)
     area51: [['bandpass', 380, 0.6, 0.035, 0.07, 0.6], ['lowpass', 120, 0.7, 0.06, 0.04, 0.4], ['bandpass', 100, 8, 0.012]], // desert wind, the low rumble of the base, a narrow band at 100 Hz that reads as mains hum (+ beds per zone: AMBZ; place sounds: SOUND.spots)
     volcan: [['bandpass', 420, 0.6, 0.026, 0.08, 0.6], ['lowpass', 120, 0.7, 0.04, 0.06, 0.5]], // a cold westerly over bare ground, gusting; the swell on distant rock (+ the beds and events per zone: AMBZ; lava, vents, generators, bell and fog horn are placed by the scenery: SOUND.spots)
@@ -108,6 +109,12 @@
       { de: 0.681, a: 0.8825, c: [['bandpass', 100, 3, 0.05, 1.3, 0.3], ['lowpass', 160, 0.7, 0.05, 0.05, 0.3]] }, // the port: cargo boats idling
       { de: 0.8825, a: 1, c: [['bandpass', 420, 0.6, 0.035, 0.07, 0.6]] }], // the Great Mekong: open wind
     lune: [{ tun: 1, c: [['lowpass', 160, 0.7, 0.07], ['bandpass', 900, 1.5, 0.02, 0.13, 0.6], ['bandpass', 480, 0.9, 0.02, 0.17, 0.5]] }], // the two pressurised places, the start hall (the scenery declares it indoor) and the tunnel: air handlers, a ventilation drone
+    steam: [{ de: 0, a: 0.05, c: [['voices', 0, 0, 0.08], ['highpass', 3600, 0.6, 0.008, 0.3, 0.7]] }, { de: 0.985, a: 1, c: [['voices', 0, 0, 0.06]] }, // the station, either side of the line: travellers, steam leaking under the roof
+      { de: 0.1, a: 0.2, c: [['bandpass', 800, 0.5, 0.02, 0.09, 0.6], ['highpass', 5600, 0.7, 0.006, 0.13, 0.9]] }, // the tea slopes: leaves and insects
+      { de: 0.2, a: 0.508, c: [['bandpass', 300, 3, 0.034, 0.06, 0.8], ['bandpass', 1300, 1.4, 0.01, 2.4, 0.9]] }, // the spiral: wind over the ridge, the prayer flags clapping in it
+      { de: 0.508, a: 0.736, c: [['highpass', 6200, 0.7, 0.007, 55, 0.9], ['bandpass', 1500, 0.8, 0.02, 0.9, 0.4], ['lowpass', 260, 0.7, 0.05, 0.08, 0.5]] }, // the gorge: cicadas, running water, the river far below
+      { de: 0.736, a: 0.883, c: [['voices', 0, 0, 0.13]] }, // the bazaar
+      { de: 0.883, a: 0.985, c: [['lowpass', 110, 0.7, 0.09, 1.1, 0.5], ['highpass', 4200, 0.6, 0.012, 0.2, 0.6]] }], // the works: the beat of the big hammers, steam
   };
   const gain = (v, dest) => { const g = AC.createGain(); g.gain.value = v; g.connect(dest); return g; };
   const filt = (type, f, q, dest) => { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(dest); return b; };
@@ -213,6 +220,7 @@
     santour: { o: [['triangle']], ks: { b: 0.95, t: 1.6, pos: 0.07 }, using: 0.3, flt: ['highpass', 400, 400, 1, 0.7], d: 0.4, s: 0.1, r: 0.3, ec: 0.35, rv: 0.3, pan: 0.2, lv: 1.3, str: 0.004 }, // Persian santur: struck strings, bright and short, in the echo
     // themes
     ldTar: { o: [['pulse'], ['sawtooth', 0, 5, 0.4]], ks: { b: 0.85, t: 1.8, pos: 0.06 }, using: 0.6, flt: ['lowpass', 3000, 1500, 0.2, 1.5], a: 0.003, d: 0.4, s: 0.45, r: 0.12, vib: [6, 18, 0.25], gl: 0.04, ec: 0.25, rv: 0.3, lv: 0.14 }, // Persian tar: string plucked near the bridge, nasal, wide vibrato
+    ldSitar: { smp: 'sitar', o: [['sawtooth']], a: 0.003, d: 1.4, s: 0.5, r: 0.14, ec: 0.25, rv: 0.25, lv: 3 }, // recorded sitar
     ldSaw: { o: [['sawtooth', 0, -10], ['sawtooth', 0, 10]], flt: ['lowpass', 5000, 5000, 1, 0.7], s: 0.8, vib: [5.5, 8, 0.2], ec: 0.3, rv: 0.2, lv: 0.08 },
     ldSync: { o: [['sawtooth'], ['square', 0, 5, 0.5]], flt: ['bandpass', 600, 3500, 0.25, 5], s: 0.8, vib: [6, 10, 0.15], ec: 0.25, rv: 0.15, lv: 0.2 }, // swept formant, sync style
     ldEwi: { o: [['reed']], a: 0.03, flt: ['lowpass', 1500, 3200, 0.1, 3], s: 0.9, vib: [5.5, 12, 0.15], gl: 0.04, rv: 0.25, ch: 0.3, lv: 0.14 }, // wind controller
@@ -726,6 +734,10 @@
     bellVolcan: (t, d) => { for (const [k, v] of [[1, 0.6], [2, 0.28], [2.76, 0.2], [5.4, 0.07]]) osc('sine', 440 * k, t, 3.2 / Math.sqrt(k), v, d); }, // volcan: the bell of the village church, one stroke
     lungeMekong: (t, d) => { for (let k = 0; k < 13; k++) gustB(t + k / 15, 0.075, 1.6 * Math.sin(Math.PI * (k + 1) / 14), d, 'bandpass', 150 + Math.random() * 50, 2.5); noteL(t, 0.85, 0.35, filt('lowpass', 260, 1, d), 'sawtooth', 58, 44); gustB(t + 0.15, 0.7, 0.35, d, 'highpass', 1800); }, // mekong: a crocodile launches itself, a rattling growl and the water it throws
     snapMekong: (t, d) => { gustB(t, 0.03, 1.8, d, 'bandpass', 1300, 1.2); noteL(t, 0.09, 0.9, d, 'sine', 190, 90); gustB(t + 0.04, 0.5, 0.9, d, 'lowpass', 900); gustB(t + 0.06, 0.6, 0.35, d, 'highpass', 2600); }, // mekong: its jaws close, then the splash
+    whistleSteam: (t, d) => { whistle(t, d, 0.5, 0.5, 466); whistle(t + 0.85, d, 1.5, 0.5, 466); }, // steam: a short and a long, the call of a train
+    hornSteam: (t, d) => { const lp = filt('lowpass', 480, 1.5, d); for (const [f, v] of [[73, 0.4], [74.2, 0.3], [147, 0.12]]) noteL(t, 3.2, v, lp, 'sawtooth', f * 0.96, f); }, // steam: the long horns of a monastery, two monks never quite in tune
+    burstSteam: (t, d) => { noteL(t, 0.3, 0.9, d, 'sine', 120, 45); gustB(t, 0.35, 0.8, d, 'lowpass', 900); gustB(t + 0.12, 0.7, 0.12, d, 'highpass', 3500); }, // steam: a paper cannon of coloured powder, a rocket in the sky
+    furnaceSteam: (t, d) => { gustB(t, 2.6, 1.3, d, 'lowpass', 420); gustB(t + 0.2, 2, 0.25, d, 'highpass', 3000); noteL(t, 1.2, 0.6, d, 'sine', 52, 40); }, // steam: a blast furnace is tapped
     pingLune: (t, d) => { osc('sine', 1320, t, 0.12, 0.35, d); osc('sine', 660, t + 0.05, 0.5, 0.14, d); }, // lune: the cabin radio picks up the transponder of a navigation antenna as the car passes it
     bipLune: (t, d) => { noteL(t, 0.06, 0.3, d, 'sine', 1000); }, // lune: the radar altimeter in flight (the scenery spaces them by the height left), and the countdown before the lip
     goLune: (t, d) => { noteL(t, 0.3, 0.3, d, 'sine', 1500); }, // lune: the long high beep that ends the countdown, at the lip
@@ -831,6 +843,13 @@
     const id = M.id, rnd = (a, b) => a + Math.random() * (b - a);
     if (id === 'chapada') return evChapada(t);
     if (id === 'touge') { const f = Math.random() < 0.7 ? 4300 : 5100; for (let i = 0; i < 6; i++) osc('sine', f, t + i * 0.03, 0.014, 0.05, ambBed); return rnd(0.6, 1.4); } // grillons
+    if (id === 'steam') { const p = ambPos, D = ambEvG; // the place decides the event (fractions of the lap, as AMBZ.steam)
+      if (p < 0.05 || p > 0.985) { if (Math.random() < 0.5) { for (let i = 0; i < 7; i++) osc('sine', 1650, t + i * 0.09, 0.12, 0.02, D); return rnd(3, 6); } const o = osc('sawtooth', rnd(170, 230), t, 0.8, 0.028, filt('bandpass', 950, 2, D)); o && o.frequency.linearRampToValueAtTime(rnd(240, 300), t + 0.4); return rnd(2, 4); } // the station: the handbell of the departure, or a porter's call
+      if (p < 0.2) { for (let i = 0, n = 2 + Math.random() * 4 | 0, f = rnd(2600, 4000); i < n; i++) { const o = osc('sine', f, t + i * 0.1, 0.07, 0.035, D); o && o.frequency.exponentialRampToValueAtTime(f * rnd(0.8, 1.4), t + i * 0.1 + 0.06); } return rnd(1.2, 3.5); } // the tea slopes: birds
+      if (p < 0.508) { for (const [k, v] of [[1, 0.035], [2.76, 0.014], [5.4, 0.006]]) osc('sine', 392 * k, t, 2.6 / Math.sqrt(k), v, D); return rnd(3.5, 7); } // the spiral: the bell of a prayer wheel
+      if (p < 0.736) { for (let i = 0; i < 2; i++) { const o = osc('sawtooth', 620, t + i * 0.55, 0.45, 0.03, filt('bandpass', 1300, 3, D)); if (o) { o.frequency.linearRampToValueAtTime(1050, t + i * 0.55 + 0.2); o.frequency.linearRampToValueAtTime(700, t + i * 0.55 + 0.42); } } return rnd(4, 8); } // the gorge: a peacock
+      if (p < 0.883) { if (Math.random() < 0.5) { for (let i = 0; i < 5; i++) nz(t + i * 0.13, 0.07, i % 2 ? 0.04 : 0.07, D, 'lowpass', i % 2 ? 700 : 300, 1); return rnd(1, 2.5); } const o = osc('sawtooth', rnd(180, 260), t, 0.6, 0.028, filt('bandpass', 1100, 2, D)); o && o.frequency.linearRampToValueAtTime(rnd(220, 320), t + 0.35); return rnd(1, 2.5); } // the bazaar: a dhol down an alley, or a merchant's cry
+      for (let i = 0; i < 2; i++) { osc('triangle', 1450, t + i * 0.3, 0.25, 0.04, D); osc('triangle', 2310, t + i * 0.3, 0.15, 0.02, D); } return rnd(1, 2.2); } // the works: a hammer on the anvil
     if (id === 'paris') { for (let i = 0, n = 2 + Math.random() * 4 | 0, f = rnd(2600, 3800); i < n; i++) { const o = osc('sine', f, t + i * 0.11, 0.08, 0.04, ambBed); o && o.frequency.exponentialRampToValueAtTime(f * rnd(0.8, 1.4), t + i * 0.11 + 0.07); } return rnd(1.5, 5); } // oiseaux
     if (id === 'wangan') { for (const [type, f] of [['sawtooth', 98], ['square', 147]]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; o.connect(filt('lowpass', 420, 0.7, g)); g.connect(ambBed);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.4); g.gain.setValueAtTime(0.05, t + 2.2); g.gain.linearRampToValueAtTime(0, t + 3); o.start(t); o.stop(t + 3.1); } return rnd(25, 45); } // corne de navire
@@ -954,6 +973,7 @@
   // optional: pitch = share of the heard rpm kept from half revs up (idle hardly moves; the turbo whistle follows), body = dB added at 120 Hz, lv = level, to make up for what the ear loses that low; the rivals, heard from afar, only take pitch
   const MOTOR = {
     hooves: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1 }, // a team of horses: the engine sleeps, its beats are played by hooves()
+    steam: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1, chuff: 1 }, // a steam engine: the piston engine sleeps too, chuffs() beats in its place
     l4: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5 },
     l5: { n: 5, ign: 0.016, irr: 0.25, int: 90, exh: 110, ext: 90, str: 140, muf: [12, 17, 23, 29], out: 6 },
     l6: { n: 6, ign: 0.024, irr: 0.08, int: 110, exh: 125, ext: 110, str: 165, muf: [13, 19, 26, 33], out: 8, pitch: 0.7, body: 2, lv: 0.6 }, // straight six (ville): soft and round, well under the music
@@ -979,6 +999,7 @@
     givre: { slap: 0.06, sl: 0.04, intoWall: 0.2, rv: 0.03, dur: 0.8, lp: 2000 }, // snow absorbs the sound
     terre: { slap: 0.12, sl: 0.06, intoWall: 0, rv: 0.03, dur: 1, lp: 2500 }, // open scrubland
     egee: { slap: 0.17, sl: 0.12, intoWall: 0.35, rv: 0.04, dur: 1.3, lp: 3400 }, // open air; the cliff of the Ascension and the Balcon returns one short echo
+    steam: { slap: 0.16, sl: 0.13, intoWall: 0.6, rv: 0.06, dur: 2.2, lp: 3000, spots: [[0.015, 0.043, 4.5], [0.555, 0.594, 1.6], [0.61, 0.628, 3.5], [0.745, 0.88, 2], [0.908, 0.932, 4.5]] }, // a mountain echo; the station hall, the viaduct, the cutting, the street of the bazaar and the works hall answer more
     piliers: { slap: 0.30, sl: 0.1, intoWall: 0.5, rv: 0.05, dur: 2.6, lp: 3000 }, // the pillars answer from far: a long late echo
     volcan: { slap: 0.28, sl: 0.1, intoWall: 0.55, rv: 0.06, dur: 2.0, lp: 3200, spots: [[0.645, 0.683, 2.5]] }, // quick returns off the basalt scarps in the open; the walled floor of the caldera answers more (the galleries take the tunnel's own reverb)
     perse: { slap: 0.045, sl: 0.22, intoWall: 0.7, rv: 0.09, dur: 2.6, lp: 3400, spots: [[0.455, 0.468, 3.5], [0.523, 0.624, 4.5]] }, // earth facades; spots = [from, to, factor] on the place's room, in fractions of the lap: the passage under the Porte des Nations, the hall of a hundred columns
@@ -1080,6 +1101,14 @@ registerProcessor('engine', Moteur);`;
     for (const p of beats) for (const q of [p, p + 1]) if (q >= a && q < b) for (let i = 0; i < (gait > 1 ? 3 : 2); i++) { const at = t + i * 0.022 + Math.random() * 0.018, l = vol * (0.6 + 0.5 * Math.random());
       if (soft < 0.7) nz(at, 0.05, l * (1 - soft), d, 'bandpass', 900 + Math.random() * 900, 3, nbuf, 0.001); nz(at, 0.09, l * (0.7 + 0.8 * soft), d, 'lowpass', 260 + 160 * Math.random(), 1, nbuf, 0.002); osc('sine', 78 + Math.random() * 30, at, 0.07, l * 0.5, d); } }
   const whipFx = (t = AC.currentTime, d = V.impact) => { nz(t, 0.16, 0.05, d, 'bandpass', 900, 1.2, nbuf, 0.12); nz(t + 0.17, 0.035, 0.5, d, 'highpass', 1800, 0.8, nbuf, 0.001); nz(t + 0.18, 0.12, 0.1, d, 'bandpass', 2600, 1); }; // the lash through the air, then the crack
+  // Steam engine (MOTOR.steam): four beats of the exhaust per turn of the wheels, the first one stronger; their rate follows the speed sp (m/s) and settles where they would melt into a drone. load: 0 to 1, the driver opening up. v.hoof: the beat reached
+  function chuffs(v, dt, t, sp, load, vol, d) { const a = v.hoof || 0, b = a + dt * 13 * Math.tanh(sp / 38), x = Math.min(1, sp / 70); v.hoof = b % 4;
+    for (let n = Math.ceil(a); n < b; n++) { const l = vol * (n % 4 ? 0.75 : 1.1) * (0.9 + 0.2 * Math.random()), at = t + (n - a) / (b - a) * dt, dur = 0.32 - 0.1 * x;
+      nz(at, dur, l, d, 'bandpass', 420 + 260 * x + 240 * load + 60 * Math.random(), 0.9, nbuf, 0.006); nz(at, dur * 0.6, l * 0.28 * (0.4 + load), d, 'highpass', 2400, 0.7, nbuf, 0.004); osc('sine', n % 4 ? 74 : 62, at, 0.1, l * 0.55, d); } }
+  function whistle(t = AC.currentTime, d = V.motorFam, dur = 0.7, vol = 0.06, f = 523) { // a steam whistle: four pipes in chord that slide up as the steam comes, and their breath
+    const g = AC.createGain(); g.connect(d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.07); g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.18);
+    for (const [k, v] of [[1, 1], [1.26, 0.8], [1.5, 0.7], [2, 0.35]]) { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f * k * 0.93, t); o.frequency.linearRampToValueAtTime(f * k, t + 0.12); o.frequency.setValueAtTime(f * k, t + dur); o.frequency.linearRampToValueAtTime(f * k * 0.95, t + dur + 0.18); o.connect(gain(v, g)); o.start(t); o.stop(t + dur + 0.2); }
+    gustB(t, dur + 0.18, 0.5, g, 'bandpass', f * 3, 1.2); }
   function klaxon(t = AC.currentTime, d = V.motorFam, notes = [155, 196], dur = 0.9, bright = 1800) { // a truck's air horn: two notes in chord, brassy, one long blast; the player's own is higher and shorter (horn)
     for (const f of notes) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(filt('lowpass', bright, 1, g)); g.connect(d);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.2); o.start(t); o.stop(t + dur + 0.25); }
@@ -1243,10 +1272,10 @@ registerProcessor('engine', Moteur);`;
     const k = Math.min(1, bump / 10); take('bump', t, HIT * (0.2 + 0.5 * k), V.impact, 1.1 - 0.2 * k); if (k > 0.6) take('wallHard', t, HIT * 0.5 * k, V.impact, 1.05);
   }
   function boostFx(t = AC.currentTime) { // nitro start: the flame catches
-    if (M.car.engine === 'hooves') return whipFx(t); take('ignite', t, NITRO, V.impact);
+    if (M.car.engine === 'hooves') return whipFx(t); if (M.car.engine === 'steam') whistle(t, V.impact, 0.35, 0.07, 587); take('ignite', t, NITRO, V.impact);
   }
   function megaFx(t = AC.currentTime) { // mega boost: a lower, louder flame over a dive in the bass
-    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('ignite', t, NITRO * 1.6, V.impact, 0.7); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('ignite', t, NITRO * 1.6, V.impact, 0.7); if (M.car.engine === 'steam') whistle(t, V.impact, 1.1, 0.09, 440); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
   }
   const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
@@ -1277,7 +1306,7 @@ registerProcessor('engine', Moteur);`;
       if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro makes no noise of its own: no blow-off valve in the two seconds after it
       const P = MOTOR[CARD.engine] || MOTOR.l6; if (P.hoof) sleep(v, 1);
       if ((j.up || j.down) && !P.hoof && !P.hull) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
-      if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.1 + 0.07 * load, v.motorFam); }
+      if (P.chuff && racing && j.sp > 0.8) chuffs(v, dt, t, j.sp, load, 0.24 + 0.2 * load, v.motorFam); else if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.1 + 0.07 * load, v.motorFam); }
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
       v.airS = c.air ? (v.airS || 0) + dt : 0; const fly = TH.vacuum && v.airS > 0.25; // th.vacuum (lune): after a quarter of a second in the air the cabin falls silent, the engine drops to a murmur (the tyres are already cut in the air)
@@ -1364,7 +1393,7 @@ registerProcessor('engine', Moteur);`;
       if (!o || still) { k(v.g.gain, 0, 0.15); k(v.wh.gain, 0, 0.15); sleep(v, 1); continue; }
       const P = o.lorry ? TRUCK : MOTOR[CARD.engine] || MOTOR.l6, d = Math.max(3, o.dist), dop = clamp(343 / (343 - clamp(o.vr, -150, 150)), 0.7, 1.5), a = 1 - Math.exp(-dt / 0.12);
       v.dop = v.dop ? v.dop + (dop - v.dop) * a : dop; v.oc = (v.oc || 0) + ((o.occ || 0) * (0.4 + 0.6 * (ACOUSTICS[M.id] || ACOUSTICS.attempt).intoWall) - (v.oc || 0)) * (1 - Math.exp(-dt / 0.25)); // Doppler and occlusion smoothed (the closing speed jumps from one frame to the next); on open ground, nothing really masks
-      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (hoof && racing && d < 60 && o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 0.5, v.lp);
+      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (hoof && racing && d < 60 && P.chuff) chuffs(v, dt, t, o.sp || 30, 0.6, 0.6, v.lp); else if (hoof && racing && d < 60 && o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 0.5, v.lp);
       sleep(v, hoof || (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), (o.lorry ? o.rpm : tuned(P, o.rpm / CARD.red) * CARD.red) * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
       k(v.g.gain, (o.lorry ? 0.2 : 0.18) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);
@@ -1389,7 +1418,7 @@ registerProcessor('engine', Moteur);`;
     volume(fmly, v) { vol[fmly] = v; if (V[fmly]) V[fmly].gain.value = famLevel(fmly); },
     raceEvent: () => { ambT = 0; },
     get live() { return live; },
-    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),
+    clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : M.car.engine === 'steam' ? whistle() : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),
     monitor(v) { if (outG) outG.gain.value = OUT * v; }, get vu() { return vu; }, // listening bench gain: no effect on the game
     get vol() { return vol; }, get readyMs() { return readyMs; }, get recordings() { return Promise.all(Object.values(packs)); }, // recordings: those asked for so far, for the renders
     get stations() { return ST; }, get menus() { return Object.keys(MENU).filter(k => MENU[k].pad).map(menuOf); }, // menus: the menu tunes, for tools/render-music.js

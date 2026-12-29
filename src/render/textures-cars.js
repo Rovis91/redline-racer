@@ -25,7 +25,7 @@
   Object.assign(TEXTURES, {
     // livery of a car in the game: p = the plan of SHAPES.vehicle, col = body tint, bande = stripe tint (Viper)
     livery: (p, col, bandStrip) => [128, 128, (g, o) => {
-      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|sherman|longtail)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
+      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|sherman|longtail|steamloco)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
       col = [16, 8, 0].reduce((s, d) => s | Math.round((col >> d & 255) * (1 - k) + 230 * k) << d, 0);
       const { R, veil, rand } = o, C = css(col), [xr, xf] = p.xs, ra = p.ra, belt = p.cab[0][1], beltR = p.cab[3][1], hw = p.wc / 2 - 0.11, W = p.w / 2;
       const nose = Math.max(...p.aboveBody.map(q => q[0])), tail = Math.min(...p.aboveBody.map(q => q[0]));

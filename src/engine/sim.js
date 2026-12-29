@@ -180,7 +180,8 @@
     // y (altitude of its foot): given where the track passes over or under itself, the box only counts for the samples within 4 m of that altitude. T.obst[i] = the boxes within reach of sample i
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
     const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
-    const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + 4)) : null;
+    const rails = M.truck && M.truck.cars > 1 && M.truck.lanes, before = rails ? 26 : 6; // a map with trains: fast and wide, the path makes room for a box from further away (m along the road)
+    const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + before - 2)) : null;
     // the autopilot's path is the least-curvature line that stays on the road, 2.1 m from the walls (or from the foot of the faces: it stays on the flat), whatever the width (outside, inside line, outside).
     // One point every 8 m, each brought back to where its 4 neighbours would want it so the line turns as little as possible; then its curvature, by the circle through 3 points.
     {
@@ -194,8 +195,9 @@
       if (obst) for (let j = 0; j < N; j++) { const I = []; for (const o of obst[j * m]) { let d0 = 1e9, d1 = -1e9;
         for (let e = 0; e < 4; e++) { const [u0, v0, u1, v1] = [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]][e], q = Math.ceil((e & 1 ? o.hz : o.hx) + 1);
           for (let i = 0; i < q; i++) { const u = (u0 + (u1 - u0) * i / q) * o.hx, v = (v0 + (v1 - v0) * i / q) * o.hz, qx = o.x + u * o.c + v * o.s - X[j], qz = o.z - u * o.s + v * o.c - Z[j];
-            if (Math.abs(qx * TX[j] + qz * TZ[j]) < 6) { const d = -qx * TZ[j] + qz * TX[j]; d0 = Math.min(d0, d); d1 = Math.max(d1, d); } } }
+            if (Math.abs(qx * TX[j] + qz * TZ[j]) < before) { const d = -qx * TZ[j] + qz * TX[j]; d0 = Math.min(d0, d); d1 = Math.max(d1, d); } } }
         if (d0 <= d1) I.push([d0 - 2.1, d1 + 2.1]); }
+        if (I.length && rails) for (const l of rails) I.push([l - 3.5, l + 3.5]); // beside something solid, the track of the trains is no way through
         let lo = LO[j], best = null; const gap = (a, b) => { if (b > a && (!best || Math.max(a, -b, 0) < Math.max(best[0], -best[1], 0))) best = [a, b]; };
         for (const [a, b] of I.sort((p, q) => p[0] - q[0])) { gap(lo, Math.min(a, HI[j])); lo = Math.max(lo, b); } gap(lo, HI[j]);
         if (best) { LO[j] = best[0]; HI[j] = best[1]; } else LO[j] = HI[j] = 0; }
@@ -227,7 +229,7 @@
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
     return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
-      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[(i * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
+      trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
 
   function newCar(T) {
@@ -483,18 +485,18 @@
       const s = S[c.idx], x = s.x - s.tz * s.dl, z = s.z + s.tx * s.dl;
       if (P && c.jams > 2 && others.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 5)) { c.jams = c.rev = c.vx = c.vz = 0; c.x = x; c.z = z; c.th = Math.atan2(s.tz, s.tx); } }
     if (c.rev > 0) { const la = S[(c.idx + 6) % n]; return { steer: -clamp(wrap(Math.atan2(la.z - c.z, la.x - c.x) - c.th) * 3, -1, 1), gas: 0, brake: 1, hand: false }; }
-    const line = P ? P.line : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
+    const line = P ? P.line : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; const lim = T.mapDef.truck && T.mapDef.truck.cars > 1 ? S[c.idx].pl - 1.8 : 5.5; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
     for (const o of T.cam ? [...others, lorry(T, c)] : others) {
       if (o === c) continue;
       const g = ahead(c, o, n), so = Math.hypot(o.vx, o.vz), near = o.half ? 5 : 3, room = roomOf(o); // near: samples between the two centres while they are side by side; a truck of the traffic is longer, and seen from further
       if (g < -near || g > 8 + sp * (o.half ? 1.2 : 0.7) || g >= (o.half ? bestT : best) || (g > near && so >= sp)) continue;
       if (o.half) bestT = g; else best = g;
       let side = Math.abs(c.d - o.d) > 1 ? Math.sign(c.d - o.d) : o.d > 0 ? -1 : 1; // already on one side: stay there; otherwise pass where there is room
-      if (g > near && Math.abs(o.d + side * room) > 5.5) side = -side; // not enough room on this side and still behind: pass on the other
+      if (g > near && Math.abs(o.d + side * room) > lim) side = -side; // not enough room on this side and still behind: pass on the other
       const want = o.d + side * room; // stay on the trajectory, unless closer than room to it: then move away by as much
-      const to = clamp(side > 0 ? Math.max(line, want) : Math.min(line, want), -5.5, 5.5); if (o.half) off = to || 1e-6; else if (bestT === 1e9) off = to; // (0 would read as nothing to avoid)
+      const to = clamp(side > 0 ? Math.max(line, want) : Math.min(line, want), -lim, lim); if (o.half) off = to || 1e-6; else if (bestT === 1e9) off = to; // (0 would read as nothing to avoid)
       // tight against the wall at its height: give way; stuck behind it: brake in time and match its speed
-      const cap = g > 0 && Math.abs(want) > 5.5 ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < (o.half ? 2.7 : 2.4) && g * 2 - (o.half ? 12 : 7) < (sp * sp - so * so) / 28 ? so : 1e9; if (o.half) capT = cap; else vcap = cap;
+      const cap = g > 0 && Math.abs(want) > lim ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < (o.half ? 2.7 : 2.4) && g * 2 - (o.half ? 12 : 7) < (sp * sp - so * so) / 28 ? so : 1e9; if (o.half) capT = cap; else vcap = cap;
     }
     vcap = Math.min(vcap, capT);
     if (P) vcap = Math.max(vcap, 4); // a rival keeps creeping: stopped behind a parked truck, it would wait for good, off the gas, and never count as pinned
@@ -729,13 +731,14 @@
   // Trucks in line, in every mode. Their position depends only on the time elapsed since the start (R.t in a race): the same traffic at each attempt, and on every machine online.
   // They all drive at the same speed, slower in the jam (M.jam), so they keep their distances: they never go through each other, and never close all the lanes by driving side by side.
   // M.truck changes some of TRUCK for a map: lanes = offsets from the centre (m), v = speed (m/s), half = half-length (m), nose = from its position to its headlights (m), from = where the first one is at the start, in samples after the line (of a road without a jam).
+  // M.truck.cars = k, gap: trains of k vehicles in file, gap metres from one to the next (rank: 0 = the engine; last: the only one with tail lights). from must be longer than a train.
   // traffic(T, t) returns the list (reused objects: x, y, z, th, idx, d, vx, vz), usable also as `others` of the autopilot.
   // hitTraffic(c, T, t, dt, list): car-against-lorry hit, list = traffic(T, t) when the caller already has it. The lorry does not move; the car is pushed back and the hit is flagged in c.hit, like an intoWall.
   // M.truck.ramp = k: one truck in k is a car carrier, in the middle lane. Its deck is a ramp from the road up over its cab: a car that comes from behind drives up it and jumps. RAMP: len = the flap that touches the road, behind the trailer (m),
   //   top, end = height of the lip and its distance ahead of the truck's position (m), w = how far off its axis a car still rides on it (m), gk = gravity of the flight (a share of the map's): short enough to land on the straight. The landing costs no speed.
   //   k.ramp = how far the flap is down, 0 to 1: only where the road stays straight for the whole jump (T.ramps); elsewhere it is folded up and the truck is an ordinary one. Half down it still takes a car: the driver who lined up as it began to rise is not stopped dead. A car already on the deck stays on it.
   const RAMP = { len: 5, top: 3.5, end: 6.6, w: 1.9, gk: 2, ahead: 65, off: 3, fold: 18 }; // ahead: samples that must stay within off metres of the truck's direction; fold: samples the flap takes to move
-  const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40 };
+  const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40, cars: 1, gap: 0 };
   function straights(S, n, tun) {
     const ok = S.map((a, i) => { for (let j = -6; j <= RAMP.ahead; j++) { const q = (i + j + n) % n, s = S[q]; if (tun && (q - tun[0] + n) % n <= (tun[1] - tun[0] + n) % n || Math.abs((s.z - a.z) * a.tx - (s.x - a.x) * a.tz) > RAMP.off) return 0; } return 1; }); // (never under a vault)
     return Float32Array.from(ok, (_, i) => { let d = 0; while (d < RAMP.fold && ok[(i - d + n) % n] && ok[(i + d) % n]) d++; return d / RAMP.fold; });
@@ -744,7 +747,7 @@
     const S = T.S, n = T.n, TRUCKS = T.trucks;
     const tau = T.tau, tn = tau ? tau[n] : n;
     TRUCKS.forEach((k, i) => {
-      const q = (i / TRUCKS.length * tn + k.from + k.v * t / 2) % tn; let j = q | 0, f = q - j, v = k.v; // q: position in "time" along the track (= samples without a jam)
+      const q = ((i - k.rank) / TRUCKS.length * tn + k.from - k.rank * k.gap / 2 + k.v * t / 2) % tn; let j = q | 0, f = q - j, v = k.v; // q: position in "time" along the track (= samples without a jam)
       if (tau) { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tau[m] <= q) lo = m; else hi = m - 1; } j = lo; const dt = tau[j + 1] - tau[j]; f = (q - tau[j]) / dt; v = k.v / dt; }
       const a = S[j], b = S[(j + 1) % n];
       k.idx = j; k.d = k.lane; k.th = Math.atan2(a.tz, a.tx); k.sl = a.sl; k.vx = a.tx * v; k.vz = a.tz * v;

@@ -254,6 +254,14 @@
       pieces: (B, B2, R2, E2) => [['carBody', SHAPES.shellRome(), 0, 0, 0], B('blackM', 0.09, 0.09, 1.5, -1.34, 0.44, 0), B('blackM', 0.1, 0.08, 1.1, -1.96, 0.5, 0), // the shell sculpted in Blender, the axle, the sill
         B2('headlight', 0.05, 0.12, 0.12, -0.56, 0.98, 0.42), B2('fire', 0.05, 0.1, 0.1, -1.95, 0.62, 0.52)] // oil lamps
     },
+    // tank engine (Indian Steam), simple shape until the layout is accepted: tanks and cab as the body, boiler, chimney, dome, six wheels, at the width of the other cars. The wheels the physics needs are hidden behind them
+    steamloco: {
+      above: [[2.2, 0.45], [2.25, 0.85], [1.1, 0.9], [0.95, 1.35], [-2.2, 1.35], [-2.3, 1.2], [-2.3, 0.45]], low: 0.45, w: 1.6, arches: [],
+      cab: [[-0.55, 1.35], [-0.6, 2.05], [-1.75, 2.05], [-1.8, 1.35]], wc: 1.5, wheels: [-1.4, 1.4, 0.3, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.6,
+      pieces: (B, B2, R2, E2) => [['blackM', new THREE.CylinderGeometry(0.46, 0.46, 2.7, 12).rotateZ(Math.PI / 2), 0.85, 1.32, 0], ['blackM', new THREE.CylinderGeometry(0.2, 0.15, 0.75, 10), 1.8, 2.05, 0], ['blackM', new THREE.CylinderGeometry(0.17, 0.2, 0.36, 10), 0.4, 1.86, 0], B('blackM', 1.5, 0.09, 1.66, -1.18, 2.12, 0), B('blackM', 0.5, 0.2, 1.2, -2.0, 1.42, 0), // boiler, chimney, dome, cab roof, coal
+        ...[-1.35, -0.2, 0.95].map(x => [1, -1].map(s => ['blackM', new THREE.CylinderGeometry(0.4, 0.4, 0.06, 12).rotateX(Math.PI / 2), x, 0.42, s * 0.84])), B2('blackM', 2.5, 0.09, 0.05, -0.2, 0.42, 0.9), // wheels, rods
+        R2('headlight', 0.1, 2.28, 1.0, 0.5), B2('fire', 0.05, 0.2, 0.7, -2.32, 0.6, 0.38)]
+    },
     // Sherman M4 (Road to Berlin): only what the physics, the lamps and the wear need, inside the model drawn over it (src/maps/berlin/tank-berlin.js)
     sherman: {
       above: [[1.3, 0.5], [1.4, 0.7], [1.1, 1.0], [-1.7, 1.0], [-1.8, 0.8], [-1.75, 0.5]], low: 0.5, w: 1.1, arches: [],
