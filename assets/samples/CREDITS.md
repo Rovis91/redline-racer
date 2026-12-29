@@ -41,8 +41,10 @@ The drums beside them have their own notice, `TR808.TXT`.
 | `effects/land4.ogg` | [Red_Library_Impacts](https://archive.org/details/Red_Library_Impacts) | R28-56-Sand Bags Dropped onto Wood Floor.wav | 10.95 + 0.55 |
 | `effects/tyres1.ogg` | [SSE_Library_VEHICLES](https://archive.org/details/SSE_Library_VEHICLES) | SKID/VEHSkid_Car skids around corner; multiple takes_CS_USC.wav | 6 + 3.6 |
 | `effects/dirt1.ogg` | [SSE_Library_VEHICLES](https://archive.org/details/SSE_Library_VEHICLES) | SKID/VEHSkid_Car skid on dirt; no engine_CS_USC.wav | 0.5 + 3.6 |
-| `effects/flame1.ogg` | [SSE_Library_FIRE](https://archive.org/details/SSE_Library_FIRE) | BURST/FIREBrst_Flame thrower_CS_USC.wav | 42 + 4 |
-| `effects/ignite1.ogg` | [SSE_Library_FIRE](https://archive.org/details/SSE_Library_FIRE) | BURST/FIREBrst_Flame thrower_CS_USC.wav | 17.76 + 1.3 |
+| `effects/flame1.ogg` | [SSE_Library_SCIFI](https://archive.org/details/SSE_Library_SCIFI) | VEHICLE/SCIVeh_TV Batmobile; high forced air; engine ramps_CS_USC.wav | 9 + 4 |
+| `effects/flameOut1.ogg` | [SSE_Library_SCIFI](https://archive.org/details/SSE_Library_SCIFI) | VEHICLE/SCIVeh_Scifi jet car by fast_CS_USC.wav | 2.6 + 2, played three times faster at the same pitch |
+| `effects/ignite1.ogg` | [SSE_Library_AIR](https://archive.org/details/SSE_Library_AIR) | BURST/AIRBrst_Carbon dioxide fire extinguisher; long blast_CS_USC.wav | 1.05 + 0.9 |
+| `effects/sonic1.ogg` | [GOLD_TAPE_08_09_10_11_Aircraft-Jets](https://archive.org/details/GOLD_TAPE_08_09_10_11_Aircraft-Jets) | G08-18-Aircraft-Sonic Boom.wav | 2.1 + 2.2 |
 | `effects/scrape1.ogg` | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | CRASH & DEBRIS/DESTRCrsh_Various side swipes and metallic crashes;_CS_USC.wav | 28 + 2.7 |
 | `crowd/toot1.ogg` | [Red_Library_Bells_Horns_Whistles](https://archive.org/details/Red_Library_Bells_Horns_Whistles) | R12-45-Car Horn Beeps.wav | 0.27 + 1.3 |
 | `crowd/crowd1.ogg` | [SSE_Library_CROWDS](https://archive.org/details/SSE_Library_CROWDS) | SPORT/CRWDSprt_Football cheers; huge excited crowd responds_CS_USC.wav | 75 + 14 |

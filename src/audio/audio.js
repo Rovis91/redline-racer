@@ -26,10 +26,10 @@
   let djF, djL, fad, entering = false, musIn, mixDry, mixW, dk = null, mixDone = null; // DJ pass (see mix()): low cut, high cut and turntable fade; entering: the incoming turntable does not go to the chorus; mix bus and its compression; dk: the pass in progress; mixDone: the map where it led
   let bigS = false, lastFill = -9, exitAt = -1, dip = 0, curRoot = 33, lap = 1, lapN = -1; let was = {}; // lap: 0 first lap (subdued), 1 normal, 2 last lap (the most intense); // chorus in progress; last restart; parts that were playing at the previous bar
   let W = {}, strip = {}; // custom waves; mix slices per part (b bass, d pad, c g chords, a arpeggio, l theme)
-  let mix = 0, inten = 0, driftL = 0, drums = 0, ending = false, wasIn = false, wasNear = false, wasBoost = false, wasPunch = false, wasMega = false;
+  let mix = 0, inten = 0, driftL = 0, drums = 0, ending = false, wasIn = false, wasNear = false, wasBoost = false, wasMega = false;
   let rubT = 0; // brief friction between cars
   const VX = [], UN = [], PANJ = 0.35; // engine + gearbox + tyre voices: VX[0] the solo one (centre, plugged in as always), VX[1] and VX[2] those of the split screen (player 1 on the left, player 2 on the right); UN: single-player list, reused when the game does not pass one
-  let scrapeG, scrapeF, windG, windL, windF, nitroG, gbuf, acoustic, AU = [], rainFx, ambBed, ambT = 2, inZone = false, uiF, CH = null, ambZG = [], ambEvG = null, ambPos = 0, ambUnder = 0, ambCall = 0; // CH: the sounds specific to chapada (soundChapada)
+  let scrapeG, scrapeF, windG, windL, windF, gbuf, acoustic, AU = [], rainFx, ambBed, ambT = 2, inZone = false, uiF, CH = null, ambZG = [], ambEvG = null, ambPos = 0, ambUnder = 0, ambCall = 0; // CH: the sounds specific to chapada (soundChapada)
   const randomStation = () => Math.random() * ST.length | 0;
   let station = randomStation(), S16 = 60 / ST[station].bpm / 4;
 
@@ -1064,7 +1064,7 @@ registerProcessor('engine', Moteur);`;
   // Engine: the physical model (MOTOR_JS) → slight saturation under load → body → contact breaker; + the turbo whistle.
   // Tyres (rolling noise of a road tyre: peak around 800-1,200 Hz, rising with speed): asphalt, gravel on dirt, muffled on snow, cobble hammering, water on wet ground; skid; scrub.
   // ns: the noise source; mot, pneu: where the engine and the tyres come out; src: what has to be stopped to remove the voice
-  function voice(ns, motorFam, tire, src = []) {
+  function voice(ns, motorFam, tire, src = [], blow = V.impact) { // blow: where its nitro goes
     const vm = gain(0, motorFam), vp = gain(0, tire), go = o => { o.start(0, Math.random() * 2); src.push(o); return o; }, os = (type, f) => { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.start(); src.push(o); return o; };
     const slowSrc = r => { const s = AC.createBufferSource(); s.buffer = nbuf; s.loop = true; s.playbackRate.value = r; return go(s); }; // noise read very slowly: a random variation, below 50 Hz
     const out = gain(0, vm), lim = gain(1, out), soft = filt('lowpass', 4000, 0.6, lim), pres = filt('peaking', 420, 0.6, soft), body = filt('peaking', 120, 1, pres), hp = filt('highpass', 35, 0.7, body), eng = gain(0.6, shaper(1.5, hp));
@@ -1077,16 +1077,16 @@ registerProcessor('engine', Moteur);`;
     const looseG = gain(0, vp), mf = filt('bandpass', 1600, 0.6, filt('lowpass', 2500, 0.7, looseG)); gr.connect(mf); gr.connect(filt('bandpass', 250, 1, gain(0.5, looseG))); // gravel: the pebbles crackling; snow: duller
     const cobble = gain(0, vp), cobbleM = gain(0.5, cobble), po = os('square', 20); po.connect(gain(0.5, cobbleM.gain)); ns.connect(filt('bandpass', 400, 0.7, cobbleM)); // cobbles: hammering
     const limp = gain(0, vp); ns.connect(filt('bandpass', 2200, 0.6, limp)); // wet: the hiss of water being pushed aside
-    const g = gain(0, vp), skid = takeLoop('effects', 'tyres', g), spray = gain(0, vp), dirt = takeLoop('effects', 'dirt', filt('lowpass', 2500, 0.7, spray)); src.push(skid, dirt); // the tyres sliding: on asphalt; on earth, gravel or snow
-    const v = { vm, vp, eng, body, out, lim, limD, tw, twG, rollAmt, rl, gr, looseG, mf, cobble, po, limp, g, skid, spray, motorFam: vm, src, gas: 0, crk: 0, typ: null, node: null }; // gas: the throttle at the previous frame; crk: the backfires that follow a lift off the throttle
+    const g = gain(0, vp), skid = takeLoop('effects', 'tyres', g), spray = gain(0, vp), dirt = takeLoop('effects', 'dirt', filt('lowpass', 2500, 0.7, spray)); const nit = gain(0, blow); src.push(skid, dirt, takeLoop('effects', 'flame', nit)); // nit: the turbine of the nitro, as long as it pushes; the tyres sliding: on asphalt; on earth, gravel or snow
+    const v = { vm, vp, eng, body, out, lim, limD, tw, twG, rollAmt, rl, gr, looseG, mf, cobble, po, limp, g, skid, spray, nit, blow, motorFam: vm, src, gas: 0, crk: 0, typ: null, node: null }; // gas: the throttle at the previous frame; crk: the backfires that follow a lift off the throttle
     if (modOk) plug(v);
     return v;
   }
   // voice of a split-screen player: the same, behind a pan, with its own noise (stopping its sources is then enough to free everything).
   // The constant-power pan takes 3 dB off each voice: two engines together weigh what the solo one does, the compressor headroom does not move stepSec.
   function voicePan(p) {
-    const pm = AC.createStereoPanner(), pp = AC.createStereoPanner(), ns = AC.createBufferSource(); pm.pan.value = pp.pan.value = p; pm.connect(V.motorFam); pp.connect(V.tire);
-    ns.buffer = nbuf; ns.loop = true; ns.start(0, Math.random() * 2); return voice(ns, pm, pp, [ns]);
+    const pm = AC.createStereoPanner(), pp = AC.createStereoPanner(), pn = AC.createStereoPanner(), ns = AC.createBufferSource(); pm.pan.value = pp.pan.value = pn.pan.value = p; pm.connect(V.motorFam); pp.connect(V.tire); pn.connect(V.impact);
+    ns.buffer = nbuf; ns.loop = true; ns.start(0, Math.random() * 2); return voice(ns, pm, pp, [ns], pn);
   }
   // voice of another vehicle (rival, truck): its physical engine, attenuated by distance (level and highs, as air does), placed in space by an HRTF PannerNode (front, behind, sides, headphones);
   // the distance stays set by hand (g, lp: zero rolloff); the Doppler effect goes through the engine speed (the pitch follows the rpm); wh: the air whoosh when it passes very close
@@ -1113,7 +1113,7 @@ registerProcessor('engine', Moteur);`;
     for (const f of notes) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(filt('lowpass', bright, 1, g)); g.connect(d);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.2); o.start(t); o.stop(t + dur + 0.25); }
   }
-  const HIT = 0.35, LAND = 0.7, NITRO = 0.3; // levels of the recordings, set against the engine and the music
+  const HIT = 0.35, LAND = 0.7, NITRO = 0.45; // levels of the recordings, set against the engine and the music
   function landing(l, t = AC.currentTime, d = V.impact) { // landing a jump: the tyres and suspension absorb it; beyond that, the body bottoms out
     const v = Math.min(1, 0.25 + (l - 3) * 0.08); take('land', t, LAND * v, d); if (l > 8) take('wallSoft', t + 0.01, LAND * 0.5 * v, d, 0.85);
   }
@@ -1122,7 +1122,7 @@ registerProcessor('engine', Moteur);`;
   const setParam = (p, v, t, tc) => { if (p.vv !== undefined && p.vtc === tc && Math.abs(v - p.vv) <= Math.abs(v) * 1e-3 + 1e-6) return; p.vv = v; p.vtc = tc; p.setTargetAtTime(v, t, tc); };
   // a physical engine costs 2 to 4% of the audio thread, even muted: that of a vehicle you cannot hear sleeps
   const sleep = (v, x) => { x = !!x; if (v.node && v.asleep !== x) { v.asleep = x; v.node.port.postMessage({ asleep: x }); } };
-  const hush = (v, t) => { setParam(v.vm.gain, 0, t, 0.05); setParam(v.vp.gain, 0, t, 0.05); };
+  const hush = (v, t) => { setParam(v.vm.gain, 0, t, 0.05); setParam(v.vp.gain, 0, t, 0.05); setParam(v.nit.gain, 0, t, 0.05); };
   // a turntable's chain (station colour, filters, drums, pumped bus, saturations, reverb, echo, chorus, slices): one at the start, a second during a DJ transition
   function chain() {
     fad = gain(1, musIn); eqH = filt('highshelf', 5000, 0.7, fad); eqM = filt('peaking', 1000, 0.9, eqH); eqL = filt('lowshelf', 130, 0.7, eqM); hpF = filt('highpass', 20, 0.9, eqL); djF = filt('highpass', 10, 0.7, hpF); djL = filt('lowpass', 20000, 0.7, djF); secG = gain(1, djL); dipG = gain(1, secG); tuneG = gain(1, dipG); // station colour; section level; slight dip on a wall impact
@@ -1198,10 +1198,9 @@ registerProcessor('engine', Moteur);`;
     VX.length = 0; VX[0] = voice(ns, V.motorFam, V.tire); // a new context restarts with only the solo voice
     scrapeF = filt('lowpass', 20000, 0.7, V.impact); scrapeG = gain(0, scrapeF); takeLoop('effects', 'scrape', scrapeG); // the bodywork dragging along a wall or another car
     uiF = filt('lowpass', 3000, 0.5, V.ui);
-    // wind: air rumble in the low end + mid whoosh that rises with speed, in slow gusts; nitro: the roar of the flame as long as it pushes
+    // wind: air rumble in the low end + mid whoosh that rises with speed, in slow gusts
     windL = gain(0, V.wind); ns.connect(filt('lowpass', 180, 0.6, windL));
     { const gust = gain(1, V.wind), l = AC.createOscillator(); l.frequency.value = 0.21; l.connect(gain(0.35, gust.gain)); l.start(); windG = gain(0, gust); windF = filt('bandpass', 900, 1.1, windG); ns.connect(windF); }
-    nitroG = gain(0, V.impact); takeLoop('effects', 'flame', nitroG);
     // rain, heard from the cabin (the 'pluie' family): a curtain muffled by the body (low-pass + rumble, slow swell); aquaplaning spray under the body
     const rid = gain(0, V.rainFx), swell = gain(1, rid), rl = filt('lowpass', 600, 0.7, swell); ns.connect(rl); ns.connect(filt('bandpass', 220, 0.8, gain(0.6, swell)));
     const hl = AC.createOscillator(); hl.frequency.value = 0.13; hl.connect(gain(0.3, swell.gain)); hl.start();
@@ -1271,11 +1270,11 @@ registerProcessor('engine', Moteur);`;
   function contact(bump, t = AC.currentTime) { if (hull()) return void take('wood', t, HIT * (0.2 + 0.5 * Math.min(1, bump / 10)), V.impact, 1.1); // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
     const k = Math.min(1, bump / 10); take('bump', t, HIT * (0.2 + 0.5 * k), V.impact, 1.1 - 0.2 * k); if (k > 0.6) take('wallHard', t, HIT * 0.5 * k, V.impact, 1.05);
   }
-  function boostFx(t = AC.currentTime) { // nitro start: the flame catches
-    if (M.car.engine === 'hooves') return whipFx(t); if (M.car.engine === 'steam') whistle(t, V.impact, 0.35, 0.07, 587); take('ignite', t, NITRO, V.impact);
+  function boostFx(t = AC.currentTime, d = V.impact) { // nitro start: the gas bursts out
+    if (M.car.engine === 'hooves') return whipFx(t); if (M.car.engine === 'steam') whistle(t, d, 0.35, 0.07, 587); take('ignite', t, NITRO, d);
   }
-  function megaFx(t = AC.currentTime) { // mega boost: a lower, louder flame over a dive in the bass
-    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('ignite', t, NITRO * 1.6, V.impact, 0.7); if (M.car.engine === 'steam') whistle(t, V.impact, 1.1, 0.09, 440); const o = osc('sine', 150, t, 0.6, NITRO * 0.8, V.impact); o && o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+  function megaFx(t = AC.currentTime, d = V.impact) { // mega boost: a sonic boom, in place of the burst of gas
+    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('sonic', t, NITRO * 1.1, d); if (M.car.engine === 'steam') whistle(t, d, 1.1, 0.09, 440);
   }
   const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
@@ -1292,7 +1291,7 @@ registerProcessor('engine', Moteur);`;
     if (!AC) return;
     const { state, car, T, r, sp } = e, N = T.n, tun = e.tun || 0, CARD = M.car, t = AC.currentTime, racing = state === 'race', still = state === 'title' || !!e.finished, k = (p, v, tc = 0.04) => setParam(p, v, t, tc);
     EAR.x = car.x || 0; EAR.y = car.y || 0; EAR.z = car.z || 0; EAR.th = car.th || 0; // (the listening bench has no car placed: it is at the origin)
-    if (state === 'pause') { for (const v of VX) hush(v, t); for (const v of AU) { k(v.g.gain, 0, 0.05); k(v.wh.gain, 0, 0.05); } k(scrapeG.gain, 0, 0.05); k(windG.gain, 0, 0.05); k(windL.gain, 0, 0.05); k(nitroG.gain, 0, 0.05); k(rainFx.rid.gain, 0, 0.05); k(rainFx.aq.gain, 0, 0.05); if (CH) k(CH.rootPt.gain, 0, 0.05); return; } // paused: the radio carries on, the cars fall silent
+    if (state === 'pause') { for (const v of VX) hush(v, t); for (const v of AU) { k(v.g.gain, 0, 0.05); k(v.wh.gain, 0, 0.05); } k(scrapeG.gain, 0, 0.05); k(windG.gain, 0, 0.05); k(windL.gain, 0, 0.05); k(rainFx.rid.gain, 0, 0.05); k(rainFx.aq.gain, 0, 0.05); if (CH) k(CH.rootPt.gain, 0, 0.05); return; } // paused: the radio carries on, the cars fall silent
     // still: in the menu and behind the finish board (the standings between two rounds of the Tour) the cars fall silent too, the music and the place go on
     if ((state === 'title') !== menu) { if (dk) endMix(); menu = !menu; retune(t + 0.05); tuneG.gain.cancelScheduledValues(t); tuneG.gain.setValueAtTime(0, t); tuneG.gain.linearRampToValueAtTime(lvl(), t + 0.3); } // menu ↔ race: the menu loop gives way to the station
     // one voice per player: alone, the centre one, unchanged; with two, one on each side, created when the second player arrives and removed when they leave (fade, then the sources stop)
@@ -1300,11 +1299,15 @@ registerProcessor('engine', Moteur);`;
     if (duo !== VX.length > 1) { if (duo) { VX[1] = voicePan(-PANJ); VX[2] = voicePan(PANJ); } else { for (let i = 1; i < 3; i++) { hush(VX[i], t); for (const s of VX[i].src) s.stop(t + 0.3); } VX.length = 1; } }
     if (duo) hush(VX[0], t);
     for (let i = 0, n = duo ? 2 : 1; i < n; i++) { const j = L[i], v = VX[duo ? i + 1 : 0], c = j.car, { rpm, load } = j;
-      if (j.muted || still) { hush(v, t); continue; } // menu or finish board (still), not this player's car, or already heard on the other side: its voice falls silent but stays in place (no cut, no recreation)
+      if (j.muted || still) { hush(v, t); v.push = false; continue; } // menu or finish board (still), not this player's car, or already heard on the other side: its voice falls silent but stays in place (no cut, no recreation)
       k(v.vm.gain, 1, 0.05); k(v.vp.gain, 1, 0.05);
       // engine (under the music): timbre of its architecture, brighter and rougher under load, dark when lifting off; contact breaker, turbo, gears, backfires
-      if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro makes no noise of its own: no blow-off valve in the two seconds after it
+      if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro has its own sound (flameOut): no blow-off valve in the two seconds after it
       const P = MOTOR[CARD.engine] || MOTOR.l6; if (P.hoof) sleep(v, 1);
+      const push = racing && c.boost > 0; k(v.nit.gain, push && (!P.hoof || P.chuff) ? NITRO * 0.4 : 0, 0.08); // nitro, each player's own: burst of gas or sonic boom, turbine, then the jet moving away
+      if (push && !v.push) { if (c.punch > 0) megaFx(t, v.blow); else if (!(t - v.nitEnd < 0.3)) boostFx(t, v.blow); v.nitOn = t; } // a hop over a bump cuts the thrust for a moment: neither an end nor a new start
+      if (!push && v.push) { v.nitEnd = t; if (racing && !c.air && !P.hoof && t - v.nitOn > 0.2) take('flameOut', t, NITRO, v.blow); }
+      v.push = push;
       if ((j.up || j.down) && !P.hoof && !P.hull) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
       if (P.chuff && racing && j.sp > 0.8) chuffs(v, dt, t, j.sp, load, 0.24 + 0.2 * load, v.motorFam); else if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.1 + 0.07 * load, v.motorFam); }
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
@@ -1334,7 +1337,6 @@ registerProcessor('engine', Moteur);`;
     }
     const w = still ? 0 : clamp((r - 0.2) / 0.8, 0, 1) * (1 - tun) * (TH.vacuum ? 0 : 1); // th.vacuum (lune): no air, no wind roar
     const ru = e.ru || 0; k(windL.gain, 0.05 * w * w * (1 + ru), 0.2); k(windG.gain, 0.035 * w ** 3 * (1 + 2 * ru), 0.2); k(windF.frequency, 500 + 1300 * r + 600 * ru, 0.3); // wind: rises with speed, cut in a tunnel; r is full long before the peak of a fast map, the speed effect (e.ru) carries it on
-    k(nitroG.gain, racing && !still && car.boost > 0 && CARD.engine !== 'hooves' ? NITRO * 0.45 : 0, car.boost > 0 ? 0.08 : 0.1); // it dies down, without a purge
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
     k(scrapeF.frequency, hull() ? 900 : snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // wood on wood is dull; along a snowdrift: a muffled hiss, not metal
@@ -1344,10 +1346,10 @@ registerProcessor('engine', Moteur);`;
     // drift (car.dd, car.driftT): the tension builds over 1.5 s, plateau at 0.6 s (the nitro gauge then fills at full rate); nitro triggered (car.boost): everything opens up at once and the chorus plays as long as it pushes
     const gl = racing && car.dd ? car.driftT || 0 : 0, aim = car.boost > 0 ? 0 : clamp(gl / 1.5, 0, 1);
     glisse = gl > 0.15; acquired = gl > 0.6; if (!glisse) acqSaid = false; boostL = racing && car.boost > 0;
-    if (car.boost > 0 && !wasBoost && !still) { boostFx(t); tens = 0; /* no cymbal: a short nitro was over before the beat it fell on, and it was heard as a hiss at the end */ }
+    if (car.boost > 0 && !wasBoost && !still) { tens = 0; /* no cymbal: a short nitro was over before the beat it fell on, and it was heard as a hiss at the end */ }
     tens += (aim - tens) * Math.min(1, dt * (aim > tens ? 8 : 3)); k(hpF.frequency, 20 * 20 ** tens, 0.08); // high-pass: from 20 to 400 Hz, the low end thins without disappearing
-    if (car.punch > 0 && !wasPunch && !still) megaFx(t); if (car.mega >= 1 && !wasMega && !still) megaReady(t);
-    wasBoost = car.boost > 0; wasPunch = car.punch > 0; wasMega = car.mega >= 1;
+    if (car.mega >= 1 && !wasMega && !still) megaReady(t);
+    wasBoost = car.boost > 0; wasMega = car.mega >= 1;
     // ambience of the place: the whole lap, louder in its zones (e.amb, fade done by the game), never in the menu or in a tunnel; events spaced at random
     const place = state === 'title' ? 0 : AMBZ[M.id] ? 1 : 0.6 + 0.4 * (e.amb || 0), amb = place * (1 - tun);
     const ambE = AMBZ[M.id] ? place : amb; ambPos = car ? car.idx / N : 0; ambUnder = tun; // zoned map: the events continue under the vault

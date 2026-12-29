@@ -1816,10 +1816,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) txt(m + ' M', x + dx, 89 + dy, 8, dx || dy ? '#08080c' : close ? RD : Y, 'center'); }
       else if (blink || d < 30) tag('! GLACE ' + m + ' M !', cx, 62, C); // under 30 m it no longer blinks: it is now
     }
-    if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert while the player is last (the leader's first lap is protected)
+    if (race && race.elim && !finished && state === 'race') { // elimination: who just went out (3 s), and the alert if the player crosses the line last: three flashes, then nothing until the next lap
       const v = alive(), o = race.cars.find(c => c.out && race.t - c.out < 3);
       if (o) tag(pierBuf(o)[0] + ' SORT' + (v.length === 2 ? ' · DUEL FINAL' : ''), cx, 118, C);
-      if (race.headEl && car.pos === v.length && blink && !lost) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD); // same place as the way back on track, which comes first
+      if (result && result.T > 3.5 && car.pos === v.length && blink && !lost) tag('DERNIER : DOUBLE AVANT LA LIGNE', cx, 102, RD); // same place as the way back on track, which comes first
     }
     if (COM && race && self.out && !ses.raceEnd && state === 'race') { // with two players, eliminated player: the announcement for 3 s, then its view follows the leader (see frame) under a simple reminder
       if (vu.spec) tag((race.broken ? "HORS D'USAGE" : 'ÉLIMINÉ') + ' · CAMÉRA SUR ' + pierBuf(car)[0], cx, 28, RD);
