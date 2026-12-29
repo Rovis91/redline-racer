@@ -1,0 +1,17 @@
+// Textures of "dante" (Dante's Descent): completes the textures.js catalogue; the stone, rock, boards and cloth come from textures-steam.js, tinted by skin-dante.js. `rand` only.
+(() => {
+  const spots = (g, { R, rand, veil }, n, a, W, H, l, big = 8) => veil(g, a, () => { for (let i = 0; i < n; i++) { const x = rand() * W | 0, y = rand() * H | 0, w = 2 + rand() * big | 0, k = 2 + rand() * big * 0.6 | 0; for (const dx of [0, -W]) for (const dy of [0, -H]) R(g, l[i % l.length], x + dx, y + dy, w, k); } });
+  Object.assign(TEXTURES, {
+    // floor of a timber deck, a third of the width of the road, planks laid across: uneven widths and tones, dark joints, a few new ones
+    deckDante: c => [64, 128, (g, o) => { const { R, rand, veil } = o; R(g, c, 0, 0, 64, 128); for (let y = 0; y < 128;) { const w = Math.min(128 - y, 3 + (rand() * 4 | 0)), t = rand(), x = rand() * 60 | 0; veil(g, 0.05 + 0.15 * rand(), () => R(g, t < 0.55 ? '#000' : '#fff', 0, y, 64, w)); veil(g, 0.42, () => { R(g, '#000', 0, y, 64, 1); R(g, '#000', x, y, 1, w); }); y += w; } spots(g, o, 40, 0.12, 64, 128, ['#000', '#fff'], 5); }],
+    // large uneven flagstones, worn
+    paveDante: c => [64, 128, (g, o) => { const { R, rand, veil } = o; R(g, c, 0, 0, 64, 128); for (let y = 0; y < 128; y += 8) for (let x = -(rand() * 8 | 0); x < 64;) { const w = 7 + (rand() * 7 | 0), t = rand(); veil(g, 0.03 + 0.12 * rand(), () => R(g, t < 0.5 ? '#000' : '#fff', x, y, w, 8)); veil(g, 0.32, () => { R(g, '#000', x, y, 1, 8); R(g, '#000', x, y, w, 1); }); x += w; } spots(g, o, 60, 0.12, 64, 128, ['#000', '#fff'], 4); }],
+    // slow lava: dark crust in rafts, bright between them; 24 m per tile
+    lavaDante: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#ff9a34', 0, 0, 64, 64); spots(g, o, 26, 0.6, 64, 64, ['#ffd070', '#ff7a20'], 10);
+      for (let i = 0; i < 44; i++) { const x = (i % 7 + rand()) * 9.2 | 0, y = ((i / 7 | 0) + rand()) * 9.4 | 0, w = 5 + rand() * 7 | 0, k = 4 + rand() * 5 | 0; for (const dx of [0, -64]) for (const dy of [0, -64]) { R(g, '#8a2c10', x + dx - 1, y + dy, w + 2, k); R(g, '#8a2c10', x + dx, y + dy - 1, w, k + 2); R(g, i % 3 ? '#4a1c12' : '#381410', x + dx, y + dy, w, k); } } }, 24],
+    // dark water, drawn in long broken glints; 16 m per tile
+    blackWaterDante: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#26383c', 0, 0, 64, 64); spots(g, o, 26, 0.3, 64, 64, ['#16262a', '#36505a'], 12); for (let i = 0; i < 46; i++) { const x = rand() * 64 | 0, y = rand() * 64 | 0, w = 1, k = 4 + rand() * 10 | 0; veil(g, 0.5, () => { for (const dy of [0, -64]) R(g, i % 4 ? '#5c7c84' : '#b8ccc8', x, y + dy, w, k); }); } }, 16],
+    // ice: large split planes, white bruises, thin bright cracks; 8 m per tile
+    iceDante: () => [32, 32, (g, o) => { const { R, rand, veil } = o; R(g, '#cfe6ee', 0, 0, 32, 32); for (let i = 0; i < 16; i++) { const x = rand() * 32 | 0, y = rand() * 32 | 0, w = 5 + rand() * 9 | 0, lean = rand() < 0.5 ? 1 : -1, c = i & 1 ? '#7fb0c8' : '#f4fcff'; for (let k = 0; k < w; k++) for (const dx of [32, 0, -32]) for (const dy of [0, -32]) veil(g, 0.22, () => R(g, c, x + dx + k * lean, y + dy + k, w - k, 1)); } veil(g, 0.7, () => { for (let i = 0; i < 4; i++) { let x = rand() * 32 | 0, y = rand() * 32 | 0; for (let k = 0; k < 14; k++) { R(g, '#fff', x & 31, y & 31, 1, 1); y++; if (rand() < 0.5) x += rand() < 0.5 ? 1 : -1; } } }); }, 8]
+  });
+})();

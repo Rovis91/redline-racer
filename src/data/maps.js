@@ -1742,7 +1742,7 @@
         radio: RADIO.steam, rivals: ['CARLO', 'BICE', 'GUIDO'],
         th: { small: [], scenery: 'dante', bevel: 1, gloss: 0.03, fog: 0x1c1815, fogD: [120, 800], isFar: 900, sky: [[0, '#0b0a0c'], [0.5, '#14110f'], [1, '#14110f']], stars: 0,
           orb: { dir: [0, 1, 0.1], col: '#14110f', shadows: '#14110f', imgSize: 1 }, hemi: [0xd8d0c8, 0x9a8e82, 1.15], sun: [0xffffff, 0], headlights: 1.3, bloom: 0.1, scan: 0.05, dust: [0.5, 0.45, 0.4],
-          chev: 1, chevK: 0.016, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#6e675c', '#7a7266', '#e6dcc4', '#e6dcc4', '#6e675c', '#6e675c', false], intoWall: ['#c7b9a2', '#847965', '#51483d', '#3a332b'], startLine: [0x51483d, 0xe8dcc0, '#e8dcc0'],
+          chev: 1, chevK: 0.016, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#6e675c', '#7a7266', '#e6dcc4', '#e6dcc4', '#6e675c', '#6e675c', false], intoWall: ['#c7b9a2', '#847965', '#51483d', '#3a332b'], startLine: [0x51483d, 0x8a6240, '#e8dcc0', 'startMineDante'],
           hud: { y: '#f0e4c8', c: '#d89a50', r: '#e8482e', backdrop: 'rgba(24,18,16,.9)', gauge: 'basalt', split: 0, jp: null, over: [null, 'IX CERCLES'], heading: ["DANTE'S", 'DESCENT'] } } },
     ];
     // steam: what stands on the road, [what, metres from the line, offset from the axis, turn in radians]. The left track stays clear, the trains of the traffic run on it. LONG: half-width and half-length of each; from here, the solid boxes and the list the scenery draws (M.things, same order)

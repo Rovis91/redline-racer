@@ -1,0 +1,34 @@
+// "dante", called by scenery-dante.js: what flows (black river, lava, falls), what hangs in the wind, dust, embers, drips and frost, the light of Lucifer, the sounds of the place. Runs on the sum of dt: pause freezes it. Nothing here is solid.
+(window.DANTE = window.DANTE || {}).MASTS = [636, 672, 708, 744, 780, 816]; // plan metres of the frames the cloths hang from
+// falls against the far walls, between two shoulders of rock (scenery-dante-works.js): [metre, side, width, top above the road, foot below it, what]
+DANTE.SHEETS = [[1519, 1, 14, 30, 2, 'foamSteam'], [1190, 1, 7, 26, 2, 'foamSteam'], [2330, 1, 9, 30, 2, 'foamSteam'], [2580, 1, 12, 36, 2, 'foamSteam'], [2560, -1, 8, 34, 2, 'foamSteam'], [3885, -1, 13, 38, 2.6, 'lavaDante'], [3960, 1, 18, 42, 2.6, 'lavaDante'], [4030, -1, 15, 40, 2.6, 'lavaDante']];
+DANTE.life = ({ h, S, N, T, M, at, metre, voidAt, cave, hsh, lead, D, skins, TONES }) => {
+  const { THREE } = h, { edgePt } = PLACERS, DS = { side: THREE.DoubleSide }, dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; h.scene.add(o); return o; }; let clock = 0;
+  // ---------- what fills the voids: [from, to, which sides, metres below the road, what] ----------
+  const FILL = [[1125, 1274, [1], 1.8, 'water'], [1484, 1568, [1], 1.8, 'water'], [2230, 2628, [1], 1.8, 'river'], [2498, 2628, [-1], 1.8, 'river'], [3854, 4074, [-1, 1], 2.4, 'lava']], MAT = { water: h.mat('blackWaterDante', { ...DS, c: 0xc0d0b8, gloss: 0.4 }), river: h.mat('blackWaterDante', { ...DS, gloss: 0.4 }), lava: h.mat('lavaDante', { ...DS, emis: 1 }) }, idx = new Map(S.map((s, i) => [s, i]));
+  for (const [a, b, sides, deep, what] of FILL) { const i0 = at(a), n = at(b) - i0; for (const sg of sides) { const q = sg > 0 ? 1 : 0, far = s => D[q][idx.get(s)] + 1; for (let k = 0; k < 5; k++) { const from = s => what === 'lava' ? 0 : roadEdge(s, sg) * 0.6, o = f => s => sg * (from(s) + (far(s) - from(s)) * f / 5); h.ribbon(i0, n, o(k), -deep, o(k + 1), -deep, MAT[what], what === 'lava' ? 24 : 16); } } }
+  for (let m = 3862, k = 0; m < 4070; m += 13, k++) for (const sg of [-1, 1]) { const i = at(m), s = S[i], [x, z] = edgePt(s, sg, roadEdge(s, sg) + 9); h.emis(i, x, s.y - 3, z, 0xff6a1c, 60, 0.8); } // the glow comes up from below
+  // the falls: a sheet that runs down
+  const sheets = [], foot = []; for (const [m, sg, w, up, down, what] of DANTE.SHEETS) { const i = at(m), s = S[i], [x, z] = edgePt(s, sg, D[sg > 0 ? 1 : 0][i] - 3.5), g = new THREE.PlaneGeometry(w, up + down, 3, 6), P = g.attributes.position, U = g.attributes.uv, lava = what === 'lavaDante';
+    for (let v = 0; v < P.count; v++) { const t = (P.getY(v) / (up + down) + 0.5); P.setX(v, P.getX(v) * (1.12 - 0.24 * t) + Math.sin(t * 9 + v) * 0.3); P.setZ(v, 2 * (1 - t) * (1 - t)); U.setXY(v, U.getX(v) * w / (lava ? 24 : 6), t * (up + down) / (lava ? 24 : 9)); }
+    const mesh = dyn(new THREE.Mesh(g, sheets[+lava] || (sheets[+lava] = h.mat(what, lava ? { ...DS, emis: 1 } : { ...DS, c: 0x90a4a4 })))); mesh.position.set(x, s.y + (up - down) / 2, z); mesh.rotation.y = Math.atan2(s.tx, s.tz) + sg * Math.PI / 2; foot.push([x, s.y - down + 1, z, w, lava, i]); }
+
+  // ---------- the cloths of the wind: torn strips under each frame, each swings from its top ----------
+  const strips = []; for (const [k, m] of DANTE.MASTS.entries()) { const s = S[at(m)], a = h.across(s); for (let j = 0; j < 9; j++) { const u = (j + 0.5) / 9, d = -s.wl + (s.wl + s.wr) * u, len = 7 + 5 * Math.abs(u - 0.5) * 2 + 3 * hsh(k, j); if (hsh(j, k + 4) < 0.2) continue; const [x, z] = edgePt(s, 1, d); strips.push([x, s.y + 22, z, a, 2.6 + 2 * hsh(k + 8, j), Math.min(len, 13), hsh(j, k) * 6.28]); } } // their foot stays 9 m above the road
+  const rag = new THREE.PlaneGeometry(1, 1, 3, 4), RP = rag.attributes.position; for (let i = 0; i < RP.count; i++) { const y = RP.getY(i) - 0.5; RP.setXYZ(i, RP.getX(i) * (1 + 0.25 * y), y - (y < -0.95 ? 0.14 * Math.abs(Math.sin(i * 2.3)) : 0), 0.12 * Math.sin(-y * 5)); } rag.computeVertexNormals();
+  const cloth = dyn(new THREE.InstancedMesh(rag, h.mat('clothSteam', { ...DS, c: 0xe4dcd0 }), strips.length)), O = new THREE.Object3D(); O.rotation.order = 'YXZ';
+  const wind = () => { strips.forEach(([x, y, z, a, w, l, p], i) => { O.position.set(x, y, z); O.rotation.set(-0.28 - 0.16 * Math.sin(clock * 1.7 + p) - 0.07 * Math.sin(clock * 4.3 + p * 3), a, 0.05 * Math.sin(clock * 2.1 + p * 2)); O.scale.set(w, l, l); O.updateMatrix(); cloth.setMatrixAt(i, O.matrix); }); cloth.instanceMatrix.needsUpdate = true; }; wind();
+
+  // ---------- Lucifer looks up: light behind the ice ----------
+  { const s = S[T.seam]; for (const [a, b, y] of [[-34, 44, 26], [34, 44, 26], [0, 40, 50], [-16, 46, 74], [16, 46, 74]]) h.emis(T.seam, s.x + s.tx * b - s.tz * a, s.y + y, s.z + s.tz * b + s.tx * a, 0x9ce4ff, 70, 0.4); }
+
+  if (window.SOUND && SOUND.spots) { const line = (a, b, sg = 0, d = 0, y = 0) => Array.from({ length: 12 }, (_, k) => { const s = S[at(a + (b - a) * k / 11)], [x, z] = edgePt(s, sg || 1, d); return [x, s.y - y, z]; }); SOUND.spots(M.id, [{ along: line(2230, 2628, 1, 40, 8), sound: 'waterfall', r: 90, vol: 0.55 }, ...foot.filter(f => !f[4]).map(([x, y, z]) => ({ p: { x, y, z }, sound: 'waterfall', r: 90, vol: 0.5 })), { along: line(3860, 4070, 1, 20, 20), sound: 'crusher', r: 110, vol: 0.5 }]); }
+
+  // ---------- specks in the air: they are made round the car, by circle ----------
+  let dust, ember, mist, due = 0, spray = 0; const jit = a => (Math.random() - 0.5) * a;
+  return (dt, now, car) => { if (!(dt > 0)) return; clock += dt; MAT.river.map.offset.y -= dt * 0.35; MAT.water.map.offset.y -= dt * 0.03; MAT.lava.map.offset.y -= dt * 0.05; if (sheets[0]) sheets[0].map.offset.y += dt * 1.5; if (sheets[1]) sheets[1].map.offset.y += dt * 0.12; wind();
+    dust = dust || h.softPuffs(160, [0.8, 0.76, 0.7], 0.22, 2.6, 0.3, 0.16, 3); ember = ember || h.softPuffs(200, [1, 0.5, 0.14], 1, 2.2, 0.3, 0.1, 2); mist = mist || h.softPuffs(140, [0.72, 0.78, 0.78], 0.3, 1.8, 0.8, 2.2, 6);
+    const i = car ? car.idx : 0, m = metre[i], z = M.zones.findLastIndex(b => m >= b); for (due += dt * 60; due > 1; due--) { const s = S[(i + 12 + (Math.random() * 60 | 0)) % N], d = -s.wl + Math.random() * (s.wl + s.wr), [x, zz] = edgePt(s, 1, d), hot = z === 5 || z === 6; if (hot) ember.emit(x, s.y - 2 + Math.random() * 6, zz, jit(2) + 1, 2.5 + Math.random() * 3, jit(2)); else if (Math.random() < 0.6) dust.emit(x, s.y + 2 + Math.random() * 12, zz, z === 1 ? 6 : jit(1), z === 8 ? -1.2 : jit(0.6), z === 1 ? 5 : jit(1)); }
+    for (spray += dt * 30; spray > 1; spray--) { const [x, y, zz, w, lava, k] = foot[Math.random() * foot.length | 0]; if (Math.abs(k - i) < 160) lava ? ember.emit(x + jit(w), y, zz + jit(4), jit(4), 4 + Math.random() * 5, jit(4)) : mist.emit(x + jit(w), y, zz + jit(3), jit(3), 2.5 + Math.random() * 2, jit(3)); }
+    dust.step(dt); ember.step(dt); mist.step(dt); };
+};
