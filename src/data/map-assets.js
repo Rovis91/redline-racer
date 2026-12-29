@@ -304,6 +304,10 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "dante": [
+        "src/maps/dante/cart-dante.js",
+        "src/maps/dante/scenery-dante.js"
+      ],
       "mekong": [
         "src/maps/mekong/textures-mekong.js",
         "src/maps/mekong/shapes-mekong-boats.js",

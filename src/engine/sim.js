@@ -159,10 +159,10 @@
       S.forEach((s, i) => { const f = ease(Math.min(1, far[i] / 30)); s.wl = s.a + wl[i] * f; s.wr = s.a + wr[i] * f; s.w = Math.max(s.wl, s.wr); }); }
     // a fifth and a sixth number in pts: the distance from the axis to the edge on the left and on the right: open ground beyond the road (s.a), of the same surface. The autopilot stays on the road (s.pl); the player goes where he likes
     if (M.pts[0].length > 5) S.forEach((s, i) => { const u = curve.getUtoTmapping(i / n) * (SP ? m0 - 1 : m0), j = Math.floor(u), a = M.pts[ord[j]], b = M.pts[ord[(j + 1) % m0]]; s.wl = lerp(a[4], b[4], u - j); s.wr = lerp(a[5], b[5], u - j); s.w = Math.max(s.wl, s.wr); });
-    // jumps: M.jumps = [[point, length, height, pit, depth], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks
-    for (const [p, L, h, F = 0, P = 0] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2);
+    // jumps: M.jumps = [[point, length, height, pit, depth, exit], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks. With `exit`, the pit comes back to the road over that many metres, eased: a landing slope at any speed
+    for (const [p, L, h, F = 0, P = 0, E] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2), out = k => { const f = Math.min(1, (nf - k) / (E / 2 || 8)); return E ? f * f * (3 - 2 * f) : f; };
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
-      for (let k = 1; k <= nf; k++) S[(i0 + k) % n].y -= P * Math.min(1, (nf - k) / 8); }
+      for (let k = 1; k <= nf; k++) S[(i0 + k) % n].y -= P * out(k); }
     const vert = !!(M.jumps || M.trough);
     // M.evenJump = [speed (m/s), power, floor]: a car that takes off at v falls at grav × clamp(v / speed, floor, 1.3) ^ power. At power 2 the jump length no longer depends on v; at 0 nothing changes
     // M.bowls = [[x, z, floor radius, rim radius, height, power, r1, lipX, lipZ, halfWidth], …]: the ground rises round a flat floor like the inside of a crater, height × ((r - floor) / (rim - floor)) ^ power.

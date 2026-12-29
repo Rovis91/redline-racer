@@ -1,0 +1,22 @@
+// The draft "dante" (Dante's Descent): a road from A to B with two free falls (M.jumps with an exit, buildTrack in sim.js). node tests/test-dante.js
+const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
+require('../src/data/maps.js'); require('../src/engine/sim.js');
+const M = DRAFTS.find(m => m.id === 'dante'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
+const near = p => S.reduce((b, s, i) => Math.hypot(s.x - p[0], s.z - p[1]) < Math.hypot(S[b].x - p[0], S[b].z - p[1]) ? i : b, 0), lips = M.jumps.map(([p]) => near(M.pts[p]));
+assert(S[near(M.pts[8])].k > 0, 'the map is mirrored: its first bend turns right'); assert(Math.max(...S.slice(0, T.fin).map(s => Math.abs(s.k))) < 1 / 50, 'a bend is too tight');
+
+// each fall, from a crawl to flat out: one flight, a landing in the shaft before the next bend, no wall, and the car drives on
+for (const lip of lips) for (const v of [18, 25, 33, 40, 48, 56, 64]) { const s = S[lip - 10], c = newCar(T); Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, idx: lip - 10, dist: lip - 10 }); let t = 0, flights = 0, at = 0, was = 0;
+  for (; t < 12; t += H) { step(c, { ...autopilot(c, T), nitro: false }, T, H); if (!c.air && was > 0.4) { flights++; at = (c.idx - lip) * 2; } was = c.air ? c.airT : 0; // (a skip of a few tenths over the crest of the landing slope is no flight)
+    assert(!c.hit, `a wall in the fall at ${v} m/s`); }
+  assert(flights === 1 && at > 20 && at < 230 && c.vf > 20, `fall at sample ${lip}, ${v} m/s: ${flights} flights, lands ${at} m further, then ${c.vf} m/s`); }
+
+// a run: the autopilot reaches the finish without a wall, then is back on the start line
+{ const c = newCar(T); let t = 0, hits = 0; while (c.dist < n && t < 400) { step(c, autopilot(c, T), T, H); t += H; hits += c.hit > 0; } assert(!hits && t > 170 && t < 215 && c.idx < 3, `run ${t} s, ${hits} hits, sample ${c.idx}`); console.log(`OK  dante: ${Math.round(T.fin * T.len / n)} m, autopilot ${t.toFixed(1)} s from standstill`); }
+
+// in drifts: it finishes, and no broken number
+{ const c = newCar(T), drive = driveSkid(T, 1, 1.2, 0.9, 0.3); let t = 0, drift = 0; while (c.dist < n && t < 500) { step(c, drive(c), T, H); t += H; drift += c.dd ? H : 0; assert(Number.isFinite(c.x + c.vf + c.y), `a broken number at sample ${c.idx}`); } assert(c.dist >= n, 'the drifting run does not finish'); console.log(`OK  dante: drifting run ${t.toFixed(1)} s, ${drift.toFixed(0)} s in a drift`); }
+
+// a race: everybody finishes and stops on the run-out
+{ const R = newRace(T, M.laps, [0.95, 0.92, 0.9], 0, { launch: true, diff: DIFF[1] }), idle = { steer: 0, gas: 0, brake: 0 }; let t = 0; while (t < 420 && !(R.cars.every(c => c.ending) && R.cars.every(c => Math.hypot(c.vx, c.vz) < 1))) { stepRace(R, R.cars.map((c, i) => i ? idle : autopilot(c, T)), H); t += H; }
+  for (const c of R.cars) assert(c.ending && c.idx >= T.fin && c.idx <= T.seam, `race: a car at sample ${c.idx}, ending ${c.ending}`); console.log(`OK  dante: race over in ${t.toFixed(0)} s, four cars stopped past the finish`); }
