@@ -729,6 +729,8 @@
     chimeArea51: (t, d) => { const lp = filt('lowpass', 1800, 1, d); [659, 523, 392].forEach((f, k) => noteL(t + k * 0.42, 0.7, 0.16, lp, 'sine', f)); }, // the tower's three-note chime, no voice
     clangArea51: (t, d) => { for (const f of [410, 1130, 1870]) noteL(t, 0.5, 0.12, d, 'triangle', f, f * 0.99); gustB(t, 0.05, 0.5, d, 'bandpass', 2400, 2); }, // a pipe or a hatch struck somewhere in the gallery
     bird: (t, d) => { const f = 2800 + Math.random() * 1400; for (let k = 0; k < 3; k++) noteL(t + k * 0.13, 0.09, 0.4, d, 'sine', f, f * (1.1 + Math.random() * 0.3)); },
+    meowRoomba: (t, d) => { const f = 0.94 + Math.random() * 0.12; for (const [q, v] of [[900, 0.5], [1700, 0.35]]) { const bp = filt('bandpass', q * f, 5, d); noteL(t, 0.14, v, bp, 'sawtooth', 520 * f, 760 * f); noteL(t + 0.13, 0.42, v, bp, 'sawtooth', 760 * f, 430 * f); } }, // roomba: the startled cat
+    tockRoomba: (t, d) => { noteL(t, 0.05, 0.4, d, 'sine', 1150, 800); gustB(t, 0.02, 0.3, d, 'bandpass', 2600, 2); }, // roomba: a hard little ball on a step
     bellPiliers: (t, d) => { for (const [f, v, dur] of [[220, 0.5, 4.5], [519, 0.25, 3], [607, 0.15, 2.2], [1188, 0.06, 1.2]]) osc('sine', f, t, dur, v, d); }, // a temple bell: a low hum and inharmonic partials that die one after the other
     chimePiliers: (t, d) => { for (let k = 0; k < 4; k++) osc('sine', [1568, 1760, 2093, 2349, 2637][Math.random() * 5 | 0], t + k * 0.12 + Math.random() * 0.2, 1.2, 0.12, d); }, // wind chimes under the eaves
     bellVolcan: (t, d) => { for (const [k, v] of [[1, 0.6], [2, 0.28], [2.76, 0.2], [5.4, 0.07]]) osc('sine', 440 * k, t, 3.2 / Math.sqrt(k), v, d); }, // volcan: the bell of the village church, one stroke

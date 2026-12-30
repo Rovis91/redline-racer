@@ -1,6 +1,6 @@
 // The draft "roomba" (Roomba Rush): a closed lap on two floors of a villa. node tests/test-roomba.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis; globalThis.SCENERY = {}; globalThis.PLACERS = {};
-require('../src/data/maps.js'); require('../src/engine/sim.js'); require('../src/maps/roomba/scenery-roomba.js');
+require('../src/data/maps.js'); require('../src/engine/sim.js'); require('../src/maps/roomba/plan-roomba.js');
 const M = DRAFTS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, { K, FURNITURE, WALLS, FLOORS } = VILLA_ROOMBA;
 
 // a clean lap: no wall touched, the car never changes floor where the road passes over itself
@@ -10,6 +10,17 @@ const M = DRAFTS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n 
 // nothing of the villa stands in the road, nor hangs lower than ROOM metres over it; what the road climbs on, and the floors, stay under it
 const ROOM = 8.4, bad = new Set(), boxes = [...FURNITURE.map(([name, x, z, y, w, d, ht, , round]) => [name || `(${x}, ${z})`, x, z, w / 2, d / 2, y, y + ht, round]),
   ...WALLS.map(([x0, z0, x1, z1, y, ht, t]) => [`wall ${[x0, z0, x1, z1]}`, (x0 + x1) / 2, (z0 + z1) / 2, (Math.abs(x1 - x0) + t) / 2, (Math.abs(z1 - z0) + t) / 2, y, y + ht]), ...FLOORS.map(([y, x0, z0, x1, z1]) => [`floor ${[y, x0, z0]}`, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, y - 0.2, y - 0.006])];
-S.forEach((s, i) => { for (let d = -s.w; d <= s.w; d += s.w / 6) { const x = (s.x - s.tz * d) / K, z = -(s.z + s.tx * d) / K;
+S.forEach((s, i) => { for (let d = -s.a; d <= s.a; d += s.a / 6) { const x = (s.x - s.tz * d) / K, z = -(s.z + s.tx * d) / K;
   for (const [name, cx, cz, hx, hz, lo, hi, round] of boxes) if ((round ? Math.hypot((x - cx) / hx, (z - cz) / hz) < 1 : Math.abs(x - cx) < hx && Math.abs(z - cz) < hz) && hi * K > s.y - 0.02 && lo * K < s.y + ROOM) bad.add(`${name} at sample ${i}, ${d.toFixed(0)} m from the axis, ${(hi * K - s.y).toFixed(1)} m too high`); } });
 assert(!bad.size, [...bad].slice(0, 40).join('\n')); console.log(`OK  roomba: ${boxes.length} walls, floors and pieces of furniture clear of the road`);
+
+// what the cars meet is what the plan says: maps.js is up to date with it
+const bare = buildTrack(THREE, { ...M, obst: null, pts: M.pts.map(p => p.slice(0, 4)) }), old = 'run node tools/build-roomba-limits.js';
+assert.deepStrictEqual(M.obst, VILLA_ROOMBA.obst(), old); assert.deepStrictEqual(M.pts.map(p => p.slice(4)), VILLA_ROOMBA.limits(bare), old);
+
+// anywhere on the open floor: cars driven at random never enter a wall nor a piece of furniture, and slide along the limits instead of being thrown aside
+{ let seed = 7, steps = 0, worst = 0, off = 0, jolts = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, SOLID = VILLA_ROOMBA.SOLID;
+  for (let k = 0; k < 160; k++) { const i = k * n / 160 | 0, s = S[i], c = Object.assign(newCar(T), { x: s.x, y: s.y, z: s.z, idx: i, dist: i, d: 0, th: Math.atan2(s.tz, s.tx) + (rnd() - 0.5) * 2, vx: 0, vz: 0 }); let steer = 0;
+    for (let t = 0; t < 1500; t++) { if (t % 90 === 0) steer = (rnd() - 0.5) * 1.6; const x = c.x, z = c.z, v = Math.hypot(c.vx, c.vz); step(c, { steer, gas: 1, brake: 0, hand: false }, T, H); steps++; const j = Math.hypot(c.x - x, c.z - z) - v * H; if (j > worst) worst = j; jolts += j > 1; assert(j < 6, `thrown ${j.toFixed(1)} m at sample ${c.idx}, ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); if (Math.abs(c.d) > S[c.idx].a) off++;
+      const b = SOLID.find(b => Math.abs(b.o[5] - S[c.idx].y) < 4 && VILLA_ROOMBA.inside(b, c.x, c.z)); assert(!b, b && `inside ${b.kind} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}, sample ${c.idx}`); } }
+  assert(off > steps * 0.1, 'the floor is not open'); assert(jolts < steps * 5e-4, jolts + ' jolts against the limits'); console.log(`OK  roomba: 160 cars at random, ${(off / steps * 100).toFixed(0)} % of the time beside the ideal road, worst push ${worst.toFixed(2)} m`); }

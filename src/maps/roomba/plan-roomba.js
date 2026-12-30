@@ -1,0 +1,85 @@
+// The architect's plan of "roomba" (Roomba Rush): rooms, walls, furniture, and what follows from them for the cars, the open floor and the solid boxes. No rendering here: read by the scenery, by tools/build-roomba-limits.js and by tests/test-roomba.js.
+// The tables are in metres of the villa: x to the east, z to the north, y up. K turns them into metres of the game (x, y, -z), like the control points of the layout (maps.js).
+(function (G) {
+  const K = 20, UP = 2.7, SLAB = 0.24, ROOF = 5.35, PIT = [4.5, 2.8, 10.85, 7.6, -0.36]; // K: scale of the villa; UP: upper floor, SLAB: its thickness; PIT: x0, z0, x1, z1 and altitude of the sunken lounge
+  // The pieces of furniture and the room each may take: [shape, x, z, y of the foot, width along x, depth along z, height, quarter turns (0: its front looks south, 1 east, 2 north, 3 west), 1 = round, ...settings of the shape after w, h, d].
+  // No shape: the piece is drawn with its neighbour (ON), the room stays reserved. The three pieces the road climbs on are here too: the road passes above them
+  const FURNITURE = [
+    ['coffeeTable', 8.35, 4.65, -0.36, 1.6, 1, 0.48, 0, 1], ['sofa', 4.95, 5.35, -0.36, 0.9, 3.8, 0.72, 1, 0], ['sofa', 7.65, 7.24, -0.36, 4.5, 0.72, 0.72, 0, 0], ['sofa', 10.45, 4.25, -0.36, 0.78, 2.3, 0.72, 3, 0], ['sofa', 10.37, 6.15, -0.36, 0.88, 1.3, 0.44, 3, 0, undefined, undefined, 0],
+    ['console', 11.35, 3.75, 0, 0.65, 2.4, 0.84, 3, 0], ['plant', 3.3, 3.5, 0, 0.75, 0.75, 1.3, 0, 1], ['', 15, 6.15, 0.69, 3.4, 1.75, 0.09, 0, 0], ['', 13.62, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 13.62, 6.94, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 6.94, 0, 0.08, 0.08, 0.69, 0, 1],
+    ...[13.75, 14.55, 15.35, 16.05].flatMap((x, i) => [['tulip', x, 4.93, 0, 0.6, 0.6, 0.92, 2, 0, i & 1 ? 0x78852e : 0xe96a19], ['tulip', x, 7.37, 0, 0.6, 0.6, 0.92, 0, 0, i & 1 ? 0xe96a19 : 0x78852e]]),
+    ['sideboard', 14.7, 0.75, 0, 3.6, 0.55, 0.86, 2, 0], ['island', 15.3, 10.95, 0, 2.15, 0.93, 0.9, 0, 0], ['counter', 15.4, 13.25, 0, 3.4, 0.5, 0.9, 0, 0, 'sink'], ['counter', 12.33, 10.8, 0, 0.66, 2.5, 0.9, 1, 0, 'hob'], ['fridge', 17.95, 13.06, 0, 0.9, 0.75, 2, 0, 0],
+    ['wardrobe', 4.38, 9.47, 0, 1.6, 0.55, 1.9, 2, 0, 3], ['toilet', 6.27, 9.45, 0, 0.65, 0.7, 0.84, 2, 0], ['desk', 5.45, 12.8, 0, 2, 1, 0.76, 2, 0], ['armchair', 5.45, 13.8, 0, 0.7, 0.7, 1, 0, 0], ['shelves', 5.4, 15.65, 0, 3.4, 0.5, 2.1, 0, 0],
+    ['console', 11.55, 14.75, 0, 0.6, 1.5, 0.9, 3, 0], ['shelves', 17.95, 15.5, 0, 0.85, 0.9, 2, 0, 0], ['washer', 12.55, 15.05, 0, 0.9, 1.5, 0.92, 1, 0],
+    ['bed', 14.8, 13.4, UP, 2.55, 2.55, 0.42, 0, 1], ['nightstand', 16.15, 14.75, UP, 0.65, 0.65, 0.5, 3, 1], ['armchair', 13.45, 11.5, UP, 0.8, 0.8, 0.9, 1.6, 0], ['bath', 11.15, 15.5, UP, 2.55, 0.82, 0.6, 0, 0], ['vanity', 12.35, 12.98, UP, 0.65, 0.72, 0.8, 3, 0], ['toilet', 10.05, 14.5, UP, 0.65, 0.65, 0.8, 1, 0],
+    ['wardrobe', 9.94, 11.6, UP, 0.55, 0.95, 2, 1, 0, 2, 0xd8a523], ['wardrobe', 12.45, 11.6, UP, 0.55, 1.3, 2, 3, 0, 2, 0xe96a19], ['billiard', 5.8, 12.35, UP, 2.1, 1.15, 0.8, 0, 0], ['sofa', 4, 12.4, UP, 0.95, 1.8, 0.7, 1, 0, 0x792d3c, 0x8a3a44], ['hifi', 5.5, 11.1, UP, 1.95, 0.65, 0.9, 2, 0],
+    ['bench', 5.7, 14.65, UP, 2.6, 1.3, 0.37, 0, 0], ['bar', 8.95, 14.95, UP, 0.6, 1.25, 0.9, 3, 0]];
+  // what stands on the furniture, hangs from the ceiling or on a wall, clear of the road: [shape, x, z, y, quarter turns, ...settings]
+  const ON = [
+    ['tray', 8.35, 4.65, 0.12, 0.3], ['diningTable', 15, 6.15, 0, 0], ['tableware', 15, 6.15, 0.78, 0], ['onSideboard', 14.7, 0.75, 0.86, 2], ['onIsland', 15.3, 10.95, 0.9, 0],
+    // lamps: under the roof, then under the slab
+    ...[[8.35, 4.65, 2.3], [7.7, 5.1, 1.7], [9, 4.95, 1.35], [7.95, 3.95, 1.2], [8.85, 4.1, 1.9]].map(([x, z, l]) => ['globe', x, z, ROOF - 0.2, 0, l, 0.24]), ['shades', 15, 6.15, ROOF - 0.2, 0, 3, 0.95, 3.35, 0xe96a19, 0.34], ['shades', 15.3, 10.95, UP - SLAB, 0, 3, 0.7, 0.72, 0xe96a19, 0.2], ['shades', 5.8, 12.35, ROOF - 0.2, 0, 3, 0.68, 0.85, 0x78852e, 0.26],
+    ...[4.7, 7.3, 9.9, 12.5, 15.1, 17.7].map(x => ['globe', x, 9.3, ROOF - 0.2, 0, 0.75, 0.15]), ...[[9.7, 9.9], [9.7, 12.3], [9.7, 14.6]].map(([x, z]) => ['globe', x, z, UP - SLAB, 0, 0.45, 0.14]), ['globe', 11.2, 11.6, ROOF - 0.2, 0, 0.7, 0.13], ['globe', 14.8, 13.4, ROOF - 0.2, 0, 1.1, 0.26], ['globe', 1.7, 14.4, ROOF - 0.2, 0, 0.5, 0.2], ['globe', 20.3, 14.4, ROOF - 0.2, 0, 0.5, 0.2],
+    ...[10.5, 12.6, 14.7].flatMap(z => [['sconce', 18.67, z, 1.8, 1], ['sconce', 3.33, z, 1.8, 3]]), ['sconce', 13.05, 10.63, 4.5, 0], ['sconce', 17.6, 10.76, 4.5, 2], ['sconce', 9.34, 10.63, 4.5, 0], ['sconce', 12.4, 10.63, 4.5, 0],
+    // walls
+    ['clock', 5.1, 10.62, 4.55, 0, 0.55], ['print', 1.7, 15.9, 4.15, 0, 1.7, 1.25, 1], ['print', 20.3, 15.9, 4.15, 0, 1.7, 1.25, 0], ['print', 5.6, 8.93, 1.55, 0, 1.6, 1.1, 0], ['print', 16.72, 12, 4.35, 3, 1.3, 1, 5], ['print', 14.8, 15.9, 4.35, 0, 1.8, 1, 4], ['print', 12.87, 12.1, 4.4, 1, 0.9, 1.1, 1],
+    ['print', 5.7, 15.9, 4.3, 0, 2, 1.1, 2], ['print', 7.6, 15.9, 4.3, 0, 1, 1.1, 3], ['print', 3.47, 12.4, 4.4, 1, 1.5, 1, 0], ['print', 9.53, 13.2, 4.4, 3, 1.4, 1.05, 4], ['print', 9.67, 13.4, 4.4, 1, 0.8, 0.9, 3], ['print', 7.47, 11.6, 1.5, 1, 0.9, 1.1, 2], ['print', 7.47, 14.4, 1.5, 1, 1.4, 1.1, 1], ['print', 11.93, 12.6, 1.5, 3, 1.2, 1, 5],
+    // the bay
+    ...[[0.62, 0], [5.5, 1], [11, 0], [16.5, 1], [21.38, 0]].map(([x, c]) => ['curtain', x, 0.22, 0, 0, 1, 4.95, c ? 0xd8a523 : 0xe96a19]),
+    // the garden
+    ...[-6, 1, 8, 15, 22, 29].map(x => ['hedge', x + 0.5, -11, -0.5, 0, 6.4, 1.3, 1.2]), ['pine', -3, -16, -0.5, 0, 8, 0], ['pine', 5.5, -19, -0.5, 1, 9.5, 1], ['pine', 12, -15, -0.5, 2, 7, 2], ['pine', 18.5, -20, -0.5, 3, 10, 3], ['pine', 26, -15, -0.5, 0.5, 8, 4], ['pine', 34, -22, -0.5, 1.5, 10, 5], ['pine', -14, -23, -0.5, 2.5, 10, 6]];
+  // [x0, z0, x1, z1, y of the foot, height, thickness, 1 = the front door]; the glazed south front is built apart
+  const WALLS = [
+    [22, 0, 22, 16, 0, 5.35, 0.18], [0, 0, 0, 16, 0, 5.35, 0.18], [0, 16, 8.7, 16, 0, 5.35, 0.18], [10.5, 16, 22, 16, 0, 5.35, 0.18], [8.7, 16, 10.5, 16, 0, 2.3, 0.12, 1], [8.7, 16, 10.5, 16, 2.3, 3.05, 0.18], [3.4, 9, 3.4, 16, 0, 2.55, 0.12],
+    [3.4, 9, 7.4, 9, 0, 2.55, 0.12], [3.4, 11, 7.4, 11, 0, 2.55, 0.12], [7.4, 9, 7.4, 9.5, 0, 2.55, 0.12], [7.4, 10.6, 7.4, 12.2, 0, 2.55, 0.12], [7.4, 13.2, 7.4, 16, 0, 2.55, 0.12], [5.3, 9, 5.3, 10.15, 0, 2.55, 0.12],
+    [12, 9.1, 12, 10.15, 0, 2.55, 0.12], [12, 11.55, 12, 13.5, 0, 2.55, 0.12], [18.6, 10.55, 18.6, 13.5, 0, 2.55, 0.12], [12, 13.5, 12.5, 13.5, 0, 2.55, 0.12], [13.6, 13.5, 15.2, 13.5, 0, 2.55, 0.12], [16.4, 13.5, 18.6, 13.5, 0, 2.55, 0.12],
+    [14.6, 13.5, 14.6, 16, 0, 2.55, 0.12], [12, 13.5, 12, 16, 0, 2.55, 0.12], [18.6, 13.5, 18.6, 16, 0, 2.55, 0.12], [3.4, 10.7, 6.75, 10.7, 2.7, 2.65, 0.12], [9.05, 10.7, 9.6, 10.7, 2.7, 2.65, 0.12], [9.6, 10.7, 9.6, 16, 2.7, 2.65, 0.12],
+    [9.6, 10.7, 10.15, 10.7, 2.7, 2.65, 0.12], [11.85, 10.7, 12.8, 10.7, 2.7, 2.65, 0.12], [9.6, 12.5, 10, 12.5, 2.7, 2.65, 0.12], [11.8, 12.5, 12.8, 12.5, 2.7, 2.65, 0.12], [12.8, 10.7, 14.35, 10.7, 2.7, 2.65, 0.12],
+    [16.35, 10.7, 16.8, 10.7, 2.7, 2.65, 0.12], [16.8, 10.7, 16.8, 16, 2.7, 2.65, 0.12], [12.8, 10.7, 12.8, 13.25, 2.7, 2.65, 0.12], [12.8, 14.95, 12.8, 16, 2.7, 2.65, 0.12]];
+  // the rooms: [altitude, x0, z0, x1, z1, floor and its tint, walls and their tint]
+  const T = 0xf0e2c6, W = 0xffffff, SALON = ['carpet', 0xe9d6ac, 'paperSalon', W], TABLE = ['parquet', 0xc99a5c, 'paperTable', W], KITCHEN = ['lino', 0xd6cf9c, 'paperTiles', W], HALL = ['stone', 0xd9c49c, 'wood', 0xa06a40], STAIR = ['stone', 0xe6d3ac, 'matter', T], STUDY = ['carpet', 0x9a4438, 'wood', 0x8a5a38], WET = ['mosaic', 0xb9b87a, 'mosaic', 0xe8d8a8], GALLERY = ['parquet', 0xb98450, 'wood', 0xa06a40];
+  const FLOORS = [
+    [0, 3.4, 0, 12, 2.8, ...SALON], [0, 3.4, 7.6, 12, 9, ...SALON], [0, 3.4, 2.8, 4.5, 7.6, ...SALON], [0, 10.85, 2.8, 12, 7.6, ...SALON], [-0.36, 4.5, 2.8, 10.85, 7.6, 'carpet', 0xe07a34, 'paperSalon', W], [0, 12, 0, 18.6, 8.8, ...TABLE],
+    [0, 12, 8.8, 18.6, 13.5, ...KITCHEN], [0, 14.6, 13.5, 18.6, 16, ...KITCHEN], [0, 12, 13.5, 14.6, 16, ...KITCHEN], [0, 7.4, 9, 12, 16, ...HALL], [0, 3.4, 11, 7.4, 16, ...STUDY], [0, 3.4, 9, 7.4, 11, ...WET],
+    [0, 0, 4.2, 3.4, 16, ...STAIR], [0, 18.6, 4.2, 22, 16, ...STAIR], [0, 0, 0, 3.4, 4.2, ...STAIR], [0, 18.6, 0, 22, 4.2, ...STAIR], [2.7, 3.4, 9, 18.6, 10.7, ...GALLERY], [2.7, 3.4, 10.7, 9.6, 16, 'carpet', 0x94a04c, 'wood', 0xa8703c],
+    [2.7, 9.6, 10.7, 12.8, 12.5, 'carpet', 0xd2b070, 'matter', 0xe2c88c], [2.7, 9.6, 12.5, 12.8, 16, ...WET], [2.7, 12.8, 10.7, 16.8, 16, 'carpet', 0xb8505a, 'paperSuite', W], [2.7, 16.8, 10.7, 18.6, 16, ...GALLERY], [2.7, 0, 14.3, 3.4, 16, ...GALLERY],
+    [2.7, 18.6, 14.3, 22, 16, ...GALLERY]];
+  // openings no lap goes through: [altitude, x0, z0, x1, z1], closed by a line of skittles
+  const GATES = [[0, 12.05, 0, 12.05, 5.5], [0, 12.05, 6.8, 12.05, 9.1], [0, 12, 10.15, 12, 11.55], [0, 12.5, 13.5, 13.6, 13.5], [0, 15.2, 13.5, 16.4, 13.5], [0, 18.6, 9.9, 20.4, 9.9]];
+  const STAIRS = [[19.45, 1.3], [2.45, 1.25]], RAILS = [[3.4, 9.03, 18.6, 9.03], [3.43, 9, 3.43, 14.3], [18.57, 9, 18.57, 14.3]]; // the stairs for people, under the ramps; the balustrades of the gallery
+
+  // what stops a car: [x, z, half-width, half-length, turn, altitude of the foot] in metres of the game (M.obst of sim.js), and what it is
+  const box = (kind, x, z, w, d, y, ry = 0) => ({ kind, o: [x * K, -z * K, w * K / 2, d * K / 2, ry, y * K] }), line = (kind, y, x0, z0, x1, z1, t) => box(kind, (x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + t, Math.abs(z1 - z0) + t, y);
+  const SOLID = [line('wall', 0, 0, 0, 22, 0, 0.16), ...WALLS.flatMap(([x0, z0, x1, z1, y, ht, t]) => [...(y < 2 ? [line('wall', 0, x0, z0, x1, z1, t)] : []), ...(y + ht > 3 ? [line('wall', UP, x0, z0, x1, z1, t)] : [])]), ...RAILS.map(r => line('wall', UP, ...r, 0.06)), ...STAIRS.map(([x, w]) => box('stairs', x, 12.14, w, 4.32, 0)),
+    ...FURNITURE.filter(f => f[0] || f[3] < 0.5).flatMap(([shape, x, z, y, w, d, , , round]) => round ? [0, 1, 2].map(i => box(shape || 'leg', x, z, w * 0.74, d * 0.74, y, i * Math.PI / 6)) : [box(shape || 'leg', x, z, w, d, y)]), // a round piece: three squares turned on each other
+    ...[-1, 1].map(s => box('gantry', 3.6, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...GATES.map(([y, ...g]) => line('gate', y, ...g, 0.03))];
+  const inside = ({ o: [x, z, hx, hz, ry] }, px, pz) => { const c = Math.cos(ry), s = Math.sin(ry), dx = px - x, dz = pz - z; return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
+  // where the segment from a towards b meets the box, as a share of it, 1 if it does not
+  const cross = ({ o: [x, z, hx, hz, ry] }, ax, az, bx, bz) => { const c = Math.cos(ry), s = Math.sin(ry), L = (u, v) => [(u - x) * c - (v - z) * s, (u - x) * s + (v - z) * c], [px, pz] = L(ax, az), [qx, qz] = L(bx, bz); let t0 = 0, t1 = 1;
+    for (const [p, q, e] of [[px, qx, hx], [pz, qz, hz]]) { const d = q - p; if (Math.abs(d) < 1e-9) { if (Math.abs(p) > e) return 1; continue; } const u = (-e - p) / d, v = (e - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 > t1 ? 1 : t0; };
+  const [px0, pz0, px1, pz1, py] = PIT, room = (x, z, up) => FLOORS.find(([y, x0, z0, x1, z1]) => (y > 1) === up && x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  // altitude of the floor under a point of the villa, null outside: TOPS, the furniture one drives on, counts as a floor for a car that is on it
+  const TOPS = { bed: 0.45 }, top = FURNITURE.filter(f => TOPS[f[0]]).map(([k, x, z, y, w, d, , , round]) => ({ k, y: y + TOPS[k], on: (a, b, m = 0) => round ? Math.hypot(a - x, b - z) < w / 2 - m : Math.abs(a - x) < w / 2 - m && Math.abs(b - z) < d / 2 - m }));
+  const floorAt = (x, z, up) => !room(x, z, up) ? null : up ? UP : x > px0 && x < px1 && z > pz0 && z < pz1 ? py : 0;
+  // what the road lies on at a sample: { y: its floor, null on a ramp; top: the piece of furniture it is on }
+  const lies = s => { const x = s.x / K, z = -s.z / K, y = s.y / K, t = top.find(t => Math.abs(t.y - y) < 0.004 && t.on(x, z)); if (t) return { y: t.y, top: t }; const f = floorAt(x, z, y > UP - 0.02); return { y: f !== null && Math.abs(f - y) < 0.004 ? f : null }; };
+
+  // The open floor: how far a car may go from the axis at each sample, on each side. Walls stop it by themselves (SOLID); here only what nothing solid closes: the edge of a floor, a ramp, halfway to another stretch of the lap in the same room.
+  // Returns for each side [distance, 1 if a wall stands there] per sample
+  const SLOPE_IN = { on: s => s.x < 135 && s.z < -56 && s.z > -101 && s.y < 0, w: [23, 17] }; // the way down into the lounge is no ramp but a carpeted slope as wide as the space between the sofa and the low table: [left, right]
+  const FAR = 90, HOOK = 12, SLOPE = 0.6, STEP = 0.5; // m looked at; samples along which the lap is still the same stretch; how fast the limit may come in, m per m; m
+  function open(S) { const n = S.length, L = S.map(lies), walls = SOLID.filter(b => b.kind === 'wall' || b.kind === 'gate'), near = (y, b) => Math.abs(b.o[5] - y) < 4;
+    return [-1, 1].map(sd => { const soft = [], wall = [];
+      S.forEach((s, i) => { const nx = -s.tz * sd, nz = s.tx * sd, l = L[i], W = walls.filter(b => near(s.y, b)), at = d => [s.x + nx * d, s.z + nz * d]; if (l.y === null) { soft[i] = SLOPE_IN.on(s) ? SLOPE_IN.w[sd < 0 ? 0 : 1] : s.a; wall[i] = 0; return; }
+        const [bx, bz] = at(FAR), hit = l.top ? FAR : Math.min(1, ...W.map(b => cross(b, s.x, s.z, bx, bz))) * FAR, others = S.filter((q, j) => { const g = Math.abs((j - i + n + n / 2) % n - n / 2); return g > HOOK && Math.abs(q.y - s.y) < 4 && Math.hypot(q.x - s.x, q.z - s.z) < 2 * FAR; }); let d = s.a;
+        for (; d < hit; d += STEP) { const [x, z] = at(d); if (l.top ? !l.top.on(x / K, -z / K, 0.03) : floorAt(x / K, -z / K, s.y / K > 1) !== l.y) break; if (others.some(q => Math.hypot(q.x - x, q.z - z) < d + 1 && W.every(b => cross(b, x, z, q.x, q.z) === 1))) break; }
+        wall[i] = d >= hit ? hit : 0; soft[i] = wall[i] ? FAR : Math.max(s.a, d - STEP); });
+      const m = 2; for (const k of [1, -1]) for (let j = 0; j < 2 * n; j++) { const i = ((k * j) % n + n) % n, p = (i - k + n) % n; soft[i] = Math.max(S[i].a, Math.min(soft[i], soft[p] + SLOPE * m)); }
+      return S.map((_, i) => wall[i] && soft[i] >= wall[i] ? [wall[i], 1] : [soft[i], 0]); }); }
+  // the fifth and sixth numbers of the control points (maps.js): the open floor read around each of them, short of a limit, beyond a wall
+  function limits(T) { const { S, n } = T, O = open(S), P = T.mapDef.pts, idx = P.map(p => S.reduce((b, s, i) => Math.hypot(s.x - p[0], s.z - p[1]) + Math.abs(s.y - p[2]) < Math.hypot(S[b].x - p[0], S[b].z - p[1]) + Math.abs(S[b].y - p[2]) ? i : b, 0));
+    return P.map((p, j) => O.map(o => { const w = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => o[(idx[j] + k + n) % n]), soft = w.filter(q => !q[1]).map(q => q[0]), wall = w.filter(q => q[1]).map(q => q[0]); return Math.round((soft.length ? Math.min(...soft) : Math.max(...wall) + 0.4) * 10) / 10; })); }
+  const round = v => Math.round(v * 1000) / 1000 || 0 /* no -0 */, obst = () => SOLID.map(b => b.o.map(round));
+
+  G.VILLA_ROOMBA = { K, UP, SLAB, ROOF, PIT, FURNITURE, ON, WALLS, FLOORS, GATES, STAIRS, RAILS, SOLID, TOPS, SLOPE_IN, lies, limits, obst, cross, inside, floorAt };
+})(globalThis);

@@ -632,7 +632,7 @@
       for (let j = 0; j < sp; j++) { const k = S[(c.idx + j) % n].k; if (Math.abs(k) > BEND) { if (j > sp / 2) { y.cover = Math.sign(k); y.within = false; } break; } }
     if (y.cover) { const x = Math.min(max - D.door, dl * y.cover + 6); y.within = y.within || bend; if (y.within && (!bend || dl * y.cover > x - 0.5)) y.cover = 0; else line = y.cover * Math.max(dl * y.cover, x); } // at most 6 m off the ideal line (a square is up to 70 m wide); held until that line comes back to it, or the bend ends
     if (y.wide) line = clamp(dl + y.out * 3, -max, max);
-    if (T.obst && T.obst[i].length) line = dl; // solid objects on the road: only the ideal line is known to avoid them
+    if (T.obst && T.obst[i].length && !T.mapDef.clearRoad) line = dl; // solid objects on the road: only the ideal line is known to avoid them
     return { line, slow: y.wide > 0, brk: hunt ? D.late : 40, gauge: !st.hunt ? 0.3 : hunt ? 0.1 : 0.8, room: D.room };
   }
 

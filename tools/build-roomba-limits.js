@@ -1,0 +1,6 @@
+// Writes into src/data/maps.js what the plan of Roomba Rush gives the cars: the solid boxes (obst) and the open floor (fifth and sixth numbers of pts). Run it after any change to src/maps/roomba/plan-roomba.js or to the layout: node tools/build-roomba-limits.js
+const fs = require('fs'), path = require('path'), THREE = require('../vendor/three/three.module.js'), FILE = path.join(__dirname, '..', 'src', 'data', 'maps.js'); globalThis.window = globalThis;
+require(FILE); require('../src/engine/sim.js'); require('../src/maps/roomba/plan-roomba.js');
+const M = DRAFTS.concat(MAPS).find(m => m.id === 'roomba'), V = VILLA_ROOMBA, bare = { ...M, obst: null, pts: M.pts.map(p => p.slice(0, 4)) }, edges = V.limits(buildTrack(THREE, bare));
+let s = fs.readFileSync(FILE, 'utf8'); const from = s.indexOf("{ id: 'roomba'"), put = (key, value) => { const a = s.indexOf(key + ': [', from), b = s.indexOf(']],', a) + 3; if (a < 0 || b < 3) throw new Error('no ' + key + ' in the entry'); s = s.slice(0, a) + key + ': ' + JSON.stringify(value) + ',' + s.slice(b); };
+put('pts', bare.pts.map((p, i) => [...p, ...edges[i]])); put('obst', V.obst()); fs.writeFileSync(FILE, s); console.log(`${edges.length} points, ${V.SOLID.length} solid boxes`);

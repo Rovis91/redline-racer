@@ -299,6 +299,8 @@
         "src/maps/roomba/shapes-roomba-ground.js",
         "src/maps/roomba/shapes-roomba-upper.js",
         "src/maps/roomba/skin-roomba.js",
+        "src/maps/roomba/plan-roomba.js",
+        "src/maps/roomba/scenery-roomba-life.js",
         "src/maps/roomba/scenery-roomba.js"
       ],
       "berlin": [
