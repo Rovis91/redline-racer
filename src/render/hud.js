@@ -80,6 +80,10 @@
       for (let u = 0; u < w; u++) for (let q = y + (u === 0 || u === w - 1 ? 1 : 0); q < H; q++) R(g, layers[(Math.floor((H - q + 2 * Math.sin((x + u) / 9)) / 5) + 40) % 4], x + u, q, 1, 1); // the layers run on from one column to the next
       R(g, 'rgba(0,0,0,.28)', x + w - 1, y + 2, 1, h - 2); if (on) R(g, 'rgba(255,250,220,.6)', x + 1, y, w - 2, 1);
       if (i % 7 === 2 || i % 7 === 5) rows(g, ['..g..', '.ggg.', '.gGg.', 'ggGgg', '..k..'], on ? { g: '#6a9a3c', G: '#3f6a2c', k: '#5a3418' } : { g: '#2e3a22', G: '#24301c', k: '#2a1a10' }, x, y - 5, 5); } },
+    // the ammunition rack of the tank: brass cases, their noses painted, loaded one after the other
+    shells: { n: 13, w: 9, off: '#4a4c38', top: f => 26 + 21 * f, skin: (g, x, y, w, h, on, c, i, red) => { const nose = on ? red ? c : '#8f9a5a' : red ? c : '#383c2c', brass = on ? '#e0ac48' : '#4a4632';
+      [1, 1, 3, 3, 5, 5, 5, 7].forEach((l, j) => R(g, nose, x + 4 - (l >> 1), y + j, l, 1)); R(g, on ? '#f0e8c8' : '#4e5040', x + 1, y + 8, 7, 1); R(g, nose, x + 1, y + 9, 7, 3); R(g, brass, x + 1, y + 12, 7, h - 12); R(g, brass, x, H - 3, 9, 3);
+      if (on) R(g, '#ffe6a0', x + 2, y + 12, 1, h - 15); R(g, 'rgba(0,0,0,.35)', x + 6, y + 4, 2, h - 7); R(g, 'rgba(0,0,0,.45)', x, H - 4, 9, 1); } },
     // the factory chimneys: each one lights up and smokes in turn, those of the red zone spit fire
     chimneys: { n: 13, w: 9, off: '#5c564e', top: (f, i) => 14 + 25 * f + pebble(i) % 3, skin: (g, x, y, w, h, on, c, i, red) => {
       R(g, on ? '#fff0c8' : c, x, y + 1, w, 2); R(g, c, x + 1, y, w - 2, 1); R(g, c, x + 2, y + 3, 5, h - 3); R(g, c, x + 1, y + 3 + (h >> 1), 7, H); // lip, shaft, wider foot
@@ -119,6 +123,9 @@
         const [tread, riser] = i === 8 ? n > 8 ? [k.r, '#a01c10'] : ['#74302c', '#4a1e1c'] : i < n ? [PIT[i], '#8a4014'] : ['#4c4440', '#2c2624'], m = (Math.atan2(v, u) / PI * (7 + i * 3) + i / 2) % 1; R(g, t - i < 0.36 ? riser : tread, x, y, 1, 1); if (t - i >= 0.36 && m < 0.1) R(g, 'rgba(0,0,0,.35)', x, y, 1, 1); } // joints of the stone
       rows(g, DEVIL, { k: n > 8 ? k.r : '#8a3426', e: n > 8 ? '#ffffff' : n ? '#ffd060' : '#1c1210' }, 56, 41, 14); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
+    // the pressure gauge of the tank engine: enamel in a brass ring, between the two wheels of the steam valves
+    boiler: { ...HALF, r: 39, pointer: 1, needle: '#1c1a18', paint: (g, d, k) => { R(g, '#7a4a28', 0, 40, W, 3); R(g, '#b87840', 0, 40, W, 1); half(g, d, 46, '#6e4a1c'); half(g, d, 45, '#d8a040'); half(g, d, 43, '#f4d080'); half(g, d, 42, '#8a5e24'); half(g, d, 41, '#f4ecd6'); half(g, d, 20, '#e6d8b4');
+      for (const q of [0, 1]) arc(g, d, '#2a2622', '#d02a1c', d.r + q); ticks(g, d, '#2a2622', '#d02a1c'); for (const s of [-1, 1]) for (let a = 0; a < 48; a++) { const x = d.x + s * 54, t = a / 48 * 2 * PI; for (const q of [7, 6]) R(g, q > 6 ? '#e05a3a' : '#a02c1c', Math.round(x + Math.cos(t) * q), Math.round(41 + Math.sin(t) * q), 1, 1); if (a % 12 === 0) for (let q = 0; q < 6; q++) R(g, '#c8402a', Math.round(x + Math.cos(t) * q), Math.round(41 + Math.sin(t) * q), 1, 1); } } },
     // the robot vacuum of 1973 under the three stripes painted on the walls of the villa: they colour in with the revs
     rainbow: { ...HALF, paint: (g, d) => { stripes(g, d, ['#5e4426', '#5a3a26', '#4e2c22'], '#74302c'); rows(g, VACUUM, { d: '#983a58', h: '#e08aa0', w: '#f3e9d1', o: '#f08a24', s: '#b85a18', k: '#22140e' }, d.x - 16, d.y - VACUUM.length + 2, 33); },
       lit: (g, d, k) => stripes(g, d, ['#ffd23c', '#ffa02c', '#f47820'], k.r), over: (g, d, v, k) => { for (let q = 24; q < 46; q++) put(g, d, v.f, q, '#fff8e4', 3); for (const x of [-12, 9]) R(g, v.f > RED ? k.r : '#fff0a8', d.x + x, d.y - 6, 4, 3); } },

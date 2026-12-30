@@ -1,4 +1,4 @@
-// The draft "dante" (Dante's Descent): a road from A to B with two free falls (M.jumps with an exit, buildTrack in sim.js). node tests/test-dante.js
+// The map "dante" (Dante's Descent): a road from A to B with two free falls (M.jumps with an exit, buildTrack in sim.js). node tests/test-dante.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
 const M = MAPS.find(m => m.id === 'dante'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;

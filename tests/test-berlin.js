@@ -1,7 +1,7 @@
-// The draft "berlin" (Road to Berlin): a road from A to B (M.sprint in maps.js, buildTrack and step() in sim.js). node tests/test-berlin.js
+// The map "berlin" (Road to Berlin): a road from A to B (M.sprint in maps.js, buildTrack and step() in sim.js). node tests/test-berlin.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
-const M = DRAFTS.find(m => m.id === 'berlin'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
+const M = MAPS.find(m => m.id === 'berlin'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
 
 // the road: 6.9 km, right angles in Berlin but no bend tighter than 30 m, the first bend to the left (toward -z)
 const len = (T.fin) * T.len / n; assert(Math.abs(len - 6870) < 12, `length ${len}`);

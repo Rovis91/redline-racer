@@ -1,4 +1,4 @@
-// The draft "roomba" (Roomba Rush): a closed lap on two floors of a villa. node tests/test-roomba.js
+// The map "roomba" (Roomba Rush): a closed lap on two floors of a villa. node tests/test-roomba.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis; globalThis.SCENERY = {}; globalThis.PLACERS = {};
 require('../src/data/maps.js'); require('../src/engine/sim.js'); require('../src/maps/roomba/plan-roomba.js');
 const M = MAPS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, { K, FURNITURE, WALLS, FLOORS } = VILLA_ROOMBA;

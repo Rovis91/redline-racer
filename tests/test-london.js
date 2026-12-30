@@ -1,4 +1,4 @@
-// The draft "london" (Black Smoke): a closed lap laid over the streets of a city, raced over two laps. node tests/test-london.js
+// The map "london" (Black Smoke): a closed lap laid over the streets of a city, raced over two laps. node tests/test-london.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
 const M = MAPS.find(m => m.id === 'london'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;

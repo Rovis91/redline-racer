@@ -26,6 +26,7 @@ const H = 1 / 120, deg = r => r * 180 / Math.PI; let surfTxt = '', surfMap = '',
 // Remove a map from this list once its layout is settled: the full run then says what is left to fix.
 const BLOCKOUT = { lune: 'a crater-rim jump with a hard landing, a track that passes 22 m from itself, a drivable crater (place) without the arch of Paris',
   autoroute: 'a minimum radius of 14 m, a track that passes 2 m from itself, a hard landing',
+  berlin: 'a road from A to B, whose gold trace steps across the seam between its end and its start', steam: 'a spiral that passes under itself',
   roomba: 'two floors, one road above the other, hard landings at the foot of the steps', dante: 'two free falls that end in a hard landing', london: 'a drivable circus (place) without the arch of Paris' };
 // back on track, all along every map (jumps, plazas, solid boxes, parked truck, traffic): never forward, never inside a wall, an obstacle or another vehicle, and it can drive on
 const backEverywhere = (T, M) => {

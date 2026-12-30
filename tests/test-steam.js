@@ -1,7 +1,7 @@
-// The draft "steam" (Indian Steam): a wide closed lap that passes under itself. node tests/test-steam.js
+// The map "steam" (Indian Steam): a wide closed lap that passes under itself. node tests/test-steam.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
-const M = DRAFTS.find(m => m.id === 'steam'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
+const M = MAPS.find(m => m.id === 'steam'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
 
 // the road is the one of the plan: length, tightest bend, width everywhere, first bend to the right
 assert(Math.abs(T.len - 5118) < 12, `length ${T.len}`); const kMax = Math.max(...S.map(s => Math.abs(s.k))); assert(kMax < 1 / 42 && kMax > 1 / 50, `tightest bend ${1 / kMax} m`);
