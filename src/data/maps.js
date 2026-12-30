@@ -85,7 +85,7 @@
   // Every station is played from an MP3 (src/audio/tracks/<file>.js), all at one loudness. bars: length of the written track, its tail excluded.
   // track(): a finished mix, no score. The others keep their score, which only the music editor and tools/render-music.js play: after changing one, render it again.
   const track = (file, name, fq, genre, bpm, bars) => ({ file, name, fq, genre, bpm, bars });
-  // Three stations a map, and no station on two maps.
+  // Three stations a map, four at most, and no station on two maps.
   const RADIO = {
     ville: [
       // big beat: heavy sampled breakbeat, dirty bass, stabbed guitar or brass, siren; no pad, no clap, few keyboards
@@ -127,12 +127,8 @@
         l: ['voiceChopped', '14 - 14 . 17 - 14 . 21 - - - 17 - - - | 19 - 19 . 23 - 19 . 26 - - - 23 - - - | 16 - 16 . 19 - 16 . 24 - - - 23 - - - | 21 - 21 . 24 - 21 . 28 - - - 24 - - -'],
         sec: { i: 'k0 c0', a: 'k0 h0 b1 c0', b: 'k0 s0 h1 b0 c0', c: 'k0 s0 h1 b0 l0', x: 'l0 d0', u: 'k0 h1 c0 roll', e: 'k0 s0 h1 b0 c1 P1' }, form: 'iabbcxucecbc' }),
       track('rivoli-134', 'RIVOLI 134', '92.8', 'FRENCH HOUSE', 134, 32),
-      // eurodance: four-on-the-floor kick, octave bass, stabbed piano, clap, chorus sung in unison; eighth-note hi-hat, no guitar
-      st({ name: 'EURO 95', fq: '95.0', genre: 'EURODANCE', scl: 'mineur', key: 57, vol: 1.83, bpm: 136, pump: 0.4, rev: 0.15, echo: [3, 0.18], eq: [-7, 2500, 3, 6], kit: 'k909', mx: { c: 0.8, l: 1, d: 0.6, s: 0.5, h: 0.35 }, fx: { l: { ec: 0.3, rv: 0.15 }, d: { ec: 0.35 } }, cO: -12, drumset: { cS: 'cp', sS: 'sd', hS: 'ch', hOo: 'oh' }, // the voice sings the chords in unison ("oh"): solo on the theme, it sounded out of tune; in the style of Corona / Culture Beat: four-on-the-floor kick, octave bass, syncopated stabbed house piano, sawtooth pad, gimmick in the mids
-        prog: ['Am F C G Am F C G', 'Dm F G Am'], k: ['x.......x...x...'], s: ['....c.......c...', '....c.......c..c'], h: ['..o.......o.....', 'xxoxxx.xxxoxxx.x'],
-        b: ['bOff', '0 - . 0 . . 12 . 0 - . 0 . . 12 .', '. . 0 - . . 0 - . . 0 - . . 0 -'], d: ['chorusPad', 0], c: ['pianoAc', 'x..x..x...x..x..', 'x.x..x..x.x..x..'],
-        l: ['ldEuro', '12 - - 12 - - 10 - 12 - - - 15 - 12 - | 8 - - 8 - - 7 - 8 - - - 12 - 10 - | 7 - - 7 - - 3 - 7 - - - 10 - 7 - | 10 - - - 7 - - - 5 - - - . - - - | 12 - - 12 - - 10 - 12 - - - 15 - 17 - | 15 - - - 12 - - - 8 - - - 12 - - - | 10 - - 10 - - 7 - 10 - - - 12 - 10 - | 7 - - - - - - - . - - - - - - -', '5 - - 8 - - 12 - 10 - - - 8 - 5 - | 8 - - 12 - - 15 - 12 - - - 10 - 8 - | 10 - - 14 - - 17 - 14 - - - 14 - 10 - | 12 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b1 d0', b: 'k0 s0 h1 b1 c0', c: 'k0 s1 b0 l0 d0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k0 s1 b0 l1 d0 P1' }, form: 'iabcxucceabc' }),
+      track('canon-146', 'CANON 146', '95.0', 'CANON EURODANCE', 146, 48),
+      track('metro-140', 'METRO 140', '100.7', 'PIANO HOUSE', 140, 32),
     ],
     canal: [
       // desert rock: repetitive guitar riff, round bass, heavy slow played drums, twang guitar; no synth, no clap, no pad
@@ -179,13 +175,8 @@
           '36 - 36 - 33 - 31 - 33 - - - 31 - - - | 33 - 31 - 29 - 28 - 29 - - - 28 - - - | 31 - 33 - 35 - 36 - 38 - - - 36 - - - | 40 - - - - - - - . - - - - - - -'],
         sec: { i: 'h0 g0', a: 'k0 s0 h0 b0 g0', b: 'k1 s0 h0 b0 c1', c: 'k2 s1 h0 b0 l0', x: 'h1 b1 l1 P1', e: 'k2 s1 h0 b1 l1 P1', q: 'k1 s0 h1 b1 c1' }, form: 'iabcqxecabcc' }),
       track('ochre-140', 'OCHRE 140', '97.9', 'BIG BEAT', 140, 44),
-      // ska: offbeat guitar (skank) under the whole track, organ, walking bass, brass, played drums; discreet hi-hat, no pad or clap
-      st({ name: 'SKA DES PINS', cO: -12, drumset: { sS: 'sn2', sR: 1.12, sG: 'xs', hS: 'hhcp', hOo: 'hhl' }, fq: '93.3', vol: 1, genre: 'SKA', bpm: 150, scl: 'mineur', key: 62, kit: 'acous', lO: -12, lV: 0.85, mx: { h: 0.5 }, eq: [2, 1000, 5, 1], rev: 0.15, echo: [3, 0.24], pump: 1, // saxophone an octave lower (it was shouting); offbeat guitar, organ, brass riff and saxophone: the village dance on a rally evening
-        prog: ['Dm Gm C F Dm Gm Bb C', 'Bb C Dm Dm'], k: ['x.......x.......', 'x.....x.x.....x.'], s: [SN, '....x..g....x.xx'], h: [OFF, 'x.x.x.x.x.x.x.o.'],
-        b: ['bSlap', '0 - - 0 - - 7 - 0 - - 0 - 7 12 -', '0 - 0 - 7 - 7 - 12 - 12 - 7 - 7 -'], d: ['organ', 0], c: ['gtCleanLd', '..x...x...x...x.', '..xx..xx..xx..xx'],
-        l: ['saxTenorLd', '24 - . 24 - . 27 - 26 - 24 - 22 - - - | 22 - . 22 - . 26 - 24 - 22 - 19 - - - | 19 - . 22 - . 24 - 26 - - - 24 - - - | 24 - - - 19 - - - 17 - - - . - - - | 24 - . 24 - . 27 - 29 - 27 - 26 - - - | 26 - . 26 - . 29 - 31 - 29 - 26 - - - | 29 - . 27 - . 27 - 24 - - - 22 - - - | 24 - - - 26 - - - 24 - - - - - - -',
-          '29 - - 27 - - 24 - 27 - - - 29 - - - | 31 - - 29 - - 26 - 29 - - - 31 - - - | 34 - - 31 - - 29 - 26 - - - 29 - - - | 26 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 c0', c: 'k1 s1 b0 c0 l0', x: 'l1 d P1', e: 'k1 s1 b1 c0 l1 P1' }, form: 'iabccxecabcc' }),
+      track('gravel-150', 'GRAVEL 150', '93.3', 'EUROBEAT', 150, 40),
+      track('dust-172', 'DUST 172', '101.5', 'ROCK DNB', 172, 32),
     ],
     perse: [
       // 90s breakbeat: chopped sampled break, low bass or Reese, stabs or arpeggio; no four-on-the-floor kick, no dense pad, no clap
