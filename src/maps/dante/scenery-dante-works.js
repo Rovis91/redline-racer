@@ -87,9 +87,9 @@
     // ---------- torches on the walls, one side then the other; never on the ground, never over a void, none in the ice ----------
     for (let j = 14, sd = 1; j < at(M.zones[8]); j += 13) { const s = S[j]; sd = -sd; const sg = voidAt(j, sd > 0 ? 1 : 0) ? -sd : sd; if (voidAt(j, sg > 0 ? 1 : 0)) continue; const [x, z] = edgePt(s, sg, roadEdge(s, sg) + 0.5); torch(j, x, s.y + 5.5 + hsh(j, 5), z, travel(s) + sg * Q); }
 
-    // ---------- on the ground, in loose handfuls from wall to wall ----------
-    h.TH.objectsEn = []; for (let j = 40, k = 0; j < T.fin + 100; j += 8, k++) { const u = hsh(k, 71) * 2 - 1, across = u * Math.sqrt(Math.abs(u)) * 0.9 /* more of them where the cars drive */, L = LITTER[zoneAt(metre[j])]; if (Math.abs(j - T.fin) < 8) continue;
-      for (let e = 0; e < 1.5 + hsh(k, 73) * 3; e++) { const i = j + Math.floor(hsh(k, 75 + e) * 5), s = S[i], o = across * (across > 0 ? s.wr : s.wl) + (hsh(e + 3, k + 77) - 0.5) * 7; if (o > s.wr - 1.2 || o < 1.2 - s.wl || falls.some(f => i > f.lip - 12 && i < f.land + 40)) continue;
+    // ---------- on the ground, in loose handfuls at the foot of the walls, one in eight out on the floor ----------
+    h.TH.objectsEn = []; for (let j = 40, k = 0; j < T.fin + 100; j += 21, k++) { const sg = hsh(k, 71) < 0.5 ? -1 : 1, out = hsh(k, 72) < 0.125, L = LITTER[zoneAt(metre[j])]; if (Math.abs(j - T.fin) < 8) continue;
+      for (let e = 0; e < 1.5 + hsh(k, 73) * 3; e++) { const i = j + Math.floor(hsh(k, 75 + e) * 5), s = S[i], v = hsh(e + 3, k + 77), o = sg * (out ? v * 9 : (sg > 0 ? s.wr : s.wl) - 1.3 - 3.5 * v * v); if (o > s.wr - 1.2 || o < 1.2 - s.wl || falls.some(f => i > f.lip - 12 && i < f.land + 40)) continue;
         const x = s.x - s.tz * o, z = s.z + s.tx * o; if (M.obst.some(([a, b, hx, hz]) => Math.hypot(x - a, z - b) < Math.hypot(hx, hz) + 1)) continue; h.TH.objectsEn.push([i, o, L[Math.floor(hsh(k + e * 7, 79) * L.length)], hsh(e, k) * 6.28]); } }
 
     // the finish: a checkered band across the ice, two rows of lamps that lead to it
