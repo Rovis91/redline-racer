@@ -48,7 +48,7 @@
     ceilingRoomba: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#efe4cc', 0, 0, 64, 64); veil(g, 0.12, () => { for (let i = 0; i < 260; i++) R(g, '#4a3420', rand() * 64 | 0, rand() * 64 | 0, 1, 1); }); R(g, '#8a5a38', 0, 0, 64, 4); R(g, '#8a5a38', 0, 0, 4, 64); veil(g, 0.4, () => { R(g, '#2a1408', 0, 4, 64, 1); R(g, '#2a1408', 4, 0, 1, 64); }); }, 24],
 
     // ---------- the road ----------
-    // a dense stair-runner (same settings as roadway: pile, tuft, piping, border): dark pile, tufts across, seams and trodden patches, an edge in two tones. Nothing in its middle
+    // the sisal of the cat's ramps (same settings as roadway: pile, tuft, piping, border): pile, tufts across, seams and trodden patches, an edge in two tones. Nothing in its middle
     runnerRoomba: (pile, tuft, piping, border) => [128, 512, (g, o) => { const { R, rand, veil } = o; R(g, pile, 0, 0, 128, 512);
       veil(g, 0.08, () => { for (let i = 0; i < 26; i++) disc(R, g, i & 1 ? '#000' : '#fff', rand() * 128 | 0, rand() * 512 | 0, 9 + (rand() * 16 | 0), 7 + (rand() * 18 | 0)); });
       for (let i = 0; i < 2300; i++) { const x = rand() * 126 | 0, y = rand() * 511 | 0; veil(g, 0.5, () => R(g, i % 3 ? tuft : '#2a120a', x, y, 2 + (rand() * 2 | 0), 1)); }

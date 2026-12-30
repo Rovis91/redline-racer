@@ -6,7 +6,7 @@
   // No shape: the piece is drawn with its neighbour (ON), the room stays reserved. The bed too, let into the dais: the road passes over it
   const FURNITURE = [
     ['coffeeTable', 8.35, 4.65, -0.36, 1.6, 1, 0.48, 0, 1], ['sofa', 4.95, 5.35, -0.36, 0.9, 3.8, 0.72, 1, 0], ['sofa', 7.65, 7.24, -0.36, 4.5, 0.72, 0.72, 0, 0], ['sofa', 10.45, 4.25, -0.36, 0.78, 2.3, 0.72, 3, 0],
-    ['console', 11.35, 3.75, 0, 0.65, 2.4, 0.84, 3, 0], ['plant', 3.3, 3.5, 0, 0.75, 0.75, 1.3, 0, 1], ['', 15, 6.15, 0.69, 3.4, 1.75, 0.09, 0, 0], ['', 13.62, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 13.62, 6.94, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 6.94, 0, 0.08, 0.08, 0.69, 0, 1],
+    ['console', 11.35, 3.75, 0, 0.65, 2.4, 0.84, 3, 0], ['plant', 3.08, 3.82, 0, 0.75, 0.75, 1.3, 0, 1], ['', 15, 6.15, 0.69, 3.4, 1.75, 0.09, 0, 0], ['', 13.62, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 13.62, 6.94, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 5.36, 0, 0.08, 0.08, 0.69, 0, 1], ['', 16.25, 6.94, 0, 0.08, 0.08, 0.69, 0, 1],
     ...[13.75, 14.55, 15.35, 16.05].flatMap((x, i) => [['tulip', x, 4.93, 0, 0.6, 0.6, 0.92, 2, 0, i & 1 ? 0x78852e : 0xe96a19], ['tulip', x, 7.37, 0, 0.6, 0.6, 0.92, 0, 0, i & 1 ? 0xe96a19 : 0x78852e]]),
     ['sideboard', 14.7, 0.75, 0, 3.6, 0.55, 0.86, 2, 0], ['island', 15.3, 10.95, 0, 2.15, 0.93, 0.9, 0, 0], ['counter', 15.4, 13.25, 0, 3.4, 0.5, 0.9, 0, 0, 'sink'], ['counter', 12.33, 10.8, 0, 0.66, 2.5, 0.9, 1, 0, 'hob'], ['fridge', 17.95, 13.06, 0, 0.9, 0.75, 2, 0, 0],
     ['wardrobe', 4.38, 9.47, 0, 1.6, 0.55, 1.9, 2, 0, 3], ['toilet', 6.27, 9.45, 0, 0.65, 0.7, 0.84, 2, 0], ['desk', 5.45, 12.8, 0, 2, 1, 0.76, 2, 0], ['armchair', 5.45, 13.8, 0, 0.7, 0.7, 1, 0, 0], ['shelves', 5.4, 15.65, 0, 3.4, 0.5, 2.1, 0, 0],
@@ -16,7 +16,7 @@
     ['bar', 8.95, 14.95, UP + LIFT, 0.6, 1.25, 0.9, 3, 0],
     // small things at the corners: they fill what the big ones leave beside the slopes, and say where a bend is
     ['bin', 12.95, 12.8, 0, 0.36, 0.36, 0.62, 3, 1], ['bin', 12.4, 9.3, 0, 0.34, 0.34, 0.62, 1, 1, 0x78852e], ['bin', 21.73, 5.4, 0, 0.32, 0.32, 0.55, 3, 1, 0xd8a523], ['pouf', 0.24, 4.5, 0, 0.3, 0.3, 0.25, 0, 1], ['pouf', 8.2, 5.32, -0.36, 0.5, 0.5, 0.3, 0, 1, 0x78852e],
-    ['plant', 21.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 2], ['plant', 0.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 3], ['pouf', 9.2, 11.05, UP, 0.64, 0.64, 0.34, 0, 1, 0x792d3c], ['pouf', 9.2, 13.15, UP + LIFT, 0.55, 0.55, 0.3, 0, 1, 0xe96a19], ['pouf', 9.22, 15.6, UP + LIFT, 0.5, 0.5, 0.26, 0, 1], ['pouf', 5.1, 13.5, UP + LIFT, 0.45, 0.45, 0.28, 0, 1, 0x792d3c]];
+    ['plant', 21.66, 15.66, UP, 0.7, 0.7, 1.2, 0, 1, 2], ['plant', 0.34, 15.66, UP, 0.7, 0.7, 1.2, 0, 1, 3], ['pouf', 9.2, 11.05, UP, 0.64, 0.64, 0.34, 0, 1, 0x792d3c], ['pouf', 9.2, 13.15, UP + LIFT, 0.55, 0.55, 0.3, 0, 1, 0xe96a19], ['pouf', 9.22, 15.6, UP + LIFT, 0.5, 0.5, 0.26, 0, 1], ['pouf', 5.1, 13.5, UP + LIFT, 0.45, 0.45, 0.28, 0, 1, 0x792d3c]];
   // what stands on the furniture, hangs from the ceiling or on a wall, clear of the road: [shape, x, z, y, quarter turns, ...settings]
   const ON = [
     ['tray', 8.35, 4.65, 0.12, 0.3], ['diningTable', 15, 6.15, 0, 0], ['tableware', 15, 6.15, 0.78, 0], ['onSideboard', 14.7, 0.75, 0.86, 2], ['onIsland', 15.3, 10.95, 0.9, 0],
@@ -51,7 +51,7 @@
   // What closes the open floor where no wall does: things of the house set end to end, so that the bend is read from them. [shape, x0, z0, x1, z1, altitude, depth, height, ...settings]: from one end to the other, at any angle
   const EDGES = [
     // the start: a funnel down to the gantry, along the straight where the grid stands
-    ['crates', 2.45, 3.3, 3.55, 2.3, 0, 0.34, 0.34], ['crates', 3.6, 2.24, 4.86, 2.1, 0, 0.34, 0.34], ['crates', 2.3, 0.1, 3.5, 0.5, 0, 0.34, 0.34], ['crates', 3.56, 0.52, 4.86, 0.64, 0, 0.34, 0.34], ['planter', 1.74, 4.85, 2.95, 3.85, 0, 0.32, 0.36], ['planter', 3.6, 3.55, 4.5, 3.55, 0, 0.32, 0.36],
+    ['crates', 3.1, 3.55, 3.6, 2.34, 0, 0.34, 0.34], ['crates', 3.6, 2.24, 4.86, 2.1, 0, 0.34, 0.34], ['crates', 2.3, 0.1, 3.5, 0.5, 0, 0.34, 0.34], ['crates', 3.56, 0.52, 4.86, 0.64, 0, 0.34, 0.34], ['planter', 1.76, 5.2, 2.97, 4.2, 0, 0.32, 0.36], ['planter', 3.6, 3.55, 4.5, 3.55, 0, 0.32, 0.36],
     // the lounge
     ['planter', 7.85, 0.15, 7.85, 2.7, 0, 0.34, 0.42], ['planter', 7.95, 2.95, 7.95, 4.15, PIT[4], 0.34, 0.78],
     // the dining room is a room again: planters between it and the lounge, the kitchen, the hall
@@ -61,9 +61,9 @@
     ['planter', 15, 9.12, 14.5, 10.6, UP, 0.32, 0.42], ['planter', 6.35, 9.12, 6.35, 10.6, UP, 0.32, 0.42],
     // the corner of the suite between its two slopes: it leads the cars to the bathroom door
     ['planter', 13.05, 13.1, 13.85, 12.25, UP + LIFT / 2, 0.32, 0.5]];
-  // the one place where nothing of the house could stand, between the way into the kitchen and the way out: a line of skittles. [altitude, x0, z0, x1, z1]
-  const GATES = [[0, 18, 8.75, 16.45, 10.5]];
-  const STAIRS = [[19.53, 1.8], [2.45, 1.72]], RAILS = [[3.4, 9.03, 18.6, 9.03], [3.43, 9, 3.43, 14.2], [18.57, 9, 18.57, 14.2], [18.57, 14.2, 20.38, 14.2], [1.62, 14.2, 3.43, 14.2]]; // the stairs for people, beside the ramps; the balustrades of the gallery and, over each stair, a gate for small children
+  // where nothing of the house could stand, a line of skittles: between the way into the kitchen and the way out, and on both sides of the way from the lounge to the dining table, and at the top of the stairs, which people step over. [altitude, x0, z0, x1, z1]
+  const GATES = [[0, 18, 8.75, 16.45, 10.5], [0, 10.9, 5.38, 11.92, 5.38], [0, 10.9, 6.92, 11.92, 6.92], [UP, 18.62, 14.3, 20.52, 14.3], [UP, 1.48, 14.3, 3.38, 14.3]];
+  const STAIRS = [[19.59, 1.92], [2.39, 1.92]], RAILS = [[3.4, 9.03, 18.6, 9.03], [3.43, 9, 3.43, 14.2], [18.57, 9, 18.57, 14.2]]; // the stairs for people, wide and open at the top, beside the narrow ramps of the cat, which the cars take; the balustrades of the gallery
 
   // What a piece leaves free at the height of the car, where its plinth or its leg is narrower than it: [along its front, in depth], in metres off its envelope. The test compares them with the models
   const FEET = { coffeeTable: [0.97, 0.52], sofa: [0.05, 0.1], console: [0.36, 0.13], plant: [0.35, 0.35], tulip: [0.15, 0.15], sideboard: [0.27, 0.13], island: [0.16, 0.16], counter: [0.04, 0.05], fridge: [0.08, 0.1], toilet: [0.31, 0.09], desk: [0.54, 0.3], armchair: [0.27, 0.27], vanity: [0.07, 0.07], hifi: [0.05, 0.1], bar: [0.04, 0.1], pouf: [0.03, 0.03] };
@@ -74,8 +74,8 @@
   // the walls upstairs, and what stands in the lounge, have their foot halfway to the levels: a box counts for the cars within 4 m of its altitude (sim.js), here on both levels and on the slope alike
   const SOLID = [line('wall', 0, 0, 0, 22, 0, 0.16), ...WALLS.flatMap(([x0, z0, x1, z1, y, ht, t]) => [...(y < 2 ? [line('wall', 0, x0, z0, x1, z1, t)] : []), ...(y + ht > 3 ? [line('wall', UP + LIFT / 2, x0, z0, x1, z1, t)] : [])]), ...RAILS.map(r => line('wall', UP + LIFT / 2, ...r, 0.06)), ...STAIRS.map(([x, w]) => box('stairs', x, 12.14, w, 4.32, 0)),
     ...FURNITURE.filter(f => f[0] || f[3] < 0.5).flatMap(([shape, x, z, y, w0, d0, , turn, round]) => { const [a, b] = FEET[shape] || [0, 0], odd = Math.round(turn) & 1, w = w0 - (odd ? b : a), d = d0 - (odd ? a : b); return shape === 'billiard' ? BILLIARD.map(([p, q]) => box(shape, x + p, z + q, 0.18, 0.18, y)) : round ? [0, 1, 2].map(i => box(shape || 'leg', x, z, w * 0.74, d * 0.74, y, i * Math.PI / 6)) : [box(shape || 'leg', x, z, w, d, y)]; }), // a round piece: three squares turned on each other
-    ...[-1, 1].map(s => box('gantry', 4.95, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), line('ramp', 0, 20.42, 5.65, 20.42, 9.95, 0.02),
-    ...[[21.58, 21.91, 5.5], [0.42, 0.09, 4.45]].flatMap(([x, wall, z]) => [line('slit', 0, x, z, wall, z, 0.02), ...[0, 0.35, 0.7].map(y => line('slit', y, x, z, x, 9.95, 0.02))]), ...[0, 0.35, 0.7].map(y => line('slit', y, 1.58, 4.45, 1.58, 9.95, 0.02)), // the slit between a ramp and the outer wall, and beside the west ramp the corner behind the planter: shut, so that the floor before the ramp is open up to the walls
+    ...[-1, 1].map(s => box('gantry', 4.95, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), line('ramp', 0, 20.58, 6.2, 20.58, 9.95, 0.02),
+    ...[[21.42, 21.91, 5.5], [0.58, 0.09, 4.45]].flatMap(([x, wall, z]) => [line('slit', 0, x, z, wall, z, 0.02), ...[0, 0.35, 0.7].map(y => line('slit', y, x, z, x, 9.95, 0.02))]), ...[0, 0.35, 0.7].map(y => line('slit', y, 1.42, 4.95, 1.42, 9.95, 0.02)), line('slit', 0, 1.42, 5.15, 1.8, 5.15, 0.02), // the slit between a ramp and the outer wall, and beside the west ramp the corner behind the planter: shut, so that the floor before the ramp is open up to the walls
     ...GATES.map(([y, x0, z0, x1, z1]) => box('gate', (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), 0.03, y, Math.atan2(z1 - z0, x1 - x0)))];
   const inside = ({ o: [x, z, hx, hz, ry] }, px, pz) => { const c = Math.cos(ry), s = Math.sin(ry), dx = px - x, dz = pz - z; return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
   // where the segment from a towards b meets the box, as a share of it, 1 if it does not
@@ -98,7 +98,7 @@
   // The open floor: how far a car may go from the axis at each sample, on each side. Walls stop it by themselves (SOLID); here only what nothing solid closes: the edge of a floor, a ramp, halfway to another stretch of the lap in the same room.
   // Returns for each side [distance, 1 if a wall stands there] per sample
   const FAR = 130, HOOK = 60, SLOPE = 1, WIDEN = 2, STEP = 0.5; // m looked at; samples along which the lap is still the same stretch; how fast the limit may come in, and go out, along the race, m per m; m
-  function open(S) { const n = S.length, L = S.map(lies), walls = SOLID.filter(b => ['wall', 'gate', 'ramp', 'slit', 'stairs', 'crates', 'planter'].includes(b.kind)), near = (y, b) => Math.abs(b.o[5] - y) < 4;
+  function open(S) { const n = S.length, L = S.map(s => { const l = lies(s), y = s.y / K; return l.y === null && Math.abs(y - floorAt(s.x / K, -s.z / K, y > UP - 0.02)) < NEAR ? { y } : l; }), /* the last steps of a ramp are floor already */ walls = SOLID.filter(b => ['wall', 'gate', 'ramp', 'slit', 'stairs', 'crates', 'planter'].includes(b.kind)), near = (y, b) => Math.abs(b.o[5] - y) < 4;
     return [-1, 1].map(sd => { const soft = [], wall = [];
       S.forEach((s, i) => { const nx = -s.tz * sd, nz = s.tx * sd, l = L[i], W = walls.filter(b => near(s.y, b)), at = d => [s.x + nx * d, s.z + nz * d]; if (l.y === null) { const [x, z] = at(s.a + 2), side = W.some(b => b.kind === 'slit' && cross(b, s.x, s.z, x, z) < 1); soft[i] = side ? FAR : s.a; wall[i] = side ? s.a + 0.4 : 0; return; } // on the side of the slit something solid stops the cars
         const [bx, bz] = at(FAR), hit = Math.min(1, ...W.map(b => cross(b, s.x, s.z, bx, bz))) * FAR, others = S.filter((q, j) => { const g = Math.abs((j - i + n + n / 2) % n - n / 2); return g > HOOK && Math.abs(q.y - s.y) < 4 && Math.hypot(q.x - s.x, q.z - s.z) < 2 * FAR; }); let d = s.a;
