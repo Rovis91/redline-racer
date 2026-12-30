@@ -22,6 +22,7 @@
     rail: [['wwwwwwwwwwwwwwww', 'sspsssssssspssss', '..p........p....'], { w: '#f4f0e0', s: '#8a929c', p: '#ff8c1a' }],
     snow: [['wwwwwwwwwwwwwwwwwwwwwww', 'wwwbwwwwwwbwwwwwwwwbwww', 'bwb.bwwbbw..bwwbwwb.bwb', '.w...wb..b...wb.bw...b.'], { w: '#ffffff', b: '#a8d8f4' }],
     kerb: [['ppppppppwwwwwwww', 'ppppppppwwwwwwww', 'ddddddddssssssss'], { p: '#e83f8c', w: '#fff0e0', d: '#98265c', s: '#b0a098' }],
+    spikes: [['  g   ', ' ggg  ', '  i   ', 'iiiiii'], { g: '#e0b050', i: '#5c8a6c' }], // the railings of a terrace
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
   };
   function edge(g, E, w, h) {
@@ -78,6 +79,11 @@
       for (let u = 0; u < w; u++) for (let q = y + (u === 0 || u === w - 1 ? 1 : 0); q < H; q++) R(g, layers[(Math.floor((H - q + 2 * Math.sin((x + u) / 9)) / 5) + 40) % 4], x + u, q, 1, 1); // the layers run on from one column to the next
       R(g, 'rgba(0,0,0,.28)', x + w - 1, y + 2, 1, h - 2); if (on) R(g, 'rgba(255,250,220,.6)', x + 1, y, w - 2, 1);
       if (i % 7 === 2 || i % 7 === 5) rows(g, ['..g..', '.ggg.', '.gGg.', 'ggGgg', '..k..'], on ? { g: '#6a9a3c', G: '#3f6a2c', k: '#5a3418' } : { g: '#2e3a22', G: '#24301c', k: '#2a1a10' }, x, y - 5, 5); } },
+    // the factory chimneys: each one lights up and smokes in turn, those of the red zone spit fire
+    chimneys: { n: 13, w: 9, off: '#5c564e', top: (f, i) => 14 + 25 * f + pebble(i) % 3, skin: (g, x, y, w, h, on, c, i, red) => {
+      R(g, on ? '#fff0c8' : c, x, y + 1, w, 2); R(g, c, x + 1, y, w - 2, 1); R(g, c, x + 2, y + 3, 5, h - 3); R(g, c, x + 1, y + 3 + (h >> 1), 7, H); // lip, shaft, wider foot
+      if (on) R(g, 'rgba(255,255,255,.4)', x + 2, y + 3, 1, h - 3); R(g, 'rgba(0,0,0,.35)', x + 6, y + 3, 1, h - 3); for (let q = y + 7; q < H; q += 5) R(g, 'rgba(0,0,0,.3)', x + 1, q, 7, 1);
+      if (on) rows(g, red ? ['...f.....', '...ff.f..', '..fff.f..', '..fyyff..', '.ffyyyf..', '.fyywyyf.', '..fywyf..'] : ['...sss...', '..sssss..', '..ssSssS.', '...SSSS..', '...ssS...', '..ssS....', '...ss....'], { f: '#ff4a20', y: '#ffc040', w: '#fff6d8', s: '#d8cfc0', S: '#9a9084' }, x, y - 7, w); } },
   };
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
   // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; over(g, d, v): each frame, above the needle (below it in the red zone)
