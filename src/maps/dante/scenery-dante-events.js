@@ -6,6 +6,7 @@ DANTE.fires = ({ h, S, N, spots, hsh, light, zoneAt, metre }) => {
   // the wrecks and the ruins of the Styx burn; a wreck on the way burns at its mast only
   of('barge').forEach(([x, y, z, ry, , sy, sz], j) => { for (const u of [-3, 2.5]) put(x + Math.sin(ry) * u * sz, y + 3.4 * sy, z + Math.cos(ry) * u * sz, 2.2 + 1.4 * hsh(j, u)); light.add('fire', x, y + 7, z, hot); });
   for (const n of ['ruin', 'storer', 'store']) of(n).forEach(([x, y, z, ry, sx, sy], j) => { if (zoneAt(metre[near(x, z)]) !== 4 || hsh(j, 3) < 0.35) return; const H = (n === 'ruin' ? 17 : n === 'store' ? 15 : 8) * sy; put(x, y + H, z, 3.4); put(x + 2.2, y + H - 1, z + 1, 2.2); light.add('fire', x + Math.sin(ry) * 7, y + H * 0.8, z + Math.cos(ry) * 7, hot); });
+  of('torch').forEach(([x, y, z, ry, sx, sy]) => put(x + Math.sin(ry) * 1.6 * sy, y + 1.2 * sy, z + Math.cos(ry) * 1.6 * sy, 0.95)); // the torches
   // the open tombs flare up when a living man comes by
   for (const n of ['tomb', 'graves']) of(n).forEach(([x, y, z, ry, sx, sy], j) => { if (n === 'tomb') put(x, y + 5.2 * sy, z, 3.2, 1); else for (const u of [-4, 0, 4]) if (hsh(j, u) < 0.6) put(x + Math.cos(ry) * u * sx, y + 1.4 * sy, z - Math.sin(ry) * u * sx, 1.5, 1); });
   return l;

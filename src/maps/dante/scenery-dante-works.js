@@ -31,9 +31,9 @@
   // windows: the panes of a building are dealt into four groups, each lit, dying or dark on its own. LIT: share of the groups that are lit, per circle; WARM: tints of their fire
   const WINDOWS = /^(house|palace|crypt|store|hut|mausoleum)/, LIT = [0.7, 0.5, 0.5, 0.66, 0.4, 0.72, 0.4, 0.5, 0.4], WARM = [[1, 1, 1], [1, 0.8, 0.55], [1, 0.62, 0.34], [1, 1.02, 0.85]];
   const HOPPERS = [2040, 2194]; // the bridges of OVER the misers pour their gold from
-  const MARKED = /^(barge|ruin$|storer?$|tomb|graves|noria|mask|skull|brazier|vat|hopper)/; // what burns, turns or looks: scenery-dante-events.js
+  const MARKED = /^(barge|ruin$|storer?$|tomb|graves|noria|mask|skull|vat|hopper|torch)/; // what burns, turns or looks: scenery-dante-events.js
   const UNIT = /^(rock|stone_)/; // models of 1 x 1 x 1
-  const LAMPS = ['lantern', 'lantern', 'lantern', 'brazier', 'brazier', 'brazier', 'brazier', 'brazier', 'icelamp'];
+  const HOUSES = /^(palace|crypt|store|hut|mausoleum|tower|ruin|house)/; // what has a front to hang a torch on
 
   (window.DANTE = window.DANTE || {}).works = ({ h, S, N, T, M, K, at, metre, zoneAt, voidAt, cave, falls, hsh, lead, D, skins, TONES, light, spots, over, lamps }) => {
     const { edgePt, inst, indexed } = PLACERS, { THREE } = h, SIZE = SHAPES.DANTE_SIZE, SETS = new Map(), Q = Math.PI / 2;
@@ -44,12 +44,14 @@
     // against the wall on side sg, the front at the edge: w wide, H high, d deep
     const wall = (label, m, sg, w, H, d, { foot = 0, out = 0, k = 0 } = {}) => { const s = S[at(m)], [W, P, Y] = SIZE[label], [x, z] = edgePt(s, sg, roadEdge(s, sg) + (Math.abs(Math.cos(k)) * d + Math.abs(Math.sin(k)) * w) / 2 + 0.1 + out); /* k: turned on itself */ put(label, zoneAt(m), x, s.y - foot, z, travel(s) + sg * Q + k, w / W, H / Y, d / P); };
 
+    const torch = (i, x, y, z, ry) => { put('torch', zoneAt(metre[i]), x, y, z, ry, 1.3); lamps.push(h.emis(i, x + 2.1 * Math.sin(ry), y + 2, z + 2.1 * Math.cos(ry), 0xffa850, 26, 0.15)); };
+
     // ---------- on the floor ----------
     M.things.forEach(([m, side, , , H, label], k) => { const [x, z, hx, hz, ry, y] = M.obst[k], by = Math.abs(side) === 1; let n = THINGS[label], a = ry + (by ? side * Q : 2 * Q); if (n === 'ruin' && H > 30) n = 'tower'; if (SHAPES[n + '0Dante'] && !SHAPES[n + 'Dante']) n += n === 'basalt' ? (hx > 5 ? 0 : 1) : k % 2;
       const [W, P, Y] = SIZE[n], wd = by && !/^(basalt|rock|tower)/.test(n) ? [2 * hz, 2 * hx] : [2 * hx, 2 * hz]; if (by && wd[0] === 2 * hx) a = ry; if (n === 'skull') a = ry + 2 * Q; const free = FREE.test(n) && (n === 'icepillar' ? 1 : H / Y);
       put(n, zoneAt(m), x, y, z, a, free || wd[0] / W, H / Y, free || wd[1] / P); if (by) busy.push([m, hz / K + 3, side]);
       if (!by) { if (!NATURAL.test(n)) { const b = h.pose('boxMesh', h.mat('stoneSteam', { c: new THREE.Color(TONES[zoneAt(m)][2]).multiplyScalar(0.75).getHex() }), h.scene, [x, y + 0.12, z], 2 * hx + 0.5, 0.3, 2 * hz + 0.5); b.rotation.y = ry; } }
-      { const c = Math.cos(ry), q = Math.sin(ry), s = S[at(m)], right = Math.sign(-s.tz * c - s.tx * q); for (const sg of by ? [-Math.sign(side) * right] : [-1, 1]) { const a = sg * (hx - 0.8), b = -hz - 0.4; put(LAMPS[zoneAt(m)], zoneAt(m), x + c * a + q * b, y, z - q * a + c * b, ry + (sg > 0 ? 0 : Math.PI), zoneAt(m) > 6 ? 0.35 : 0.55); } } }); // a pale step round what stands in the way, and a lamp at each of its two corners the driver sees, one on the side of the road against a wall
+      if (HOUSES.test(n) && zoneAt(m) < 8) { const c = Math.cos(ry), q = Math.sin(ry); for (const sg of [-1, 1]) torch(at(m), x + c * sg * hx * 0.55 - q * hz, y + Math.min(6, H * 0.4), z - q * sg * hx * 0.55 - c * hz, ry + 2 * Q); } }); // a pale step round what stands in the way, two torches on the face the driver sees
 
     // ---------- what carries and covers the road ----------
     for (const [a, b, label, gap] of DECKS) for (let m = a + gap / 2 / K; m < b; m += gap / K) { const i = at(m), s = S[i], c = cave(m), [x, z] = edgePt(s, 1, (s.wr - s.wl) / 2); const low = Math.min(...[-6, -3, 0, 3, 6].map(d => S[(i + d + N) % N].y)); /* under the road over its whole length */ put(label, zoneAt(m), x, low - 0.3, z, h.across(s), (s.wl + s.wr + 2.4) / 42, Math.max(c[4], c[5], 30) / 43, gap === 24 ? 1.06 : 1); }
@@ -80,9 +82,8 @@
       for (const sg of [-1, 1]) { const u = hsh(k, sg + 2), v = hsh(k + 9, sg * 3), q = sg > 0 ? 1 : 0; if (voidAt(i, q) || u < 0.25 || isBusy(m, sg, 1.5)) continue; const e = 0.9 + 2.6 * v * v + (u > 0.9 ? 2.5 : 0), [x, zz] = edgePt(s, sg, roadEdge(s, sg) + e * 0.55); put('rock' + (k % 3), z, x, s.y - 0.15, zz, u * 6.28, e * 1.25, e * (0.6 + 0.5 * u), e); }
       if (c[3] > 38 && !(k % 2) && !(m > 2835 && m < 3045) && !(m > 5150 && m < 5310)) { const u = hsh(k, 41), x0 = (u - 0.5) * 1.3, d = x0 * 0.72 * D[x0 > 0 ? 1 : 0][i], [x, zz] = edgePt(s, 1, d), e = 2.2 + 3.5 * hsh(k, 43); put('stone_down' + (k & 3 ? 0 : 1), z === 8 ? 7 : z, x, s.y + c[3] * (1 - 0.15 * Math.abs(x0) / 0.65) + 3, zz, u * 6, e, e * 2.4, e); } }
 
-    // ---------- lamps on the edges, closer in the bends, on the outside; those of a fall mark its landing ----------
-    let next = lead - N + 10, sd = 1; for (let j = next; j < T.seam; j++) { if (j < next || falls.some(f => j > f.lip && j < f.land)) continue; const i = (j + N) % N, s = S[i], bend = Math.abs(s.k) > 0.005, z = zoneAt(metre[i]); sd = bend ? -Math.sign(s.k) : -sd; next = j + (bend ? 11 : 17);
-      const [x, zz] = edgePt(s, sd, roadEdge(s, sd) + (z === 8 ? 1.3 : z > 2 ? 0.9 : 0.25)), high = z < 3 ? 3.4 : z < 8 ? 3.4 : 2.4; put(LAMPS[z], z, x, s.y + (voidAt(i, sd > 0 ? 1 : 0) && z > 2 ? 0.4 : 0), zz, travel(s) + (sd > 0 ? 0 : Math.PI)); const l = h.emis(i, x + (s.x - x) * 0.08, s.y + high + 0.7, zz + (s.z - zz) * 0.08, TONES[z][3], 30, 0.2); if (z !== 8) lamps.push(l); } // a lantern has its lamp towards +X, the left of the road once turned
+    // ---------- torches on the walls, one side then the other; never on the ground, never over a void, none in the ice ----------
+    for (let j = 14, sd = 1; j < at(M.zones[8]); j += 13) { const s = S[j]; sd = -sd; const sg = voidAt(j, sd > 0 ? 1 : 0) ? -sd : sd; if (voidAt(j, sg > 0 ? 1 : 0)) continue; const [x, z] = edgePt(s, sg, roadEdge(s, sg) + 0.5); torch(j, x, s.y + 5.5 + hsh(j, 5), z, travel(s) + sg * Q); }
 
     // the finish: a checkered band across the ice, two rows of lamps that lead to it
     h.ribbon(T.fin, 3, s => -s.wl, 0.05, s => s.wr, 0.05, h.mat('checkerStripe', { side: THREE.DoubleSide, c: 0xcfe4f4, rep: [16, 1], emis: 0.3 }, '#ffffff', 1), 6); for (let k = 0; k < 7; k++) for (const sg of [-1, 1]) { const s = S[T.fin - k * 7], [x, z] = edgePt(s, sg, roadEdge(s, sg) - 1); put('icelamp', 8, x, s.y, z, k, 1.7); }
@@ -93,7 +94,7 @@
       for (const [a, b, y, sx, sy] of [[34, 78, 72, 1, 1.5], [-34, 78, 72, -1, 1.5], [44, 70, 30, 0.9, 1.1], [-44, 70, 30, -0.9, 1.1]]) put_('chain', a, b, y, 0, sx, sy, 1); // from his shoulders and his wrists up to the vault
       for (let k = 0; k < 26; k++) { const a = (hsh(k, 61) - 0.5) * 84, b = 8 + 30 * hsh(k, 67); put_('damned' + k % 2, a, b, -0.6, (hsh(k, 71) - 0.5) * 1.2, 0.9 + 0.8 * hsh(k, 73)); } // the traitors, before him, where no cart goes
       // the nave of the lake: frozen falls from the vault to the floor on both sides, traitors between them
-      for (let i = falls[1].end + 8, k = 0; i < T.seam - 70; i += 34, k++) for (const sg of [-1, 1]) { const q = S[i], r = roadEdge(q, sg), [x, z] = edgePt(q, sg, r + 15), v = hsh(k, sg + 81); put('icepillar', 8, x, q.y - 1, z, v * 6, 2.4 + v, 4.2, 2.4 + v); const [lx, lz] = edgePt(q, sg, r + 3); light.add('glow', lx, q.y + 5, lz, new THREE.Color(0x7cc8f0));
+      for (let i = falls[1].end + 8, k = 0; i < T.seam - 70; i += 34, k++) for (const sg of [-1, 1]) { const q = S[i], r = roadEdge(q, sg), [x, z] = edgePt(q, sg, r + 15), v = hsh(k, sg + 81); put('icepillar', 8, x, q.y - 1, z, v * 6, 2.4 + v, 4.2, 2.4 + v); const [lx, lz] = edgePt(q, sg, r + 3); light.add('soul', lx, q.y + 5, lz, new THREE.Color(0x7cc8f0));
         const n = S[Math.min(T.seam, i + 17)], [a, b] = edgePt(n, sg, roadEdge(n, sg) + 3.5); put('damned' + (k + (sg > 0)) % 2, 8, a, n.y - 0.3, b, travel(n) + sg * Q, 1.25 + 0.5 * v); } }
 
     // everything placed: one batch per shape, circle and material; what shines there goes into the light of the map

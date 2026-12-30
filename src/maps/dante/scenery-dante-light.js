@@ -4,7 +4,7 @@
 // The engine only computes the nearest lamps (h.emis): a faint flicker near the car, on top of this. Nothing hides a light here: a wall does not cast a shadow.
 (window.DANTE = window.DANTE || {}).lights = THREE => {
   // [strength on a face right beside it, as a share of a full diffuse light; reach in metres]
-  const KINDS = { window: [0.35, 20], gill: [0.4, 18], soul: [0.4, 40], lamp: [0.75, 34], glow: [0.7, 32], fire: [0.9, 42], lava: [0.9, 46], frost: [1, 80] }, FULL = 1.4, PALE = 0.45; // FULL: the most that all the lights can add together; PALE: how far their colour is taken towards white, or one hue drowns the drawing
+  const KINDS = { window: [0.35, 20], gill: [1, 24], soul: [0.4, 40], lamp: [0.7, 30], glow: [0.7, 32], fire: [0.9, 42], lava: [0.9, 46], frost: [1, 80] }, FULL = 1.2, PALE = 0.45; // FULL: the most that all the lights can add together; PALE: how far their colour is taken towards white, or one hue drowns the drawing
   const CELL = 12, cells = new Map(), flames = [], key = (a, b) => (a + 4096) * 8192 + b + 4096;
   // col: any colour, its brightness does not count; n: the way it faces, none if it shines all round; k: a dimmer one (a room half lit)
   const add = (kind, x, y, z, col, n = null, k = 1) => { const [force, r] = KINDS[kind], top = Math.max(col.r, col.g, col.b, 1e-6), c = v => force * k * (v / top * (1 - PALE) + PALE), l = { x, y, z, r2: r * r, r: c(col.r), g: c(col.g), b: c(col.b), n }; if (kind === 'lamp' || kind === 'glow') flames.push([x, y, z, col]); for (let a = Math.floor((x - r) / CELL); a <= Math.floor((x + r) / CELL); a++) for (let b = Math.floor((z - r) / CELL); b <= Math.floor((z + r) / CELL); b++) { const c = key(a, b); (cells.get(c) || cells.set(c, []).get(c)).push(l); } };
@@ -19,10 +19,12 @@
       const e = F[i + 7], f = F[i + 8], h = F[i + 9]; if (e || f || h) c *= Math.max(0.12, 0.35 - 0.65 * (dx * e + dy * f + dz * h) * o); const a = 1 - d2 / r2, v = c * a * a; r += F[i + 4] * v; g += F[i + 5] * v; b += F[i + 6] * v; }
     const m = Math.max(r, g, b), k = m > 0 ? FULL * (1 - Math.exp(-m / FULL)) / m : 0, dx = all[0] - x, dy = all[1] - y, dz = all[2] - z; let c = (dx * nx + dy * ny + dz * nz) / (Math.hypot(dx, dy, dz) || 1); if (two) c = Math.abs(c);
     const d = 0.72 + 0.28 * c; sum[0] = all[3] * d + r * k; sum[1] = all[4] * d + g * k; sum[2] = all[5] * d + b * k; };
-  const point = (P, Q, C, j, two) => { const i = j * 3; at(P[i], P[i + 1], P[i + 2], Q[i], Q[i + 1], Q[i + 2], two); C[i] *= sum[0]; C[i + 1] *= sum[1]; C[i + 2] *= sum[2]; };
+  // what leaves a pale stone in full light stops short of white (TOP): the drawing stays, and there is room for the lamp of the cart. KNEE: from there on the light is held back
+  const KNEE = 1.1, TOP = 1.75, give = (C, i) => { const r = C[i] * sum[0], g = C[i + 1] * sum[1], b = C[i + 2] * sum[2], m = Math.max(r, g, b), k = m > KNEE ? (KNEE + (TOP - KNEE) * (1 - Math.exp((KNEE - m) / (TOP - KNEE)))) / m : 1; C[i] = r * k; C[i + 1] = g * k; C[i + 2] = b * k; };
+  const point = (P, Q, C, j, two) => { const i = j * 3; at(P[i], P[i + 1], P[i + 2], Q[i], Q[i + 1], Q[i + 2], two); give(C, i); };
   const SMALL = 9, into = two => (P, Q, C, j) => { const i = j * 3, a = P[i], b = P[i + 1], c = P[i + 2], d = P[i + 3], e = P[i + 4], f = P[i + 5], g = P[i + 6], h = P[i + 7], k = P[i + 8]; // a triangle no wider than 3 m is lit once, in its middle
     if ((a - d) ** 2 + (b - e) ** 2 + (c - f) ** 2 > SMALL || (a - g) ** 2 + (b - h) ** 2 + (c - k) ** 2 > SMALL || (d - g) ** 2 + (e - h) ** 2 + (f - k) ** 2 > SMALL) { for (let v = 0; v < 3; v++) point(P, Q, C, j + v, two); return; }
-    at((a + d + g) / 3, (b + e + h) / 3, (c + f + k) / 3, Q[i], Q[i + 1], Q[i + 2], two); for (let v = 0; v < 9; v++) C[i + v] *= sum[v % 3]; }, one = into(false), both = into(true);
+    at((a + d + g) / 3, (b + e + h) / 3, (c + f + k) / 3, Q[i], Q[i + 1], Q[i + 2], two); for (let v = 0; v < 9; v += 3) give(C, i + v); }, one = into(false), both = into(true);
   return { add, flames, diffuse, vertex: o => o.userData.lit ? null : o.material.side === THREE.DoubleSide ? both : one, // for `light` of CELLS
     bake(o) { const { position, normal, color } = o.geometry.attributes; for (let j = 0; j < position.count; j++) point(position.array, normal.array, color.array, j, true); color.needsUpdate = true; o.userData.lit = 1; } }; // the ground and the rock, in true coordinates
 };
