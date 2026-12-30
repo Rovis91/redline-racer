@@ -4,8 +4,8 @@
 DANTE.fires = ({ h, S, N, spots, hsh, light, zoneAt, metre }) => {
   const l = [], hot = new THREE.Color(0xff8a3c), near = (x, z) => PLACERS.near(h, x, z), of = n => spots.get(n) || [], put = (x, y, z, k, wake = 0) => l.push({ x, y, z, k, wake, i: near(x, z), p: hsh(x, z) * 6.28 });
   // the wrecks and the ruins of the Styx burn; a wreck on the way burns at its mast only
-  of('barge').forEach(([x, y, z, ry, , sy, sz], j) => { for (const u of [-3, 2.5]) put(x + Math.sin(ry) * u * sz, y + 3.4 * sy, z + Math.cos(ry) * u * sz, 2.2 + 1.4 * hsh(j, u)); light.add(x, y + 7, z, hot, 55, null, 1.2); });
-  for (const n of ['ruin', 'storer', 'store']) of(n).forEach(([x, y, z, ry, sx, sy], j) => { if (zoneAt(metre[near(x, z)]) !== 4 || hsh(j, 3) < 0.35) return; const H = (n === 'ruin' ? 17 : n === 'store' ? 15 : 8) * sy; put(x, y + H, z, 3.4); put(x + 2.2, y + H - 1, z + 1, 2.2); light.add(x + Math.sin(ry) * 7, y + H * 0.8, z + Math.cos(ry) * 7, hot, 60, null, 1.2); });
+  of('barge').forEach(([x, y, z, ry, , sy, sz], j) => { for (const u of [-3, 2.5]) put(x + Math.sin(ry) * u * sz, y + 3.4 * sy, z + Math.cos(ry) * u * sz, 2.2 + 1.4 * hsh(j, u)); light.add('fire', x, y + 7, z, hot); });
+  for (const n of ['ruin', 'storer', 'store']) of(n).forEach(([x, y, z, ry, sx, sy], j) => { if (zoneAt(metre[near(x, z)]) !== 4 || hsh(j, 3) < 0.35) return; const H = (n === 'ruin' ? 17 : n === 'store' ? 15 : 8) * sy; put(x, y + H, z, 3.4); put(x + 2.2, y + H - 1, z + 1, 2.2); light.add('fire', x + Math.sin(ry) * 7, y + H * 0.8, z + Math.cos(ry) * 7, hot); });
   // the open tombs flare up when a living man comes by
   for (const n of ['tomb', 'graves']) of(n).forEach(([x, y, z, ry, sx, sy], j) => { if (n === 'tomb') put(x, y + 5.2 * sy, z, 3.2, 1); else for (const u of [-4, 0, 4]) if (hsh(j, u) < 0.6) put(x + Math.cos(ry) * u * sx, y + 1.4 * sy, z - Math.sin(ry) * u * sx, 1.5, 1); });
   return l;
@@ -81,8 +81,8 @@ DANTE.events = ({ h, S, N, T, M, at, metre, voidAt, hsh, D, skins, spots, fires,
   event(4170, 4400, () => { snd('raven', pt(4214, -30, 14), 2); bats(4214, 50, 0x8a6a5c); }); event(4320, 4420, () => crumble(4378, 1, 24, 34, 0x8a7068, 12));
   event(4620, 4778, () => crumble(4712, 1, 26, 40, GREY, 12)); event(4790, 5010, () => { snd('hornSteam', pt(4880, 40, 0), 2, 420); bats(4870, 60, 0x70707c); }); event(5030, 5150, () => crumble(5096, -1, 26, 40, GREY, 12));
   const shaft = (a, b, m) => event(a, b, () => { for (const [d, sg] of [[0, 1], [12, -1], [28, 1], [44, -1]]) crumble(m + d, sg, 40, 14, ICE, 10, d ? 'snapMekong' : 'fallBerlin'); }); shaft(5372, 5480, 5404); shaft(5930, 6030, 5962); // ice comes down along the pits
-  for (const m of [5320, 5585, 5700, 5830, 6110]) event(m - 34, m + 40, () => cracks(m + 14)); for (const [m, sg] of [[5656, -1], [5732, 1], [5806, 1], [5872, -1]]) event(m - 72, m, () => crumble(m, sg, 26, 34, ICE, 16)); // the lake cracks, the seracs come down
-  { let due = 0; event(6050, 6400, () => { due = 0; }, (t, dt) => { if ((due -= dt) < 0) { due = 5.7; const s = S[T.seam]; snd('luciferDante', { x: s.x, y: s.y + 60, z: s.z }, 1.3, 900); } }); } // he breathes, in step with the light (scenery-dante-life.js)
+  for (const m of [5320, 5585, 5700, 5830, 6110, 6300, 6440]) event(m - 34, m + 40, () => cracks(m + 14)); for (const [m, sg] of [[5656, -1], [5732, 1], [5806, 1], [5872, -1]]) event(m - 72, m, () => crumble(m, sg, 26, 34, ICE, 16)); // the lake cracks, the seracs come down
+  { let due = 0; event(6050, 6700, () => { due = 0; }, (t, dt) => { if ((due -= dt) < 0) { due = 5.7; const s = S[T.seam]; snd('luciferDante', { x: s.x, y: s.y + 60, z: s.z }, 1.3, 900); } }); } // he breathes, in step with the light (scenery-dante-life.js)
 
   let last = 0;
   return (dt, t, car, clouds) => { G = clouds; if (!car) return; const i = car.idx, m = metre[i], dist = car.dist || 0; if (dist < last - 100) { for (const e of EV) { e.t = -1; e.done = false; } for (const f of fires) f.said = 0; } last = dist; // back to the start: everything can happen again
