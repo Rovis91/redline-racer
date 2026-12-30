@@ -311,7 +311,9 @@
         "src/maps/dante/shapes-dante-sculpt.js",
         "src/maps/dante/cart-dante.js",
         "src/maps/dante/scenery-dante.js",
+        "src/maps/dante/scenery-dante-light.js",
         "src/maps/dante/scenery-dante-works.js",
+        "src/maps/dante/scenery-dante-events.js",
         "src/maps/dante/scenery-dante-life.js"
       ],
       "mekong": [

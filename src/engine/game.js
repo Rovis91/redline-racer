@@ -1154,7 +1154,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   backdrop && await whoosh();
   // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
   // Purely visual and sound: driving and times know nothing of it (what slows a car is computed apart, in sim.js); online, the blows shown are those of the host (dmgOnline), reset at each start.
-  const DMGV = new Float32Array(32), HCB = new THREE.Color(0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0; const broken = []; // broken: what broke or was struck during the frame, read by the sound, then emptied
+  const DMGV = new Float32Array(32), LAMP = TEAM && TEAM.lamp, /* the vehicle's own lamp, given by its map file: { col, range, k: strength, at(model, out): where it hangs in the model's frame; returns how far it swings to the side } */ HCB = new THREE.Color(LAMP ? LAMP.col : 0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0; const broken = []; // broken: what broke or was struck during the frame, read by the sound, then emptied
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, dust: groundDust, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
     OFF: (s, sd) => T.vert || T.verge || TH.wallH === 0 ? roadEdge(s, sd) : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
     ground: DESTRUCTION.groundUnder(T), sound: (m, force = 14, x, z) => { if (broken.length > 40) return; let d = 0, side = 0; // sound: a material of DESTRUCTION.MATERIALS, the speed of the blow and its place (none: on the player's car), heard from the nearest view
@@ -2116,8 +2116,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     G.updateMatrixWorld(); boxM.copy(G.matrixWorld).multiply(BOX).invert().toArray(LUX.uBox.value, 0); let nb = 1, no = 0; // G: the view's car model, first shadow box; the two nearest cars follow (below)
     LUX.uSunC.value.copy(SUNC); LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
     LUX.uSky.value.copy(scene.fog.color); LUX.uRes.value.set(TRB ? vu.rw / 2 / TRB : 0, RH / 2 / TRB);
-    let nl = 0;
+    let nl = 0; const hung = (g, k) => { const a = LAMP.at(g, tmp); g.localToWorld(tmp); put(tmp.x, tmp.y, tmp.z, LAMP.c, -LAMP.range, LAMP.k * k); return a; }; // the lamp of a vehicle: where it is this very frame
     const LP = LUX.uLP.value, LC = LUX.uLC.value, put = (x, y, z, c, r, k) => { if (nl < NL) { const m = k * BRIGHT_GAIN; const o = nl * 4; LP[o] = x; LP[o + 1] = y; LP[o + 2] = z; LP[o + 3] = r; LC[nl * 3] = c.r * m; LC[nl * 3 + 1] = c.g * m; LC[nl * 3 + 2] = c.b * m; nl++; } };
+    if (LAMP) { const a = hung(G, 1); LUX.uHP.value.copy(tmp); LUX.uHD.value.applyAxisAngle(G.up, a); } // its glow all round, and the little it throws ahead turns with it
     put(car.x - fx * 4.4, carY + 0.35, car.z - fz * 4.4, RED, -9, nightV * (inp.brake || car.frA ? 2.4 : 0.45) * (1 - (dmgP.fe[0] + dmgP.fe[1]) / 2)); // rear lights (minus the broken ones): they tint what follows, more so when braking
     if (L.neon) put(car.x, carY + 0.3, car.z, NEONC, -5.5, nightV * (0.8 + 0.4 * pulse)); // underbody neon
     // brief bursts, three slots at most taken from the fixed fixtures: the spark spray against a wall (orange, fades out in 0.2 s; placed between the body and the wall: inside the car's shadow box it would light nothing, behind the wall it would face away from its face; above the roof, the body does not hide the road), the nitro flame (blue, flickers), the storm flash (falls from above, covers everything)
@@ -2140,6 +2141,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       else boxM.makeRotationY(-c.th).setPosition(c.x + ax * (av - ar) / 2, y + (c.carrier ? 0.7 : 2), c.z + az * (av - ar) / 2).scale(tmp.set((av + ar) / 2 - 0.2, c.carrier ? 0.5 : 1.8, 1.3)); // a truck: all the length between its lights, 3.8 m high; a carrier: its chassis only, or the car on its deck would drive in its shadow
       boxM.invert().toArray(LUX.uBox.value, 16 * nb++); // its shadow box, under the fixtures and in the view's headlights
       if (kp > 0 && d2(c) < 22500) { const o = 3 * no++, m = 0.5 * headlightsV * kp; LUX.uOP.value.set([c.x + ax * av, y + 0.7, c.z + az * av], o); LUX.uOD.value.set([ax, 0, az], o); LUX.uOC.value.set([HCB.r * m, HCB.g * m, HCB.b * m], o); } // its beam, level with the road, where it points, at half the strength of the view's (three beams overlap on the road); beyond 150 m it reaches nothing in view
+      if (LAMP && c.lane === undefined) hung(model(c), 0.7);
       put(c.x - ax * ar, y + 0.7, c.z - az * ar, RED, 9, (c.lane === undefined && model(c).userData.fr ? 2.4 : 1.4) * nightV * kf);
       if (L.neon && race && (c.k < 0 || c.k >= 3)) put(c.x, y + 0.3, c.z, NEONC, 5.5, nightV * (0.8 + 0.4 * pulse)); // the other player's car keeps its underbody neon (c.k: -1 player 1, 3 player 2)
     }

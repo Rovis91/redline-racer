@@ -52,6 +52,21 @@ def split(seed, w, d, h, n=9, top=.5, base=-1): # one large broken rock standing
         a = i / n * math.tau + rnd.uniform(-.4, .4); q = Vector((math.cos(a), math.sin(a), rnd.uniform(.05, .7))).normalized(); p = Vector((math.cos(a) * w * rnd.uniform(.28, .42), math.sin(a) * d * rnd.uniform(.28, .42), h * rnd.uniform(.35, .75)))
         g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=p, plane_no=q, clear_outer=True); bmesh.ops.holes_fill(bm, edges=[e for e in g['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
+def wreck(P, seed, keep=.55, cuts=2, stone='stoneDark', out=.8): # the ruin of a finished model: its top carried off along leaning planes, stumps of wall and beams on the break, rubble on it and at the foot of the front
+    rnd = random.Random(seed); V = [v.co for z, o in P for v in o.data.vertices]; lo, hi = [[f(v[i] for v in V) for i in range(3)] for f in (min, max)]; c = [(a + b) / 2 for a, b in zip(lo, hi)]; H = hi[2]
+    planes = [(H * (keep + .16 * i), math.cos(a) * t, math.sin(a) * t) for i in range(cuts) for a, t in [(rnd.uniform(-2.6, -.5) + i * 2.3, rnd.uniform(.5, 1.05))]]; top = lambda x, y: min(h - (x - c[0]) * a - (y - c[1]) * b for h, a, b in planes); L = []
+    for zone, o in P:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        for h, a, b in planes:
+            g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(c[0], c[1], h), plane_no=Vector((a, b, 1)).normalized(), clear_outer=True); bmesh.ops.holes_fill(bm, edges=[e for e in g['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
+        if bm.faces: L.append((zone, bake(obj(bm), ('TRIANGULATE', {}))))
+    w, d = (hi[0] - lo[0]) / 2 * .84, (hi[1] - lo[1]) / 2 * .74; K = Kit()
+    for i in range(12):
+        x, y = [(-w + (i // 4 + .5) * 2 * w / 3, -d), (w, -d + (i // 4 + .5) * 2 * d / 3), (-w + (i // 4 + .5) * 2 * w / 3, d), (-w, -d + (i // 4 + .5) * 2 * d / 3)][i % 4]; z = top(x, y); q = rnd.uniform(.4, .9) * min(1.6, w * .3)
+        if 1 < z < H * .97: K(stone, slab(c[0] + x - q, c[0] + x + q, c[1] + y - q * .7, c[1] + y + q * .7, z - 2, z + rnd.uniform(.3, H * .09)))
+    for i in range(3): x, y = rnd.uniform(-w, w) * .7, rnd.uniform(-d, d) * .7; z = min(H, max(1, top(x, y))); K('woodDark', beam((c[0] + x, c[1] + y, z - 1), (c[0] + x + rnd.uniform(-2, 2), c[1] + y + rnd.uniform(-2, 2), z + rnd.uniform(1.5, 3.5)), .4))
+    for i in range(5): x, y = rnd.uniform(-w, w) * .8, rnd.uniform(-d, d) * .8; K('rock', shift(rocks(seed + i, 1, .1, .1, .6, 1.2), c[0] + x, c[1] + y, max(.3, top(x, y))))
+    K('rock', shift(rocks(seed + 9, 7, w, out, .5, 1.3), c[0], lo[1] + out + .4)); return L + K.out()
 def shaft(x, y, z0, z1, r, n=6): return tube((x, y, z0), (x, y, z1), r, r, n)
 
 # ---------- the mine ----------
@@ -153,10 +168,12 @@ def drain(): # 27 m front, 16 deep, 30 high: the mouth of the drain, water falls
 def valve(): # sluice, 12 m front, 10 deep, 16 high
     K = Kit(); K('stone', [taper((s * 4.6 - 1.4, s * 4.6 + 1.4, -4, 5), -1.5, (s * 4.6 - 1.1, s * 4.6 + 1.1, -3.2, 5), 12) for s in (-1, 1)], slab(-6, 6, -3.6, 5, 11.6, 13)); K('woodDark', slab(-3.4, 3.4, -1, -.5, 1, 9.5)); K('iron', [slab(-3.5, 3.5, -1.15, -.9, z, z + .4) for z in (2, 5, 8)], shaft(0, -.8, 9, 15.4, .22, 6), tube((0, -.8, 14.2), (0, -.8, 14.5), 1.7, 1.7, 10)); K('dark', slab(-3.4, 3.4, 0, .3, -1, 11.6)); return K.out()
 def noria(): # water wheel on its axle: 8 x 12 x 12, the wheel in the plane (y, z)
-    K = Kit(); K('stoneDark', [taper((s * 2.4 - .8, s * 2.4 + .8, -2.2, 2.2), -1, (s * 2.4 - .5, s * 2.4 + .5, -1, 1), 6.4) for s in (-1, 1)], slab(-3.2, 3.2, -5.8, 5.8, -.8, .5)); K('iron', tube((-3, 0, 6), (3, 0, 6), .35, .35, 7)); n = 10
+    K = Kit(); K('stoneDark', [taper((s * 2.4 - .8, s * 2.4 + .8, -2.2, 2.2), -1, (s * 2.4 - .5, s * 2.4 + .5, -1, 1), 6.4) for s in (-1, 1)], slab(-3.2, 3.2, -5.8, 5.8, -.8, .5)); K('iron', tube((-3, 0, 6), (3, 0, 6), .35, .35, 7)); return K.out()
+def wheel_(): # the wheel, its axle at 0: it turns
+    K = Kit(); n = 10
     for i in range(n):
-        a, b = i / n * math.tau, (i + 1) / n * math.tau; p = lambda t, r, x: (x, math.cos(t) * r, 6 + math.sin(t) * r)
-        K('wood', [beam(p(a, 5.4, x), p(b, 5.4, x), .5) for x in (-1.2, 1.2)], hexa([p(a, 4.6, -1.3), p(a, 5.8, -1.3), p(a, 5.8, 1.3), p(a, 4.6, 1.3), p(a + .06, 4.6, -1.3), p(a + .06, 5.8, -1.3), p(a + .06, 5.8, 1.3), p(a + .06, 4.6, 1.3)])); (K('woodDark', [beam((x, 0, 6), p(a, 5.4, x), .35) for x in (-1.2, 1.2)]) if i % 2 else 0)
+        a, b = i / n * math.tau, (i + 1) / n * math.tau; p = lambda t, r, x: (x, math.cos(t) * r, math.sin(t) * r)
+        K('wood', [beam(p(a, 5.4, x), p(b, 5.4, x), .5) for x in (-1.2, 1.2)], hexa([p(a, 4.6, -1.3), p(a, 5.8, -1.3), p(a, 5.8, 1.3), p(a, 4.6, 1.3), p(a + .06, 4.6, -1.3), p(a + .06, 5.8, -1.3), p(a + .06, 5.8, 1.3), p(a + .06, 4.6, 1.3)])); (K('woodDark', [beam((x, 0, 0), p(a, 5.4, x), .35) for x in (-1.2, 1.2)]) if i % 2 else 0)
     return K.out()
 def barge(): # wreck, 8 x 14 x 14: a river barge run aground, broken mast; along y
     K = Kit(); H = lambda s, z: [(x * s, y * s, z) for x, y in ((-3.2, -4), (0, -7), (3.2, -4), (3.2, 5), (2, 6.6), (-2, 6.6), (-3.2, 5))]
@@ -164,6 +181,8 @@ def barge(): # wreck, 8 x 14 x 14: a river barge run aground, broken mast; along
 def store(): # warehouse on the quay, 20 m front, 12 deep, 17 high
     K = Kit(); K('stoneDark', slab(-10, 10, -5, 6, -2, 10.5)); K('stone', [taper((x - .7, x + .7, -6.2, -5), -2, (x - .5, x + .5, -5.5, -5), 10) for x in (-9.3, -3.2, 3.2, 9.3)], slab(-10.3, 10.3, -5.5, 6, 10.2, 11)); K('slate', hexa([(-10.6, -5.9, 11), (10.6, -5.9, 11), (10.6, 6.4, 11), (-10.6, 6.4, 11), (-9.6, -.2, 17), (9.6, -.2, 17), (9.6, .6, 17), (-9.6, .6, 17)]))
     for x in (-6.2, 0, 6.2): K('woodDark' if x else 'dark', shift(fill(1.9, 4, 2, -5.1, -4.9), x)); K('stone', shift(band(1.9, 4, 2, .5, -5.5, -4.9, 4), x)); K('ember' if x > 0 else 'dark', slab(x - .6, x + .6, -5.08, -4.9, 7.4, 9.2))
+    for s in (-1, 1): # its flanks are seen from the road
+        K('stone', [taper((min(s * 9.9, s * 10.9), max(s * 9.9, s * 10.9), y - .7, y + .7), -2, (min(s * 9.9, s * 10.5), max(s * 9.9, s * 10.5), y - .5, y + .5), 10) for y in (-4.4, .5, 5.4)], slab(min(s * 9.9, s * 10.3), max(s * 9.9, s * 10.3), -5, 6, 5.6, 6.1)); K('dark', shift([shift(lancet(.9, 3.2, -10.12, -9.9), x, 0, 6.6) for x in (-2, 3)], rz=s * PI / 2)); K('carved', shift([shift(lancet(1.25, 3.9, -10.08, -9.9), x, 0, 6.3) for x in (-2, 3)], rz=s * PI / 2))
     K('wood', beam((0, -7.6, 12.6), (0, -2, 12.6), .5), crates_at(6, -6.6)); K('rope', beam((0, -7.2, 12.4), (0, -7.2, 7), .12)); return K.out()
 def crates_at(x, y): return [shift(slab(-.8, .8, -.8, .8, -1, 1.5), x, y, 0, .3), shift(slab(-.7, .7, -.7, .7, -1, 1.2), x - 2, y - .1, 0, -.2)]
 def hoard(): # 10 x 18, 22 high: a spill of ore and relics round a broken column
@@ -257,7 +276,7 @@ def vat(): # 16 x 16, 15 high: a cauldron of the kitchens, boiling over
     K = Kit(); K('stoneDark', slab(-7, 7, -7, 7, -1, 1.4), [taper((sx * 5 - 1.2, sx * 5 + 1.2, sy * 5 - 1.2, sy * 5 + 1.2), 1.4, (sx * 5 - .8, sx * 5 + .8, sy * 5 - .8, sy * 5 + .8), 5) for sx in (-1, 1) for sy in (-1, 1)]); K('ember', ball(3.4, (1.2, 1.2, .5), (0, 0, 1.6), .4, .8, 3, 2)); K('copper', lathe([(0, 3.4), (4, 3.8), (6.8, 6), (7.6, 9), (7, 12), (7.6, 12.8), (7, 13), (6.4, 12.4)], 14)); K('iron', [tube((0, 0, z), (0, 0, z + .5), 7.7, 7.7, 14) for z in (8.6,)], [tube((s * 7.4, -1.4, 10.4), (s * 8.4, 0, 9.6), .3, .3, 6) for s in (-1, 1)]); K('gill', lathe([(6.6, 12.3), (4, 13.1), (0, 13.4)], 12), [ball(1.1 - .1 * i, (1.1, 1, .8), (2.4 * math.cos(i * 2.2), 2.4 * math.sin(i * 2.2), 13.2), sub=1) for i in range(5)], [hexa([(x, y - d, z) for y, z, w in (a, b) for x, d in ((-w, .35), (w, .35), (w, -.4), (-w, -.4))]) for a, b in (((-6.7, 6, .9), (-7.5, 9, 1.5)), ((-7.5, 9, 1.5), (-7.1, 12, 1.9)), ((-7.1, 12, 1.9), (-7.4, 13.1, 2.4)))]); K('wood', beam((-3, 2, 11), (-8, 4.6, 21), .55)); return K.out()
 def pipe(): # 14 m of main along the wall, 4 across, on brackets; axis at 2.4
     K = Kit(); K('copper', tube((-7.2, 0, 2.4), (7.2, 0, 2.4), 1.7, 1.7, 10)); K('iron', [tube((x - .3, 0, 2.4), (x + .3, 0, 2.4), 2.1, 2.1, 10) for x in (-6.9, 0, 6.9)], [slab(x - .3, x + .3, -1.2, 3, 0, .7) for x in (-3.4, 3.4)], tube((3.4, 0, 3.6), (3.4, 0, 5.4), .5, .5, 7), tube((3.4, -.9, 5.4), (3.4, -.9, 5.6), 1, 1, 8)); return K.out()
-def house(seed, h, w=5, d=8): # a tower house seen from its four sides, w x d half sizes: shops at the foot, lit lancets, stepped gable
+def house(seed, h, w=5, d=8, roof=0): # roof: 0 stepped gables, 1 a steep hip and its chimney, 2 a terrace with battlements; a tower house seen from its four sides, w x d half sizes: shops at the foot, lit lancets, stepped gable
     def f():
         rnd = random.Random(seed); K = Kit(); K('stoneDark', slab(-w + .5, w - .5, -d + .5, d - .5, -2, h)); fl = max(2, int(h / 6))
         K('stone', slab(-w, w, -d, d, -2, 1), [slab(-w - .1, w + .1, -d - .1, d + .1, z * h / fl - .5, z * h / fl) for z in range(1, fl + 1)], [taper((sx * w - .6, sx * w + .6, sy * d - .6, sy * d + .6), -2, (sx * w - .4, sx * w + .4, sy * d - .4, sy * d + .4), h + 1) for sx in (-1, 1) for sy in (-1, 1)])
@@ -266,8 +285,12 @@ def house(seed, h, w=5, d=8): # a tower house seen from its four sides, w x d ha
             for z in range(fl):
                 for i in range(n):
                     x = -L + (i + .5) * 2 * L / n; z0 = z * h / fl + 1.1; K('ember' if rnd.random() < .45 else 'dark', shift(shift(lancet(.75, 3.4, -D + .2, -D + .5), x, 0, z0), rz=a)); K('gold' if z == fl - 1 else 'carved', shift(shift(lancet(1.1, 4.1, -D + .3, -D + .5), x, 0, z0 - .3), rz=a))
-        for s in (-1, 1): K('stone', [slab(-w * q, w * q, min(s * d, s * (d - .9)), max(s * d, s * (d - .9)), h + k * 1.5, h + k * 1.5 + 1.5) for k, q in enumerate((1, .72, .44, .18))])
-        K('slate', prism([(-w, h), (w, h), (0, h + 5)], -d + .9, d - .9)); K('gold', tube((0, -d + .4, h + 6), (0, -d + .4, h + 9), .3, .05, 5)); K('woodDark', slab(-w * .6, w * .6, -d - 1.8, -d, 4, 4.3)); K('cloth', hexa([(-w * .6, -d - 1.9, 3), (w * .6, -d - 1.9, 3), (w * .6, -d, 4.4), (-w * .6, -d, 4.4), (-w * .6, -d - 1.9, 3.2), (w * .6, -d - 1.9, 3.2), (w * .6, -d, 4.6), (-w * .6, -d, 4.6)])); return K.out()
+        if roof == 0:
+            for s in (-1, 1): K('stone', [slab(-w * q, w * q, min(s * d, s * (d - .9)), max(s * d, s * (d - .9)), h + k * 1.5, h + k * 1.5 + 1.5) for k, q in enumerate((1, .72, .44, .18))])
+            K('slate', prism([(-w, h), (w, h), (0, h + 5)], -d + .9, d - .9)); K('gold', tube((0, -d + .4, h + 6), (0, -d + .4, h + 9), .3, .05, 5))
+        elif roof == 1: K('slate', taper((-w - .5, w + .5, -d - .5, d + .5), h, (-.4, .4, -d * .4, d * .4), h + 9)); K('stone', slab(w * .35, w * .75, d * .2, d * .45, h, h + 9.5)); K('gold', tube((0, -d * .4, h + 8.6), (0, -d * .4, h + 11.5), .25, .05, 5))
+        else: K('stone', slab(-w - .5, w + .5, -d - .5, d + .5, h, h + 1), [slab(x - .7, x + .7, s * (d + .1) - .4, s * (d + .1) + .4, h + 1, h + 2.4) for s in (-1, 1) for x in (-w * .85, -w * .28, w * .28, w * .85)], [slab(s * (w + .1) - .4, s * (w + .1) + .4, y - .7, y + .7, h + 1, h + 2.4) for s in (-1, 1) for y in (-d * .62, -d * .2, d * .2, d * .62)], slab(-1.6, 1.6, 1, 4.5, h, h + 5)); K('slate', shift(pyr(0, 0, 0, 1.9, 3), 0, 2.75, h + 5, PI / 4))
+        K('woodDark', slab(-w * .6, w * .6, -d - 1.8, -d, 4, 4.3)); K('cloth', hexa([(-w * .6, -d - 1.9, 3), (w * .6, -d - 1.9, 3), (w * .6, -d, 4.4), (-w * .6, -d, 4.4), (-w * .6, -d - 1.9, 3.2), (w * .6, -d - 1.9, 3.2), (w * .6, -d, 4.6), (-w * .6, -d, 4.6)])); return K.out()
     return f()
 def townbridge(): # 44 m across the street, spring at 0, crown 9: houses on a flat arch
     K = Kit(); C = curve(22, 0, 9, 6); K('stoneDark', prism([(-26, -8), (-22, -8)] + C + [(22, -8), (26, -8), (26, 12), (-26, 12)], -3, 3)); K('carved', band(22, 0, 9, 1.3, -3.6, 3.6, 7, 1.35, .25)); K('stone', slab(-26, 26, -3.8, 3.8, 11.6, 12.6))
@@ -333,16 +356,20 @@ def lucifer(): # held in the ice to the chest: 84 wide, 100 high, 30 deep, facin
 def cart(): # the ore cart, x forward (nose at +x), z up; body only: no wheels. Zones: iron, tub (painted), ore, lamp, wood
     K = Kit(); K('tub', bevel_(hexa([(-1.6, -.78, .72), (1.55, -.78, .72), (1.55, .78, .72), (-1.6, .78, .72), (-2.05, -.98, 1.72), (1.95, -.98, 1.72), (1.95, .98, 1.72), (-2.05, .98, 1.72)]), .05)); K('iron', slab(-2, 2.05, -.62, .62, .48, .72), [slab(-2.1, 2, s * 1 - .07, s * 1 + .07, 1.66, 1.8) for s in (-1, 1)], [slab(x - .07, x + .07, -1.02, 1.02, 1.66, 1.8) for x in (-2.06, 1.96)], [hexa([(x - .07, s * .8, .7), (x + .07, s * .8, .7), (x + .07, s * .86, .7), (x - .07, s * .86, .7), (x - .07, s * .97, 1.7), (x + .07, s * .97, 1.7), (x + .07, s * 1.05, 1.7), (x - .07, s * 1.05, 1.7)]) for x in (-1.2, 0, 1.2) for s in (-1, 1)], tube((2.05, 0, .6), (2.3, 0, .6), .2, .28, 8), beam((-1.75, .75, 1.6), (-2.15, .75, 2.35), .09), tube((-.2, -.86, .95), (-.2, -1.06, .95), .16, .16, 8), [tube((x, -.75, .42), (x, .75, .42), .08, .08, 6) for x in (-1.12, 1.12)])
     K('iron', [tube((-1.5, y, .6), (-2.4, y, .6), .12, .17, 8) for y in (-.45, .45)], [slab(-2.08, -1.96, y - .24, y + .24, .4, .8) for y in (-.45, .45)])
-    K('wood', slab(-1.95, -1.55, -.85, .85, 1.72, 1.86), slab(1.9, 2.02, -.7, .7, .75, 1.05)); K('ore', rocks(12, 26, 1.45, .62, .24, .44, 1.62), slab(-1.7, 1.6, -.8, .8, 1.3, 1.62)); K('gold', rocks(14, 6, 1.3, .55, .16, .24, 1.95)); K('iron', slab(1.95, 2.22, -.75, -.4, 1.12, 1.18), slab(1.95, 2.22, .4, .75, 1.12, 1.18), slab(1.95, 2.24, -.75, -.4, 1.5, 1.58), slab(1.95, 2.24, .4, .75, 1.5, 1.58)); K('lamp', slab(1.98, 2.2, -.7, -.45, 1.18, 1.5), slab(1.98, 2.2, .45, .7, 1.18, 1.5)); return K.out()
+    K('wood', slab(-1.95, -1.55, -.85, .85, 1.72, 1.86), slab(1.9, 2.02, -.7, .7, .75, 1.05)); K('ore', rocks(12, 26, 1.45, .62, .24, .44, 1.62), slab(-1.7, 1.6, -.8, .8, 1.3, 1.62)); K('gold', rocks(14, 6, 1.3, .55, .16, .24, 1.95)); K('iron', beam((1.95, 0, 1.2), (2.05, 0, 2.6), .11), beam((2.05, 0, 2.6), (2.75, 0, 2.86), .1), beam((2.02, 0, 2.05), (2.45, 0, 2.72), .06)); return K.out()
+def cartlamp(): # the oil lamp of the cart, hung from 0 (the hook at the end of its arm): it swings
+    K = Kit(); K('iron', beam((0, 0, 0), (0, 0, -.16), .05), lathe([(0, -.14), (.1, -.16), (.27, -.32), (.27, -.36), (0, -.36)][::-1], 8), lathe([(.24, -.76), (.3, -.8), (.26, -.98), (0, -.98), (0, -.76)][::-1], 8), [beam((math.cos(a) * .24, math.sin(a) * .24, -.78), (math.cos(a) * .24, math.sin(a) * .24, -.34), .035) for a in (.8, 2.37, 3.94, 5.5)]); K('lamp', lathe([(.12, -.36), (.19, -.5), (.2, -.62), (.13, -.77)][::-1], 8)); return K.out()
 def bevel_(bm, w): o = bevel(bm, w); b = bmesh.new(); b.from_mesh(o.data); return b
 def cartwheel(): K = Kit(); K('iron', tube((0, -.09, 0), (0, .09, 0), .42, .42, 14), tube((0, -.02, 0), (0, .16, 0), .14, .12, 8)); K('steel', [beam((math.cos(a) * .12, .11, math.sin(a) * .12), (math.cos(a) * .37, .11, math.sin(a) * .37), .07) for a in (0, 1.57, 3.14, 4.71)]); return K.out()
 
 B = lambda r, s, at, n: (r, s, at, n)
 export({'timber': timber(), 'trestle': trestle(), 'winch': winch(), 'hut': hut(), 'cartload': cartload(), 'crates': crates(), 'lantern': lantern(), 'brazier': brazier(), 'icelamp': icelamp(),
     'rib': rib(), 'naverib': naverib(), 'navebay': navebay(), 'pillar': pillar(), 'giant': giant(), 'gate': gate(), 'statue': statue(), 'palace': palace(), 'crypt': palace(12, 2, 0), 'niche': niche(), 'pierbay': pierbay(), 'arcade': arcade(), 'ruin': ruin(), 'tower': ruin(40, 8, 10, 6),
-    'drain': drain(), 'valve': valve(), 'noria': noria(), 'barge': barge(), 'store': store(), 'hoard': hoard(), 'kiosk': kiosk(), 'vein': vein(), 'tomb': tomb(), 'mausoleum': mausoleum(), 'altar': altar(), 'stele': stele(),
+    'drain': drain(), 'valve': valve(), 'noria': noria(), 'noriawheel': wheel_(), 'barge': barge(), 'store': store(), 'hoard': hoard(), 'kiosk': kiosk(), 'vein': vein(), 'tomb': tomb(), 'mausoleum': mausoleum(), 'altar': altar(), 'stele': stele(),
     'deadtree0': deadtree(3), 'deadtree1': deadtree(8, 26), 'basalt0': basalt(1, 7, 10, 24), 'basalt1': basalt(5, 4, 6, 17), 'lavafall': lavafall(),
     'rock0': [('rock', outcrop(3, [B(1, (1, .9, 1.1), (0, 0, 0), 9), B(.5, (1, 1, .8), (.9, .3, 0), 7)]))], 'rock1': [('rock', outcrop(9, [B(1, (1.3, .8, .8), (0, 0, 0), 9), B(.45, (1, 1, .9), (-1, .4, 0), 7), B(.3, (1, 1, 1), (.9, -.5, 0), 6)]))], 'rock2': [('rock', outcrop(17, [B(1, (.8, .8, 1.5), (0, 0, 0), 10), B(.6, (1, 1, .7), (.6, .6, 0), 7)]))],
-    'stone_up0': stal(1), 'stone_up1': stal(6), 'stone_down0': stal(3, 1), 'stone_down1': stal(12, 1), 'iceblock0': iceblock(2, 10, 14, 16), 'iceblock1': iceblock(7, 9, 13, 14), 'serac0': serac(4), 'serac1': serac(15), 'icefall': icefall(), 'lucifer': lucifer(), 'cart': cart(), 'cartwheel': cartwheel(),
+    'stone_up0': stal(1), 'stone_up1': stal(6), 'stone_down0': stal(3, 1), 'stone_down1': stal(12, 1), 'iceblock0': iceblock(2, 10, 14, 16), 'iceblock1': iceblock(7, 9, 13, 14), 'serac0': serac(4), 'serac1': serac(15), 'icefall': icefall(), 'lucifer': lucifer(), 'cart': cart(), 'cartwheel': cartwheel(), 'cartlamp': cartlamp(),
     'prop': prop(), 'heap': heap(), 'scaffold': scaffold(), 'gangway': gangway(), 'cage': cage(), 'column': column(), 'lovers': lovers(), 'drape': drape(), 'shroom0': shroom(3, 17, 9), 'shroom1': shroom(8, 12, 8), 'vat': vat(), 'pipe': pipe(), 'house0': house(2, 18), 'house1': house(5, 25), 'townbridge': townbridge(), 'coins': coins(),
-    'sword': sword(), 'crane': crane(), 'palisade': palisade(), 'obelisk': obelisk(), 'graves': graves(), 'candles': candles(), 'ribs': ribs(), 'skull': skull(), 'roots': roots(), 'mask': mask(), 'stairs': stairs(), 'icepillar': icepillar(), 'crystals0': crystals(4), 'crystals1': crystals(11), 'frozen': frozen(), 'icearch': icearch()}, 'dante')
+    'sword': sword(), 'crane': crane(), 'palisade': palisade(), 'obelisk': obelisk(), 'graves': graves(), 'candles': candles(), 'ribs': ribs(), 'skull': skull(), 'roots': roots(), 'mask': mask(), 'stairs': stairs(), 'icepillar': icepillar(), 'crystals0': crystals(4), 'crystals1': crystals(11), 'frozen': frozen(), 'icearch': icearch(),
+    'house2': house(11, 13, roof=1), 'house3': house(17, 30, roof=2), 'palace1': palace(12, 4, 1), 'house0r': wreck(house(2, 18), 4, .55), 'house1r': wreck(house(5, 25), 9, .62), 'house2r': wreck(house(11, 22, roof=1), 21, .4), 'palacer': wreck(palace(), 6, .56), 'palace1r': wreck(palace(12, 3, 0), 15, .36, 3), 'hutr': wreck(hut(), 3, .74, 2, 'wood', .4), 'storer': wreck(store(), 8, .62), 'nicher': wreck(niche(), 12, .66, 2, 'stone', .3),
+    'mausoleumr': wreck(mausoleum(), 5, .7), 'scaffoldr': wreck(scaffold(), 14, .5, 2, 'wood', .3)}, 'dante')
