@@ -10,8 +10,8 @@ for (const s of S) assert(s.wl > s.a - 0.1 && s.wr > s.a - 0.1, 'a wall stands o
 M.obst.forEach((o, k) => { const s = S[near(o)], d = (o[1] - s.z) * s.tx - (o[0] - s.x) * s.tz, L = s.wl + d - o[2], R = s.wr - d - o[2], [m, side] = M.things[k]; assert(Math.abs(side) === 1 ? Math.max(L, R) > 8 : Math.min(L, R) > 8, `thing at ${m}: ${L.toFixed(1)} m on its left, ${R.toFixed(1)} m on its right`); });
 
 // each fall, from a crawl to flat out: one flight, a landing in the shaft before the next bend, no wall, and the car drives on
-for (const lip of lips) for (const v of [18, 25, 33, 40, 48, 56, 62, 68]) { const s = S[lip - 10], c = newCar(T); Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, idx: lip - 10, dist: lip - 10 }); let t = 0, flights = 0, at = 0, was = 0;
-  for (; t < 12; t += H) { step(c, { ...autopilot(c, T), nitro: false }, T, H); if (!c.air && was > 0.4) { flights++; at = (c.idx - lip) * 2; } was = c.air ? c.airT : 0; // (a skip of a few tenths over the crest of the landing slope is no flight)
+for (const lip of lips) for (const v of [18, 25, 33, 40, 48, 56, 62, 68]) { const s = S[lip - 10], c = newCar(T); Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, idx: lip - 10, dist: lip - 10 }); let t = 0, flights = 0, at = 0, was = 0, v0 = 0;
+  for (; t < 12; t += H) { v0 = Math.hypot(c.vx, c.vz); step(c, { ...autopilot(c, T), nitro: false }, T, H); if (!c.air && was > 0.4) { assert(Math.hypot(c.vx, c.vz) > v0 - 0.5, `the landing at ${v} m/s costs speed`); flights++; at = (c.idx - lip) * 2; } was = c.air ? c.airT : 0; // (a skip of a few tenths over the crest of the landing slope is no flight)
     assert(!c.hit, `a wall in the fall at ${v} m/s`); }
   assert(flights === 1 && at > 20 && at < 280 && c.vf > 20, `fall at sample ${lip}, ${v} m/s: ${flights} flights, lands ${at} m further, then ${c.vf} m/s`); }
 

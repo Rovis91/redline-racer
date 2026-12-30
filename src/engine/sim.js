@@ -92,7 +92,7 @@
   }
   // Relief (maps that declare jumps or rollable walls, otherwise none of this applies): the car has a height c.y and a vertical speed c.vy.
   //   It falls at GRAV; the ground catches it and gives it its own vertical speed. Beyond DROOP from the ground (suspension travel) it flies: no steering, no engine, no brakes.
-  //   Landing: beyond LAND0 m/s of impact against the ground, LANDK of speed lost per m/s, up to LANDX (landing on a downhill costs nothing)
+  //   Landing: beyond LAND0 m/s of impact against the ground, LANDK of speed lost per m/s, up to LANDX (landing on a downhill costs nothing). M.softLand: a landing costs no speed at all, however hard
   const GRAV = 9.81, DROOP = 0.1, LAND0 = 6, LANDK = 0.025, LANDX = 0.45;
   // height taken on a wall has a price: climbing costs CLIMB times the energy of the height gained, descending gives it back (an exaggerated gravity along the wall, so it can be felt;
   //   symmetric: with a cost on the climb alone, the slightest tremor of the car on the steep top of the slope drained its speed)
@@ -227,7 +227,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -333,10 +333,10 @@
     c.x += c.vx * dt; c.z += c.vz * dt; c.vf = vf; c.vl = vl;
   }
   // one airborne step: the car keeps its heading and speed, less drag; throttle held, the engine revs freely
-  function flies(c, inp, CARD, dt) {
+  function flies(c, inp, CARD, dt, soft) { // soft (M.softLand): the engine runs light instead, so that its revs climb at the landing; from the red line they fell, which sounded like braking
     const k = 1 - 0.6 * CARD.cd * CARD.area * Math.hypot(c.vx, c.vz) / CARD.mass * dt;
     c.vx *= k; c.vz *= k; c.x += c.vx * dt; c.z += c.vz * dt; c.yaw = 0; c.airT += dt; c.boost = 0; // no nitro in the air
-    if (inp.gas) c.rpm += (CARD.red - c.rpm) * Math.min(1, dt * 6);
+    if (inp.gas) c.rpm += (CARD.red * (soft ? 0.5 : 1) - c.rpm) * Math.min(1, dt * 6);
   }
 
   function step(c, inp, T, dt) {
@@ -345,7 +345,7 @@
     { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
-    if (c.air) flies(c, inp, T.car, dt); else rolling(c, inp, T, dt);
+    if (c.air) flies(c, inp, T.car, dt, T.softLand); else rolling(c, inp, T, dt);
     // position on the track + walls (impossible to cut: a completed lap is always valid)
     let b = c.idx, bd = 1e9;
     // on the plaza you cut where you like: we search for the nearest sample well further ahead
@@ -410,7 +410,7 @@
     if (y > g && (c.airT || !p)) { const was = c.air; c.y = y; c.vy = vy; c.air = y - g > DROOP;
       if (c.air && !was) c.gk = c.hop ? RAMP.gk : T.loft && (c.lo || dv) ? T.loft[1] : T.even ? clamp(Math.hypot(c.vx, c.vz) / T.even[0], T.even[2], 1.3) ** T.even[1] : 1; // M.evenJump: gravity of this flight, lighter for a slow car (c.gk): everyone lands in the same area
       return; } // (on a wall you do not take off: the speed pins the car to it, it follows the surface)
-    if (c.airT) { c.land = vg - vy; const k = c.hop ? 1 : 1 - clamp((c.land - LAND0) * LANDK, 0, LANDX); c.vx *= k; c.vz *= k; c.airT = 0; }
+    if (c.airT) { c.land = vg - vy; const k = c.hop || T.softLand ? 1 : 1 - clamp((c.land - LAND0) * LANDK, 0, LANDX); c.vx *= k; c.vz *= k; c.airT = 0; }
     c.y = g; c.vy = vg; c.air = false; c.hop = 0; if (T.loft) c.lo = dv !== 0; // M.loft (see buildTrack): c.lo, the last ground touched was a crater's
     { const hp = wallFace(s, c.d), dh = hp - (c.hp ?? hp); c.hp = hp; // c.hp: height on the wall at the previous step
       if (dh) { const v2 = c.vx * c.vx + c.vz * c.vz, k = Math.sqrt(Math.max(1, v2 - 2 * GRAV * CLIMB * dh) / Math.max(1, v2)); c.vx *= k; c.vz *= k; } }

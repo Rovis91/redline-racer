@@ -124,7 +124,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     const vu = { cam: Object.assign(new THREE.PerspectiveCamera(70, 1, 0.5, 3000), { layers: Object.assign(new THREE.Layers(), { mask: 1 | 1 << 2 | 1 << 3 }) }), rt, rs, hb, eye: 0, hudC, hg: hudC.getContext('2d'), hudT, w: 480, rw: 480, // w: width of the HUD grid; rw: that of the target (the same without a style)
       self: null, hu: HUM[VIEWS.length], car: null, cth: 0, carY: 0, pitch: 0, roll: 0, // followed car; camera heading, height, pitch and roll smoothed
       lookA: 0, lookP: 0, lookT: 0, // free mouse camera: angle around the car, extra height, delay before it returns
-      hit: 0, bump: 0, land: 0, stun: 0, nit: 0, mg: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, mega boost fade, tunnel fade
+      hit: 0, bump: 0, land: 0, stun: 0, push: 0, surge: 0, nit: 0, mg: 0, lm: 0, rc: 0, ru: 0, climb: 0, // impacts on the followed car during the frame; shake, nitro fade, mega boost fade, tunnel fade
       gear: 0, shiftT: 0, rpm: 0.3, load: 0, spool: 0, up: 0, peak: new Float32Array(EQN), // gear and rpm shown (drivetrain), gauge peaks
       result: null, splitMsg: null, // HUD banners: lap completed, gap to the sector
       n: VIEWS.length, periph: '', inp: null, gas: 0, rev: 0, // player's rank (0 = top); their device ('' = solo: whole keyboard and the retained controller), their input of the frame; revs held on the grid (LAUNCH, sim.js)
@@ -1316,7 +1316,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   function drivetrain(vu, dt, gas) { // gear and revs shown and heard, smoothed per view: in automatic those that go with the speedometer (shownGear in sim.js), in manual those of the physics, which the player shifts
     const car = vu.car, v = Math.hypot(car.vx, car.vz), g = car.manual ? car.gear : shownGear(M, v, vu.gear), up = Math.sign(g - vu.gear); vu.gear = g; // +1 gear up, -1 gear down
     vu.shiftT = up ? 0.25 : Math.max(0, vu.shiftT - dt);
-    let tgt = car.manual ? car.rpm / CARD.red : car.air && gas ? 1 : Math.min(1, Math.max(shownRpm(M, v, g), g === 0 && gas ? 3500 : 0) / CARD.red); // in the air the engine revs freely; in 1st the clutch slips, as in sim.js
+    let tgt = car.manual ? car.rpm / CARD.red : car.air && gas ? M.softLand ? 0.7 * shownRpm(M, v, g) / CARD.red : 1 : Math.min(1, Math.max(shownRpm(M, v, g), g === 0 && gas ? 3500 : 0) / CARD.red); // in the air the engine revs freely; in 1st the clutch slips, as in sim.js
     if (state === 'count') tgt = Math.max(shownRpm(M, 0, 0) / CARD.red, vu.rev * 0.97 + (vu.rev > LAUNCH.hi ? 0.03 * Math.sin(performance.now() / 22) : 0)); // on the grid: the revs of the drag start
     vu.rpm += (tgt - vu.rpm) * Math.min(1, dt * 14); vu.load += ((vu.shiftT > 0 ? 0 : gas) - vu.load) * Math.min(1, dt * 12); vu.spool += ((gas ? vu.rpm : 0) - vu.spool) * Math.min(1, dt * 2.5);
     return up;
@@ -1997,7 +1997,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const beat = SOUND.beat, pulse = SOUND.pulse; // beat synced to the kick
     // smoothed state of each view, before touching the scene: shake, displayed RPM, height and attitude of the followed car, camera heading, nitro and tunnel fades
     for (const vu of VIEWS) { const c = vu.car, [tg, rl] = attitude(c, Math.max(0, SHOWN));
-      if (vu.hit > 8) vu.stun = 0.7; if (vu.land > 7) vu.stun = Math.max(vu.stun, Math.min(0.45, (vu.land - 6) * 0.08)); if (sceneryTick && sceneryTick.jolt && !calm.matches) vu.stun = Math.max(vu.stun, sceneryTick.jolt()); vu.stun -= dt; // a hard landing shakes too; tick.jolt(): so does what the scenery blows up nearby (berlin)
+      if (vu.hit > 8) vu.stun = 0.7; if (vu.land > 7) vu.stun = Math.max(vu.stun, M.softLand ? 0.16 : Math.min(0.45, (vu.land - 6) * 0.08)); if (sceneryTick && sceneryTick.jolt && !calm.matches) vu.stun = Math.max(vu.stun, sceneryTick.jolt()); vu.stun -= dt; if (M.softLand) landed(vu, dt); // a hard landing shakes too; tick.jolt(): so does what the scenery blows up nearby (berlin)
       vu.up = drivetrain(vu, dt, vu.gas);
       { const [df, dr] = tilt(T, c), ax = Math.cos(c.th), az = Math.sin(c.th), q = (df * (c.vx * ax + c.vz * az) + dr * (c.vz * ax - c.vx * az)) * dt; if (q && !c.air) { vu.cy += q; vu.ly += q; } if (M.fallCam && c.air) { vu.cy += c.vy * dt; vu.ly += c.vy * dt; } } vu.carY = rideY(T, c, Math.max(0, SHOWN)); // q: the slope of craters (M.dents, M.bowls), zero on a map without them, added to the two smoothed heights of the camera (cy, ly), which lagged 1.7 m behind a car diving into a crater
       vu.pitch += (tg - vu.pitch) * Math.min(1, dt * 10); vu.roll += (rl - vu.roll) * Math.min(1, dt * 10); // pitch and roll (slope, wall, flight): on their own line, a comment had swallowed them
@@ -2064,6 +2064,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // One view: the camera behind its car (lower, closer and wider-angle with speed), then everything in the scene that depends on who is looking
   // (sky, moon and its shadow, fog, dynamic light, distant lights, rain), its HUD, the scene in its target and the final pass.
   const ORB = new THREE.Color(TH.orb.col), RAYS = 0.25; // RAYS: strength of the light rays (final pass)
+  // M.softLand: the car lands without losing speed, and the view says so: for a second it drops to the ground and widens, as if thrown forward. push: what the landing gives, fading; surge: what the view shows of it, eased in over 0.1 s
+  function landed(vu, dt) {
+    const c = vu.car;
+    if (vu.land > 7) { if (!calm.matches) vu.push = Math.min(1, vu.land / 20); if (!GRAIN) for (let i = 0; i < 14; i++) { const s = i & 1 ? 1 : -1, a = c.th + s * (0.5 + Math.random()), v = 4 + Math.random() * 9; SMOKE.emit(c.x + Math.cos(a) * 1.4, c.y + 0.3, c.z + Math.sin(a) * 1.4, c.vx * 0.8 + Math.cos(a) * v, 0.8 + Math.random() * 2, c.vz * 0.8 + Math.sin(a) * v); } }
+    vu.push *= Math.exp(-dt * 2.6); vu.surge += (vu.push - vu.surge) * Math.min(1, dt * 14);
+  }
   function viewFrame(vu, dt, now) {
     const { cam, car, carY, pitch, roll, lm, cth, stun, lookA, lookP, rainO, splP, splA, splD, inp } = vu, pulse = SOUND.pulse, G = model(car);
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
@@ -2083,13 +2089,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const ky = Math.min(1, dt * (car.air ? 2.5 : 10)), smoothNoise = (k, t) => (vu[k] = Math.abs(t - vu[k]) < 20 ? vu[k] + (t - vu[k]) * ky : t);
     const late = up * sp / 10; // climbing, those heights trail the road by the smoothing's 0.1 s: half a metre and more at speed, and the car hid the road (back: the camera leans back with the slope too)
     const yc = Math.max(smoothNoise('cy', yGround(-3) + late), yAt(car, -3) + 0.8 - (M.camH || 3.2)), yl = smoothNoise('ly', yGround(5) + late); // never under the road at the camera's position
-    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + (COM ? 0.5 : 0) + lookP) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
+    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + (COM ? 0.5 : 0) + lookP - 1.1 * vu.surge) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
     // M.fallCam (a map with a long fall: the Moon's crater jump): in flight the two smoothed heights get the car's vertical speed (views loop: at 30 m/s of fall their 0.4 s of lag left the car 12 m under the frame),
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
     cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide + 3 * nitE + 12 * vu.mg; // the wide angle of the speed effect: the tunnel effect
+    cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide + 3 * nitE + 12 * vu.mg + 14 * vu.surge; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
@@ -2189,7 +2195,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     drawHUD(vu, dt, sp, state === 'race' ? alertCorner(T, car.idx, sp) || (overIce && { iceSurf: overIce }) : 0);
     const U = post.uniforms; U.t.value = (vu.rs || vu.rt).texture; U.h.value = vu.hudT; if (U.dz) U.dz.value = vu.rt.depthTexture; U.px.value.set(AA * KL / vu.rw, AA * KL / RH); post.uniforms.vig.value = 0.2 * nitE + 0.3 * ru; // vignette tightened by the speed effect and nitro; the final pass is shared: its inputs are those of the view
     // speed blur, and chromatic aberration: the speed effect alone. Blur and vignette stay light: they wipe out the edges of the image, where the scrolling is seen (stronger, the image moved less at 160 than at 90)
-    post.uniforms.amt.value = M.steady ? 0.1 * nitE : 0.4 * ru; post.uniforms.ab.value = 0.002 + 0.012 * (M.steady ? 0 : ru) + (stun > 0 ? stun * 0.04 : 0);
+    post.uniforms.amt.value = M.steady ? 0.1 * nitE : 0.4 * ru + 0.35 * vu.surge; post.uniforms.ab.value = 0.002 + 0.012 * (M.steady ? 0 : ru) + (stun > 0 ? stun * 0.04 : 0);
     // drops on the lens (see AIR): rain leaves them, not snow; they slide, then the race wind pulls them up while stretching them, and the speed effect chases them off
     const gt = vu.gt || (vu.gt = Array.from({ length: 8 }, () => ({ x: 0, y: 0, r: 0, a: 0, vitality: 0 }))), ve = Math.min(1, sp * 3.6 / M.dial[1]), chase = vu.ru, pg = NG ? 0 : Math.max(pl, embAt(car.idx));
     for (let i = 0; i < 8; i++) { const g = gt[i], u = U.gt.value[i];
