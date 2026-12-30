@@ -107,7 +107,7 @@ export async function runSuite() { // launched by ?perf: each map in turn; ?perf
   }
 }
 
-// Memory across chaining maps without reloading, as in Tournée: index.html?auto, race mode, then in the console: (await import('./tools/perf.js')).chain()
+// Memory across chaining maps without reloading, as in a cup: index.html?auto, race mode, then in the console: (await import('./tools/perf.js')).chain()
 // Each map in the list is loaded after the previous one (tours times the whole list), drives `images` frames in a race, then we record what the GPU holds (geometries, textures, shaders)
 // and the JS heap (Chrome only; run with --js-flags=--expose-gc for a reading after garbage collection). Healthy: a map's figures are the same on the second pass as on the first.
 // Two views: index.html?auto&players=2 (the number of players written in the address stays from one map to the next); the "vues" column says what was measured.

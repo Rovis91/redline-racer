@@ -1206,7 +1206,7 @@
         hud: { y: '#fff2cc', c: '#8fd0c4', r: '#ff5a3c', backdrop: 'rgba(24,48,46,.9)', edge: { top: 'vine', frame: '#b08a48', round: 1 }, gauge: 'stilts', split: 0, jp: null, over: [null, 'DELTA · 05:40'], heading: ['MEKONG', 'RUSH'] } } });
   }
   id = asked; G.MAP_DEF = G.MAPS.find(m => m.id === id) || G.MAPS[0];
-  // Drafts: maps in the making, played with ?map=<id> only. Outside MAPS: no menu card, no Tournée, no records, no reference lap to keep. A draft moves up into MAPS once its layout is accepted.
+  // Drafts: maps in the making, played with ?map=<id> only. Outside MAPS: no menu card, no cup, no records, no reference lap to keep. A draft moves up into MAPS once its layout is accepted.
   // ROAD TO BERLIN: from the beach of 6 June 1944 to the Brandenburg Gate, one road, 7 km, in a Sherman. Scenery: src/maps/berlin/.
   // The road is written as the plan gives it: legs [length in m, turn in degrees (+ = left), name], then the altitude and the FULL width [m from the start, value]. The curvature of a bend rises over its first fifth and falls over its last one.
   // x = east; z = -north, or the whole map would be mirrored. One control point every 10 m: point k is k × 10 m from the start, 687 = the finish, then the run-out, then the ramp of the landing craft before the start.
@@ -1377,9 +1377,10 @@
       M.prow = 0.35; M.things = THINGS; M.obst = THINGS.map(([m, at, hx, hz]) => { const i = Math.floor(m / STEP), f = m / STEP - i, [p, q] = [M.pts[i], M.pts[i + 1]], u = [0, 1, 2, 3, 4, 5].map(c => p[c] + (q[c] - p[c]) * f), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), d = Math.abs(at) === 1 ? at * (u[at < 0 ? 4 : 5] - hx) : at; return [r(u[0] - dz / l * d), r(u[1] + dx / l * d), hx, hz, r(Math.atan2(dx, dz)), r(u[2])]; }); }
     G.MAP_DEF = [...G.DRAFTS, ...G.MAPS].find(m => m.id === id) || G.MAP_DEF; // MAPS again: the last ones have just joined it
   }
-  // La Tournée runs one day round, from the afternoon to the next noon: its heats in clock order, not menu order. hour: what the clock shows at the heat (demo mode follows the same order)
-  G.EVENING = [['egee', '14:30'], ['roomba', '15:15'], ['rome', '16:00'], ['london', '16:45'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['dante', '02:45'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['mekong', '05:40'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['steam', '07:40'], ['berlin', '10:15'], ['plage', '11:45']]
-    .map(([id, hour]) => Object.assign(G.MAPS.find(m => m.id === id), { hour }));
+  // The Grand Prix cups, which are also how the menus sort the maps: every map in exactly one cup, in the order of its races. label, sub: shown in the menus
+  G.CUPS = [['neon', 'COUPE NÉON', 'LA VILLE ET LA NUIT', ['ville', 'touge', 'canal', 'paris', 'wangan']], ['soleil', 'COUPE SOLEIL', 'MER, JUNGLE ET CHALEUR', ['plage', 'egee', 'mekong', 'chapada', 'volcan']],
+    ['terrain', 'COUPE TOUT-TERRAIN', 'TERRE, NEIGE ET MONTAGNE', ['terre', 'stade', 'barrage', 'piliers', 'givre']], ['histoire', 'COUPE HISTOIRE', 'UN VOYAGE DANS LE TEMPS', ['rome', 'perse', 'steam', 'london', 'berlin']],
+    ['impossible', 'COUPE IMPOSSIBLE', 'DES LIEUX IRRÉELS', ['roomba', 'area51', 'autoroute', 'lune', 'dante']]].map(([id, label, sub, ids]) => ({ id, label, sub, maps: ids.map(i => G.MAPS.find(m => m.id === i)) }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {
     const T = G.MAPS.find(m => m.id === 'touge'), V = G.MAPS.find(m => m.id === q.get('car')) || T, gr = +q.get('grip') || 1, ground = q.get('ground') || 'sec';

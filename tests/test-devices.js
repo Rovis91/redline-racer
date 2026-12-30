@@ -126,7 +126,7 @@ const MENU = { menu: true, home: false, two: false };
     F.down(1, 120, 250); assert(P.touch); press(a, 7, 0.5); P.poll(DRIVE); assert(!P.touch); assert.strictEqual(P.entering('').gas, 0.5, 'the gamepad too');
     F.up(1); assert(!P.touch, 'lifting a finger does not bring the buttons back'); }
   // touch, game.js side: game.js does not load in node, so its touch block runs here alone, on a fake page
-  { const src = require('fs').readFileSync(__dirname + '/../src/engine/game.js', 'utf8'), from = src.indexOf('  // pause menu: [line, action]'), to = src.indexOf('  // main menu: 0 map'); assert(from > 0 && to > from, 'touch block of game.js not found');
+  { const src = require('fs').readFileSync(__dirname + '/../src/engine/game.js', 'utf8'), from = src.indexOf('  // pause menu: [line, action]'), to = src.indexOf('  let outTarget = null, aimT'); assert(from > 0 && to > from, 'touch block of game.js not found');
     const page = () => { const ec = {}, env = { state: 'race', prev: '', psel: 0, manual: false, innerWidth: 800, innerHeight: 400, HH: 400, VIEWS: [{ w: 800 }], PER: { touch: false }, ideal: false, setPref() { }, ROTATE: { hidden: true }, ses: { raceEnd: false }, halt: {}, net: false,
         two: () => false, online: () => env.net, start() { }, zap() { }, boxMesh() { }, labelRadio: () => 'FM', document: { hidden: false, addEventListener() { } }, addEventListener: (ev, f) => { ec[ev] = f; } };
       return { env, ec, ...new Function('env', 'with (env) {' + src.slice(from, to) + '\nreturn { pauseItems, touchFrame }; }')(env) }; };

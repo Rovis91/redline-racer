@@ -13,8 +13,7 @@ require('../src/data/map-assets.js');
     const t = EN[M.id] || M.th.hud.heading; assert(t && t.length === 2 && t.every(l => l), M.id + ' : titre anglais absent');
   }
   for (const id in EN) assert(MAPS.some(M => M.id === id), 'TITLE_EN : unknown map ' + id);
-  assert.deepStrictEqual(EVENING.map(M => M.id).sort(), MAPS.map(M => M.id).sort(), 'NIGHT : each map once in the Tour');
-  assert(EVENING.every((M, i) => /^\d\d:\d\d$/.test(M.hour) && (!i || (M.hour < '12' ? '24' + M.hour : M.hour) > (EVENING[i - 1].hour < '12' ? '24' + EVENING[i - 1].hour : EVENING[i - 1].hour))), 'NIGHT : the hours advance, from evening to morning');
+  assert.deepStrictEqual(CUPS.flatMap(c => c.maps.map(M => M.id)).sort(), MAPS.map(M => M.id).sort(), 'CUPS : each map in exactly one cup, otherwise the menus do not show it');
   console.log('OK  inventory : scenery, gold trace and title of ' + MAPS.length + ' maps'); }
 // th.tun.without: the engine ignores a name it does not know, and draws its own tunnel over the map's scenery; the known names are the ones game.js asks for
 { const known = new Set([...require('fs').readFileSync(require('path').join(__dirname, '../src/engine/game.js'), 'utf8').matchAll(/WITHOUT\.has\('(\w+)'\)/g)].map(m => m[1])); assert(known.size, 'tun.without: no name found in game.js');

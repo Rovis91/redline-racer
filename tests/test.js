@@ -274,7 +274,7 @@ let styleTxt = '';
   styleTxt = `OK  styles: defender ${f1(cov)} m inside before a bend, attacker ${f1(late)} m/s above the plain braking curve, car alongside hit at ${f1(brush)} m/s at most (Détente / Normal / Chaud); first mistake under pressure after ${f1(err)} s (defender / attacker / steady)`;
 }
 
-// ---------- Tournée: scoring 10 / 6 / 3 / 1 per round, grid in reverse order of the overall standings (cars designated by their index: 0 = player, 1 to 3 = map rivals) ----------
+// ---------- tournaments: scoring 10 / 6 / 3 / 1 per round, grid in reverse order of the overall standings (cars designated by their index: 0 = player, 1 to 3 = map rivals) ----------
 {
   // before the first round: everyone at 0, the grid is that of an ordinary race (player last)
   assert.deepStrictEqual(tourAll([0, 0, 0, 0]), { pts: [0, 0, 0, 0], ranking: [0, 3, 2, 1], grid: [3, 0, 1, 2] });
@@ -289,10 +289,10 @@ let styleTxt = '';
   assert.deepStrictEqual(tourAll([0, 0, 0, 0], [1, 2]).pts, [0, 10, 6, 0]);
   // the race starts on the requested grid: 8 m between two places, staggered; without a grid, nothing changes (player last)
   const g = newRace(T, 3, AI_LVL, 0, { grid: m2.grid }).cars, d = newRace(T).cars;
-  assert.deepStrictEqual(g.map(c => c.dist), [-20, -8, -16, -12], 'Tournée grid');
+  assert.deepStrictEqual(g.map(c => c.dist), [-20, -8, -16, -12], 'points grid');
   assert.deepStrictEqual(g.map(c => c.pos), [4, 1, 3, 2]);
   assert.deepStrictEqual(d.map(c => c.dist), [-20, -8, -12, -16], 'default grid');
-  console.log(`OK  Tournée: scoring ${SCORING.join(' / ')}, after two rounds ${m2.pts.join(' / ')} points, grille ${m2.grid.join(' ')}`);
+  console.log(`OK  tournaments: scoring ${SCORING.join(' / ')}, after two rounds ${m2.pts.join(' / ')} points, grille ${m2.grid.join(' ')}`);
 }
 
 // ---------- elimination race: as many laps as cars; at each crossing of the line by the leader from the end of lap 2 on, the last car is out ----------
@@ -601,7 +601,7 @@ console.log(`OK  medal ghost: ${ghostTxt}`);
   console.log(`OK  casse : bourrin ${j.ca.z.map(v => v.toFixed(2)).join('/')}, ${j.ca.pops.reduce((a, b) => a + b, 0)} flat tyre(s), finished in ${(j.ending || j.out).toFixed(0)} s contre ${O.cars[0].ending.toFixed(0)} s without breakage; ${A.td.length} takedown(s)`);
 }
 
-// light damage of a race, an elimination, a Tour round (opt.light): a little top speed and a slight pull, for the rivals too; nobody goes out, everything is new at the next race
+// light damage of a race, an elimination, a cup round (opt.light): a little top speed and a slight pull, for the rivals too; nobody goes out, everything is new at the next race
 {
   const raceCase = light => { const R = newRace(T, 3, AI_LVL, 0, { light }); let t = 0; while (!R.done && t < 400) { const c = R.cars[0]; stepRace(R, { ...autopilot(c, T, 1.05, R.cars), gas: 1, brake: 0 }, H); t += H; } return R; }, state = R => JSON.stringify(R.cars.map(c => [c.x, c.z, c.ending, c.limp, c.pull, c.light]));
   const A = raceCase(true), B = raceCase(true), O = raceCase(false), j = A.cars[0];

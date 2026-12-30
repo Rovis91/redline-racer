@@ -1289,7 +1289,7 @@ registerProcessor('engine', Moteur);`;
     const { state, car, T, r, sp } = e, N = T.n, tun = e.tun || 0, CARD = M.car, t = AC.currentTime, racing = state === 'race', still = state === 'title' || !!e.finished, k = (p, v, tc = 0.04) => setParam(p, v, t, tc);
     EAR.x = car.x || 0; EAR.y = car.y || 0; EAR.z = car.z || 0; EAR.th = car.th || 0; // (the listening bench has no car placed: it is at the origin)
     if (state === 'pause') { for (const v of VX) hush(v, t); for (const v of AU) { k(v.g.gain, 0, 0.05); k(v.wh.gain, 0, 0.05); } k(scrapeG.gain, 0, 0.05); k(windG.gain, 0, 0.05); k(windL.gain, 0, 0.05); k(rainFx.rid.gain, 0, 0.05); k(rainFx.aq.gain, 0, 0.05); if (CH) k(CH.rootPt.gain, 0, 0.05); return; } // paused: the radio carries on, the cars fall silent
-    // still: in the menu and behind the finish board (the standings between two rounds of the Tour) the cars fall silent too, the music and the place go on
+    // still: in the menu and behind the finish board (the standings between two rounds of a cup) the cars fall silent too, the music and the place go on
     if ((state === 'title') !== menu) { if (dk) endMix(); menu = !menu; retune(t + 0.05); tuneG.gain.cancelScheduledValues(t); tuneG.gain.setValueAtTime(0, t); tuneG.gain.linearRampToValueAtTime(lvl(), t + 0.3); } // menu ↔ race: the menu loop gives way to the station
     // one voice per player: alone, the centre one, unchanged; with two, one on each side, created when the second player arrives and removed when they leave (fade, then the sources stop)
     const L = e.cars || (UN[0] = e, UN), duo = L.length > 1; let hit = 0, bump = 0, rub = false; // impacts and scraping: those of any player are heard (the music, however, only takes those of the best-placed one)

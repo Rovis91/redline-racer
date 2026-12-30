@@ -109,7 +109,7 @@ const PROBE = `(() => { const L = window.__live = { f: [], lt: [], h: [] }, raf 
     await asleep(1500); await ev('__g.start()');
     out.push(await record(m, () => ev('!!(__g.race && __g.race.done) || __g.state !== "race" && __g.state !== "count"').catch(() => true)));
   }
-  if (CHAIN) { // every map without reloading, as in Tournée; each switch is part of the measurement (the player sees it)
+  if (CHAIN) { // every map without reloading, as in a cup; each switch is part of the measurement (the player sees it)
     if (!maps.length) { await cmd('Page.navigate', { url: BASE + '?auto&players=' + J + '&map=' + ids[0] }); for (let i = 0; i < 240 && !(await ev('!!(window.__g && __g.M)').catch(() => false)); i++) await asleep(250); await asleep(1500); }
     for (let k = 1; k <= 2; k++) for (const m of ids) {
       await ev(`(async () => { const av = __g; if (av.M.id !== ${JSON.stringify(m)}) { av.mapDef(${JSON.stringify(m)}); while (window.__g === av) await new Promise(r => setTimeout(r, 50)); } __g.start(); })()`);

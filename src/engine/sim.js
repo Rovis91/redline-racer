@@ -567,7 +567,7 @@
     return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, launch: !!opt.launch, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
   }
 
-  // Championship: all the maps in a row, points at each handle. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
+  // Tournaments (a cup, a Versus series): several maps in a row, points at each race. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
   // tourAll(pts, arrival) : pts = points of each car before the round, arrival = indices of the cars in finishing order (empty: nothing has been run yet). Pure function, returns
   //   pts (points after the round), ranking (indices, from leader to last; on a tie the player ahead, then the slowest rival) and grid (grid[i] = starting place of car i, 0 = pole:
   //   the reverse of the ranking, to pass to newRace as opt.grid). At zero everywhere, it is the grid of an ordinary race.
@@ -704,7 +704,7 @@
     const [dx, dz, l] = blowFrom(c, vx0, vz0), fx = Math.cos(c.th), fz = Math.sin(c.th), lx = (dx * fx + dz * fz) / l, lz = (dz * fx - dx * fz) / l, type = vo > c.hit ? 'vehicle' : 'intoWall';
     wear(K.z, K.z0, lx, lz, f, type, broken); return { f, lx, lz, type };
   }
-  // Light damage of a race, an elimination or a Tour round (opt.light): c.limp = share of the top speed lost, c.pull = steering toward the side of the hard front corner hits. It is repaired with the next race, and never puts a car out
+  // Light damage of a race, an elimination or a cup round (opt.light): c.limp = share of the top speed lost, c.pull = steering toward the side of the hard front corner hits. It is repaired with the next race, and never puts a car out
   const LIGHT = { speed: 0.02, pull: 0.01, step: 0.0025 };
   function lightImpact(R, c, vx0, vz0) { const K = c.light, b = struck(R, c, K, vx0, vz0, false); if (!b) return;
     c.limp = LIGHT.speed * Math.min(1, Math.max(...K.z) / WEAR.cap); if (b.lx > 0 && b.lz * b.lz > 0.2 && b.f > 10) c.pull = clamp(c.pull + LIGHT.step * Math.sign(b.lz), -LIGHT.pull, LIGHT.pull); }
