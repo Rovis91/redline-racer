@@ -1415,7 +1415,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   if (!pref('vpr.modeChosen', '')) { if (pref('vpr7.mode', '') === '"solo"') setPref('vpr7.mode', ''); setPref('vpr.modeChosen', '1'); }
   let mode = CHALLENGE_DEF ? 'solo' : MODES.find(m => pref('vpr7.mode', '') === JSON.stringify(m)) || 'raceCase', race = null; // race: that of the session (ses.race), kept here for drawing; the mode is remembered once for all maps
   // With two players (MODES2) the mode and difficulty have their own keys, vpr7.mode2 and vpr7.diff2: going back to one player restores solo as it was left (see players).
-  // Nothing else is read or written with two players: no record, medal, ghost or trophy; a cup or a series lives as long as the page; a two-player race always has a race object, so the records and the solo Glisse of session.js never go through it.
+  // Nothing else is read or written with two players: no record, medal, ghost or trophy; a cup lives as long as the page; a two-player race always has a race object, so the records and the solo Glisse of session.js never go through it.
   const cacheKey = k => 'vpr7.' + k + (two() ? '2' : ''), duel = () => two() && mode === 'glisse';
   // CASSE: points = finishing place (a car out of use has none) + BROKEN_PTS.td per takedown inflicted
   const BROKEN_PTS = { place: [10, 6, 4, 2], td: 3 }, brokenPts = c => (c.out || !c.ending ? 0 : BROKEN_PTS.place[raceOrder(race).filter(o => o.ending).indexOf(c)] || 0) + c.ca.td * BROKEN_PTS.td;
@@ -1445,14 +1445,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // GLM = [bronze, silver, gold] in points, set by hand per map from the Glisse test driver in test-maps.js over two laps (its score is roughly the bronze). Map without a line here: 8, 16 and 28 points per meter of lap
   const GLT = ses.GLT, GLM = { ville: [20000, 40000, 70000], touge: [20000, 40000, 70000], wangan: [50000, 90000, 140000], paris: [15000, 30000, 55000], canal: [150000, 250000, 350000], stade: [18000, 36000, 60000], givre: [40000, 75000, 120000], terre: [75000, 135000, 200000] }[M.id] || [8, 16, 28].map(k => Math.round(k * T.len / 1000) * 1000);
   const medG = s => GLM.filter(k => s >= k).length;
-  // Tournaments. A cup (mode 'tourAll'): the maps of CUPS[mcup] in order. A Versus series ('raceCase'): vsRaces races on maps picked one by one, or drawn when it starts (vsRandom; window.__draw: it survives the map change).
-  // Points, grid, save and trophy: the session (tn, tnOu, enclosed, trophy). tour() = the tournament the next race belongs to, null for a single race
-  let mcup = 0, vsRaces = 3, vsLaps = 0, vsRandom = false; // vsLaps 0: the laps each map asks for
-  const RACES = [1, 3, 5, 10], rules = () => { mcup = Math.max(0, CUPS.findIndex(c => c.id === pref('vpr10.coupe', ''))); vsRaces = RACES.find(n => n === +pref('vpr10.courses', 3)) || 3; vsLaps = clamp(+pref('vpr10.tours', 0) | 0, 0, 5); vsRandom = pref('vpr10.cartes', '') === 'h'; };
-  const cupTour = i => ({ key: CUPS[i].id + '.' + diff + (two() ? '.' + VIEWS.length : ''), n: CUPS[i].maps.length, saved: !two() }), versus = () => mode === 'raceCase' && !online();
-  const tour = () => mode === 'tourAll' ? cupTour(mcup) : versus() && vsRaces > 1 ? { key: 'versus', n: vsRaces, saved: false } : null;
-  const draws = () => { delete window.__tours.versus; window.__draw = MAPS.map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).slice(0, vsRaces).map(a => a[1]); };
-  const roundMap = () => { const L = mode === 'tourAll' ? CUPS[mcup].maps : versus() && vsRandom ? window.__draw : null, t = tour(); return L && L[t ? ses.tnOu(t).handle : 0] || null; }; // the map the next race is run on, when the player does not pick it
+  // A cup (mode 'tourAll'): the maps of CUPS[mcup] in order. Points, grid, save and trophy: the session (tn, tnOu, enclosed, trophy)
+  let mcup = 0, freeLaps = 0, rivals2 = true; // of a free race: laps (0: those the map asks for), and rivals or not in split screen (alone, a race without rivals is the time trial)
+  const rules = () => { mcup = Math.max(0, CUPS.findIndex(c => c.id === pref('vpr10.coupe', ''))); freeLaps = clamp(+pref('vpr10.tours', 0) | 0, 0, 5); rivals2 = pref('vpr10.ia2', 'o') === 'o'; };
+  const cupTour = i => ({ key: CUPS[i].id + '.' + diff + (two() ? '.' + VIEWS.length : ''), n: CUPS[i].maps.length, saved: !two() }), tour = () => mode === 'tourAll' ? cupTour(mcup) : null;
+  const roundMap = () => mode === 'tourAll' ? CUPS[mcup].maps[ses.tnOu(tour()).handle] : null; // the map of the cup's next race
+  const freeRace = () => mode === 'raceCase' && !online(), rivals = () => VIEWS.length < 4 && (!two() || mode === 'tourAll' || rivals2);
   rules();
   const summary = vu => { const c = vu.car, l = vu.lap0, b = [c.nDrift - l[0], c.nBoost - l[1], c.nWall - l[2]]; vu.lap0 = [c.nDrift, c.nBoost, c.nWall]; return b; }; // slides, nitro boosts and walls of the lap completed by this view's player
 
@@ -1472,7 +1470,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const next = roundMap(); if (next && next !== M) { // the round is run on another map: we go there without reloading, and the race starts on arrival (vpr.go)
       if (!outTarget) { outTarget = next; try { sessionStorage.setItem('vpr.go', 1); } catch (e) { } if (AUTO || ST) changeMap(); else { preparingRace = true; GAME_LOADER.beginRace(outTarget).then(changeMap); } } return; } // (behind the loading screen, as from the menu: built behind the standings, the map froze them for seconds; tnEnd stays in place while the map arrives: a second press of Enter does not recount the round)
     const nj = online() ? NET.n : VIEWS.length; // with two players: two humans at the top of the list and the two fastest rivals, always four cars
-    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), tour: tour(), lapCount: versus() && !M.sprint ? vsLaps : 0 }); // (a road from A to B is run once)
+    race = ses.start({ mode, diff: online() ? clamp(NET.diff, 0, DIFF.length - 1) : diff, nj, ia: isRaceMode(), duel: duel(), tour: tour(), alone: two() && !rivals(), lapCount: freeRace() && !M.sprint ? freeLaps : 0 }); // (a road from A to B is run once)
     fsel = 0;
     cup = false; if (race) race.cars.forEach(c => { c.rl = c.rlT = c.bl = 0; }); // its laps: last lap counted, its time, best lap (see frame)
     if (online()) NET.ready(race); // this player's car first in race.cars, like a player 1; back in a race under way, the laps already timed
@@ -1498,8 +1496,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   let touchPaused = false; // touch in use when the pause opened (touchFrame): the lines do not move under the first finger, nor at the first key
   const pauseItems = () => [['REPRENDRE', () => { state = prev; }], ['RECOMMENCER', start], ['TRAJECTOIRE : ' + (ideal ? 'OUI' : 'NON'), () => { ideal = !ideal; setPref('vpr.trajectoire', ideal ? 'o' : 'n'); }],
     ...(two() ? VIEWS.filter(vu => vu.periph !== 'keyboardRight').map(vu => ['BOÎTE J' + (vu.n + 1) + ' : ' + ((vu.n ? vu.self.manual : manual) ? 'MANUELLE' : 'AUTO'), () => boxMesh(vu.periph, 0)]) : touchPaused ? [] : [['BOÎTE : ' + (manual ? 'MANUELLE' : 'AUTO'), () => boxMesh('', 0)]]),
-    ['RADIO : ' + labelRadio(), zap], ['QUITTER', quits]]; // QUITTER: back to the maps
-  const quits = () => { toMenu(); if (versus() && tour()) mgo = 'kind'; }; // a cup is resumed from its line in the menu; a series left is over
+    ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the maps
   function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; tTraffic = 0; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); mgo = ''; }
   // touch: where a finger drives (null: it taps, as in the menus). Nothing accelerates in portrait, where the page asks to turn the screen
   const touchZones = () => two() || AUTO || demo || ses.raceEnd || (state !== 'race' && state !== 'count') || innerHeight > innerWidth ? null : VIEWS[0].finished ? TZP : TZ;
@@ -1632,45 +1629,44 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     return { c, px, pz };
   })();
   // ---------- menus: menu-ui.js draws them from a model of the screen; the state and the actions stay here ----------
-  // Front page (language), number of players (Solo / Split screen / Online), then the steps of path(): the kind of game, its rules, the cup, the map. Then online lobby, sign-up, pause, finish
-  // (another map in the same mode, or the main menu; in a tournament: the round, then the trophy after the last one).
+  // Front page (language), number of players (Solo / Split screen / Online), then the steps of path(): Grand Prix or free race, its rules, the cup, the map. Then online lobby, sign-up, pause, finish
+  // (another map in the same mode, or the main menu; in a cup: the round, then the trophy after the last one).
   window.__menuTr = tr; const UI = window.__menuUI || (window.__menuUI = MenuUI()); // one canvas for all maps, the text in this map's language
   const ONLINE_V = MAPS[Math.random() * MAPS.length | 0].id; // the online tile shows a random map
   let mstep = 'kind', mrow = 0, mgo = '', uiScreen = ''; // mgo: the step the menu opens on, otherwise landing()
-  const BATTLE = ['broken', 'elim', 'glisse'], kindOf = m => m === 'tourAll' ? 'gp' : m === 'raceCase' ? 'versus' : BATTLE.includes(m) ? 'battle' : 'solo', KIND_MODE = { gp: 'tourAll', solo: 'solo', versus: 'raceCase' }, kinds = () => two() ? ['gp', 'versus', 'battle'] : ['gp', 'solo', 'versus', 'battle'];
-  const MODE_UI = { solo: ['CONTRE-LA-MONTRE', 'TOURS LANCÉS CONTRE TON FANTÔME', 'FANTÔMES BRONZE, ARGENT, OR'], glisse: ['GLISSE', 'DEUX TOURS, CHAQUE DÉRAPAGE PAYE', 'LES MURS CASSENT LA SÉRIE'],
-    raceCase: ['COURSE', 'COURSE À PLUSIEURS PAR CODE', "L'HÔTE CHOISIT LA CARTE ET LANCE"], broken: ['CASSE', 'LES DÉGÂTS COMPTENT', 'POINTS : PLACE + TAKEDOWNS'], elim: ['ÉLIMINATION', 'QUATRE TOURS', 'LE DERNIER SORT À CHAQUE PASSAGE'],
-    gp: ['GRAND PRIX', "LES CINQ COURSES D'UNE COUPE, AUX POINTS", 'UN TROPHÉE PAR COUPE ET PAR DIFFICULTÉ'], versus: ['VERSUS', 'TES CARTES, TES RÈGLES', 'UNE COURSE, OU UNE SÉRIE AUX POINTS'], battle: ['BATAILLE', 'CASSE, ÉLIMINATION OU GLISSE', "LA VITESSE NE SUFFIT PAS"] };
-  const modeUI = m => { const u = MODE_UI[m], grid = two() && (m === 'gp' || m === 'versus'); return { key: { gp: 'tourAll', versus: 'raceCase', battle: 'broken' }[m] || m, name: m === 'glisse' && two() ? 'GLISSE EN DUEL' : u[0], lines: [u[1], grid ? ['2 JOUEURS ET 2 RIVAUX', '3 JOUEURS ET 1 RIVAL', '4 JOUEURS, SANS IA'][VIEWS.length - 2] : u[2]] }; };
-  const modeTo = m => { mode = m; setPref(cacheKey('mode'), JSON.stringify(m)); };
+  const KINDS = ['gp', 'free'], FREE = ['raceCase', 'broken', 'elim', 'glisse'], kindOf = m => m === 'tourAll' ? 'gp' : 'free';
+  const MODE_UI = { gp: ['GRAND PRIX', "LES CINQ COURSES D'UNE COUPE, AUX POINTS", 'UN TROPHÉE PAR COUPE ET PAR DIFFICULTÉ'], free: ['COURSE LIBRE', 'TA CARTE, TES RÉGLAGES', 'AVEC OU SANS IA : COURSE, CASSE, ÉLIMINATION OU GLISSE'],
+    solo: ['CONTRE-LA-MONTRE', 'TOURS LANCÉS CONTRE TON FANTÔME', 'FANTÔMES BRONZE, ARGENT, OR'], glisse: ['GLISSE', 'DEUX TOURS, CHAQUE DÉRAPAGE PAYE', 'LES MURS CASSENT LA SÉRIE'],
+    raceCase: ['COURSE', 'LE PREMIER À LA LIGNE GAGNE', 'DÉPART ARRÊTÉ'], broken: ['CASSE', 'LES DÉGÂTS COMPTENT', 'POINTS : PLACE + TAKEDOWNS'], elim: ['ÉLIMINATION', 'LE DERNIER SORT À CHAQUE PASSAGE', 'QUATRE TOURS'] };
+  const modeUI = m => { const [name, a, b] = MODE_UI[m], n = VIEWS.length; return { key: { gp: 'tourAll', free: 'raceCase' }[m] || m, name: m === 'glisse' && two() ? 'GLISSE EN DUEL' : name,
+    lines: [a, two() && m !== 'glisse' && m !== 'free' ? m !== 'gp' && !rivals() ? n + ' JOUEURS, SANS IA' : ['2 JOUEURS ET 2 RIVAUX', '3 JOUEURS ET 1 RIVAL', '4 JOUEURS, SANS IA'][n - 2] : b] }; };
+  const modeTo = m => { mode = m; setPref(cacheKey('mode'), JSON.stringify(m)); if (m !== 'tourAll') setPref(cacheKey('free'), m); }; // free: the event a free race comes back to after a cup
   const recordOf = id => { let b = 0; try { b = JSON.parse(localStorage.getItem(preOf(MAPS.find(c => c.id === id) || { id }) + 'best')) || 0; } catch (e) { } return b ? fmt(b) : '--'; };
   // the rules: [shown, label, value, change by d]
   const optRows = () => [[two(), 'JOUEURS', () => '' + VIEWS.length, d => { players(2 + (VIEWS.length - 2 + d + 3) % 3); setPref('vpr7.joueurs', VIEWS.length); setPref('vpr7.ecran', VIEWS.length); }], // split screen only: 2, 3 or 4, kept in the preferences
-    [isRaceMode(), 'DIFFICULTÉ', () => DIFF[diff].label, d => { diff = (diff + d + DIFF.length) % DIFF.length; setPref(cacheKey('diff'), diff); }],
-    [versus(), 'COURSES', () => '' + vsRaces, d => { vsRaces = RACES[(RACES.indexOf(vsRaces) + d + RACES.length) % RACES.length]; setPref('vpr10.courses', vsRaces); }],
-    [versus(), 'TOURS', () => vsLaps ? '' + vsLaps : 'AUTO', d => { vsLaps = (vsLaps + d + 6) % 6; setPref('vpr10.tours', vsLaps); }],
-    [versus(), 'CARTES', () => vsRandom ? 'AU HASARD' : 'AU CHOIX', () => { vsRandom = !vsRandom; setPref('vpr10.cartes', vsRandom ? 'h' : ''); }]].filter(r => r[0]);
+    [mode !== 'tourAll' && !online(), 'ÉPREUVE', () => MODE_UI[mode === 'solo' ? 'raceCase' : mode][0], d => modeTo(FREE[(FREE.indexOf(mode === 'solo' ? 'raceCase' : mode) + d + FREE.length) % FREE.length])],
+    [!online() && (two() ? VIEWS.length < 4 && isRaceMode() && mode !== 'tourAll' : mode === 'solo' || mode === 'raceCase'), 'IA', () => mode !== 'solo' && rivals() ? 'OUI' : 'NON', () => { if (two()) { rivals2 = !rivals2; setPref('vpr10.ia2', rivals2 ? 'o' : 'n'); } else modeTo(mode === 'solo' ? 'raceCase' : 'solo'); }],
+    [isRaceMode() && rivals(), 'DIFFICULTÉ', () => DIFF[diff].label, d => { diff = (diff + d + DIFF.length) % DIFF.length; setPref(cacheKey('diff'), diff); }],
+    [freeRace(), 'TOURS', () => freeLaps ? '' + freeLaps : 'AUTO', d => { freeLaps = (freeLaps + d + 6) % 6; setPref('vpr10.tours', freeLaps); }]].filter(r => r[0]);
   // the steps of the menu for the mode chosen; the last one starts the race
-  const path = () => { const k = kindOf(mode); return online() ? ['opts', 'cup', 'pick'] : k === 'gp' ? ['kind', 'opts', 'cup'] : k === 'solo' ? ['kind', 'cup', 'pick'] : k === 'versus' ? vsRandom ? ['kind', 'opts'] : ['kind', 'opts', 'cup', 'pick'] : ['kind', 'setup', ...(optRows().length ? ['opts'] : []), 'cup', 'pick']; };
-  const landing = () => mode === 'tourAll' && !online() ? 'cup' : versus() && vsRandom ? 'opts' : 'pick'; // after a race
+  const path = () => online() ? ['opts', 'cup', 'pick'] : mode === 'tourAll' ? ['kind', 'opts', 'cup'] : ['kind', 'opts', 'cup', 'pick'];
+  const landing = () => mode === 'tourAll' && !online() ? 'cup' : 'pick'; // after a race
   const cupMaps = () => MAPS.includes(HOME) ? CUPS[mcup].maps : [M, ...CUPS[mcup].maps]; // M first: a draft (DRAFTS of maps.js), listed only while it is open
   const target = () => outTarget || HOME, cupOf = () => { const i = CUPS.findIndex(c => c.maps.includes(target())); if (i >= 0) mcup = i; };
   const pickTo = i => { const L = cupMaps(); mrow = (i + L.length) % L.length; outTarget = L[mrow]; window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); }; // the card changes at once; building belongs to START
   const stepTo = s => { mstep = s;
-    if (s === 'kind') mrow = pref(cacheKey('mode'), '') || CHALLENGE_DEF ? Math.max(0, kinds().indexOf(kindOf(mode))) : 0;
-    else if (s === 'setup') mrow = Math.max(0, BATTLE.indexOf(mode)); else if (s === 'opts') mrow = optRows().length; // on the button: pressing Enter over and over leads to a race
+    if (s === 'kind') mrow = pref(cacheKey('mode'), '') || CHALLENGE_DEF ? KINDS.indexOf(kindOf(mode)) : 0;
+    else if (s === 'opts') mrow = optRows().length; // on the button: pressing Enter over and over leads to a race
     else if (s === 'cup') mrow = mcup; else pickTo(Math.max(0, cupMaps().indexOf(target()))); };
   const menuEnter = () => { const s = mgo || landing(); mgo = ''; if (mode !== 'tourAll') cupOf(); stepTo(s); };
   const uiGo = () => { if (!online()) modeTo(mode); const c = roundMap(); if (c) outTarget = c; if (outTarget === M) outTarget = null; start(); };
   function mapsAct(a) {
     if (uiScreen !== 'maps') { menuEnter(); uiScreen = 'maps'; } // a press before the first drawn frame must not act on the previous visit's row
-    const R = mstep === 'opts' ? optRows() : null, n = mstep === 'kind' ? kinds().length : mstep === 'setup' ? BATTLE.length : R ? R.length + 1 : mstep === 'cup' ? CUPS.length : cupMaps().length;
+    const R = mstep === 'opts' ? optRows() : null, n = mstep === 'kind' ? KINDS.length : R ? R.length + 1 : mstep === 'cup' ? CUPS.length : cupMaps().length;
     if (a === 'up' || a === 'down') { const i = (mrow + (a === 'up' ? n - 1 : 1)) % n; if (mstep === 'pick') pickTo(i); else mrow = i; }
     else if (a === 'back') { const s = path()[path().indexOf(mstep) - 1]; if (s) stepTo(s); else { choice = true; csel = two() ? 1 : 0; if (online()) { csel = 2; enl = { sel: 0, typing: '' }; } } }
     else if (a === 'ok') { SOUND.beep(660);
-      if (mstep === 'kind') { const k = kinds()[mrow]; if (kindOf(mode) !== k || k !== 'battle') modeTo(KIND_MODE[k] || BATTLE[0]); if (k === 'gp') rules(); else cupOf(); } // (each kind has its own cup: the last one run, or that of the map chosen)
-      else if (mstep === 'setup') modeTo(BATTLE[mrow]);
-      else if (mstep === 'opts') { if (versus()) draws(); } // new rules, new series
+      if (mstep === 'kind') { if (KINDS[mrow] === 'gp') { modeTo('tourAll'); rules(); } else { const m = pref(cacheKey('free'), ''); if (mode === 'tourAll') modeTo(FREE.includes(m) || m === 'solo' && !two() ? m : 'raceCase'); else modeTo(mode); cupOf(); } } // (a cup and a free race each have their own place in the cups)
       else if (mstep === 'cup') { mcup = mrow; if (mode === 'tourAll') setPref('vpr10.coupe', CUPS[mcup].id); }
       const s = path()[path().indexOf(mstep) + 1]; if (s) stepTo(s); else uiGo(); }
     else if (R && mrow < R.length) { const l = R[mrow][1]; R[mrow][3](a === 'left' ? -1 : 1); mrow = Math.max(0, optRows().findIndex(r => r[1] === l)); }
@@ -1678,9 +1674,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const endUI = () => ses.raceEnd && state === 'race' && !demo && !AUTO; // a finish screen is up (menu-ui.js draws them all). cup: the tournament is over and its trophy is shown
   const mainMenu = () => { toMenu(); choice = true; csel = two() ? 1 : 0; };
   const showCup = () => { cup = true; fsel = 0; tEnd = performance.now(); SOUND.stinger(ses.tnEnd.tier <= 3); };
-  const nextRace = () => { if (roundMap()) { start(); return; } toMenu(); cupOf(); const L = cupMaps(); outTarget = L[(L.indexOf(target()) + 1) % L.length]; }; // a Versus series on maps picked one by one goes through the menu, on the map after this one
-  const endItems = () => cup ? [['CONTINUER', () => toMenu()]] : ses.tnEnd ? ses.tnEnd.finished ? [[mode !== 'tourAll' || ses.tnEnd.tier > 3 ? 'CLASSEMENT FINAL' : 'REMISE DU TROPHÉE', showCup]] : [['COURSE SUIVANTE', nextRace], ['QUITTER', quits]]
-    : guest() ? [['QUITTER LE SALON', quitsLounge]] : online() ? [['REJOUER', () => start()], ['CARTES', () => toMenu()]] : [['NOUVELLE CARTE', () => { if (versus() && vsRandom) { draws(); start(); } else toMenu(); }], ['MENU PRINCIPAL', mainMenu]];
+  const endItems = () => cup ? [['CONTINUER', () => toMenu()]] : ses.tnEnd ? ses.tnEnd.finished ? [[ses.tnEnd.tier > 3 ? 'CLASSEMENT FINAL' : 'REMISE DU TROPHÉE', showCup]] : [['COURSE SUIVANTE', () => start()], ['QUITTER', () => toMenu()]] // (its progress is kept)
+   
+    : guest() ? [['QUITTER LE SALON', quitsLounge]] : online() ? [['REJOUER', () => start()], ['CARTES', () => toMenu()]] : [['NOUVELLE CARTE', () => toMenu()], ['MENU PRINCIPAL', mainMenu]];
   const hostPicks = () => "L'HÔTE CHOISIT LA CARTE ET LANCE" + (PER.touch ? '' : '   ÉCHAP : QUITTER LE SALON'); // a guest's rows are never on: Enter must not leave the room
   const endOk = act => { if (performance.now() - tEnd > 1500) { SOUND.beep(660); act(); } };
   const uiNow = () => AUTO || ST || preparingRace ? '' : ins ? 'seats' : state === 'title' ? home ? 'title' : enl ? 'lobby' : choice ? 'main' : 'maps' : state === 'pause' ? 'pause' : endUI() ? cup ? 'trophy' : ses.tnEnd ? 'round' : 'end' : '';
@@ -1688,14 +1684,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   function uiModel(s) {
     const modeName = mode === 'tourAll' ? CUPS[mcup].label : modeUI(mode).name, ord = n => n + (n === 1 ? 'ER' : 'E');
     if (s === 'title') return { screen: s, lang: language, help: PER.touch ? 'TOUCHE TON DRAPEAU' : '< > LANGUE   ENTRÉE : JOUER', click: i => { const l = i ? 'fr' : 'en'; aMenu = true; if (l === language) homeAct('ok'); else choosesLang(l); } };
-    if (s === 'main') return { screen: s, sel: csel, items: [['SOLO', "COURSES CONTRE L'IA, GLISSE, CHRONO", 'GRAND PRIX, CONTRE-LA-MONTRE, VERSUS OU BATAILLE.'], ['ÉCRAN PARTAGÉ', '2 À 4 JOUEURS SUR CET ÉCRAN', 'GRAND PRIX, VERSUS OU BATAILLE. MANETTES, JOY-CON OU LES DEUX MOITIÉS DU CLAVIER.'], ['EN LIGNE', 'COURSE À PLUSIEURS PAR CODE', 'CRÉE UN SALON ET DONNE LE CODE, OU REJOINS UN AMI.']],
+    if (s === 'main') return { screen: s, sel: csel, items: [['SOLO', "COURSES CONTRE L'IA, GLISSE, CHRONO", 'GRAND PRIX, OU COURSE LIBRE AVEC OU SANS IA.'], ['ÉCRAN PARTAGÉ', '2 À 4 JOUEURS SUR CET ÉCRAN', 'GRAND PRIX OU COURSE LIBRE. MANETTES, JOY-CON OU LES DEUX MOITIÉS DU CLAVIER.'], ['EN LIGNE', 'COURSE À PLUSIEURS PAR CODE', 'CRÉE UN SALON ET DONNE LE CODE, OU REJOINS UN AMI.']],
       videos: [[HOME.id], ['touge', 'canal', 'givre', 'plage'], [ONLINE_V]], click: i => uiSel(csel, i, j => { csel = j; }, () => choiceAct('Enter')), back: () => choiceAct('Escape'), scroll: d => choiceAct(d > 0 ? 'ArrowDown' : 'ArrowUp') };
-    if (s === 'maps') { const k = kindOf(mode), R = optRows(), T0 = tour(), t = T0 && ses.tn(T0), gp = mode === 'tourAll' && !online(), last = path().indexOf(mstep) === path().length - 1;
-      const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DÉFI : ' + fmt(CHALLENGE_DEF.t) + ' À BATTRE' : !gp && t ? 'MANCHE ' + (t.handle + 1) + '/' + T0.n + (two() ? '' : ' · ' + t.pts[0] + ' PTS') : '');
-      const rows = mstep === 'kind' ? kinds().map(modeUI) : mstep === 'setup' ? BATTLE.map(modeUI) : mstep === 'opts' ? R.map(r => [r[1], r[2]()]) : mstep === 'pick' ? cupMaps().map(c => ({ id: c.id, label: c.label, record: recordOf(c.id) }))
+    if (s === 'maps') { const R = optRows(), gp = mode === 'tourAll' && !online(), last = path().indexOf(mstep) === path().length - 1;
+      const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DÉFI : ' + fmt(CHALLENGE_DEF.t) + ' À BATTRE' : '');
+      const rows = mstep === 'kind' ? KINDS.map(modeUI) : mstep === 'opts' ? R.map(r => [r[1], r[2]()]) : mstep === 'pick' ? cupMaps().map(c => ({ id: c.id, label: c.label, record: recordOf(c.id) }))
         : CUPS.map((c, i) => { const w = gp && cupTour(i), p = w && ses.tn(w), r = w && w.saved ? ses.trophy(w.key) : 0; return { ...c, tier: w && w.saved ? r : null, state: p ? 'REPRENDRE : MANCHE ' + (p.handle + 1) + '/' + w.n + (two() ? '' : ' · ' + p.pts[0] + ' PTS') : r ? 'TROPHÉE ' + MEDN[3 - r] : w && w.saved ? 'PAS DE TROPHÉE' : '' }; });
-      return { screen: s, step: mstep, row: mrow, rows, note, map: target().id, mode: modeUI(online() ? 'raceCase' : k === 'battle' ? mode : k), go: last ? 'DÉMARRER' : 'CHOISIR LA COUPE',
-        foot: mstep === 'opts' && versus() ? 'TOURS AUTO : CEUX DE CHAQUE CARTE' : two() ? "RIEN N'EST ENREGISTRÉ" : '',
+      return { screen: s, step: mstep, row: mrow, rows, note, map: target().id, kind: online() ? modeUI('raceCase') : modeUI(kindOf(mode)), mode: modeUI(gp ? 'gp' : mode), go: last ? 'DÉMARRER' : 'CHOISIR LA COUPE',
+        foot: mstep === 'opts' && freeRace() ? 'TOURS AUTO : CEUX DE CHAQUE CARTE' : two() ? "RIEN N'EST ENREGISTRÉ" : '',
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else uiSel(mrow, i, mstep === 'pick' ? pickTo : j => { mrow = j; }, () => mapsAct('ok')); },
         back: () => mapsAct('back'), scroll: d => mapsAct(d > 0 ? 'down' : 'up') }; }
     if (s === 'lobby') { const h = NET.role === 'hostRole', key = c => () => loungeAct(c), m = { screen: s, map: (outTarget || HOME).id, back: key('Escape'), scroll: () => loungeAct('ArrowDown') };
@@ -1712,14 +1708,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       click: i => uiSel(psel, i, j => { psel = j; }, () => P[i][1]()), back: () => { state = prev; }, scroll: d => { psel = (psel + (d > 0 ? 1 : P.length - 1)) % P.length; } }; }
     const me = VIEWS[0].self, ways = endItems(), f = ses.tnEnd, nm = j => j || two() ? pierBuf(race.cars[j])[0] : 'VOUS', human = j => j < race.h, best = 'MEILLEUR TOUR ' + fmt(me.bl), fin = { screen: s, sel: guest() ? -1 : fsel, items: ways.map(w => w[0]), click: i => uiSel(fsel, i, j => { fsel = j; }, () => endOk(ways[i][1])), scroll: () => { fsel = (fsel + 1) % ways.length; } };
     if (s === 'round') { const before = tourAll(f.before).ranking, next = f.finished ? null : roundMap(); // a round closed: the finish and its points, the overall standings, what comes next
-      return { ...fin, t: (performance.now() - tEnd) / 1000, title: 'MANCHE ' + (f.handle + 1) + '/' + f.n + (two() ? '' : ' : ' + ord(me.pos)), sub: (mode === 'tourAll' ? modeName : 'VERSUS') + ' · ' + M.label,
+      return { ...fin, t: (performance.now() - tEnd) / 1000, title: 'MANCHE ' + (f.handle + 1) + '/' + f.n + (two() ? '' : ' : ' + ord(me.pos)), sub: modeName + ' · ' + M.label,
         finish: raceOrder(race).map(c => { const j = race.cars.indexOf(c); return [nm(j), c.ending ? fmt(c.ending) : '--', f.pts[j] - f.before[j], human(j)]; }), overall: f.ranking.map((j, i) => ({ name: nm(j), from: before.indexOf(j), to: i, p0: f.before[j], p1: f.pts[j], me: human(j) })),
-        foot: [f.finished ? 'DERNIÈRE MANCHE COURUE' : next ? 'SUITE : ' + next.label : 'À TOI DE CHOISIR LA CARTE SUIVANTE', two() ? '' : (f.finished ? '' : 'DÉPART ' + ord(f.grid[0] + 1) + ' SUR LA GRILLE   ') + best] }; }
-    if (s === 'trophy') { const gp = mode === 'tourAll', won = f.tier <= 3, hero = f.ranking[f.tier - 1], other = f.ranking[f.tier > 1 ? 0 : 1], gap = Math.abs(f.pts[hero] - f.pts[other]); // its end: the cup of the best player's place, the final standings
-      return { ...fin, tier: f.tier, over: gp ? [modeName, 'TERMINÉE'] : ['VERSUS', 'TERMINÉ'], name: !gp ? ord(f.tier) : won ? 'TROPHÉE ' + MEDN[3 - f.tier] : 'PAS DE TROPHÉE', sub: 'NIVEAU ' + DIFF[diff].label + ' · ' + f.n + ' MANCHES', rows: f.ranking.map(j => [nm(j), f.pts[j], human(j)]),
-        words: [two() ? nm(hero) + ' : ' + ord(f.tier) : [gp ? 'CHAMPION DE LA COUPE' : 'CHAMPION DE LA SÉRIE', 'LA DEUXIÈME MARCHE', 'SUR LE PODIUM', 'AU PIED DU PODIUM'][f.tier - 1], gap + (f.tier > 1 ? ' PTS DERRIÈRE ' : ' PTS DEVANT ') + nm(other)] }; }
+        foot: [f.finished ? 'DERNIÈRE MANCHE COURUE' : 'SUITE : ' + next.label, two() ? '' : (f.finished ? '' : 'DÉPART ' + ord(f.grid[0] + 1) + ' SUR LA GRILLE   ') + best] }; }
+    if (s === 'trophy') { const won = f.tier <= 3, hero = f.ranking[f.tier - 1], other = f.ranking[f.tier > 1 ? 0 : 1], gap = Math.abs(f.pts[hero] - f.pts[other]); // its end: the cup of the best player's place, the final standings
+      return { ...fin, tier: f.tier, over: [modeName, 'TERMINÉE'], name: won ? 'TROPHÉE ' + MEDN[3 - f.tier] : 'PAS DE TROPHÉE', sub: 'NIVEAU ' + DIFF[diff].label + ' · ' + f.n + ' MANCHES', rows: f.ranking.map(j => [nm(j), f.pts[j], human(j)]),
+        words: [two() ? nm(hero) + ' : ' + ord(f.tier) : ['CHAMPION DE LA COUPE', 'LA DEUXIÈME MARCHE', 'SUR LE PODIUM', 'AU PIED DU PODIUM'][f.tier - 1], gap + (f.tier > 1 ? ' PTS DERRIÈRE ' : ' PTS DEVANT ') + nm(other)] }; }
     // end: the standings (or the Glisse score), then where to go next
-    const gl = ses.glEnd, m = { ...fin, sub: M.label + ' · ' + modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : ''), help: online() ? guest() ? hostPicks() : '' : fsel ? 'RETOUR À SOLO / ÉCRAN PARTAGÉ / EN LIGNE' : versus() && vsRandom ? 'MÊME MODE, MÊMES RÉGLAGES, UNE CARTE AU HASARD' : "MÊME MODE, MÊMES RÉGLAGES : CHOISIS LA CARTE ET C'EST PARTI" };
+    const gl = ses.glEnd, m = { ...fin, sub: M.label + ' · ' + modeName + (isRaceMode() && rivals() ? ' · ' + DIFF[diff].label : ''), help: online() ? guest() ? hostPicks() : '' : fsel ? 'RETOUR À SOLO / ÉCRAN PARTAGÉ / EN LIGNE' : "MÊME MODE, MÊMES RÉGLAGES : CHOISIS LA CARTE ET C'EST PARTI" };
     if (race && race.timedOut) { const o = race.cars.slice().sort((a, b) => b.pts - a.pts); return { ...m, title: 'GLISSE EN DUEL', head: ['PLACE', 'SCORE'], rows: o.map(c => [pierBuf(c)[0], Math.round(c.pts) + ' PTS', c === o[0]]) }; }
     if (race) { const o = raceOrder(race), t1 = o[0].ending, mine = c => two() ? c.k < 0 || c.k >= 3 : c === me;
       return { ...m, title: two() ? 'ARRIVÉE' : (me.out ? (race.broken ? "HORS D'USAGE" : 'ÉLIMINÉ') : 'ARRIVÉE') + ' : ' + ord(me.pos), head: ['PLACE', race.broken ? 'POINTS' : 'TEMPS'],

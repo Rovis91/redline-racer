@@ -28,15 +28,14 @@ const server=http.createServer((q,r)=>{const f=path.resolve(root,'.'+decodeURICo
  };
  await key('ArrowRight');await key('ArrowLeft');await key('Enter','!__g.home');await key('Enter',`__g.menu.step==='kind'&&!__g.menu.choice`);
  const cups=await ev('CUPS.map(c=>[c.id,c.maps.map(m=>m.id)])');const initial=await ev('Object.keys(__maps)');assert.deepStrictEqual(initial,['menu'],'The title must not wait for a circuit');
- // every map of every cup, by the way of Versus: kind, rules, cup, map. row(n): down to that line
+ // every map of every cup, by the way of the free race: kind, rules, cup, map. row(n): down to that line
  const row=async n=>{while(await ev('__g.menu.row')!==n)await key('ArrowDown');},opens=async step=>key('Enter',`__g.menu.step==='${step}'`),leaves=async step=>key('Escape',`__g.menu.step==='${step}'`);
- await row(2);await opens('opts');await opens('cup');
+ await row(1);await opens('opts');await opens('cup');
  for(let c=0;c<cups.length;c++){await row(c);await opens('pick');await row(0);const maps=cups[c][1];for(let i=1;i<=maps.length;i++)await key('ArrowDown',`__g.menu.row===${i%maps.length} && __g.menu.id==='${maps[i%maps.length]}'`);await leaves('cup');}
  assert.deepStrictEqual(await ev('Object.keys(__maps)'),initial,'Browsing must not construct another circuit');assert.deepStrictEqual(await ev('Object.keys(__inProgress)'),initial,'Browsing must not queue circuit builds');
  await leaves('opts');await key('ArrowDown','__g.menu.row===0');await key('ArrowRight');await key('ArrowLeft');await leaves('kind');
- // the other kinds of game, then the online room and the split-screen rules
- await row(0);await opens('opts');await opens('cup');await leaves('opts');await leaves('kind');await row(1);await opens('cup');await opens('pick');await leaves('cup');await leaves('kind');
- await row(3);await opens('setup');await row(2);await opens('cup');await leaves('setup');await row(0);await opens('opts');await leaves('setup');await leaves('kind');
+ // the Grand Prix, then the online room and the split-screen rules
+ await row(0);await opens('opts');await opens('cup');await leaves('opts');await leaves('kind');
  await key('Escape','__g.menu.choice');await key('ArrowDown');await key('ArrowDown');await key('Enter','!!__g.enl',false);await key('Escape');await key('ArrowUp');await key('Enter','!__g.menu.choice');await row(0);await opens('opts');await key('ArrowDown','__g.menu.row===0');await key('ArrowRight','__g.views.length===3');await key('ArrowRight','__g.views.length===4');await key('ArrowLeft','__g.views.length===3');await key('ArrowLeft','__g.views.length===2');
  assert.deepStrictEqual(errors,[]);
  const extra=requests.filter(u=>/\/src\/maps\//.test(u)&&!u.includes('/ville/'));assert.deepStrictEqual(extra,[],'A menu choice fetched circuit implementation scripts');
@@ -46,7 +45,7 @@ const server=http.createServer((q,r)=>{const f=path.resolve(root,'.'+decodeURICo
  const shot=await cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(root,'captures/menu-budget.png'),Buffer.from(shot.result.data,'base64'));
  // START is acknowledged by a visible preparation view before any expensive construction.
  await leaves('kind');await key('Escape','__g.menu.choice');await key('ArrowUp');await key('Enter','!__g.menu.choice');
- await row(1);await opens('cup');const at=cups.findIndex(c=>c[1].includes('lune'));await row(at);await opens('pick');await row(cups[at][1].indexOf('lune'));assert.strictEqual(await ev('__g.menu.id'),'lune');
+ await row(1);await opens('opts');await opens('cup');const at=cups.findIndex(c=>c[1].includes('lune'));await row(at);await opens('pick');await row(cups[at][1].indexOf('lune'));assert.strictEqual(await ev('__g.menu.id'),'lune');
  await delay(250);const selectedShot=await cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(root,'captures/menu-selected-lune.png'),Buffer.from(selectedShot.result.data,'base64'));
  await ev(`window.measureMenuTasks=false;window.startResponse=new Promise(resolve=>{window.addEventListener('keydown',function f(e){if(e.code!=='Enter')return;window.removeEventListener('keydown',f,true);const t=performance.now();requestAnimationFrame(function check(){if(!document.getElementById('loading').hidden)requestAnimationFrame(()=>resolve(performance.now()-t));else requestAnimationFrame(check);});},true);});void 0;`);
  await cmd('Input.dispatchKeyEvent',{type:'keyDown',code:'Enter',key:'Enter'});await cmd('Input.dispatchKeyEvent',{type:'keyUp',code:'Enter',key:'Enter'});const ack=await ev('startResponse');assert(ack<=budget,'START acknowledgement exceeds budget');

@@ -567,7 +567,7 @@
     return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, launch: !!opt.launch, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
   }
 
-  // Tournaments (a cup, a Versus series): several maps in a row, points at each race. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
+  // Cups: several maps in a row, points at each race. Cars are designated by their index in R.cars (0 = player, 1.. = rivals of the map: points follow the place in the list, not the name).
   // tourAll(pts, arrival) : pts = points of each car before the round, arrival = indices of the cars in finishing order (empty: nothing has been run yet). Pure function, returns
   //   pts (points after the round), ranking (indices, from leader to last; on a tie the player ahead, then the slowest rival) and grid (grid[i] = starting place of car i, 0 = pole:
   //   the reverse of the ranking, to pass to newRace as opt.grid). At zero everywhere, it is the grid of an ordinary race.

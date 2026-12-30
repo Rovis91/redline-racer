@@ -1,10 +1,10 @@
-// Flow of a game, without rendering, sound or input: start, end of race, points, records, medals, ghost choice, rounds of a cup or of a series. Loaded by the game after sim.js, and by `node test-session.js`.
+// Flow of a game, without rendering, sound or input: start, end of race, points, records, medals, ghost choice, rounds of a cup. Loaded by the game after sim.js, and by `node test-session.js`.
 // game.js draws, plays the sound and reads the devices; it calls the session and reacts to what it returns.
 //   ses = freshSession({ T, mapDef, temp, store, prefs, auto, challenge, ref, med })
 //     store: records of the map, { get(k), set(k, v) } as JSON (the game: localStorage under the map's prefix); prefs: keys common to all maps, { get(k, d), set(k, v) } as text; temp: object common to all maps, for the tournaments that are not kept
 //     ref = lapRef(T) (time and trace of the medals' reference lap); med = [bronze, silver, gold] as multiples of ref.t; challenge = the lap received by link (challengeRead), otherwise null; auto: the autopilot drives, nothing is recorded
-//   ses.start({ mode, diff, nj, ia, duel, tour, lapCount }) creates the race (returned, or null in time trial and in Glisse alone). ia: mode against the BOTS; duel: Glisse for two; nj: number of humans. lapCount: instead of the map's own number of laps.
-//     tour = { key, n, saved }: the race is a round of the tournament key, of n races; saved: its progress and its trophy are kept (a cup alone), otherwise it lives in temp (a cup in split screen, a Versus series)
+//   ses.start({ mode, diff, nj, ia, alone, duel, tour, lapCount }) creates the race (returned, or null in time trial and in Glisse alone). ia: mode against the BOTS; duel: Glisse for two; nj: number of humans. alone: no rival, the humans only. lapCount: instead of the map's own number of laps.
+//     tour = { key, n, saved }: the race is a round of the cup key, of n races; saved: its progress and its trophy are kept (one player), otherwise it lives in temp (split screen)
 //   ses.stepSec(car, dt) after each physics step in a race, as long as !ses.raceEnd: returns the step's events (reused object):
 //     arrived = humans arrived at this step (indices), lapRun = result of the completed lap in time attack, ghostRun = the ghost has just reached the next medal, drift = the two Drift laps completed, ending = the race is over for the game
 //   ses.saves(car, y) in time attack each frame: ghost trace and sectors; returns the sector crossed, otherwise null.
@@ -37,10 +37,10 @@
       const TNS = tns(tour); if (ending) delete TNS[tour.key]; else TNS[tour.key] = { handle: t.handle + 1, pts: r.pts }; if (tour.saved) prefs.set(TNK, JSON.stringify(TNS));
       if (ending && tour.saved && tier <= 3 && !AUTO && !(S.trophy(tour.key) && S.trophy(tour.key) <= tier)) prefs.set(TRK, JSON.stringify({ ...trophies(), [tour.key]: tier })); // the autopilot does not win a trophy
     };
-    S.start = ({ mode, diff, nj = 1, ia = false, duel = false, tour = null, lapCount = 0 }) => {
+    S.start = ({ mode, diff, nj = 1, ia = false, alone = false, duel = false, tour = null, lapCount = 0 }) => {
       S.mode = mode; S.diff = diff; S.tour = tour; S.tnEnd = null; const round = tour && S.tn(tour);
       S.race = duel ? G.newRace(T, 2, [], 0, { humans: nj, timedOut: GLT, launch: true }) // two-player Drift: the two players alone on track, the solo time limit for each
-        : ia ? G.newRace(T, lapCount || M.laps || 3, G.AI_LVL.slice(0, 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { diff: G.DIFF[diff], elim: mode === 'elim', broken: mode === 'broken', light: true, grid: round && G.tourAll(round.pts).grid, humans: nj, launch: true }) : null; // two players: always four cars
+        : ia ? G.newRace(T, lapCount || M.laps || 3, G.AI_LVL.slice(0, alone ? 0 : 4 - nj).map(l => l * G.DIFF[diff].k), G.DIFF[diff].el, { diff: G.DIFF[diff], elim: mode === 'elim', broken: mode === 'broken', light: true, grid: round && G.tourAll(round.pts).grid, humans: nj, launch: true }) : null; // with rivals: always four cars
       S.raceEnd = false; S.glEnd = null; finished = []; si = 0; cur = []; recG = []; S.tRace = 0; S.lapN = 1;
       return S.race;
     };

@@ -27,7 +27,7 @@ An arcade racing game in the browser: solo, split screen, or online peer-to-peer
 ## Three layers
 
 - **`sim.js`**: the track, the cars, the rivals, the race and its damage. It runs under Node.
-- **`session.js`**: the flow of a game on top of it: start, finish, points, records, medals, cups and series. Also runs under Node; storage is passed in.
+- **`session.js`**: the flow of a game on top of it: start, finish, points, records, medals, cups. Also runs under Node; storage is passed in.
 - **`game.js`**: draws, plays, reads the inputs, and calls the other two. It is one long function, `launchGame(map)`, cut in sections: search for `// ----------`.
 
 Around them: `network.js` replaces the step of the race when online, `devices.js` gives every input device the same form, `destruction.js` and `damage-*.js` show what breaks.

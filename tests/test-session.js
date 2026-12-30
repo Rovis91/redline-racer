@@ -1,4 +1,4 @@
-// node test-session.js — the course of a game (session.js) without a browser: completed lap and record, Glisse, two humans at the finish, the rounds of a cup and of a series.
+// node test-session.js — the course of a game (session.js) without a browser: completed lap and record, Glisse, two humans at the finish, the rounds of a cup, alone and in split screen.
 // Records and preferences go through plain objects in place of localStorage.
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 require('../src/engine/sim.js'); require('../src/engine/session.js');
@@ -53,6 +53,7 @@ const session = (store = memStore(), prefs = settings(), auto = false, temp = {}
   const S = session(), R = S.start({ mode: 'raceCase', diff: 1, nj: 2, ia: true });
   assert(R.diff === DIFF[1], 'the race must know the difficulty played: the rivals\' aggression follows it');
   assert(R && R.h === 2 && R.cars.length === 4, 'two players: two humans and two rivals');
+  assert.deepStrictEqual([2, 3].map(nj => session().start({ mode: 'elim', diff: 1, nj, ia: true, alone: true })).map(Q => [Q.cars.length, Q.h, Q.laps]), [[2, 2, 2], [3, 3, 3]], 'without rivals: the humans only');
   assert.deepStrictEqual([['raceCase'], ['elim'], ['tourAll'], ['broken']].map(([mode]) => { const Q = session().start({ mode, diff: 1, ia: true }); return Q.light && Q.cars.every(c => c.limp === 0); }), [true, true, true, false], 'light damage: race, elimination and cup; not CASSE');
   for (const c of R.cars) c.manual = true;
   R.cars[1].ending = 50; R.cars[1].pos = 1; let ev = S.stepSec(R.cars[0], H);
@@ -89,12 +90,12 @@ const CUP = { key: 'neon.1', n: 5, saved: true }, finishes = (S, i = 0) => { S.r
   const SA = session(memStore(), settings(), true); SA.start({ ...round, tour: { ...CUP, n: 1 } }); finishes(SA); SA.enclosed();
   assert(SA.tnEnd.finished && SA.trophy(CUP.key) === 0, 'autopilot: no trophy');
 }
-// ---------- a series, or a cup in split screen: kept in temp only, the best human counts ----------
+// ---------- a cup in split screen: kept in temp only, the best human counts ----------
 {
-  const prefs = settings(), temp = {}, tour = { key: 'versus', n: 2, saved: false }, go = { mode: 'raceCase', diff: 1, nj: 2, ia: true, tour }, S = session(memStore(), prefs, false, temp);
+  const prefs = settings(), temp = {}, tour = { key: 'neon.1.2', n: 2, saved: false }, go = { mode: 'tourAll', diff: 1, nj: 2, ia: true, tour }, S = session(memStore(), prefs, false, temp);
   assert.deepStrictEqual(S.start(go).cars.map(c => c.pos), session().start({ ...go, tour: null }).cars.map(c => c.pos), 'first round: the grid of an ordinary race, the humans at the back');
-  finishes(S, 1); S.enclosed(); assert(S.tnEnd.tier === 1 && S.tnEnd.pts[1] === 10 && !S.tnEnd.finished && temp.versus.handle === 1, 'player 2 wins: first place for the humans');
+  finishes(S, 1); S.enclosed(); assert(S.tnEnd.tier === 1 && S.tnEnd.pts[1] === 10 && !S.tnEnd.finished && temp['neon.1.2'].handle === 1, 'player 2 wins: first place for the humans');
   const S2 = session(memStore(), prefs, false, temp); S2.start(go); finishes(S2, 1); S2.enclosed(); // the second round, on another map
-  assert(S2.tnEnd.finished && S2.tnEnd.pts[1] === 20 && !temp.versus && !Object.keys(prefs.o).length, 'series over: nothing left, nothing saved');
+  assert(S2.tnEnd.finished && S2.tnEnd.pts[1] === 20 && !temp['neon.1.2'] && !Object.keys(prefs.o).length, 'cup over: nothing left, nothing saved');
 }
-console.log('OK  session: time trial (record, sectors, medal ghost), Skid, two humans, cup, series');
+console.log('OK  session: time trial (record, sectors, medal ghost), Skid, two humans, cup alone and in split screen');

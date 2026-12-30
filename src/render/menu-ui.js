@@ -134,7 +134,7 @@
       if (ids.length === 4) { const a = (w >> 1) - 1, b = (h >> 1) - 1; ids.forEach((id, i) => show(id, x + (i % 2) * (w - a), y + (i >> 1) * (h - b), a, b)); } else show(ids[0], x, y, w, h);
       card(x - 5, dy, w + 10, 252 - dy); tx(m.items[m.sel][0], x + 8, dy + 7, 'L', GOLD, { max: w - 12 }); wrap(m.items[m.sel][2], x + 8, dy + 27, IV, w - 16); playOnly(ids);
     }
-    function drawMaps(m) { // one step of the menu on the left (kind of game, battle, rules, cup, map), the video and the card on the right
+    function drawMaps(m) { // one step of the menu on the left (Grand Prix or free race, rules, cup, map), the video and the card on the right
       const L = m.rows, n = L.length, c = L[m.row], cup = m.step === 'cup', pick = m.step === 'pick', md = m.step === 'opts' ? m.mode : c, id = pick ? c.id : cup ? c.maps[((t - stepT) / 3 | 0) % c.maps.length].id : m.map; quiet();
       if (cup || pick) for (const r of L) for (const q of r.maps || [r]) still(q.id); // the frame is never black while scrolling
       const place = (i, p, on) => [Math.round(14 + (on ? 10 : 0) - slide(i, stepT) * 220), 14 + i * p];
@@ -152,7 +152,7 @@
       playOnly([id], pick ? [1, n - 1].map(d => L[(m.row + d) % n].id) : []);
     }
     function drawRules(m) { // the kind of game as a reminder, its rules and the button that goes on
-      const x = 14 - Math.round(slide(0, stepT) * 220); plate(x, 14, 184, 26, false); icon(m.mode.key, x + 13, 21, 1, AM); label(m.mode.name, x + 32, 20, 142, false);
+      const x = 14 - Math.round(slide(0, stepT) * 220); plate(x, 14, 184, 26, false); icon(m.kind.key, x + 13, 21, 1, AM); label(m.kind.name, x + 32, 20, 142, false);
       m.rows.forEach(([l, v], j) => { const on = m.row === j, y = 50 + j * 31; plate(x, y, 184, 26, on); label(l, x + 14, y + 6, 78, on); tx(on ? '< ' + said(v) + ' >' : said(v), x + 176, y + 6, 'T', on ? '#ffffff' : AM, { al: 2, max: 84, raw: 1 }); hit(x, y, 184, 26, j); });
       const j = m.rows.length; button(m.go, x, 58 + j * 31, 184, 30, m.row === j, j);
     }
