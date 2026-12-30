@@ -9,7 +9,7 @@ DANTE.glows = ({ S, N, T, at, D, light }) => { const { edgePt } = PLACERS, hot =
   for (const [m, sg, w, up, , what] of DANTE.SHEETS) if (what === 'lavaDante') for (let y = 3; y < up; y += 11) { const i = at(m), s = S[i], [x, z] = edgePt(s, sg, D[sg > 0 ? 1 : 0][i] - 7); light.add(x, s.y + y, z, hot, 90, null, 1); }
   const s = S[T.seam]; for (const [a, b, y] of [[-34, 40, 20], [34, 40, 20], [0, 36, 45], [-16, 42, 74], [16, 42, 74]]) light.add(s.x + s.tx * b - s.tz * a, s.y + y, s.z + s.tz * b + s.tx * a, cold, 110, null, 0.9); };
 DANTE.life = c => {
-  const { h, S, N, T, M, at, metre, hsh, D } = c, events = DANTE.events(c);
+  const { h, S, N, T, M, at, metre, hsh, D, skins } = c, events = DANTE.events(c);
   const { THREE } = h, { edgePt } = PLACERS, DS = { side: THREE.DoubleSide }, dyn = o => { o.userData.dyn = 1; o.frustumCulled = false; h.scene.add(o); return o; }; let clock = 0;
   // ---------- what fills the voids: [from, to, which sides, metres below the road, what] ----------
   const FILL = [[1125, 1274, [1], 1.8, 'water'], [1484, 1568, [1], 1.8, 'water'], [2230, 2628, [1], 1.8, 'river'], [2498, 2628, [-1], 1.8, 'river'], [3854, 4074, [-1, 1], 2.4, 'lava']], MAT = { water: h.mat('blackWaterDante', { ...DS, c: 0xc0d0b8, gloss: 0.4 }), river: h.mat('blackWaterDante', { ...DS, gloss: 0.4 }), lava: h.mat('lavaDante', { ...DS, emis: 1 }) }, idx = new Map(S.map((s, i) => [s, i]));
@@ -22,9 +22,8 @@ DANTE.life = c => {
 
   // ---------- the cloths of the wind: torn strips under each frame, each swings from its top ----------
   const strips = []; for (const [k, m] of DANTE.MASTS.entries()) { const s = S[at(m)], a = h.across(s); for (let j = 0; j < 9; j++) { const u = (j + 0.5) / 9, d = -s.wl + (s.wl + s.wr) * u, len = 7 + 5 * Math.abs(u - 0.5) * 2 + 3 * hsh(k, j); if (hsh(j, k + 4) < 0.2) continue; const [x, z] = edgePt(s, 1, d); strips.push([x, s.y + 22, z, a, 2.6 + 2 * hsh(k + 8, j), Math.min(len, 13), hsh(j, k) * 6.28]); } } // their foot stays 9 m above the road
-  const rag = new THREE.PlaneGeometry(1, 1, 3, 4), RP = rag.attributes.position; for (let i = 0; i < RP.count; i++) { const y = RP.getY(i) - 0.5; RP.setXYZ(i, RP.getX(i) * (1 + 0.25 * y), y - (y < -0.95 ? 0.14 * Math.abs(Math.sin(i * 2.3)) : 0), 0.12 * Math.sin(-y * 5)); } rag.computeVertexNormals();
-  const cloth = dyn(new THREE.InstancedMesh(rag, h.mat('clothSteam', { ...DS, c: 0xe4dcd0 }), strips.length)), O = new THREE.Object3D(); O.rotation.order = 'YXZ';
-  const wind = () => { strips.forEach(([x, y, z, a, w, l, p], i) => { O.position.set(x, y, z); O.rotation.set(-0.28 - 0.16 * Math.sin(clock * 1.7 + p) - 0.07 * Math.sin(clock * 4.3 + p * 3), a, 0.05 * Math.sin(clock * 2.1 + p * 2)); O.scale.set(w, l, l); O.updateMatrix(); cloth.setMatrixAt(i, O.matrix); }); cloth.instanceMatrix.needsUpdate = true; }; wind();
+  const cloth = dyn(new THREE.InstancedMesh(SHAPES.bannerDante().cloth, skins[1].cloth, strips.length)), O = new THREE.Object3D(); O.rotation.order = 'YXZ';
+  const wind = () => { strips.forEach(([x, y, z, a, w, l, p], i) => { O.position.set(x, y, z); O.rotation.set(-0.28 - 0.16 * Math.sin(clock * 1.7 + p) - 0.07 * Math.sin(clock * 4.3 + p * 3), a, 0.05 * Math.sin(clock * 2.1 + p * 2)); O.scale.set(w / 3, l / 10, l / 10); /* the size of the model */ O.updateMatrix(); cloth.setMatrixAt(i, O.matrix); }); cloth.instanceMatrix.needsUpdate = true; }; wind();
 
   // ---------- Lucifer looks up: light behind the ice ----------
   const breath = []; { const s = S[T.seam]; for (const [a, b, y] of [[-34, 44, 26], [34, 44, 26], [0, 40, 50], [-16, 46, 74], [16, 46, 74]]) breath.push(h.emis(T.seam, s.x + s.tx * b - s.tz * a, s.y + y, s.z + s.tz * b + s.tx * a, 0x9ce4ff, 70, 0.4)); } const calmC = breath.map(l => l.c.clone());

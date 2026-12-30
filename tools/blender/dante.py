@@ -226,8 +226,6 @@ def basalt(seed, w, d, h, r=1.35): # organ pipes on 2w x 2d
             e = 1 - .55 * max(abs(x) / w, abs(y) / d) ** 2; z = h * e * rnd.uniform(.72, 1); K('basalt', lathe([(r * 1.02, -1), (r, z - .15), (r * .8, z), (0, z + rnd.uniform(-.1, .3))], 6, (x, y, 0), PI / 6)); x += r * 1.76
         y += r * 1.52; row += 1
     return K.out()
-def lavafall(): K = Kit(); K('lava', hexa([(-3, -1, 0), (3, -1, 0), (4, 1, 0), (-4, 1, 0), (-1.6, 1, 40), (1.6, 1, 40), (2, 2, 40), (-2, 2, 40)])); K('basalt', shift(split(3, 9, 9, 40, 7, .6), -6, 3), shift(split(4, 9, 9, 36, 7, .6), 6, 3)); return K.out()
-
 def stal(seed, down=0): # stalagmites in 1 x 1 x 1, or stalactites hanging under 0
     rnd = random.Random(seed); L = [(0, 0, .3, 1)] + [(rnd.uniform(-.33, .33), rnd.uniform(-.33, .33), rnd.uniform(.12, .2), rnd.uniform(.3, .62)) for _ in range(3)]; bms = []
     for x, y, r, h in L: bms.append(lathe([(r, -.03), (r * .72, h * .28), (r * .5, h * .45), (r * .3, h * .78), (0, h)], 7, (x, y, 0), rnd.random()))
@@ -362,14 +360,71 @@ def cartlamp(): # the oil lamp of the cart, hung from 0 (the hook at the end of 
 def bevel_(bm, w): o = bevel(bm, w); b = bmesh.new(); b.from_mesh(o.data); return b
 def cartwheel(): K = Kit(); K('iron', tube((0, -.09, 0), (0, .09, 0), .42, .42, 14), tube((0, -.02, 0), (0, .16, 0), .14, .12, 8)); K('steel', [beam((math.cos(a) * .12, .11, math.sin(a) * .12), (math.cos(a) * .37, .11, math.sin(a) * .37), .07) for a in (0, 1.57, 3.14, 4.71)]); return K.out()
 
+# ---------- the start, and what moves in the caves ----------
+def sheet(P, F): bm = bmesh.new(); V = [bm.verts.new(p) for p in P]; [bm.faces.new([V[i] for i in f]) for f in F]; return bm # a skin without thickness
+def sleeve(R, n): # rings [(centre x, y, z), half width, half depth] joined into one skin
+    bm = bmesh.new(); L = [[bm.verts.new((c[0] + math.cos(i / n * math.tau) * w, c[1] + math.sin(i / n * math.tau) * d, c[2])) for i in range(n)] for c, w, d in R]
+    for a, b in zip(L, L[1:]): [bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
+def gantry(): # the headframe over the start line: 21 m clear, 15 high. The painted name, the three lights and the line itself are laid on it by startMineDante
+    K = Kit(); W = (-1, 1); K('stone', [taper((s * 11 - 1.3, s * 11 + 1.3, -1.6, 1.6), -1, (s * 11 - .9, s * 11 + .9, -1.25, 1.25), 1) for s in W])
+    K('wood', [beam((s * 11.3, q, .8), (s * 10.9, q * .8, 11.3), .6) for s in W for q in W], [slab(-12.6, 12.6, q * .8 - .25, q * .8 + .25, 8.65, 9.3) for q in W], slab(-12, 12, -.55, .55, 11.1, 11.6), [beam((s * 5 + q * 1.5, 0, 11.4), (s * 5, 0, 13.7), .4) for s in W for q in W])
+    K('woodDark', [beam((s * 11, 0, 5.4), (s * 8.2, 0, 8.9), .42) for s in W], [beam((s * 11.2, -q * .95, z), (s * 11.05, q * .9, z + 2.6), .28) for s in W for q in W for z in (1.6, 5)], [slab(-9.7, 9.7, -.12, .12, z, z + .5) for z in (9.32, 9.86, 10.4)], [slab(s * 9.5 - .14, s * 9.5 + .14, -.3, .3, 9.2, 11.1) for s in W])
+    K('iron', [slab(-2.7, 2.7, q * .8 - .15, q * .8 + .15, 7.3, 8.5) for q in W], [slab(i * 1.7 - .58, i * 1.7 + .58, min(q * .9, q * 1.35), max(q * .9, q * 1.35), 8.38, 8.46) for q in W for i in (-1, 0, 1)], [slab(x - .08, x + .08, q * .8 - .08, q * .8 + .08, 8.4, 8.8) for x in (-2.2, 2.2) for q in W], [slab(s * 11 - .55, s * 11 + .55, -1.3, 1.3, z, z + .2) for s in W for z in (4.6, 8.4)])
+    for s in W: # the two sheaves the ropes of the cages run over
+        P = [(s * 5 + math.cos(a) * 1.2, 0, 13.7 + math.sin(a) * 1.2) for a in [i * math.tau / 8 for i in range(8)]]; K('iron', [beam(a, b, .22) for a, b in zip(P, P[1:] + P[:1])], [beam(P[i], P[i + 4], .12) for i in range(4)], tube((s * 5, -.4, 13.7), (s * 5, .4, 13.7), .2, .2, 6)); K('rope', beam((s * 6.2, 0, 13.7), (s * 11.4, 0, 9.3), .09))
+        K('iron', beam((s * 6.4, -1.15, 8.7), (s * 6.4, -1.15, 8.1), .06), slab(s * 6.4 - .28, s * 6.4 + .28, -1.43, -.87, 8.02, 8.12)); K('lamp', slab(s * 6.4 - .2, s * 6.4 + .2, -1.35, -.95, 7.4, 8.02))
+    return K.out()
+def banner(): # hangs from 0, 3 wide, 10 long: a strip of cloth in folds, its foot torn; the wind swings it from its top
+    X, Z = 5, 6; P = []
+    for j in range(Z + 1):
+        for i in range(X + 1): u = i / X - .5; t = j / Z; P.append((u * 3 * (1 - .2 * t), -.5 * math.sin(t * 5) - .16 * (i % 2), -10 * t + (.0 if j < Z else (.0, 1.7, .5, 2.2, .3, 1.1)[i])))
+    F = [(k, k + 1, k + X + 2, k + X + 1) for j in range(Z) for i in range(X) for k in (j * (X + 1) + i,) if (i, j) != (3, 4)]
+    K = Kit(); K('cloth', sheet(P, F)); return K.out()
+def soul(): # a shade in the wind, 4 m from hood to tail, looking towards -y: empty hood, arms held out, a shroud that ends in tatters
+    K = Kit(); K('cloth', sleeve([((0, .3, 1.95), .05, .04), ((0, .1, 1.8), .24, .26), ((0, -.02, 1.45), .3, .3), ((0, .08, 1.15), .24, .2), ((0, .1, .9), .56, .26), ((0, .3, .1), .46, .3), ((0, .8, -.9), .3, .22), ((0, 1.6, -1.7), .1, .06)], 7), [sleeve([((s * .46, .05, .85), .13, .13), ((s * .62, -.45, .55), .15, .13), ((s * .5, -1.05, .62), .05, .05)], 5) for s in (-1, 1)], [sheet([(s * .3, .5, -.3), (s * .18, .95, -1), (s * .62, 1.7, -1.5)], [(0, 1, 2)]) for s in (-1, 1)])
+    K('dark', ball(.2, (.85, .5, 1.15), (0, -.24, 1.47), sub=1)); return K.out()
+def bat(): # 2.3 m across the wings, x forward: ears, body, two wings of three fingers; the game beats them by its height
+    K = Kit(); K('horn', ball(.17, (2, 1, .9), (-.05, 0, 0), sub=1), ball(.12, (1.1, 1, 1), (.32, 0, .05), sub=1), [tube((.34, s * .07, .12), (.36, s * .11, .3), .05, .01, 3) for s in (-1, 1)])
+    for s in (-1, 1): K('membrane', sheet([(.2, s * .1, .02), (.36, s * .55, .24), (.02, s * 1.16, .12), (-.2, s * .86, .1), (-.34, s * .82, .06), (-.16, s * .52, .1), (-.42, s * .4, .02), (-.22, s * .08, 0)], [(1, 2, 3), (1, 3, 4, 5), (1, 5, 6), (0, 1, 6, 7)]))
+    return K.out()
+def arrow(): # 2.8 m, flying towards -y: a shaft, three feathers, a head wrapped in burning tow
+    K = Kit(); K('wood', tube((0, 1.3, 0), (0, -1.2, 0), .06, .06, 4)); K('cloth', [sheet([(0, 1.3, 0), (math.cos(a) * .24, 1.4, math.sin(a) * .24), (math.cos(a) * .2, .95, math.sin(a) * .2), (0, .75, 0)], [(0, 1, 2, 3)]) for a in (1.57, 3.67, 5.76)]); K('iron', tube((0, -1.2, 0), (0, -1.75, 0), .13, .01, 4)); K('lamp', tube((0, -1.35, 0), (0, -.95, 0), .1, .34, 5), tube((0, -.95, 0), (0, .15, .08), .34, .01, 5)); return K.out()
+def coin(): K = Kit(); K('gold', lathe([(0, -.02), (.2, -.02), (.21, -.04), (.28, -.04), (.28, .04), (.21, .04), (.2, .02), (0, .02)], 8)); return K.out() # .56 m across, a raised rim
+def chip(seed): # a broken stone in 1 x 1 x 1 round its centre, for what falls from the vault
+    rnd = random.Random(seed); P = [Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized() * rnd.uniform(.42, .5) for _ in range(11)]; return [('rock', bake(obj(hull(P)), ('TRIANGULATE', {})))]
+
+def seen(P, name): # the faces nobody can see are left out: inside another volume of the model, or a hand from another surface (30 cm for the panes of a window, which are thin slabs laid on a wall). What shines keeps its own, scenery-dante-light.js measures it
+    if name.startswith(('rock', 'stone')): return P # the game weighs the loose ones by their closed volume
+    V, F = [], []
+    for _, o in P: k = len(V); V += [v.co.copy() for v in o.data.vertices]; F += [[k + i for i in t.vertices] for t in o.data.polygons]
+    from mathutils.bvhtree import BVHTree; tree = BVHTree.FromPolygons(V, F); D = [Vector(d).normalized() for d in ((.31, .52, .8), (-.7, .2, .33), (.1, -.83, .41), (.5, .3, -.72), (-.4, -.35, -.6))]
+    def inside(p): # out of five directions, four meet the back of a face first
+        n = 0
+        for d in D: h = tree.ray_cast(p, d); n += h[0] is not None and h[1].dot(d) > 0
+        return n >= 4
+    L = []
+    for z, o in P:
+        pane = z in ('ember', 'dark') and name.startswith(('house', 'palace', 'crypt', 'store', 'hut', 'mausoleum'))
+        if not pane and z in ('ember', 'dark', 'lamp', 'glow', 'gill', 'lava', 'cloth', 'membrane'): L.append((z, o)); continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); out = []
+        for f in bm.faces:
+            c = f.calc_center_median(); T = [c] + [c.lerp(v.co, t) for v in f.verts for t in (.55, .93)] + [c.lerp((a.co + b.co) / 2, .9) for a, b in [e.verts for e in f.edges]]
+            if pane and 2 * f.calc_area() / max(e.calc_length() for e in f.edges) < .26: out.append(f); continue # its edge, behind the stone of the opening
+            if all(inside(p + f.normal * .004) or tree.ray_cast(p + f.normal * .004, f.normal, .3 if pane else .03)[0] for p in T): out.append(f)
+        bmesh.ops.delete(bm, geom=out, context='FACES')
+        if bm.faces: L.append((z, bake(obj(bm))))
+    return L
+
 B = lambda r, s, at, n: (r, s, at, n)
-export({'timber': timber(), 'trestle': trestle(), 'winch': winch(), 'hut': hut(), 'cartload': cartload(), 'crates': crates(), 'lantern': lantern(), 'brazier': brazier(), 'icelamp': icelamp(),
+export({k: seen(v, k) for k, v in {'timber': timber(), 'trestle': trestle(), 'winch': winch(), 'hut': hut(), 'cartload': cartload(), 'crates': crates(), 'lantern': lantern(), 'brazier': brazier(), 'icelamp': icelamp(),
     'rib': rib(), 'naverib': naverib(), 'navebay': navebay(), 'pillar': pillar(), 'giant': giant(), 'gate': gate(), 'statue': statue(), 'palace': palace(), 'crypt': palace(12, 2, 0), 'niche': niche(), 'pierbay': pierbay(), 'arcade': arcade(), 'ruin': ruin(), 'tower': ruin(40, 8, 10, 6),
     'drain': drain(), 'valve': valve(), 'noria': noria(), 'noriawheel': wheel_(), 'barge': barge(), 'store': store(), 'hoard': hoard(), 'kiosk': kiosk(), 'vein': vein(), 'tomb': tomb(), 'mausoleum': mausoleum(), 'altar': altar(), 'stele': stele(),
-    'deadtree0': deadtree(3), 'deadtree1': deadtree(8, 26), 'basalt0': basalt(1, 7, 10, 24), 'basalt1': basalt(5, 4, 6, 17), 'lavafall': lavafall(),
+    'deadtree0': deadtree(3), 'deadtree1': deadtree(8, 26), 'basalt0': basalt(1, 7, 10, 24), 'basalt1': basalt(5, 4, 6, 17), 
     'rock0': [('rock', outcrop(3, [B(1, (1, .9, 1.1), (0, 0, 0), 9), B(.5, (1, 1, .8), (.9, .3, 0), 7)]))], 'rock1': [('rock', outcrop(9, [B(1, (1.3, .8, .8), (0, 0, 0), 9), B(.45, (1, 1, .9), (-1, .4, 0), 7), B(.3, (1, 1, 1), (.9, -.5, 0), 6)]))], 'rock2': [('rock', outcrop(17, [B(1, (.8, .8, 1.5), (0, 0, 0), 10), B(.6, (1, 1, .7), (.6, .6, 0), 7)]))],
     'stone_up0': stal(1), 'stone_up1': stal(6), 'stone_down0': stal(3, 1), 'stone_down1': stal(12, 1), 'iceblock0': iceblock(2, 10, 14, 16), 'iceblock1': iceblock(7, 9, 13, 14), 'serac0': serac(4), 'serac1': serac(15), 'icefall': icefall(), 'lucifer': lucifer(), 'cart': cart(), 'cartwheel': cartwheel(), 'cartlamp': cartlamp(),
     'prop': prop(), 'heap': heap(), 'scaffold': scaffold(), 'gangway': gangway(), 'cage': cage(), 'column': column(), 'lovers': lovers(), 'drape': drape(), 'shroom0': shroom(3, 17, 9), 'shroom1': shroom(8, 12, 8), 'vat': vat(), 'pipe': pipe(), 'house0': house(2, 18), 'house1': house(5, 25), 'townbridge': townbridge(), 'coins': coins(),
     'sword': sword(), 'crane': crane(), 'palisade': palisade(), 'obelisk': obelisk(), 'graves': graves(), 'candles': candles(), 'ribs': ribs(), 'skull': skull(), 'roots': roots(), 'mask': mask(), 'stairs': stairs(), 'icepillar': icepillar(), 'crystals0': crystals(4), 'crystals1': crystals(11), 'frozen': frozen(), 'icearch': icearch(),
     'house2': house(11, 13, roof=1), 'house3': house(17, 30, roof=2), 'palace1': palace(12, 4, 1), 'house0r': wreck(house(2, 18), 4, .55), 'house1r': wreck(house(5, 25), 9, .62), 'house2r': wreck(house(11, 22, roof=1), 21, .4), 'palacer': wreck(palace(), 6, .56), 'palace1r': wreck(palace(12, 3, 0), 15, .36, 3), 'hutr': wreck(hut(), 3, .74, 2, 'wood', .4), 'storer': wreck(store(), 8, .62), 'nicher': wreck(niche(), 12, .66, 2, 'stone', .3),
-    'mausoleumr': wreck(mausoleum(), 5, .7), 'scaffoldr': wreck(scaffold(), 14, .5, 2, 'wood', .3)}, 'dante')
+    'mausoleumr': wreck(mausoleum(), 5, .7), 'scaffoldr': wreck(scaffold(), 14, .5, 2, 'wood', .3),
+    'gantry': gantry(), 'banner': banner(), 'soul': soul(), 'bat': bat(), 'arrow': arrow(), 'coin': coin(), 'rockchip': chip(4)}.items()}, 'dante')
