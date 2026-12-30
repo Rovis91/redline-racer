@@ -82,7 +82,13 @@
       const [x, zz] = edgePt(s, sd, roadEdge(s, sd) + (z === 8 ? 1.3 : z > 2 ? 0.9 : 0.25)), high = z < 3 ? 3.4 : z < 8 ? 3.4 : 2.4; put(LAMPS[z], z, x, s.y + (voidAt(i, sd > 0 ? 1 : 0) && z > 2 ? 0.4 : 0), zz, travel(s) + (sd > 0 ? 0 : Math.PI)); const l = h.emis(i, x + (s.x - x) * 0.08, s.y + high + 0.7, zz + (s.z - zz) * 0.08, TONES[z][3], 30, 0.5); if (z !== 8) lamps.push(l); } // a lantern has its lamp towards +X, the left of the road once turned
 
     // ---------- the figure in the ice, at the far end of the lake ----------
-    { const s = S[T.seam], k = 66; put('lucifer', 8, s.x + s.tx * k, s.y - 9, s.z + s.tz * k, h.across(s)); for (const [a, b, n, e] of [[-30, 40, 0, 1.5], [29, 42, 1, 1.6], [-12, 34, 1, 0.8], [13, 35, 0, 0.75], [-50, 52, 1, 2], [52, 50, 0, 2]]) put('serac' + n, 8, s.x + s.tx * b - s.tz * a, s.y - 3, s.z + s.tz * b + s.tx * a, h.across(s) + a * 0.02, e); }
+    { const s = S[T.seam], { size: e, far } = DANTE.LUCIFER, put_ = (label, a, b, y, turn, ...e) => put(label, 8, s.x + s.tx * b - s.tz * a, s.y + y, s.z + s.tz * b + s.tx * a, h.across(s) + turn, ...e); put_('lucifer', 0, far, -9 * e, 0, e);
+      for (const [a, b, n, e] of [[-40, 52, 0, 2], [40, 54, 1, 2.1], [-16, 44, 1, 1], [18, 45, 0, 1], [-66, 62, 1, 2.6], [68, 60, 0, 2.6]]) put_('serac' + n, a, b, -3, a * 0.02, e);
+      for (const [a, b, y, sx, sy] of [[34, 78, 72, 1, 1.5], [-34, 78, 72, -1, 1.5], [44, 70, 30, 0.9, 1.1], [-44, 70, 30, -0.9, 1.1]]) put_('chain', a, b, y, 0, sx, sy, 1); // from his shoulders and his wrists up to the vault
+      for (let k = 0; k < 26; k++) { const a = (hsh(k, 61) - 0.5) * 84, b = 8 + 30 * hsh(k, 67); put_('damned' + k % 2, a, b, -0.6, (hsh(k, 71) - 0.5) * 1.2, 0.9 + 0.8 * hsh(k, 73)); } // the traitors, before him, where no cart goes
+      // the nave of the lake: frozen falls from the vault to the floor on both sides, traitors between them
+      for (let i = falls[1].end + 8, k = 0; i < T.seam - 70; i += 34, k++) for (const sg of [-1, 1]) { const q = S[i], r = roadEdge(q, sg), [x, z] = edgePt(q, sg, r + 15), v = hsh(k, sg + 81); put('icepillar', 8, x, q.y - 1, z, v * 6, 2.4 + v, 4.2, 2.4 + v); const [lx, lz] = edgePt(q, sg, r + 3); light.add(lx, q.y + 5, lz, new THREE.Color(0x7cc8f0), 34, null, 0.8);
+        const n = S[Math.min(T.seam, i + 17)], [a, b] = edgePt(n, sg, roadEdge(n, sg) + 3.5); put('damned' + (k + (sg > 0)) % 2, 8, a, n.y - 0.3, b, travel(n) + sg * Q, 1.25 + 0.5 * v); } }
 
     // everything placed: one batch per shape, circle and material; what shines there goes into the light of the map
     const parts = new Map(), O = new THREE.Object3D(), v = new THREE.Vector3(), nm = new THREE.Vector3(), GAIN = { ember: 1.1, lamp: 1.9, glow: 2.3, gill: 0.42, lava: 1.5 };

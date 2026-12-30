@@ -651,6 +651,7 @@
   const oscV = (type, f, lv, d, rate, depth) => { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.connect(gain(lv, d)); o.start(); loops.push(o); if (rate) lfo(rate, depth, o.frequency); };
   const SOUNDS = {
     waterfall: d => { noiseV('lowpass', 420, 0.5, 0.9, d); noiseV('bandpass', 1400, 0.4, 0.35, d, 0.3, 0.3); }, // low rumble and hiss of falling water
+    iceWindDante: d => { noiseV('bandpass', 520, 3, 0.7, d, 0.13, 0.7); noiseV('bandpass', 1150, 7, 0.4, d, 0.21, 0.9); noiseV('lowpass', 160, 0.7, 0.5, d, 0.09, 0.4); }, // the wind over the frozen lake: it moans, in slow gusts
     turbine: d => { const lp = filt('lowpass', 520, 0.7, d); for (const [f, v] of [[50, 0.5], [100, 0.3], [150, 0.14], [300, 0.05]]) oscV('sawtooth', f, v, lp); noiseV('bandpass', 950, 6, 0.12, d); }, // 50 Hz and its harmonics, alternator whine
     transformer: d => { for (const [f, v] of [[100, 0.5], [200, 0.2], [400, 0.06]]) oscV('sine', f, v, d); }, // the hum of a transformer
     train: d => { noiseV('lowpass', 220, 0.7, 0.8, d, 3.2, 0.5); noiseV('bandpass', 2400, 2, 0.1, d, 6.4, 0.9); }, // rolling, rail clatter
@@ -714,6 +715,8 @@
     raven: (t, d) => { const bp = filt('bandpass', 1100, 4, d); for (let i = 0; i < 3; i++) noteL(t + i * 0.34, 0.2, 1, bp, 'sawtooth', 290, 220); },
     stag: (t, d) => { const bp = filt('bandpass', 900, 2, d); noteL(t, 0.25, 0.7, bp, 'sawtooth', 700, 1500); noteL(t + 0.24, 0.7, 0.8, bp, 'sawtooth', 1500, 520); }, // a sika's whistle, rising then falling
     wings: (t, d) => { for (let k = 0; k < 9; k++) gustB(t + k * 0.075 + Math.random() * 0.03, 0.06, 0.9 - k * 0.07, d, 'bandpass', 900 + k * 60, 0.8); }, // pigeons taking off
+    batsDante: (t, d) => { const hp = filt('highpass', 2200, 0.7, d); for (let k = 0; k < 26; k++) { const a = t + 1.7 * (k / 26) + Math.random() * 0.08, f = 4200 + Math.random() * 2600; noteL(a, 0.03 + Math.random() * 0.03, 0.28 * (1 - k / 36), hp, 'triangle', f, f * 0.55); } for (let k = 0; k < 22; k++) gustB(t + k * 0.082 + Math.random() * 0.03, 0.055, 0.8 * (1 - k / 30), d, 'lowpass', 380 + Math.random() * 160); }, // a cloud of bats: thin squeaks that fall, over the soft beat of skin wings
+    luciferDante: (t, d) => { const lp = filt('lowpass', 240, 1, d); noteL(t, 1.9, 0.5, lp, 'sawtooth', 46, 31); noteL(t + 0.05, 1.9, 0.4, lp, 'sawtooth', 49, 33); gustB(t, 1.95, 1.1, d, 'bandpass', 210, 0.7); }, // the breath of the figure in the ice, very low
     flame: (t, d) => { gustB(t, 0.9, 1.4, d, 'lowpass', 700); }, // a flame thrower
     joint: (t, d) => { gustB(t, 0.06, 0.9, d, 'bandpass', 1100, 0.8); noteL(t, 0.08, 0.5, d, 'sine', 150, 95); }, // tyres on a deck expansion joint: dry and mid, to sit above the waterfall's rumble
     whoosh: (t, d) => { gustB(t, 0.16, 0.3, d, 'bandpass', 1700, 0.8); }, // a pole passing very close

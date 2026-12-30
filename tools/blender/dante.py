@@ -339,7 +339,22 @@ def frozen(): # 9 x 9, 15 high: a shade caught upright in a clear block
     K = Kit(); K('ice', taper((-4.4, 4.4, 1.2, 4.4), -1, (-3, 3, 1.2, 3), 14), split(27, 5, 5, 9, 6, .5), [taper((s * 4.4 - .9, s * 4.4 + .5, -4, 4), -1, (s * 3 - .7, s * 3 + .4, -2.4, 3), 12.5) for s in (-1, 1)], hexa([(-4.6, -4, 11), (4.6, -4, 11), (4.4, 4.4, 11.5), (-4.4, 4.4, 11.5), (-2.6, -2.2, 15), (3, -2.4, 14.4), (2.6, 3, 14), (-2.8, 3, 14.6)])); statue_at(K, 0, -.6, .4, 2.1, 'flesh'); K('snow', slab(-4.9, 4.9, -4.9, 4.9, -1, .5), rocks(28, 7, 4.2, 4.2, .5, 1)); return K.out()
 def icearch(): # 54 m clear, 27 under the key: a bridge of ice with its icicles
     rnd = random.Random(33); K = Kit(); A = [(27 * math.cos(a) * 1.05, 28 * math.sin(a)) for a in [i * PI / 12 for i in range(13)]]; R = [3.6, 2.8, 2.3, 2, 1.9, 1.8, 1.7, 1.8, 2, 2.1, 2.4, 3, 3.8]
-    K('ice', [tube((A[i][0], 0, A[i][1] - (2 if i == 0 else 0)), (A[i + 1][0], rnd.uniform(-.4, .4), A[i + 1][1] - (2 if i == 11 else 0)), R[i], R[i + 1], 7) for i in range(12)]); K('iceDark', [lathe([(.7, 0), (.45, -q * .5), (0, -q)][::-1], 6, (x, 0, z)) for x, z, q in [(A[i][0] * .97, A[i][1] - 1.2, rnd.uniform(2, 5)) for i in range(3, 10)] + [((A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2 - 1.2, rnd.uniform(1.5, 4)) for i in range(3, 9)]]); return K.out()
+    K('ice', [tube((A[i][0], 0, A[i][1] - (2 if i == 0 else 0)), (A[i + 1][0], rnd.uniform(-.4, .4), A[i + 1][1] - (2 if i == 11 else 0)), R[i], R[i + 1], 7) for i in range(12)]); K('iceDark', [lathe([(.7, 0), (.45, -q * .5), (0, -q)][::-1], 6, (x, 0, z)) for x, z, q in [(A[i][0] * .97, A[i][1] - 1.2, rnd.uniform(2, 5)) for i in range(3, 10)] + [((A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2 - 1.2, rnd.uniform(1.5, 4)) for i in range(3, 9)]])
+    K('ice', [lathe([(1.7, A[i][1]), (1.1, A[i][1] + (62 - A[i][1]) * .3), (1.7, A[i][1] + (62 - A[i][1]) * .6), (4.6, 62)], 7, (A[i][0], 0, 0), i) for i in (2, 4, 6, 8, 10)]); K('iceDark', [lathe([(.5, A[i][1]), (.45, 40), (1.6, 62)], 6, (A[i][0], .4, 0), i) for i in (3, 5, 7, 9)]) # frozen falls hold it to the vault: their heads are lost in the rock
+    return K.out()
+def damned(seed): # 9 x 6, 8 high: three traitors caught in the lake to the waist, arms up, the ice broken round them
+    rnd = random.Random(seed); K = Kit(); L = []
+    for x, y, s in ((-3, .6, 1), (.4, -1, 1.35), (3.2, .9, .9)):
+        q = rnd.uniform(-.35, .35); B = [tube((0, 0, -1), (q, 0, 3), .95, 1.15, 7), ball(.62, (.9, 1, 1.2), (q * 1.4, -.35, 4.35), sub=1), tube((q, 0, 3), (q * 1.3, -.2, 4), .4, .35, 6)]
+        for e in (-1, 1): a, b = (q + e * 1.05, 0, 2.8), (q + e * rnd.uniform(1.4, 1.9), -.7, 4 + rnd.uniform(-.6, .5)); c = (b[0] - e * rnd.uniform(-.3, .8), -1.1, b[2] + rnd.uniform(1, 1.7)); B += [tube(a, b, .36, .27, 5), tube(b, c, .27, .16, 5)]
+        L += [shift(b, x, y, 0, rnd.uniform(-.5, .5), s) for b in B]
+    K('flesh', L); K('ice', [lean(shift(taper((-1.1, 1.1, -.25, .25), -1, (-.5, .5, -.12, .12), rnd.uniform(1, 2.2)), math.cos(a) * 4.2, math.sin(a) * 2.8, 0, a + 1.57), math.sin(a) * -.35, math.cos(a) * .35) for a in [i * math.tau / 9 + rnd.uniform(-.2, .2) for i in range(9)]]); return K.out()
+def chain(): # 72 across, 62 up, from 0: great links, sagging; they hold the figure in the ice to the vault
+    K = Kit(); N = 13; P = [Vector((72 * i / N, 0, 62 * (i / N) ** 1.6)) for i in range(N + 1)]
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        d = (b - a).normalized(); a, b = a - d * .7, b + d * .7; u = Vector((0, 1, 0)) if i % 2 else Vector((-d.z, 0, d.x)); m = u * 1.35; f = d * 1.2
+        Q = [a, a + f + m, b - f + m, b, b - f - m, a + f - m]; K('iron', [beam(tuple(p), tuple(q), .62) for p, q in zip(Q, Q[1:] + Q[:1])])
+    return K.out()
 
 def lucifer(): # held in the ice to the chest: 84 wide, 100 high, 30 deep, facing -y. Three faces merged in one head, horns broken, bat wings folded forward, arms sunk
     K = Kit(); m = lambda f: [f(s) for s in (-1, 1)]
@@ -356,7 +371,8 @@ def cart(): # the ore cart, x forward (nose at +x), z up; body only: no wheels. 
     K('iron', [tube((-1.5, y, .6), (-2.4, y, .6), .12, .17, 8) for y in (-.45, .45)], [slab(-2.08, -1.96, y - .24, y + .24, .4, .8) for y in (-.45, .45)])
     K('wood', slab(-1.95, -1.55, -.85, .85, 1.72, 1.86), slab(1.9, 2.02, -.7, .7, .75, 1.05)); K('ore', rocks(12, 26, 1.45, .62, .24, .44, 1.62), slab(-1.7, 1.6, -.8, .8, 1.3, 1.62)); K('gold', rocks(14, 6, 1.3, .55, .16, .24, 1.95)); K('iron', beam((1.95, 0, 1.2), (2.05, 0, 2.6), .11), beam((2.05, 0, 2.6), (2.75, 0, 2.86), .1), beam((2.02, 0, 2.05), (2.45, 0, 2.72), .06)); return K.out()
 def cartlamp(): # the oil lamp of the cart, hung from 0 (the hook at the end of its arm): it swings
-    K = Kit(); K('iron', beam((0, 0, 0), (0, 0, -.16), .05), lathe([(0, -.14), (.1, -.16), (.27, -.32), (.27, -.36), (0, -.36)][::-1], 8), lathe([(.24, -.76), (.3, -.8), (.26, -.98), (0, -.98), (0, -.76)][::-1], 8), [beam((math.cos(a) * .24, math.sin(a) * .24, -.78), (math.cos(a) * .24, math.sin(a) * .24, -.34), .035) for a in (.8, 2.37, 3.94, 5.5)]); K('lamp', lathe([(.12, -.36), (.19, -.5), (.2, -.62), (.13, -.77)][::-1], 8)); return K.out()
+    K = Kit(); C = (.8, 2.37, 3.94, 5.5); K('iron', beam((0, 0, 0), (0, 0, -.14), .05), lathe([(0, -.12), (.07, -.14), (.21, -.25), (.21, -.28), (0, -.28)][::-1], 8), lathe([(.2, -.86), (.25, -.9), (.23, -1), (0, -1), (0, -.86)][::-1], 8), [beam((math.cos(a) * .27, math.sin(a) * .27, -.88), (math.cos(a) * .27, math.sin(a) * .27, -.27), .02) for a in C])
+    K('lamp', lathe([(.13, -.28), (.23, -.42), (.25, -.6), (.2, -.78), (.15, -.86)][::-1], 8)); return K.out() # a wide glass in a thin cage: from behind one sees the light, not the iron
 def bevel_(bm, w): o = bevel(bm, w); b = bmesh.new(); b.from_mesh(o.data); return b
 def cartwheel(): K = Kit(); K('iron', tube((0, -.09, 0), (0, .09, 0), .42, .42, 14), tube((0, -.02, 0), (0, .16, 0), .14, .12, 8)); K('steel', [beam((math.cos(a) * .12, .11, math.sin(a) * .12), (math.cos(a) * .37, .11, math.sin(a) * .37), .07) for a in (0, 1.57, 3.14, 4.71)]); return K.out()
 
@@ -427,4 +443,4 @@ export({k: seen(v, k) for k, v in {'timber': timber(), 'trestle': trestle(), 'wi
     'sword': sword(), 'crane': crane(), 'palisade': palisade(), 'obelisk': obelisk(), 'graves': graves(), 'candles': candles(), 'ribs': ribs(), 'skull': skull(), 'roots': roots(), 'mask': mask(), 'stairs': stairs(), 'icepillar': icepillar(), 'crystals0': crystals(4), 'crystals1': crystals(11), 'frozen': frozen(), 'icearch': icearch(),
     'house2': house(11, 13, roof=1), 'house3': house(17, 30, roof=2), 'palace1': palace(12, 4, 1), 'house0r': wreck(house(2, 18), 4, .55), 'house1r': wreck(house(5, 25), 9, .62), 'house2r': wreck(house(11, 22, roof=1), 21, .4), 'palacer': wreck(palace(), 6, .56), 'palace1r': wreck(palace(12, 3, 0), 15, .36, 3), 'hutr': wreck(hut(), 3, .74, 2, 'wood', .4), 'storer': wreck(store(), 8, .62), 'nicher': wreck(niche(), 12, .66, 2, 'stone', .3),
     'mausoleumr': wreck(mausoleum(), 5, .7), 'scaffoldr': wreck(scaffold(), 14, .5, 2, 'wood', .3),
-    'gantry': gantry(), 'banner': banner(), 'soul': soul(), 'bat': bat(), 'arrow': arrow(), 'coin': coin(), 'rockchip': chip(4)}.items()}, 'dante')
+    'gantry': gantry(), 'banner': banner(), 'soul': soul(), 'damned0': damned(3), 'damned1': damned(8), 'chain': chain(), 'bat': bat(), 'arrow': arrow(), 'coin': coin(), 'rockchip': chip(4)}.items()}, 'dante')
