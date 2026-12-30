@@ -59,7 +59,8 @@
       const slopes = []; for (let i = 0; i < N; i++) if (L[i].y === null && L[(i - 1 + N) % N].y !== null) { let n = 0; while (L[(i + n) % N].y === null) n++; slopes.push([i, n]); }
       for (const [i, n] of slopes) { const l = Array.from({ length: n }, (_, k) => S[(i + k) % N]), i0 = (i - 3 + N) % N, c = n + 6, down = s => Math.min(-0.1, (Y(s) > UP - 0.02 ? UP : 0) * K - s.y); // three samples of flat at each end; closed down to the floor on both sides, like the string of a staircase
         h.ribbon(i0, c, s => -s.a, 0.02, s => s.a, 0.02, runner, 32); h.ribbon(i0, c, s => -s.a, down, s => s.a, down, wood);
-        for (const sd of [-1, 1]) { const o = s => sd * s.a, low = s => Math.max(-2, down(s)); h.ribbon(i0, c, o, 1.1, o, low, skirting); h.ribbon(i0, c, o, low, o, down, wood, 12); }
+        const inner = l.findIndex(s => s.x < 9 * K && s.z > -4.95 * K); // before the last bend the inside of the ramp has no skirting board at its foot: one cuts the corner there
+        for (const sd of [-1, 1]) { const o = s => sd * s.a, low = s => Math.max(-2, down(s)), m = sd < 0 && inner > 0 ? inner + 3 : c; h.ribbon(i0, m, o, 1.1, o, low, skirting); h.ribbon(i0, m, o, low, o, down, wood, 12); }
         const rods = kit({ k: 1, foot: 0.01 }); l.forEach((s, k) => { if (k % 3) return; const p = d => [s.x - s.tz * d, s.y + 0.1, s.z + s.tx * d]; rods.tube('chrome', C.brass, [p(-s.a + 0.4), p(s.a - 0.4)], 0.14, 5); }); for (const [z, g] of Object.entries(rods.done())) h.scene.add(new THREE.Mesh(g, SKIN[z])); } // brass stair-rods
 
       // ---------- the levels: a floor in strips that follows the road over it, walnut sides, a skirting board where a wall stands ----------
