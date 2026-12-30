@@ -1,6 +1,6 @@
 # Art style
 
-A late 1990s console racer: low-poly shapes, pixel textures, low resolution, few colours, ordered dithering. Textures and straight shapes are drawn in code; organic shapes are sculpted by script. The values are in `src/engine/game.js` (look) and `src/data/maps.js` (sky, light and colours of each map).
+A late 1990s console racer: low-poly shapes, pixel textures, low resolution, few colours, ordered dithering. Textures are drawn in code; objects are modelled by Blender scripts (`docs/MAKING-A-MAP.md` says what stays in code). The values are in `src/engine/game.js` (look) and `src/data/maps.js` (sky, light and colours of each map).
 
 ## The road comes first
 

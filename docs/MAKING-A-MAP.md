@@ -41,7 +41,9 @@ Three separate things, three kinds of file:
 
 Reuse a shape of another map before drawing a new one.
 
-What is straight (buildings, walls, furniture) is built in code. What is organic or a landmark is sculpted by a Blender script, `tools/blender/<map>.py`, which writes the generated `shapes-<map>-blender.js`, and a second `shapes-` file wraps each model (`SHAPES.sculpt`). Then:
+Every object a player can name is modelled in Blender: vehicles, people, animals, plants, landmarks, but also buildings, furniture and machines. Code builds what depends on the layout or is computed in the game (road, kerbs, walls along the track, ground, relief, water, smoke, lights, motion, placement), and volumes without detail: far silhouettes, and the blocks of a layout not yet validated. Repeated buildings are Blender modules (front, corner, roof) that code assembles. Older maps keep their shapes built in code until they are reworked.
+
+A Blender script, `tools/blender/<map>.py`, writes the generated `shapes-<map>-blender.js`, and a second `shapes-` file wraps each model (`SHAPES.sculpt`). Then:
 
 - give a repeated shape a light version for what stands far from the road;
 - draw every zone of a shape, and give a deep foot to what stands on a slope;
