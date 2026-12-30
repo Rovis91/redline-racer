@@ -47,6 +47,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECT
 - Acoustic drums: Versilian Community Sample Library (CC0).
 - Blows, tyres, nitro and crowds: recordings of the USC sound libraries given by Craig Smith on archive.org (CC0); see `assets/samples/CREDITS.md`.
 - Instruments: FluidR3_GM (CC BY 3.0) and AKWF waveforms (CC0).
+- Music of Roomba Rush and Black Smoke: generated on our own machine with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), then chosen by ear, cut and mastered.
 - Recorded instruments in the packed tracks: samples from jRhodes3d - https://github.com/sfzinstruments/jlearman.jRhodes3d ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), played and mixed); virtuosity_drums, growlybass and black-and-green-guitars by Versilian Studios and Karoryfer Samples, and "80's Power Snare" by YellowTree on Freesound (CC0).
 - Cars have invented names; their specs are inspired by real cars. Tracks, scenery, station names and music are original.
 
