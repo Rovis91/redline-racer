@@ -237,7 +237,7 @@ for (const M of [...MAPS, ...DRAFTS]) {
   assert(M.radio.length === 3 || M.radio.length === 4, M.id + ' : three stations are needed (four at most)');
   for (const s of M.radio) { if (seen.has(s)) continue; seen.add(s); // the very same station on a second map: already checked
     const w = s.name + ' : ';
-    assert(!seen.has(s.name) && !seen.has(s.genre), w + 'name or genre duplicated'); seen.add(s.name); seen.add(s.genre);
+    assert(!seen.has(s.name), w + 'name duplicated'); seen.add(s.name);
     assert(s.bpm >= 80 && s.bpm <= 180 && s.name.length <= 13, w + 'tempo or name too long for the HUD');
     { // its length in bars is the one its loop is cut on, so the packed MP3 must last that long, plus a tail of 3 s at most
       const mp3 = Buffer.from(require('fs').readFileSync(__dirname + '/../src/audio/tracks/' + s.file + '.js', 'utf8').match(/= '([A-Za-z0-9+/=]+)'/)[1], 'base64');

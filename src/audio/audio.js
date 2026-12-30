@@ -13,7 +13,7 @@
   // music editor hooks (editor.html): mute / solo per part, section played in a loop, indicators (until when each part sounds), current section
   const EC = { mute: {}, solo: null, loopSec: null, nowPlaying: {}, sec: '', pause: false, score: false }, playNote = (p, t, d = 0.12) => { EC.nowPlaying[p] = t + d; };
   // Music comes from the MP3s of src/audio/tracks/; EC.score = true (music editor, tools/render-music.js) plays the written scores instead. rec: the record on the turntable, the station's or the menu's
-  const filed = st => st.file && !(EC.score && st.form), rec = () => menu ? menuRec() : ST[station], FILE_VOL = 0.69; // FILE_VOL: the masters share one loudness (tools/music.py), so one level for all
+  const filed = st => st.file && !(EC.score && st.form), rec = () => menu ? MENU : ST[station], FILE_VOL = 0.69; // FILE_VOL: the masters share one loudness (tools/music.py), so one level for all
   const pv = (st, p) => (EC.solo ? EC.solo === p : !EC.mute[p]) ? (st.mx && st.mx[p] != null ? st.mx[p] : 1) : 0; // level of a part: st.mx, set in the editor
   let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
@@ -33,18 +33,8 @@
   const randomStation = () => Math.random() * ST.length | 0;
   let station = randomStation(), S16 = 60 / ST[station].bpm / 4;
 
-  // menu music: one calm track for all maps — same tempo, same chords (Dm7 BbM7 C7 A), same bell melody, same lowland.
-  // Each map only changes its colour: pad and melody (arp) timbre, melody octave (oct), low-pass (lp), level (v, set per bar).
-  // Changing map in the menu no longer reloads the page: mapDef() keeps the song's position and fades in the new colour (quitGame() / reprendre() still serve for reloading).
-  const MENU = { bpm: 80, mel: '0...2...1...3...', CH: [[50, 57, 60, 65], [46, 53, 57, 62], [48, 55, 58, 64], [45, 52, 57, 61]],
-    ville: { v: 1.55, pad: 'choir', arp: 'bell', oct: 0, lp: 3500 },      // chœur sombre, cloches
-    touge: { v: 1.84, pad: 'epFM', arp: 'pluck', oct: 0, lp: 6000 },      // electric piano, plucked strings
-    wangan: { v: 1.46, pad: 'warm', arp: 'pulseArp', oct: 12, lp: 1800 }, // round, muffled pad, octave pulses
-    paris: { v: 1.37, pad: 'strings', arp: 'bell', oct: 12, lp: 8000 },   // clear strings, octave bells
-    canal: { v: 1.35, pad: 'warm', arp: 'epFM', oct: 0, lp: 2600 },       // round pad, electric piano
-  };
-  const menuOf = id => ({ id, file: 'menu-' + id, form: 1, bpm: MENU.bpm, bars: MENU.CH.length }), menuRec = () => menuOf(MENU[M.id] ? M.id : 'ville');
-  let resumed = false; // the track has just been resumed mid-bar: pad and bass come in at once, without waiting for the next bar
+  // menu music: one calm track for all maps, a finished mix. Changing map in the menu keeps the song's position (quitGame() / reprendre() still serve for reloading).
+  const MENU = { file: 'plastic-night', bpm: 112, bars: 48 };
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
     ville: [['highpass', 6000, 0.5, 0.012], ['bandpass', 1400, 0.6, 0.03, 0.13, 0.3], ['lowpass', 110, 0.7, 0.2, 0.07, 0.4]], // pluie, rumeur de ville
@@ -378,7 +368,7 @@
     if (AC && !window.INS && scores.length) return notes().then(() => window.INS && loadRadios(...recent)); // the stations may have changed during the download
     if (!AC) return Promise.resolve(); const j = JSON.stringify(scores), labels = new Set(Object.keys(PATCH).filter(k => PATCH[k].smp && j.includes('"' + k + '"')).map(k => PATCH[k].smp));
     if (radios.length === 1) for (const n of Object.keys(ins)) if (!labels.has(n)) { delete ins[n]; delete insP[n]; }
-    const files = new Set([...radios.flat(), menuRec()].filter(filed).map(x => x.file));
+    const files = new Set([...radios.flat(), MENU].filter(filed).map(x => x.file));
     if (radios.length === 1) for (const n of Object.keys(tracksP)) if (!files.has(n)) { delete tracks[n]; delete tracksP[n]; }
     return Promise.all([...files].map(loadTrack).concat([...labels].filter(n => INS[n]).map(n => insP[n] || (insP[n] = Promise.all(Object.entries(INS[n]).map(([m, b64]) => new Promise(ok => // a decoding already started is awaited, not restarted
       AC.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok))))))));
@@ -465,18 +455,13 @@
   const stinger = (up, v = 1) => AC && (up ? [69, 73, 76, 81, 85] : [69, 64, 60, 57]).forEach((n, i) => osc('square', hz(n), AC.currentTime + i * 0.09, 0.5, 0.12 * v, uiF));
 
   // ---------- sequencer ----------
-  function schedMenu(s, t) {
-    const mn = MENU[M.id] || MENU.ville, bar = s >> 4, q = s % 16, ch = MENU.CH[bar % MENU.CH.length], a = MENU.mel[q];
-    if (q === 0 || resumed) { const n = 16.5 - q; resumed = false; for (const x of ch) tone(mn.pad, hz(x), t, S16 * n, 0.05 * (PATCH[mn.pad].lv || 1), strip.d.in); osc('sine', hz(ch[0] - 24), t, S16 * Math.max(1, n - 2.5), 0.2, duckG); }
-    if (a !== '.') tone(mn.arp, hz(ch[+a] + 12 + mn.oct + (bar & 1 ? 12 : 0)), t, 0.9, 0.05 * (PATCH[mn.arp].lv || 1), strip.a.in);
-  }
   // The sequencer only starts the passes of the track, each on the bar line where the previous one ends (its tail rings on underneath).
   // Silent during the countdown, it starts on GO. Last lap: a semitone higher, hence 6% faster (tempoFile keeps the beat grid on it).
   let track = null, fileIn, counting = false; // track: { file, src the current pass, g, end the step where the next pass starts }
   const step16 = st => 15 / st.bpm / (filed(st) && !menu ? 2 ** (TR / 12) : 1), pace = () => 15 / rec().bpm / S16; // pace: playback rate that keeps the record on the beat grid (last lap, DJ transition)
   function schedFile(st, s, t) {
     if (!tracks[st.file] || counting || (track && track.file === st.file && s < track.end)) return;
-    if (track && track.file !== st.file) stopFile(t, 0.15); // in the menu, another map: same tune, another colour
+    if (track && track.file !== st.file) stopFile(t, 0.15);
     const at = menu ? s % (st.bars * 16) : 0; // the menu tune is picked up where it was
     if (!track) { track = { file: st.file, g: gain(1, fileIn) }; if (menu) { track.g.gain.setValueAtTime(0, t); track.g.gain.setTargetAtTime(1, t, 0.1); } else t0 = t; }
     const src = track.src = AC.createBufferSource(); src.buffer = tracks[st.file]; src.playbackRate.value = pace(); src.connect(track.g); src.start(t, at * S16); track.end = s + st.bars * 16 - at;
@@ -493,7 +478,6 @@
   const DR = {};
   function sched(s, t) {
     const st = rec(); if (filed(st)) return schedFile(st, s, t);
-    if (menu) return schedMenu(s, t);
     const K = kitOf(st); t += (s & 1) * (st.sw || 0) * S16; // swing: the odd sixteenth notes drag
     const bar = s >> 4, q = s % 16, d = drums, fmi = (bar >> 2) % st.form.length, nxt = st.form[(fmi + 1) % st.form.length];
     if ((q === 0 && ((bar & 3) === 0 || mix > 0.5 || ending || boostL)) || (boostL && !bigS && q % 4 === 0)) { const b = !entering && (mix > 0.5 || ending || boostL); if (bigS && !b) exitAt = bar >> 2; bigS = b; } // the nitro is an action: it opens the chorus from the next beat // the hot-sector chorus comes in at the next bar and only restarts at the end of a section: never in the middle of a bar
@@ -581,10 +565,10 @@
     else swF.frequency.setTargetAtTime(sec.lo && !big ? 400 * 30 ** pos : 20000, t, 0.25); // filtered section: the low-pass opens over the course of the section
   }
   const justTune = (n, ok) => ok.has(((n % 12) + 12) % 12) ? n : ok.has(((n - 1) % 12 + 12) % 12) ? n - 1 : n + 1; // note set to the scale and chord of the bar: never a wrong bass note
-  const lvl = () => { const st = rec(); return (menu ? 0.5 : 1) * (filed(st) ? FILE_VOL : menu ? (MENU[M.id] || MENU.ville).v : st.vol == null ? 1 : st.vol); }; // the menu music plays at half its level, behind the first screens; v, vol: levels of the scores
+  const lvl = () => { const st = rec(); return (menu ? 0.5 : 1) * (filed(st) ? FILE_VOL : st.vol == null ? 1 : st.vol); }; // the menu music plays at half its level, behind the first screens; vol: level of a score
   // guitar amp of each part (timbres bus: 'fuzz'): st.fz its attack (1 = the original saturation), st.mx its output level
   function retune(t, retain) { // guard: the editor changes a setting while listening, the sequencer does not restart from the beginning // (re)sets the sequencer, the bus and the mix slices to the station or to the menu loop
-    const st = ST[station], mn = MENU[M.id] || MENU.ville; S16 = menu ? 15 / MENU.bpm : step16(st); if (!retain) { stopFile(t); t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
+    const st = ST[station]; S16 = menu ? 15 / MENU.bpm : step16(st); if (!retain) { stopFile(t); t0 = nextT = t; stp = !menu && drums ? 64 : 0; lastN = lastB = 0; voiceL = null; } // in a race, a station picked up on the fly starts at the first verse, not at the intro
     if (!AC) return;
     // The race themes retain their drum transients; the older stations and the menu loop go through the hard compression they were mixed with. It works on the music alone:
     // on the master, a loud station pulled the engine down with it, by 6 to 15 dB. trim: takes back the gain the compressor adds by itself
@@ -597,21 +581,21 @@
     const e = menu ? [3, 0.5] : st.echo || [3, 0.4], q = menu || filed(st) ? [0, 1000, 0, 0] : st.eq || [0, 1000, 0, 0];
     dly.delayTime.value = Math.min(0.95, S16 * e[0]); dlyFb.gain.value = e[1];
     const dv = menu ? 0 : st.drive || 0; busDry.gain.value = 1 - 0.7 * dv; busDrv.gain.value = 0.45 * dv; // saturation of the whole bus (saturated electro, industrial techno)
-    if (!retain) { swF.frequency.cancelScheduledValues(t); swF.frequency.setValueAtTime(menu ? mn.lp : st.sweep ? 500 : 20000, t); } swF.Q.value = !menu && st.sweep ? 5 : 0.7;
+    if (!retain) { swF.frequency.cancelScheduledValues(t); swF.frequency.setValueAtTime(!menu && st.sweep ? 500 : 20000, t); } swF.Q.value = !menu && st.sweep ? 5 : 0.7;
     eqL.gain.value = q[0]; eqM.frequency.value = q[1]; eqM.gain.value = q[2]; eqH.gain.value = q[3]; // station colour: low, mid, high
     mrevG.gain.value = menu ? 0.6 : st.rev == null ? 0.2 : st.rev; drumRv.gain.value = menu ? 0 : (KIT[st.kit] || KIT.k909).room;
-    const parts = menu ? { d: mn.pad, a: mn.arp } : { b: st.b && st.b.p, d: st.d && st.d[0], c: st.c && st.c.p, g: st.g && st.g.p, a: st.a && st.a.p, l: st.l && st.l.p };
+    const parts = menu ? {} : { b: st.b && st.b.p, d: st.d && st.d[0], c: st.c && st.c.p, g: st.g && st.g.p, a: st.a && st.a.p, l: st.l && st.l.p };
     for (const k in strip) { const P = PATCH[parts[k]] || {}, s = strip[k]; const E = menu ? {} : st, fx = (E.fx && E.fx[k]) || {}, tn = (E.toneFlt && E.toneFlt[k]) || 0; s.pan.pan.value = E.pan && E.pan[k] != null ? E.pan[k] : P.pan || 0; s.lp.frequency.value = tn < 0 ? 20000 * 0.015 ** -tn : 20000; s.hp.frequency.value = tn > 0 ? 20 * 100 ** tn : 20; /* tone: -1 dark (low-pass at 300 Hz) … +1 thin (high-pass at 2 kHz) */ s.fzIn.gain.value = 6 * (menu || st.fz == null ? 1 : st.fz); s.fzOut.gain.value = 0.3 * (!menu && st.mx && st.mx[k] != null ? st.mx[k] : 1); s.rv.gain.value = fx.rv != null ? fx.rv : P.rv || 0; s.ec.gain.value = fx.ec != null ? fx.ec : P.ec || 0; s.ch.gain.value = P.ch || 0; if (!retain) { s.gate.gain.cancelScheduledValues(t); s.gate.gain.setValueAtTime(1, t); } }
   }
   function quitGame() { // map changed from the menu: the music fades quickly; returns where the track is, for reprendre()
     if (!AC || !menu) return null; const t = AC.currentTime; tuneG.gain.cancelScheduledValues(t); tuneG.gain.setTargetAtTime(0, t, 0.03);
     return { stepSec: stp - (nextT - t) / S16, t: Date.now() };
   }
-  function reprendre(m) { // after the reload: same spot in the track, allowing for the time elapsed; the new map's colour opens in 2 s
-    if (!AC || !menu || !m || !(Date.now() - m.t < 8000)) return; const t = AC.currentTime + 0.05, lp = (MENU[M.id] || MENU.ville).lp;
-    stp = Math.max(0, Math.ceil(m.stepSec + (Date.now() - m.t) / 1000 / S16)); nextT = t; t0 = t - stp * S16; resumed = true;
+  function reprendre(m) { // after the reload: same spot in the track, allowing for the time elapsed; the filter opens in 2 s
+    if (!AC || !menu || !m || !(Date.now() - m.t < 8000)) return; const t = AC.currentTime + 0.05;
+    stp = Math.max(0, Math.ceil(m.stepSec + (Date.now() - m.t) / 1000 / S16)); nextT = t; t0 = t - stp * S16;
     tuneG.gain.cancelScheduledValues(t); tuneG.gain.setValueAtTime(0, t); tuneG.gain.linearRampToValueAtTime(lvl(), t + 0.5);
-    swF.frequency.cancelScheduledValues(t); swF.frequency.setValueAtTime(Math.min(lp, 300), t); swF.frequency.exponentialRampToValueAtTime(lp, t + 2);
+    swF.frequency.cancelScheduledValues(t); swF.frequency.setValueAtTime(300, t); swF.frequency.exponentialRampToValueAtTime(20000, t + 2);
   }
   function setStation(i) {
     if (dk) endMix(); mixDone = null;
@@ -629,13 +613,13 @@
     station = (station + 1 + (Math.random() * (ST.length - 1) | 0)) % ST.length;
     if (AC && !menu) { retune(AC.currentTime + 0.05); tuneG.gain.cancelScheduledValues(AC.currentTime); tuneG.gain.setTargetAtTime(lvl(), AC.currentTime, 0.02); }
   }
-  function mapDef(m, i) { // map change (listening bench): stations, ambience and menu colour; i: optional station override
+  function mapDef(m, i) { // map change (listening bench): stations and ambience; i: optional station override
     if (dk ? m === dk.M2 : m === mixDone && i == null) return; // a DJ transition leads there, or has just led there: nothing to redo
     if (dk) endMix(); mixDone = null;
     M = m; ST = M.radio; TH = M.th; station = randomStation(); loadRadios(ST);
     if (i != null) station = clamp(i, 0, ST.length - 1);
     S16 = 60 / ST[station].bpm / 4;
-    if (AC) { retune(AC.currentTime + 0.05, menu); if (menu) swF.frequency.setTargetAtTime((MENU[M.id] || MENU.ville).lp, AC.currentTime, 0.5); buildAmb(); } // in the menu, the shared track keeps playing: only its colour changes
+    if (AC) { retune(AC.currentTime + 0.05, menu); buildAmb(); } // in the menu, the track keeps playing
   }
   mapDef(M);
   // ---------- scenery sound sources (SOUND.spots, SOUND.brief): sounds placed in the place by a map (waterfall, turbine, transformer, train…), heard according to the distance and the side of the listened car ----------
@@ -1437,7 +1421,7 @@ registerProcessor('engine', Moteur);`;
     clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : M.car.engine === 'steam' ? whistle() : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),
     monitor(v) { if (outG) outG.gain.value = OUT * v; }, get vu() { return vu; }, // listening bench gain: no effect on the game
     get vol() { return vol; }, get readyMs() { return readyMs; }, get recordings() { return Promise.all(Object.values(packs)); }, // recordings: those asked for so far, for the renders
-    get stations() { return ST; }, get menus() { return Object.keys(MENU).filter(k => MENU[k].pad).map(menuOf); }, // menus: the menu tunes, for tools/render-music.js
+    get stations() { return ST; }, get menu() { return MENU; },
     get station() { return station; }, get label() { return ST[station].name; }, get fq() { return ST[station].fq; }, get genre() { return ST[station].genre; }, get musicOn() { return musicOn; },
     get beat() { return AC ? Math.max(0, (AC.currentTime - t0) / (4 * S16)) : 0; }, // time elapsed since the start of the station, locked to the kick
     get pulse() { return AC ? Math.exp(-(this.beat % 1) * 5) : 0; },

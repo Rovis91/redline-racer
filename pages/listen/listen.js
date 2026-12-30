@@ -11,7 +11,7 @@
   const raceCase = (o = {}) => Object.assign({ state: 'race', r: 0.85, sp: 68, rpm: 0.6, load: 1, gas: 1, spool: 0.6 }, o);
   const teeth = (x, p) => (x % p) / p; // 0→1 ramp that repeats
   const SC = {
-    menu: ['mus', 'Musique de menu', 'calm loop, colour of the map', ['mus'], 0, () => ({ state: 'title' })],
+    menu: ['mus', 'Musique de menu', 'one calm track for every map', ['mus'], 0, () => ({ state: 'title' })],
     st0: ['mus', '', '', ['mus'], 0, () => music()], st1: ['mus', '', '', ['mus'], 0, () => music()], st2: ['mus', '', '', ['mus'], 0, () => music()], st3: ['mus', '', '', ['mus'], 0, () => music()],
     idleCase: ['motorFam', 'Idle', 'idle, no load', ['motorFam'], 24, () => raceCase({ r: 0, sp: 0, rpm: 0.12, load: 0, gas: 0 })],
     mi: ['motorFam', 'Half speed under load', '4 500 tr/min, plein gaz', ['motorFam'], 11, () => raceCase({ rpm: 0.55 })],
@@ -129,7 +129,9 @@
   // validation: an opinion per track, kept in the browser
   let AV = {}; try { AV = JSON.parse(localStorage.getItem('vpr.avis') || '{}'); } catch (e) { }
   const retain = () => { try { localStorage.setItem('vpr.avis', JSON.stringify(AV)); } catch (e) { } };
-  const tracks = () => MAPS.flatMap(c => [...c.radio.map((r, i) => ({ k: c.id + ':' + i, c, i, label: r.name + ' ' + r.fq, genre: r.genre.toLowerCase() + ' · ' + r.bpm + ' bpm' })), { k: c.id + ':m', c, i: -1, label: 'Musique de menu', genre: 'boucle calme' }]);
+  const ONLY = new URLSearchParams(location.search).get('maps'); // ?maps=a,b: only these maps in the opinions table and the report
+  const EVERY = [...MAPS, ...(window.DRAFTS || [])], LISTED = ONLY ? EVERY.filter(c => ONLY.split(',').includes(c.id)) : MAPS; // drafts are heard only when asked by name
+  const tracks = () => LISTED.flatMap(c => [...c.radio.map((r, i) => ({ k: c.id + ':' + i, c, i, label: r.name + ' ' + r.fq, genre: r.genre.toLowerCase() + ' · ' + r.bpm + ' bpm' })), { k: c.id + ':m', c, i: -1, label: 'Musique de menu', genre: 'city pop' }]);
   let listening = null;
   function opinions() {
     let h = '<table>', mapDef = null;
@@ -137,7 +139,7 @@
       if (p.c !== mapDef) { mapDef = p.c; h += '<tr><td class="c" colspan="4">' + p.c.label + '</td></tr>'; }
       h += '<tr class="' + (listening === p.k ? 'nowPlaying' : '') + '"><td style="white-space:nowrap"><button data-av="' + p.k + '">▶</button>' + (p.i >= 0 ? '<button data-av="' + p.k + '" data-plein="1">▶ plein</button>' : '') + '</td><td><b>' + p.label + '</b><br><small style="color:#a8a8b4">' + p.genre + '</small></td>' +
         '<td style="white-space:nowrap"><button class="ok' + (a.v === 1 ? ' on' : '') + '" data-v="' + p.k + ':1">Validated</button><button class="ko' + (a.v === 0 ? ' on' : '') + '" data-v="' + p.k + ':0">To change</button></td>' +
-        '<td style="width:45%"><input type="text" data-n="' + p.k + '" placeholder="what is wrong, what you want" value="' + (a.n || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></td></tr>'; }
+        '<td style="width:45%;min-width:220px"><input style="width:100%;min-width:200px" type="text" data-n="' + p.k + '" placeholder="what is wrong, what you want" value="' + (a.n || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></td></tr>'; }
     $('opinions').innerHTML = h + '</table>';
   }
   $('opinions').addEventListener('input', e => { const k = e.target.dataset.n; if (k) { (AV[k] = AV[k] || {}).n = e.target.value; retain(); } });
@@ -151,7 +153,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ev) { if (!sound()) return; if (scene !== SC.attempt) playOne('attempt'); trialFam = { type: b.dataset.ev, t: SOUND.ac.currentTime };
       $('whatLine').innerHTML = 'Triggered on the music: <b>' + b.textContent + '</b>'; b.className = 'on'; setTimeout(() => { b.className = ''; }, 600); return; }
-    if (b.dataset.av) { const [id, i] = b.dataset.av.split(':'), c = MAPS.find(x => x.id === id); if (c !== M) { stop(); M = c; SOUND.mapDef(M); }
+    if (b.dataset.av) { const [id, i] = b.dataset.av.split(':'), c = EVERY.find(x => x.id === id); if (c !== M) { stop(); M = c; SOUND.mapDef(M); }
       u.full = !!b.dataset.full; $('full').checked = u.full; listening = b.dataset.av; playOne(i === 'm' ? 'menu' : 'st' + i); buttonSet(); opinions(); return; }
     if (b.dataset.v) { const k = b.dataset.v.slice(0, -2), v = +b.dataset.v.slice(-1); AV[k] = AV[k] || {}; AV[k].v = AV[k].v === v ? undefined : v; retain(); opinions(); return; } if (b.dataset.sc) playOne(b.dataset.sc); else if (b.dataset.c) { stop(); M = MAPS.find(c => c.id === b.dataset.c); SOUND.mapDef(M); buttonSet(); } });
   for (const k in FAMILY) $('fmly').insertAdjacentHTML('beforeend', `<label><span class="n">${FAMILY[k]}</span><input type="range" id="v-${k}" min="0" max="2" step="0.05" value="1"><output id="o-${k}"></output></label>`);
@@ -247,6 +249,6 @@
   // tabs: one family of sounds at a time; the last one opened is kept
   const browserTab = id => { for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.tab === id); for (const s of document.querySelectorAll('main > section')) s.hidden = s.dataset.tab !== id; try { sessionStorage.setItem('banc.tab', id); } catch (e) { } };
   $('nav').onclick = e => { const b = e.target.closest('button'); if (b) browserTab(b.dataset.tab); };
-  let tab0 = 'opinions'; try { tab0 = sessionStorage.getItem('banc.tab') || tab0; } catch (e) { } browserTab(document.querySelector(`#nav [data-tab="${tab0}"]`) ? tab0 : 'opinions');
+  let tab0 = 'avis'; try { tab0 = sessionStorage.getItem('banc.tab') || tab0; } catch (e) { } browserTab(document.querySelector(`#nav [data-tab="${tab0}"]`) ? tab0 : 'avis');
   buttonSet(); volumes(); opinions();
 })();
