@@ -16,7 +16,7 @@
     ['bar', 8.95, 14.95, UP + LIFT, 0.6, 1.25, 0.9, 3, 0],
     // small things at the corners: they fill what the big ones leave beside the slopes, and say where a bend is
     ['bin', 12.95, 12.8, 0, 0.36, 0.36, 0.62, 3, 1], ['bin', 12.4, 9.3, 0, 0.34, 0.34, 0.62, 1, 1, 0x78852e], ['bin', 21.73, 5.4, 0, 0.32, 0.32, 0.55, 3, 1, 0xd8a523], ['pouf', 0.24, 4.5, 0, 0.3, 0.3, 0.25, 0, 1], ['pouf', 8.2, 5.32, -0.36, 0.5, 0.5, 0.3, 0, 1, 0x78852e],
-    ['plant', 21.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 2], ['plant', 0.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 3], ['plant', 9.2, 11.05, UP, 0.62, 0.62, 1.1, 0, 1, 1], ['pouf', 9.2, 13.15, UP + LIFT, 0.55, 0.55, 0.3, 0, 1, 0xe96a19], ['pouf', 9.22, 15.6, UP + LIFT, 0.5, 0.5, 0.26, 0, 1], ['pouf', 5.1, 13.5, UP + LIFT, 0.45, 0.45, 0.28, 0, 1, 0x792d3c]];
+    ['plant', 21.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 2], ['plant', 0.5, 15.5, UP, 0.7, 0.7, 1.2, 0, 1, 3], ['pouf', 9.2, 11.05, UP, 0.64, 0.64, 0.34, 0, 1, 0x792d3c], ['pouf', 9.2, 13.15, UP + LIFT, 0.55, 0.55, 0.3, 0, 1, 0xe96a19], ['pouf', 9.22, 15.6, UP + LIFT, 0.5, 0.5, 0.26, 0, 1], ['pouf', 5.1, 13.5, UP + LIFT, 0.45, 0.45, 0.28, 0, 1, 0x792d3c]];
   // what stands on the furniture, hangs from the ceiling or on a wall, clear of the road: [shape, x, z, y, quarter turns, ...settings]
   const ON = [
     ['tray', 8.35, 4.65, 0.12, 0.3], ['diningTable', 15, 6.15, 0, 0], ['tableware', 15, 6.15, 0.78, 0], ['onSideboard', 14.7, 0.75, 0.86, 2], ['onIsland', 15.3, 10.95, 0.9, 0],
@@ -65,12 +65,17 @@
   const GATES = [[0, 18, 8.75, 16.45, 10.5]];
   const STAIRS = [[19.53, 1.8], [2.45, 1.72]], RAILS = [[3.4, 9.03, 18.6, 9.03], [3.43, 9, 3.43, 14.2], [18.57, 9, 18.57, 14.2], [18.57, 14.2, 20.38, 14.2], [1.62, 14.2, 3.43, 14.2]]; // the stairs for people, beside the ramps; the balustrades of the gallery and, over each stair, a gate for small children
 
+  // What a piece leaves free at the height of the car, where its plinth or its leg is narrower than it: [along its front, in depth], in metres off its envelope. The test compares them with the models
+  const FEET = { coffeeTable: [0.97, 0.52], sofa: [0.05, 0.1], console: [0.36, 0.13], plant: [0.35, 0.35], tulip: [0.15, 0.15], sideboard: [0.27, 0.13], island: [0.16, 0.16], counter: [0.04, 0.05], fridge: [0.08, 0.1], toilet: [0.31, 0.09], desk: [0.54, 0.3], armchair: [0.27, 0.27], vanity: [0.07, 0.07], hifi: [0.05, 0.1], bar: [0.04, 0.1], pouf: [0.03, 0.03] };
+  const BILLIARD = [-0.87, 0, 0.87].flatMap(x => [-0.4, 0.4].map(z => [x, z])); // its six legs: one drives between them
+
   // what stops a car: [x, z, half-width, half-length, turn, altitude of the foot] in metres of the game (M.obst of sim.js), and what it is
-  const box = (kind, x, z, w, d, y, ry = 0) => ({ kind, o: [x * K, -z * K, w * K / 2, d * K / 2, ry, y * K] }), line = (kind, y, x0, z0, x1, z1, t) => box(kind, (x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + t, Math.abs(z1 - z0) + t, y);
-  // the walls upstairs have their foot halfway to the levels: a box counts for the cars within 4 m of its altitude (sim.js), here on the floor and on the dais alike
+  const box = (kind, x, z, w, d, y, ry = 0) => ({ kind, o: [x * K, -z * K, w * K / 2, d * K / 2, ry, (y === PIT[4] ? y / 2 : y) * K] }), line = (kind, y, x0, z0, x1, z1, t) => box(kind, (x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + t, Math.abs(z1 - z0) + t, y);
+  // the walls upstairs, and what stands in the lounge, have their foot halfway to the levels: a box counts for the cars within 4 m of its altitude (sim.js), here on both levels and on the slope alike
   const SOLID = [line('wall', 0, 0, 0, 22, 0, 0.16), ...WALLS.flatMap(([x0, z0, x1, z1, y, ht, t]) => [...(y < 2 ? [line('wall', 0, x0, z0, x1, z1, t)] : []), ...(y + ht > 3 ? [line('wall', UP + LIFT / 2, x0, z0, x1, z1, t)] : [])]), ...RAILS.map(r => line('wall', UP + LIFT / 2, ...r, 0.06)), ...STAIRS.map(([x, w]) => box('stairs', x, 12.14, w, 4.32, 0)),
-    ...FURNITURE.filter(f => f[0] || f[3] < 0.5).flatMap(([shape, x, z, y, w, d, , , round]) => round ? [0, 1, 2].map(i => box(shape || 'leg', x, z, w * 0.74, d * 0.74, y, i * Math.PI / 6)) : [box(shape || 'leg', x, z, w, d, y)]), // a round piece: three squares turned on each other
-    ...[-1, 1].map(s => box('gantry', 4.95, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), ...[20.42, 1.58].map(x => line('ramp', 0, x, x < 9 ? 4.65 : 5.65, x, 9.95, 0.02)),
+    ...FURNITURE.filter(f => f[0] || f[3] < 0.5).flatMap(([shape, x, z, y, w0, d0, , turn, round]) => { const [a, b] = FEET[shape] || [0, 0], odd = Math.round(turn) & 1, w = w0 - (odd ? b : a), d = d0 - (odd ? a : b); return shape === 'billiard' ? BILLIARD.map(([p, q]) => box(shape, x + p, z + q, 0.18, 0.18, y)) : round ? [0, 1, 2].map(i => box(shape || 'leg', x, z, w * 0.74, d * 0.74, y, i * Math.PI / 6)) : [box(shape || 'leg', x, z, w, d, y)]; }), // a round piece: three squares turned on each other
+    ...[-1, 1].map(s => box('gantry', 4.95, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), line('ramp', 0, 20.42, 5.65, 20.42, 9.95, 0.02),
+    ...[[21.58, 21.91, 5.5], [0.42, 0.09, 4.45]].flatMap(([x, wall, z]) => [line('slit', 0, x, z, wall, z, 0.02), ...[0, 0.35, 0.7].map(y => line('slit', y, x, z, x, 9.95, 0.02))]), ...[0, 0.35, 0.7].map(y => line('slit', y, 1.58, 4.45, 1.58, 9.95, 0.02)), // the slit between a ramp and the outer wall, and beside the west ramp the corner behind the planter: shut, so that the floor before the ramp is open up to the walls
     ...GATES.map(([y, x0, z0, x1, z1]) => box('gate', (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), 0.03, y, Math.atan2(z1 - z0, x1 - x0)))];
   const inside = ({ o: [x, z, hx, hz, ry] }, px, pz) => { const c = Math.cos(ry), s = Math.sin(ry), dx = px - x, dz = pz - z; return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
   // where the segment from a towards b meets the box, as a share of it, 1 if it does not
@@ -92,10 +97,10 @@
 
   // The open floor: how far a car may go from the axis at each sample, on each side. Walls stop it by themselves (SOLID); here only what nothing solid closes: the edge of a floor, a ramp, halfway to another stretch of the lap in the same room.
   // Returns for each side [distance, 1 if a wall stands there] per sample
-  const FAR = 90, HOOK = 60, SLOPE = 1, WIDEN = 2, STEP = 0.5; // m looked at; samples along which the lap is still the same stretch; how fast the limit may come in, and go out, along the race, m per m; m
-  function open(S) { const n = S.length, L = S.map(lies), walls = SOLID.filter(b => ['wall', 'gate', 'ramp', 'stairs', 'crates', 'planter'].includes(b.kind)), near = (y, b) => Math.abs(b.o[5] - y) < 4;
+  const FAR = 130, HOOK = 60, SLOPE = 1, WIDEN = 2, STEP = 0.5; // m looked at; samples along which the lap is still the same stretch; how fast the limit may come in, and go out, along the race, m per m; m
+  function open(S) { const n = S.length, L = S.map(lies), walls = SOLID.filter(b => ['wall', 'gate', 'ramp', 'slit', 'stairs', 'crates', 'planter'].includes(b.kind)), near = (y, b) => Math.abs(b.o[5] - y) < 4;
     return [-1, 1].map(sd => { const soft = [], wall = [];
-      S.forEach((s, i) => { const nx = -s.tz * sd, nz = s.tx * sd, l = L[i], W = walls.filter(b => near(s.y, b)), at = d => [s.x + nx * d, s.z + nz * d]; if (l.y === null) { soft[i] = s.a; wall[i] = 0; return; }
+      S.forEach((s, i) => { const nx = -s.tz * sd, nz = s.tx * sd, l = L[i], W = walls.filter(b => near(s.y, b)), at = d => [s.x + nx * d, s.z + nz * d]; if (l.y === null) { const [x, z] = at(s.a + 2), side = W.some(b => b.kind === 'slit' && cross(b, s.x, s.z, x, z) < 1); soft[i] = side ? FAR : s.a; wall[i] = side ? s.a + 0.4 : 0; return; } // on the side of the slit something solid stops the cars
         const [bx, bz] = at(FAR), hit = Math.min(1, ...W.map(b => cross(b, s.x, s.z, bx, bz))) * FAR, others = S.filter((q, j) => { const g = Math.abs((j - i + n + n / 2) % n - n / 2); return g > HOOK && Math.abs(q.y - s.y) < 4 && Math.hypot(q.x - s.x, q.z - s.z) < 2 * FAR; }); let d = s.a;
         for (; d < hit; d += STEP) { const [x, z] = at(d); const f = floorAt(x / K, -z / K, s.y / K > 1); if (f === null || Math.abs(f - l.y) > NEAR + 0.01) break; if (others.some(q => Math.hypot(q.x - x, q.z - z) < d + 1 && W.every(b => cross(b, x, z, q.x, q.z) === 1))) break; }
         wall[i] = d >= hit ? hit : 0; soft[i] = wall[i] ? FAR : Math.max(s.a, d - STEP); });
@@ -103,8 +108,9 @@
       return S.map((_, i) => wall[i] && soft[i] >= wall[i] ? [wall[i], 1] : [soft[i], 0]); }); }
   // the fifth and sixth numbers of the control points (maps.js): the open floor read around each of them, short of a limit, beyond a wall
   function limits(T) { const { S, n } = T, O = open(S), P = T.mapDef.pts, idx = P.map(p => S.reduce((b, s, i) => Math.hypot(s.x - p[0], s.z - p[1]) + Math.abs(s.y - p[2]) < Math.hypot(S[b].x - p[0], S[b].z - p[1]) + Math.abs(S[b].y - p[2]) ? i : b, 0));
-    return P.map((p, j) => O.map(o => { const w = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => o[(idx[j] + k + n) % n]), soft = w.filter(q => !q[1]).map(q => q[0]), wall = w.filter(q => q[1]).map(q => q[0]); return Math.round((soft.length ? Math.min(...soft) : Math.max(...wall) + 0.4) * 10) / 10; })); }
+    return P.map((p, j) => O.map(o => { const w = r => Array.from({ length: 2 * r + 1 }, (_, k) => o[(idx[j] + k - r + n) % n]), soft = w(4).filter(q => !q[1]).map(q => q[0]), wall = w(9).filter(q => q[1]).map(q => q[0]); // the walls as far as the next point: in a corner their distance leaps, and they stop the car by themselves
+      return Math.round((soft.length ? Math.min(...soft) : Math.max(...wall) + 0.4) * 10) / 10; })); }
   const round = v => Math.round(v * 1000) / 1000 || 0 /* no -0 */, obst = () => SOLID.map(b => b.o.map(round));
 
-  G.VILLA_ROOMBA = { K, UP, SLAB, ROOF, PIT, FURNITURE, ON, WALLS, FLOORS, EDGES, GATES, STAIRS, RAILS, SOLID, LIFT, LEVELS, heightOf, levelAt, lies, limits, obst, cross, inside, floorAt };
+  G.VILLA_ROOMBA = { K, UP, SLAB, ROOF, PIT, FURNITURE, ON, WALLS, FLOORS, EDGES, FEET, GATES, STAIRS, RAILS, SOLID, LIFT, LEVELS, heightOf, levelAt, lies, limits, obst, cross, inside, floorAt };
 })(globalThis);

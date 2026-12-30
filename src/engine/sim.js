@@ -239,7 +239,7 @@
       drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, go: 0, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
-      y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
+      hull: T.car.hull, y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
   }
 
   // Contact with a wall: N = unit normal towards the wall, o = penetration, T = direction of the wall in the direction of travel, sgT = side of the wall relative to T
@@ -354,7 +354,7 @@
     if (c.idx < T.fin && b >= T.fin && b <= T.seam) { // the finish line of a road from A to B (M.sprint)
       c.dist += n - b; if (!(c.dist >= c.goal)) return void Object.assign(c, placed(T, c, 0, LAUNCH.mid), { hit: 0, rub: 0 }); }
     c.idx = b;
-    const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), L = e - 1.1 / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
+    const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), [HR, HO] = T.car.hull || [CR, CO], L = e - HR / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
     const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
@@ -390,12 +390,12 @@
         intoWall(c, Nx, Nz, CR - d, -Nz * t, Nx * t, -t, 0, dt);
       } }
     // the solid boxes of the map (M.obst): two circles per car as for the piers; a circle whose centre is already inside a box (a thin post, at speed) leaves by its nearest face
-    if (T.obst) for (const o of T.obst[b]) for (const j of [-CO, CO]) {
+    if (T.obst) for (const o of T.obst[b]) for (const j of [-HO, HO]) {
       const side = o.rx === null ? 0 : (c.x - o.rx) * nx + (c.z - o.rz) * nz > 0 ? 1 : -1; if (side && side * ((o.x - o.rx) * nx + (o.z - o.rz) * nz) < 0) continue; // half of a point set in the middle of the road (rx, rz: on its axis): it only pushes the cars on its own side
       const qx = c.x + Math.cos(c.th) * j - o.x, qz = c.z + Math.sin(c.th) * j - o.z, lx = qx * o.c - qz * o.s, lz = qx * o.s + qz * o.c;
-      let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = CR - d;
-      if (d >= CR) continue;
-      if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + CR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + CR; } d = 1; }
+      let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = HR - d;
+      if (d >= HR) continue;
+      if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + HR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + HR; } d = 1; }
       const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
       if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
@@ -544,7 +544,7 @@
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
-  const CR = 1.1, CO = 1.2; // a car = 2 circles of radius CR, at ±CO m along its axis (4.6 m × 2.2 m)
+  const CR = 1.1, CO = 1.2; // a car = 2 circles of radius CR, at ±CO m along its axis (4.6 m × 2.2 m); a car of another shape says so (car.hull = [radius, offset]): against the walls, the solid boxes (M.obst) and its rivals
 
   // Drag start: nobody leaves the line at a standstill. The revs held at GO (rev, 0 to 1: built up during the countdown, game.js) give the speed of the launch, in m/s:
   // min to mid below the green zone, max inside it (lo to hi), spin above (the wheels slip). late = s after GO during which revs that come in later (online) still count; c.go = the launch already given
@@ -607,11 +607,11 @@
   function collide(a, b) {
     if (Math.abs(a.y - b.y) > 1.5) return; // one passes over the other
     const through = a.shield > 0 || b.shield > 0; // one of them has just been put back on the track: they go through each other
-    for (const i of [-CO, CO]) for (const j of [-CO, CO]) {
+    const [HR, HO] = a.hull || [CR, CO]; for (const i of [-HO, HO]) for (const j of [-HO, HO]) {
       const dx = b.x + Math.cos(b.th) * j - a.x - Math.cos(a.th) * i, dz = b.z + Math.sin(b.th) * j - a.z - Math.sin(a.th) * i, d = Math.hypot(dx, dz);
-      if (d >= 2 * CR) continue;
+      if (d >= 2 * HR) continue;
       if (through) { if (a.shield > 0) a.shield = Math.max(a.shield, 0.1); if (b.shield > 0) b.shield = Math.max(b.shield, 0.1); return; } // the protection lasts until they are apart
-      const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, o = CR - d / 2, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, o = HR - d / 2, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
       a.x -= nx * o; a.z -= nz * o; b.x += nx * o; b.z += nz * o;
       if (vn > 0) { a.vx -= nx * vn * 0.6; a.vz -= nz * vn * 0.6; b.vx += nx * vn * 0.6; b.vz += nz * vn * 0.6; a.bump = b.bump = Math.max(a.bump, vn); a.who = b; b.who = a; } // who: the other car of the last contact (takedowns in CASSE mode)
     }
