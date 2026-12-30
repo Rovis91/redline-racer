@@ -1,0 +1,58 @@
+// "london", what happens as the race goes by, one event or more per district: paper thrown from the balconies, trains timed on the car over both viaducts and along the docks, flares of the gasworks, a regatta and fireworks on the river, the great clock that strikes, a house on fire in the East End.
+// Called by scenery-london-life.js, which gives its tools and calls tick(dt, clock, car, puffs) at every frame. Pure scenery, everything stands behind a wall; the motion runs on the sum of dt.
+window.LONDON_EVENTS = ({ h, S, N, T, M, many, level, race, KIND, mouth, lines, lots, batch, set, CLOCK }) => {
+  const hash = LONDON_KIT.hash, jit = a => (Math.random() - 0.5) * a, leg = k => Math.round(M.legs.find(q => q[1] === k)[0] / T.len * N), before = (i, car) => ((i - car.idx + N * 1.5) % N - N / 2) * T.len / N; // metres of road from the car to sample i, negative once past
+  const between = (car, a, b) => car.idx >= a && car.idx < b, say = (name, [x, y, z], vol, r) => { if (window.SOUND && SOUND.brief) SOUND.brief(name, { x, y, z }, vol, r); }, D = { cinders: leg(11), works: leg(12), docks: leg(13), basin: leg(14), river: leg(15), palace: leg(16), east: leg(17), last: leg(18) };
+
+  // ---------- fixed: signals along the railway, goods on the quay, flares, the fire engine ----------
+  const beside = (i, sd, o) => { const s = S[i], w = roadEdge(s, sd) + o; return [s.x - s.tz * sd * w, s.y, s.z + s.tx * sd * w]; }, back = s => Math.atan2(-s.tx, -s.tz);
+  many('semaphore', S.flatMap((s, i) => KIND[i] === 'rail' && i % 34 === 0 && !mouth[i][0] ? [[...beside(i, -1, 0.6), back(s)]] : []));
+  const wharf = (x, o) => [x, 339.7 + (1256.6 - x) * 0.079 + o], goods = (x, o, r) => { const [a, b] = wharf(x, o); return [a, level(a, b) - 0.1, b, r]; }; // o metres from the axis of the road, towards the basin
+  for (let k = 0; k < 3; k++) many('pile', [17, 27, 48, 62].flatMap((o, r) => Array.from({ length: 24 }, (_, i) => i).filter(i => i % 3 === (k + r) % 3 && hash(i, r) < [0.36, 0.2, 0.7, 0.7][r]).map(i => goods(1062 + i * 7.8 + 3 * hash(r, i), o + 3 * hash(i, r, 2), 0.08 + 0.3 * hash(i, r, 1)))), k);
+  for (let k = 0; k < 2; k++) many('haquet', [0, 1, 2].map(i => goods(1090 + i * 62 + k * 30, 41, Math.PI * k + 0.1)), k);
+  for (let k = 0; k < 6; k++) many('passant', Array.from({ length: 6 }, (_, i) => goods(1066 + 180 * hash(i, k, 5), 13.5 + 9 * hash(k, i, 6), 6.28 * hash(i, k, 7))), k);
+  const flares = Array.from({ length: 7 }, (_, k) => [D.cinders + 22 + k * 27, k & 1 ? 1 : -1]).filter(([i]) => i < D.works - 8).map(([i, sd]) => ({ i, p: beside(i, sd, 7), on: 0 })); many('torchere', flares.map(({ p: [x, y, z] }) => [x, y - 0.3, z, 0]));
+  // the house on fire: the nearest one to the closed street where the East End turns; the engine stands in that street
+  const q = M.streets.find(([, p]) => p.at(-1)[0] === 290)[1], [e1, e0] = [q.at(-1), q.at(-2)], el = Math.hypot(e0[0] - e1[0], e0[1] - e1[1]), along = t => [e1[0] + (e0[0] - e1[0]) * t / el, e1[1] + (e0[1] - e1[1]) * t / el]; let t0 = 0; while (race(...along(t0)).out < 5.5 && t0 < 80) t0++;
+  const [px, pz] = along(t0), py = level(px, pz), blaze = lots.filter(l => l[5] > 7 && race(l[0], l[1]).out > 4).reduce((a, b) => Math.hypot(b[0] - px, b[1] - pz) < Math.hypot(a[0] - px, a[1] - pz) ? b : a), roof = level(blaze[0], blaze[1]) + blaze[5]; many('pompe', [[px, py, pz, Math.atan2(e0[1] - e1[1], e1[0] - e0[0])]]);
+
+  // ---------- trains ----------
+  // each one waits out of sight, then keeps its speed on the car: its engine is over the road when the car has 60 m to go. steady: speed of the one that runs along the road, behind the goods, and stops at the end of the quay. line: at(t) = [x, y, z] at t metres, from, to, over = sample of the road below, cross = t above it
+  const quay = { at: t => goods(1300 - t, 36, 0), ry: Math.PI + 0.079, from: 0, to: 238, over: D.docks + 40, steady: 19 };
+  const engines = batch(SHAPES.locomotiveLondon(), 3), coaches = batch(SHAPES.voitureLondon(), 7), tubs = [0, 1, 2].map(k => batch(SHAPES.wagonLondon(k), 5)), tub = k => [tubs[k % 3], Math.floor(k / 3)];
+  const trains = [[lines[0], Array.from({ length: 9 }, (_, k) => tub(k))], [lines[1], Array.from({ length: 7 }, (_, k) => [coaches, k])], [quay, Array.from({ length: 6 }, (_, k) => tub(9 + k))]].map(([line, stock]) => ({ line, stock, t: line.from, v: 0, go: 0, due: 0 }));
+  const drive = (r, j, dt, car, puffs) => { const { line } = r, d = before(line.over, car), v = Math.max(18, Math.hypot(car.vx || 0, car.vz || 0)), end = line.to + (line.steady ? 0 : 12);
+    if (!r.go && d > 0 && d < (line.steady ? 200 : (line.cross - line.from) / 17 * v + 60)) { r.go = 1; r.t = line.from; say('whistleSteam', line.at(line.steady ? 0 : line.cross), 0.7, 420); }
+    if (r.go) { const eta = Math.max(0.3, (d - 60) / v), aim = line.steady ? Math.min(line.steady, Math.max(0, (end - r.t) * 0.5)) : d > 60 ? Math.max(9, Math.min(34, (line.cross + 4 - r.t) / eta)) : 15; r.v += (aim - r.v) * Math.min(1, dt * 3); r.t = Math.min(end, r.t + r.v * dt); if (d < -350 || d > 1200) { r.go = 0; r.t = line.from; } }
+    const seat = (m, k, t) => { const [x, y, z] = line.at(line.steady ? t : Math.max(line.from, Math.min(line.to, t))); set(m, k, x, y, z, line.ry); }; seat(engines, j, r.t); r.stock.forEach(([m, k], n) => seat(m, k, r.t - 9.6 - n * 7.8));
+    if (dt > 0 && r.go && r.v > 1 && r.t < line.to - 4) for (r.due += dt * 12; r.due > 1; r.due--) { const [x, y, z] = line.at(r.t + 3.6); puffs.emit(x, y + 4.6, z, jit(0.8) + 0.8, 2.8 + Math.random(), jit(0.8)); } };
+
+  // ---------- the river: a paddle steamer and two eights race the car, fireworks over the far bank ----------
+  const steamer = batch(SHAPES.aubesLondon(), 1), eights = [0, 1].map(k => batch(SHAPES.huitLondon(k), 1)), oars = batch(SHAPES.rameLondon(), 32); let run = 0;
+  const pool = (n, c, op, life, brakes, size) => h.softPuffs(n, c, op, life, brakes, size); let P, shot = 0, spray = 0, paper = 0, burn = 0, water = 0, strike = 0, struck = 0, cheered = 0;
+  const river = (dt, clock, car) => { const on = car && between(car, D.river - 30, D.east + 30); if (on) run += dt; else if (!car || !between(car, D.river - 60, D.east + 120)) run = 0; const x = 935 - run * 15; set(steamer, 0, x, 0.1 + 0.07 * Math.sin(clock), 818, Math.PI, 0.015 * Math.sin(clock * 0.9));
+    eights.forEach((m, k) => { const beat = clock * 3.4 + k, ex = 850 - k * 9 - run * (7.4 + k * 0.5) - 0.5 * Math.sin(beat), ez = 791 + k * 9; set(m, 0, ex, 0.12, ez, Math.PI); for (let i = 0; i < 8; i++) for (const s of [0, 1]) set(oars, k * 16 + i * 2 + s, ex + 4.3 - i * 1.3, 0.72 + 0.16 * Math.cos(beat), ez, (s ? Math.PI : 0) + (s ? -1 : 1) * 0.55 * Math.sin(beat)); m.instanceMatrix.needsUpdate = true; }); steamer.instanceMatrix.needsUpdate = oars.instanceMatrix.needsUpdate = true;
+    if (!on || !(dt > 0)) return; for (spray += dt * 26; spray > 1; spray--) { const s = Math.random() < 0.5 ? -1 : 1; P.foam.emit(x + 3 + Math.random() * 3, 0.4, 818 + s * 5 + jit(1.6), 2 + jit(2), 1 + Math.random() * 1.4, jit(2)); }
+    if (between(car, D.river + 8, D.east - 6) && (shot -= dt) < 0) { shot = 0.38 + 0.4 * Math.random(); const c = P.sparks[Math.random() * P.sparks.length | 0], X = car.x - 130 - 170 * Math.random(), Y = 48 + 34 * Math.random(), Z = 850 + 90 * Math.random(), v = 13 + 7 * Math.random(); for (let k = 0; k < 64; k++) { const u = jit(2), a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), w = v * (k % 4 ? 1 : 0.5); c.emit(X, Y, Z, Math.cos(a) * r * w, u * w, Math.sin(a) * r * w); } say('crackle', [X, Y, Z], 0.7, 420); say('whumpEgee', [X, Y, Z], 0.6, 420); } };
+
+  const papers = ['white', 'lamp', 'red'].map(z => batch(SHAPES.papierLondon(z), 60)), sheets = Array.from({ length: 180 }, () => [0, -50, 0, 0]); let next = 0; // [x, y, z, height left to fall]
+  const balloons = batch(SHAPES.ballonLondon(), 4), SKY = [[-150, 78, -330], [60, 96, -560], [330, 84, 640], [560, 104, -470]];
+  return (dt, clock, car, puffs) => {
+    P = P || { sparks: [[1, 0.78, 0.3], [1, 0.36, 0.26], [0.5, 0.95, 0.7], [0.6, 0.75, 1]].map(c => pool(260, c, 1, 1.5, 1.3, 0.9)), foam: pool(120, [0.92, 0.9, 0.84], 0.5, 1.1, 1.4, 0.9), fire: [pool(420, [1, 0.45, 0.1], 0.85, 0.6, 0.8, 1.5), pool(300, [1, 0.82, 0.36], 0.9, 0.4, 0.8, 0.9)], water: pool(240, [0.86, 0.9, 0.92], 0.6, 0.35, 1, 0.4) };
+    SKY.forEach(([x, y, z], k) => set(balloons, k, x + 22 * Math.sin(clock * 0.05 + k * 2), y + 4 * Math.sin(clock * 0.13 + k), z + 16 * Math.cos(clock * 0.04 + k), clock * 0.04 + k)); balloons.instanceMatrix.needsUpdate = true;
+    if (car) trains.forEach((r, j) => drive(r, j, dt, car, puffs)); for (const m of [engines, coaches, ...tubs]) m.instanceMatrix.needsUpdate = true; river(dt, clock, car);
+    if (car) { const by = between(car, D.basin, D.last); for (const m of [steamer, ...eights, oars]) m.visible = by; engines.visible = trains.some(r => r.go); coaches.visible = !!trains[1].go; for (const m of tubs) m.visible = !!(trains[0].go || trains[2].go); }
+    if (!car || !(dt > 0)) return;
+    // paper thrown from the balconies of the boulevards
+    if (/grand|quad/.test(KIND[car.idx]) && !between(car, D.river, D.palace)) { if (!cheered) { cheered = 1; say('cheer', [car.x, car.y + 4, car.z], 0.5, 60); } for (paper += dt * 34; paper > 1; paper--) { const i = (car.idx + 12 + Math.random() * 34 | 0) % N, sd = Math.random() < 0.5 ? -1 : 1, [x, y, z] = beside(i, sd, -1.5 - Math.random() * 5); const up = 6 + Math.random() * 6; sheets[next = (next + 1) % 180] = [x, y + up, z, up]; } } else cheered = 0;
+    const flying = sheets.some(p => p[3] > 0); for (const m of papers) m.visible = flying; if (flying) { sheets.forEach((p, k) => { if (p[3] > 0) { p[3] -= dt * 1.8; p[1] -= dt * 1.8; p[0] += Math.sin(clock * 2 + k) * dt; p[2] += Math.cos(clock * 1.7 + k * 2) * dt; } set(papers[k % 3], k / 3 | 0, p[0], p[3] > 0 ? p[1] : -50, p[2], k + clock * 2, Math.sin(clock * 5 + k) * 1.2); }); for (const m of papers) m.instanceMatrix.needsUpdate = true; }
+    // flares: a pilot light, and a roar as the car comes
+    const fire = (x, y, z, w, v) => P.fire[Math.random() < 0.6 ? 0 : 1].emit(x + jit(w), y, z + jit(w), jit(1.2) + 0.6, v * (0.6 + 0.6 * Math.random()), jit(1.2));
+    for (const f of flares) { const d = before(f.i, car); if (d > 260 || d < -20) { f.on = 0; continue; } const near = d < 95; if (near && !f.on) { f.on = 1; say('flame', f.p, 0.9, 130); } if (Math.random() < dt * (near ? 55 : 16)) fire(f.p[0], f.p[1] + 13, f.p[2], 0.6, near ? 11 : 3.5); }
+    // the great clock strikes as the palace comes in sight
+    if (between(car, D.palace - 60, D.east)) { strike += dt; if (strike > struck * 2.4 && struck < 5) { struck++; say('bellBerlin', CLOCK, 0.9, 700); } } else strike = struck = 0;
+    // the house on fire, the smoke over the roofs, the jets of the engine
+    const d = before(D.last, car); if (d < 330 && d > -140) { const [x, z, w, dp, ry] = blaze, c = Math.cos(ry), s = Math.sin(ry); for (burn += dt * 80; burn > 1; burn--) { const a = jit(w * 0.9), b = dp / 2 * (Math.random() < 0.45 ? 1.02 : Math.random() * 0.9), low = b > dp / 2; fire(x + a * c + b * s, roof - (low ? 1.2 + 4 * Math.random() : 0.5), z - a * s + b * c, 0.5, low ? 3 : 6); } if (Math.random() < dt * 12) puffs.emit(x + jit(5), roof + 5, z + jit(5), 1.4, 3.4, -0.4);
+      for (water += dt * 200; water > 1; water--) { const u = Math.random(), X = px + (x - px) * u, Z = pz + (z - pz) * u; P.water.emit(X + jit(0.3), py + 2.2 + (roof - py - 1) * u + 5 * 4 * u * (1 - u) * 0.6, Z + jit(0.3), jit(0.6), -0.5, jit(0.6)); } if (Math.random() < dt * 1.1) say('bellTownEgee', [px, py + 3, pz], 0.35, 200); }
+    for (const p of [...P.sparks, P.foam, ...P.fire, P.water]) p.step(dt); };
+};

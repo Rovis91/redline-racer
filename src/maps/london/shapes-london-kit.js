@@ -1,7 +1,7 @@
 // The modelling kit of "london" (Black Smoke), shared by its shapes-*.js and roller-london.js: LONDON_KIT.shape(height, K => ...) returns { zone: geometry }. It defines no shape itself.
 // A file of its own, first in the alphabet: the tests load the shape files in that order.
 (function () {
-  const FOOT = -3, { cos, sin, PI, hypot, min, max, round, floor } = Math, COARSE = new Set('stock red sooty stucco stuccoGrey works worksDark dock poor poorDark brick brickRed brickDark stone stoneDark slate glassRoof iron ironDark ironRed ironGreen gasGreen hull hullRed wood woodDark plank coal lattice latticeRed'.split(' '));
+  const FOOT = -3, { cos, sin, PI, hypot, min, max, round, floor } = Math, COARSE = new Set('terminus foundry palace stock red sooty stucco stuccoGrey works worksDark dock poor poorDark brick brickRed brickDark stone stoneDark slate glassRoof iron ironDark ironRed ironGreen gasGreen hull hullRed wood woodDark plank coal lattice latticeRed'.split(' '));
   const FRONTS = new Set('stock red sooty stucco stuccoGrey works worksDark dock poor poorDark'.split(' ')), PLAIN = [1, 1, 1];
   const hash = (...k) => { let s = 0.5; for (const v of k) { s = sin((v + s) * 78.233 + 12.9898) * 43758.5453; s -= floor(s); } return s; };
   // kit(H): convex faces gathered by zone. Flat normals, texture in metres (u level, v up the slope) unless given, vertex colours darker at the foot and under what overhangs. H: height of the shape

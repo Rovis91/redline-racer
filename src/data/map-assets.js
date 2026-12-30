@@ -300,9 +300,11 @@
         "src/maps/london/shapes-london.js",
         "src/maps/london/shapes-london-landmarks.js",
         "src/maps/london/shapes-london-street.js",
+        "src/maps/london/shapes-london-zones.js",
         "src/maps/london/roller-london.js",
         "src/maps/london/scenery-london.js",
-        "src/maps/london/scenery-london-life.js"
+        "src/maps/london/scenery-london-life.js",
+        "src/maps/london/scenery-london-events.js"
       ],
       "berlin": [
         "src/maps/berlin/shapes-berlin-blender.js",
