@@ -30,7 +30,7 @@ window.DESTRUCTION.scenery = K => {
     if (TH.withoutCones) places.length = 0;
     for (const i of places.slice(0, TH.cones === 0 ? 0 : TH.nObjects || 14)) { const sg = -Math.sign(S[i].k); for (let j = 0; j < 3; j++) { const ii = (i + j * 3) % N, o = sg * (OFF(S[ii], sg) - 0.7 - rand() * 0.4), here = [...KINDS.filter(q => q.z && (q.z[0] <= q.z[1] ? ii >= q.z[0] && ii < q.z[1] : ii >= q.z[0] || ii < q.z[1])), ...KINDS.filter(q => !q.z)];
       put(here[urban && here.length > 1 && rand() < 0.35 ? 1 : 0].id, ii, o); } }
-    for (const [i, o, k] of TH.objectsEn || []) put(k, i, o); // th.objectsEn: [[sample, offset from the axis (positive to the right), kind of th.objects], …], placed by the map
+    for (const [i, o, k, ry] of TH.objectsEn || []) put(k, i, o, ry); // th.objectsEn: [[sample, offset from the axis (positive to the right), kind of th.objects or of SMALL, turn in radians?], …], placed by the map
     // shortcut: the bend's direction (sign of S.k) gives the outside; if a map defines k backwards, the objects would end up inside: to check map by map on the first pass
     // th.small: [[kind of SMALL, i0?, i1?], …]: groups of three against the edge, all along the map (or between i0 and i1). Fair by construction: never inside a bend (they would hide it), nor within 2.2 m of the gold lap, in th.withoutSmall ([[i0, i1], …]), on a jump, a ford, a rolled wall or a solid box
     if (TH.small) { const gold = challengeRead((window.TRACES_GOLD || {})[M.id]), line = new Map(); for (let q = 0, t = gold.trace || []; q < t.length; q += 4) { const k = Math.floor(t[q] / 8) + ':' + Math.floor(t[q + 2] / 8); (line.get(k) || line.set(k, []).get(k)).push([t[q], t[q + 2]]); }
