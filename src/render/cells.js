@@ -17,7 +17,7 @@
   const flatten = g => { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position.array, keep = []; for (let j = 0; j < p.length; j += 9) if (area(p, j) > 1e-9) keep.push(j / 9);
     const o = { n: keep.length * 3 }; for (const k of NAMES) { const a = q.attributes[k]; if (a) o[k] = pick(a.array, a.itemSize, keep); } o.col = o.color ? q.attributes.color.itemSize : 0; return o; };
   const area = (p, j) => { const a = p[j + 3] - p[j], b = p[j + 4] - p[j + 1], c = p[j + 5] - p[j + 2], d = p[j + 6] - p[j], e = p[j + 7] - p[j + 1], f = p[j + 8] - p[j + 2]; const x = b * f - c * e, y = c * d - a * f, z = a * e - b * d; return Math.sqrt(x * x + y * y + z * z) / 2; }; // (here and in build, not Math.hypot: many times slower, on millions of vertices)
-  const pick = (A, s, tris) => { if (tris.length * s * 3 === A.length) return A; const B = new Float32Array(tris.length * s * 3); const w = s * 3; for (let i = 0; i < tris.length; i++) for (let k = 0, a = tris[i] * w, b = i * w; k < w; k++) B[b + k] = A[a + k]; return B; };
+  const pick = (A, s, tris) => { const w = s * 3, m = tris.length; if (m * w === A.length) return A; if (m && tris[m - 1] - tris[0] === m - 1) return new Float32Array(A.subarray(tris[0] * w, (tris[0] + m) * w)); /* in one run: they always come in order */ const B = new Float32Array(m * w); for (let i = 0; i < tris.length; i++) for (let k = 0, a = tris[i] * w, b = i * w; k < w; k++) B[b + k] = A[a + k]; return B; };
   const surface = p => { let s = 0; for (let j = 0; j < p.length; j += 9) s += area(p, j); return s; };
   // points of an unindexed geometry joined at 2 mm: at, the point of each vertex; first, a vertex of each point (a table of whole numbers: ten times faster than text keys)
   const points = (p, n) => { const at = new Int32Array(n), first = [], B = 2 << Math.ceil(Math.log2(n + 1)), table = new Int32Array(B).fill(-1), R = new Int32Array(n * 3); for (let i = 0; i < n * 3; i++) R[i] = Math.round(p[i] * 500);
@@ -80,7 +80,7 @@
         if (dark.length) { const me = build(dark, 1, true, 'cell shadow'); me.castShadow = true; shades.push(me); }
         lights(l, 1, 0.35, at); }
       for (const { at, l } of fours.values()) lights(l, 2, 0.9, at);
-      for (const o of gone) o.parent.remove(o); for (const m of shades) watch(scene, { m, lv: 3 }); };
+      for (const p of new Set([...gone].map(o => o.parent))) p.children = p.children.filter(c => !gone.has(c)); for (const o of gone) o.parent = null; /* at once: remove() looks for each of them in the whole list */ for (const m of shades) watch(scene, { m, lv: 3 }); };
   };
   CELLS.own = own;
   // what the destruction takes away from a mesh as built goes from its light copy, and comes back with it. L: { me: mesh as built, a, n: the vertices of the piece in it, b, m: those of its copy in light }. Returns what brings light up to date: once at the first image (the pieces in their place, after damage-walls.js has cut the walls), then before each camera that sees it
