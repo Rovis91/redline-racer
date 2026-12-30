@@ -76,9 +76,9 @@ export async function pointRun({ points = 20, frames = 30 } = {}) {
     for (let k = 0; k < 120 && c.idx !== i && (i - c.idx + N) % N < 20; k++) { first = Math.max(first, one()); sync(); }
     const f = [], dc = [], tr = [];
     for (let k = 0; k < frames; k++) {
-      sync(); const q = ext && gl.createQuery(); if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q); const cpu = one(); if (q) gl.endQuery(ext.TIME_ELAPSED_EXT); sync();
+      sync(); const q = ext && gl.createQuery(); if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q); const cpu = one(); dc.push(info.render.calls); tr.push(info.render.triangles); if (q) gl.endQuery(ext.TIME_ELAPSED_EXT); sync(); // counted at once: the wait below may let a frame of the game's own loop through
       let gpu = 0; if (q) { for (let w = 0; w < 50 && !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE); w++) await new Promise(r => setTimeout(r, 1)); gpu = gl.getParameter(ext.GPU_DISJOINT_EXT) ? 0 : gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); }
-      f.push([cpu, gpu]); dc.push(info.render.calls); tr.push(info.render.triangles);
+      f.push([cpu, gpu]);
     }
     const cost = f.map(([a, b]) => Math.max(a, b));
     out.push({ idx: i, ms: +med(cost).toFixed(2), max: +Math.max(...cost).toFixed(2), cpu: +med(f.map(x => x[0])).toFixed(2), gpu: +med(f.map(x => x[1])).toFixed(2), first: +first.toFixed(1), compiled: info.programs.length - np, drawCalls: Math.max(...dc), ktris: Math.round(Math.max(...tr) / 1000) });

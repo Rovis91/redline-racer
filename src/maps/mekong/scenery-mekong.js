@@ -39,7 +39,7 @@
       for (const [k, list] of sets) { const [kind, v] = k.split('|'), [shape, , args] = KINDS[kind], a = args(+v), light = /Boat|sampan|Barge/.test(shape) ? null : /nipa|coconut|areca|banana|bamboo|mangrove|reed|lotus|hyacinth/.test(shape) ? SHAPES[shape](a[0], 1, ...a.slice(2)) : SHAPES.liteMekong(shape, ...a);
         for (const [zone, g] of Object.entries(h.zones(shape, skin, ...a))) { if (light && light[zone]) g.userData.far = light[zone]; inst(h, g, skin[zone], list); } }
 
-      pack({ drawn: /plaster|tileRoof|tin/i, breaks: false, block: 200 });
+      pack({ drawn: /plaster|tileRoof|tin/i, breaks: false, block: 300 });
       h.scene.userData.skin = skin;
 
       // ---------- the crocodiles: each view shows those that attack its own car (crocAt in sim.js) ----------

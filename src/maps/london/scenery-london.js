@@ -134,7 +134,7 @@
       [[-330, -520], [280, -640], [560, -700], [1500, -600], [1860, 60], [1840, 440], [-420, 120]].forEach(([x, z], k) => { put('cheminee', x, 3, z, 0, 52 + k % 3 * 6, 4.4); smoke.push([x, 55 + k % 3 * 6, z, 1.2]); });
 
       LONDON_LIFE({ h, S, N, T, M, skin, put, many, level, race, inCircus, inWater, inRail, LEGS, KIND, mouth, onPlace, smoke, GARDEN, HALL, lines, cloth, cranes, lots, CLOCK: [CLOCK[0], 50, CLOCK[1]] });
-      pack({ plain: /matiere|ardoise|pierre|toles|planches|store|feuilles|charbon|verriere/, drawn: /facade|brique|vitrine|reclame/, breaks: false }); CELLS.ground(h, g, 400, y => y > -6); // src/render/cells.js: blocks culled off screen, light versions far away
+      pack({ plain: /matiere|ardoise|pierre|toles|planches|store|feuilles|charbon|verriere/, drawn: /facade|brique|vitrine|reclame/, breaks: false, block: 350 }); CELLS.ground(h, g, 400, y => y > -6); // src/render/cells.js: blocks culled off screen, light versions far away
       return LONDON_LIFE.tick;
     }
   });

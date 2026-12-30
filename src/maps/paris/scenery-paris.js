@@ -237,7 +237,7 @@
       const truck = orange => { const g = new THREE.Group(); h.scene.add(g); g.userData.dyn = 1; put('camionParis', [0, 0, 0], { to: g, skin: { ...SKIN, orange } }); for (const sz of [-1, 1]) h.pose('boxMesh', sign, g, [-1.35, 2.35, sz * 1.25], 4.6, 1.1, 0.04); return g; };
       const gc = truck(distress); gc.position.y = sCam.y; gc.rotation.y = Math.atan2(-sCam.tz, sCam.tx);
       const moving = h.T.trucks.map(() => { const g = truck(distress); g.rotation.order = 'YZX'; return g; }); // the same truck on the move (traffic of sim.js), its hazard lights on too: it crawls through the underpass
-      { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 200, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // src/render/cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
+      { const live = new Set([distress]); pack({ plain: /grainParis|ecorcePlatane|feuillePlatane|toitParis|quaiParis|lead/, drawn: /facadesParis|pierreParis|devanturesParis|quaiParis|stone/, block: 300, skip: m => live.has(m.material) || /^(etal|metro|pile|niche)Paris/.test(m.name) }); CELLS.ground(h, g, 520); } // src/render/cells.js; the four shapes are open at the back: the destruction weighs them wrong once merged in world coordinates
       return (dt, now, car) => {
         traffic(h.T, h.time()).forEach((k, i) => { moving[i].position.set(k.x, k.y, k.z); moving[i].rotation.set(0, -k.th, Math.atan(k.sl)); });
         if (!car) return;
