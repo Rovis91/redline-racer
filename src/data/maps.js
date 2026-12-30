@@ -1748,7 +1748,7 @@
         th: { small: [], scenery: 'roomba', bevel: 0, gloss: 0.02, shadows: { soft: 1 }, fog: 0xf0dcb8, fogD: [500, 2600], isFar: 1500, sky: [[0, '#7fa8c0'], [0.3, '#b8ccc8'], [0.45, '#f2dcb0'], [0.5, '#f0dcb8'], [1, '#f0dcb8']], stars: 0,
           orb: { dir: [-0.45, 0.6, 0.6], col: '#ffe8b8', shadows: '#ffe0b0', imgSize: 140 }, hemi: [0xfff2e0, 0xd8b48c, 0.88], sun: [0xffd8a0, 0.62], headlights: 0, bloom: 0.02, scan: 0.05, dust: [0.7, 0.62, 0.5],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, withoutRoad: 1, road: ['#74503c', '#96684c', '#f3e9d1', '#d0601f'], wall: ['skirtingRoomba'], startLine: [0xe96a19, 0xf3e9d1, '#f3e9d1'],
-          hud: { y: '#f3e9d1', c: '#d8a523', r: '#e96a19', backdrop: 'rgba(60,34,22,.9)', gauge: 'basalt', split: 0, jp: null, over: [null, 'VILLA 1973'], heading: ['ROOMBA', 'RUSH'] } } },
+          hud: { y: '#f3e9d1', c: '#d8a523', r: '#ff3418', backdrop: 'rgba(60,34,22,.9)', edge: { top: 'stripes', round: 1 }, gauge: 'rainbow', split: 0, jp: null, over: [null, 'VILLA 1973'], heading: ['ROOMBA', 'RUSH'] } } },
     ];
     // steam: what stands on the road, [what, metres from the line, offset from the axis, turn in radians]. The left track stays clear, the trains of the traffic run on it. LONG: half-width and half-length of each; from here, the solid boxes and the list the scenery draws (M.things, same order)
     { const M = G.DRAFTS.find(m => m.id === 'steam'), P = M.pts, n = P.length, LEN = 5118.17, LONG = { engine: [1.2, 3], coach: [1.3, 4.6], van: [1.1, 3], coal: [1, 2.5], cart: [0.75, 1.4], chests: [0.5, 1.2], boiler: [1, 2.5] };

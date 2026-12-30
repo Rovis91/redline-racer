@@ -19,7 +19,7 @@ const still = { calm: () => true }, differs = (a, b) => { let n = 0; for (let k 
   for (const pin of [false, true]) { const r = shot(false, pin, false), l = shot(true, pin, false); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { assert.strictEqual(at(r, x, y), at(l, w - 1 - x, y), 'corner sign: left and right differ by more than the side'); } }
   assert(differs(shot(false, false, false), shot(false, true, false)) > 100, 'corner sign: a hairpin looks like a bend'); assert(differs(shot(false, true, false), shot(false, true, true)) > 200, 'corner sign: the last metres do not show'); }
 let own = 0;
-for (const M of MAPS) {
+for (const M of [...MAPS, ...DRAFTS.filter(m => m.th.hud.edge)]) {
   const HU = M.th.hud, E = HU.edge, kit = HUDKIT.make(HU, { ...still, red: M.car.red }), known = HUDKIT.BARS[HU.gauge] || HUDKIT.DIALS[HU.gauge] || [undefined, 'scope'].includes(HU.gauge);
   assert(known, M.id + ': unknown gauge ' + HU.gauge); assert(E || HU.style, M.id + ': no panel style'); for (const k of E ? [E.top, E.bottom] : []) assert(!k || HUDKIT.FRIEZES[k], M.id + ': unknown frieze ' + k);
   if (E) { const c = canvas(132, 50); kit.panel(c.g, 0, 0, 132, 50); assert.strictEqual(c.g.out, 0, M.id + ': the panel leaves its rectangle'); // the rows of the texts (5 to 46) show nothing but the background
