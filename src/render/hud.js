@@ -24,6 +24,7 @@
     kerb: [['ppppppppwwwwwwww', 'ppppppppwwwwwwww', 'ddddddddssssssss'], { p: '#e83f8c', w: '#fff0e0', d: '#98265c', s: '#b0a098' }],
     spikes: [['  g   ', ' ggg  ', '  i   ', 'iiiiii'], { g: '#e0b050', i: '#5c8a6c' }], // the railings of a terrace
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
+    stripes: [['y', 'o', 'b'], { y: '#e8b030', o: '#e8702a', b: '#a03a1e' }],
   };
   function edge(g, E, w, h) {
     const F = E.frame; if (E.scan) for (let j = 1; j < h; j += 2) R(g, E.scan, 0, j, w, 1);
@@ -118,6 +119,9 @@
         const [tread, riser] = i === 8 ? n > 8 ? [k.r, '#a01c10'] : ['#74302c', '#4a1e1c'] : i < n ? [PIT[i], '#8a4014'] : ['#4c4440', '#2c2624'], m = (Math.atan2(v, u) / PI * (7 + i * 3) + i / 2) % 1; R(g, t - i < 0.36 ? riser : tread, x, y, 1, 1); if (t - i >= 0.36 && m < 0.1) R(g, 'rgba(0,0,0,.35)', x, y, 1, 1); } // joints of the stone
       rows(g, DEVIL, { k: n > 8 ? k.r : '#8a3426', e: n > 8 ? '#ffffff' : n ? '#ffd060' : '#1c1210' }, 56, 41, 14); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
+    // the robot vacuum of 1973 under the three stripes painted on the walls of the villa: they colour in with the revs
+    rainbow: { ...HALF, paint: (g, d) => { stripes(g, d, ['#5e4426', '#5a3a26', '#4e2c22'], '#74302c'); rows(g, VACUUM, { d: '#983a58', h: '#e08aa0', w: '#f3e9d1', o: '#f08a24', s: '#b85a18', k: '#22140e' }, d.x - 16, d.y - VACUUM.length + 2, 33); },
+      lit: (g, d, k) => stripes(g, d, ['#ffd23c', '#ffa02c', '#f47820'], k.r), over: (g, d, v, k) => { for (let q = 24; q < 46; q++) put(g, d, v.f, q, '#fff8e4', 3); for (const x of [-12, 9]) R(g, v.f > RED ? k.r : '#fff0a8', d.x + x, d.y - 6, 4, 3); } },
   };
   const PIT = ['#d07a24', '#d88428', '#e0902e', '#e89c36', '#f0a840', '#f6b64e', '#fcc660', '#ffd878'], DEVIL = ['.k..........k.', 'kk..........kk', 'kkk.kkkkkk.kkk', '.kkkkkkkkkkkk.', '..kkeekkeekk..', '..kkkekkekkk..', '...kkkkkkkk...', '....kkkkkk....'];
   // 13 feathers round the pivot: [vane, eye near the tip, quill] by feather, and those of the red zone
@@ -126,6 +130,8 @@
   const GOD = ['........yyyyyyyyyyy', '......yyyttyyyyyttt', '.....yyyyttyyyyyttt', '....Ggyyyyyyyyyyyyy', '...GGGGGGGggggggggg', '..GgkkkkkkkGggggggg', '..gkwwwwwwwkggggggg', '..gkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yygkwwwwkkwkggggggg', 'yyggkwwwwwkgggggGgg', '...ggkkkkkggggGkkGg', '..ggggggggggggggggg', '..Gkkkkkkkkkkkkkkkk', '..gkwwkrrrrwwkrrrrr', '..gkwwkrrrrwwkrrrpp', '..ggkwkrrrrkwkrrrpp', '...gGkkrrrrrkrrrrpp', '....ggkkkkkkkkkkkpp', '.....gGggggggggggpp', '......GGggggggggGpp', '........GGGGGGG..pp', '................pp.', '...............pp..'].map(r => r + [...r.slice(0, 18)].reverse().join('')); // drawn: the left half and the middle column
   const god = (g, d) => rows(g, GOD, { g: '#3fae5c', G: '#1d6a44', y: '#ffc83a', t: '#35d0c0', w: '#ffffff', k: '#10222a', r: '#8a1c2c', p: '#ff5a8a' }, d.x - 18, d.y - GOD.length + 1, 37);
   const CROW = ['.....kkkkk................', '....kkkkkkk...............', '..ggkkkkkkkk..............', 'ggggkkkkkkkkk.............', '..ggkkkkkkkkkk............', '.....kkkkkkkkkkk..........', '.....kkkkbkkkkkkkk........', '.....kkkkkbbkkkkkkkk......', '.....kkkkkkkbbkkkkkkkk....', '......kkkkkkkkbbbkkkkkkk..', '.......kkkkkkkkkkkkkkkkkkk', '........kkkkkkkkkkkk..kkkk', '..........kkkkkkkk......kk', '...........kk..kk.........', '...........kk..kk.........', '..........gg..gg..........', '.........ggg.ggg..........'];
+  const VACUUM = ['............ddddd', '..........ddhhddd', '.........ddhddddd', '........ddddddddd', '......wwwwwwwwwww', '....wwwwwwwwwwwww', '...oooooooooooooo', '..ooooooooooooooo', '.oookkkkkkooooooo', '.oookkkkkkookkkkk', '.oookkkkkkooooooo', '.oookkkkkkookkkkk', '..ookkkkkkooooooo', '..sssssssssssssss', '...wwwwwwwwwwwwww', '....kkkk.........'].map(r => r + [...r.slice(0, 16)].reverse().join('')); // drawn: the left half and the middle column
+  const stripes = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v) - 24, f = (Math.atan2(v || -0.01, u) + PI) / PI; if (q >= 0 && q < 23 && q % 8 < 7) R(g, f > RED ? red : tint[2 - (q >> 3)], x, y, 1, 1); } }; // from the outside in
   // a fan of panes between iron ribs: [outer pane, inner pane], and those of the red zone
   const panes = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, s = a / PI * d.steps, i = Math.min(d.steps - 1, Math.floor(s)), m = Math.abs(s - i - 0.5), l = (0.5 - m) * PI / d.steps * q;
     if (q < 9 || q > 45 - 12 * m * m) continue; const c = (i + 0.5) / d.steps > RED ? red : tint(i); R(g, l < 0.7 || q < 11 || Math.abs(q - 26) < 0.8 || q > 43.5 - 12 * m * m ? '#3fa066' : c[q > 26 ? 0 : 1], x, y, 1, 1); } half(g, d, 5, '#fff0c0'); };
