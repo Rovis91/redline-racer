@@ -1378,9 +1378,9 @@
     G.MAP_DEF = [...G.DRAFTS, ...G.MAPS].find(m => m.id === id) || G.MAP_DEF; // MAPS again: the last ones have just joined it
   }
   // The Grand Prix cups, which are also how the menus sort the maps: every map in exactly one cup, in the order of its races. label, sub: shown in the menus
-  G.CUPS = [['neon', 'COUPE NÉON', 'LA VILLE ET LA NUIT', ['ville', 'touge', 'canal', 'paris', 'wangan']], ['soleil', 'COUPE SOLEIL', 'MER, JUNGLE ET CHALEUR', ['plage', 'egee', 'mekong', 'chapada', 'volcan']],
-    ['terrain', 'COUPE TOUT-TERRAIN', 'TERRE, NEIGE ET MONTAGNE', ['terre', 'stade', 'barrage', 'piliers', 'givre']], ['histoire', 'COUPE HISTOIRE', 'UN VOYAGE DANS LE TEMPS', ['rome', 'perse', 'steam', 'london', 'berlin']],
-    ['impossible', 'COUPE IMPOSSIBLE', 'DES LIEUX IRRÉELS', ['roomba', 'area51', 'autoroute', 'lune', 'dante']]].map(([id, label, sub, ids]) => ({ id, label, sub, maps: ids.map(i => G.MAPS.find(m => m.id === i)) }));
+  G.CUPS = [['neon', 'COUPE NÉON', ['ville', 'touge', 'canal', 'paris', 'wangan']], ['soleil', 'COUPE SOLEIL', ['plage', 'egee', 'mekong', 'chapada', 'volcan']],
+    ['terrain', 'COUPE TOUT-TERRAIN', ['terre', 'stade', 'barrage', 'piliers', 'givre']], ['histoire', 'COUPE HISTOIRE', ['rome', 'perse', 'steam', 'london', 'berlin']],
+    ['impossible', 'COUPE IMPOSSIBLE', ['roomba', 'area51', 'autoroute', 'lune', 'dante']]].map(([id, label, ids]) => ({ id, label, maps: ids.map(i => G.MAPS.find(m => m.id === i)) }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {
     const T = G.MAPS.find(m => m.id === 'touge'), V = G.MAPS.find(m => m.id === q.get('car')) || T, gr = +q.get('grip') || 1, ground = q.get('ground') || 'sec';

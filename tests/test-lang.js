@@ -36,7 +36,7 @@ const plainText = s => !/[a-z]/.test(s) && /[A-ZÀ-Ý]{2}/.test(s); // in capita
 const missingList = [];
 for (const f of ['engine/game.js', 'render/menu-ui.js']) for (const s of literals(fs.readFileSync(__dirname + '/../src/' + f, 'utf8'))) if (plainText(s)) { const r = remains(s); if (r.length) missingList.push(f + ' : « ' + s + ' » -> « ' + translated(s, 'en') + ' » (' + r.join(', ') + ')'); }
 for (const m of MAPS) for (const s of [m.label, m.th.hud.over[1], ...(HEADING_EN[m.id] ? [] : m.th.hud.heading)]) { const r = remains(s); if (r.length) missingList.push('maps.js ' + m.id + ' : « ' + s + ' » (' + r.join(', ') + ')'); }
-for (const c of CUPS) for (const s of [c.label, c.sub]) { const r = remains(s); if (r.length) missingList.push('maps.js CUPS : « ' + s + ' » (' + r.join(', ') + ')'); }
+for (const c of CUPS) for (const s of [c.label]) { const r = remains(s); if (r.length) missingList.push('maps.js CUPS : « ' + s + ' » (' + r.join(', ') + ')'); }
 for (const d of DIFF) { const r = remains(d.label); if (r.length) missingList.push('sim.js DIFF : « ' + d.label + ' »'); }
 assert.deepStrictEqual(missingList, [], 'texts without an English translation (add their line to EN of lang.js, or the word to SAME if it is said the same way) :\n' + missingList.join('\n'));
 // an EN expression is never translated in the middle of a word, and the table does not bite its own tail

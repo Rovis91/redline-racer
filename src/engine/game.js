@@ -1689,7 +1689,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (s === 'maps') { const R = optRows(), gp = mode === 'tourAll' && !online(), last = path().indexOf(mstep) === path().length - 1;
       const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DÉFI : ' + fmt(CHALLENGE_DEF.t) + ' À BATTRE' : '');
       const rows = mstep === 'kind' ? KINDS.map(modeUI) : mstep === 'opts' ? R.map(r => [r[1], r[2]()]) : mstep === 'pick' ? cupMaps().map(c => ({ id: c.id, label: c.label, record: recordOf(c.id) }))
-        : CUPS.map((c, i) => { const w = gp && cupTour(i), p = w && ses.tn(w), r = w && w.saved ? ses.trophy(w.key) : 0; return { ...c, tier: w && w.saved ? r : null, state: p ? 'REPRENDRE : MANCHE ' + (p.handle + 1) + '/' + w.n + (two() ? '' : ' · ' + p.pts[0] + ' PTS') : r ? 'TROPHÉE ' + MEDN[3 - r] : w && w.saved ? 'PAS DE TROPHÉE' : '' }; });
+        : CUPS.map((c, i) => { const w = gp && cupTour(i), p = w && ses.tn(w), r = w && w.saved ? ses.trophy(w.key) : 0; return { ...c, tier: w && w.saved ? r : null, state: p ? 'MANCHE ' + (p.handle + 1) + '/' + w.n : '' }; });
       return { screen: s, step: mstep, row: mrow, rows, note, map: target().id, kind: online() ? modeUI('raceCase') : modeUI(kindOf(mode)), mode: modeUI(gp ? 'gp' : mode), go: last ? 'DÉMARRER' : 'CHOISIR LA COUPE',
         foot: mstep === 'opts' && freeRace() ? 'TOURS AUTO : CEUX DE CHAQUE CARTE' : two() ? "RIEN N'EST ENREGISTRÉ" : '',
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else uiSel(mrow, i, mstep === 'pick' ? pickTo : j => { mrow = j; }, () => mapsAct('ok')); },
@@ -1711,9 +1711,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       return { ...fin, t: (performance.now() - tEnd) / 1000, title: 'MANCHE ' + (f.handle + 1) + '/' + f.n + (two() ? '' : ' : ' + ord(me.pos)), sub: modeName + ' · ' + M.label,
         finish: raceOrder(race).map(c => { const j = race.cars.indexOf(c); return [nm(j), c.ending ? fmt(c.ending) : '--', f.pts[j] - f.before[j], human(j)]; }), overall: f.ranking.map((j, i) => ({ name: nm(j), from: before.indexOf(j), to: i, p0: f.before[j], p1: f.pts[j], me: human(j) })),
         foot: [f.finished ? 'DERNIÈRE MANCHE COURUE' : 'SUITE : ' + next.label, two() ? '' : (f.finished ? '' : 'DÉPART ' + ord(f.grid[0] + 1) + ' SUR LA GRILLE   ') + best] }; }
-    if (s === 'trophy') { const won = f.tier <= 3, hero = f.ranking[f.tier - 1], other = f.ranking[f.tier > 1 ? 0 : 1], gap = Math.abs(f.pts[hero] - f.pts[other]); // its end: the cup of the best player's place, the final standings
-      return { ...fin, tier: f.tier, over: [modeName, 'TERMINÉE'], name: won ? 'TROPHÉE ' + MEDN[3 - f.tier] : 'PAS DE TROPHÉE', sub: 'NIVEAU ' + DIFF[diff].label + ' · ' + f.n + ' MANCHES', rows: f.ranking.map(j => [nm(j), f.pts[j], human(j)]),
-        words: [two() ? nm(hero) + ' : ' + ord(f.tier) : ['CHAMPION DE LA COUPE', 'LA DEUXIÈME MARCHE', 'SUR LE PODIUM', 'AU PIED DU PODIUM'][f.tier - 1], gap + (f.tier > 1 ? ' PTS DERRIÈRE ' : ' PTS DEVANT ') + nm(other)] }; }
+    if (s === 'trophy') return { ...fin, cup: CUPS[mcup].id, tier: f.tier, title: modeName, rows: f.ranking.map(j => [nm(j), f.pts[j], human(j)]) }; // its end: the trophy of the best player's place, the final standings
     // end: the standings (or the Glisse score), then where to go next
     const gl = ses.glEnd, m = { ...fin, sub: M.label + ' · ' + modeName + (isRaceMode() && rivals() ? ' · ' + DIFF[diff].label : ''), help: online() ? guest() ? hostPicks() : '' : fsel ? 'RETOUR À SOLO / ÉCRAN PARTAGÉ / EN LIGNE' : "MÊME MODE, MÊMES RÉGLAGES : CHOISIS LA CARTE ET C'EST PARTI" };
     if (race && race.timedOut) { const o = race.cars.slice().sort((a, b) => b.pts - a.pts); return { ...m, title: 'GLISSE EN DUEL', head: ['PLACE', 'SCORE'], rows: o.map(c => [pierBuf(c)[0], Math.round(c.pts) + ' PTS', c === o[0]]) }; }
