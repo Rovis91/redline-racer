@@ -1,5 +1,5 @@
 // Textures specific to "roomba" (Roomba Rush): completes the textures.js catalogue (same conventions, `rand` only). The house is blown up 20 times, so a tile is sized in metres of the game.
-// The pale drawings carry no colour of their own: the shapes bring it in their vertices (shapes-roomba-base.js). The papers, the books and the road hold theirs.
+// The pale drawings carry no colour of their own: the shapes bring it in their vertices (shapes-roomba-base.js, shapes-roomba-sculpt.js). The papers and the road hold theirs.
 (() => {
   const bits = (g, { R, rand, veil }, n, a, W = 64, H = W, c = ['#000', '#fff']) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, c[i % c.length], rand() * W | 0, rand() * H | 0, 1 + (rand() * 2 | 0), 1); });
   const disc = (R, g, c, x, y, rx, ry = rx) => { for (let j = -ry; j < ry; j++) { const w = Math.round(rx * Math.sqrt(1 - ((j + 0.5) / ry) ** 2)); R(g, c, x - w, y + j, 2 * w, 1); } }; // an oval in square pixels
@@ -28,10 +28,6 @@
     chromeRoomba: () => [4, 32, (g, { R }) => { ['#fffaf0', '#f6efe2', '#dcd8d0', '#fffdf6', '#f0ece4', '#cfcac2', '#a49c92', '#5a4c42', '#3c2e26', '#7a5c44', '#b08a66', '#c8a27a', '#a88260', '#86664a', '#6c503a', '#5a4232'].forEach((c, i) => R(g, c, 0, i * 2, 4, 2)); }],
     leafRoomba: () => [32, 32, (g, o) => { o.R(g, '#e8efe0', 0, 0, 32, 32); bits(g, o, 130, 0.26, 32); }, 6],
     grassRoomba: () => [64, 64, (g, o) => { const { R, rand, veil } = o; R(g, '#7f9a4c', 0, 0, 64, 64); veil(g, 0.14, () => { for (let i = 0; i < 16; i++) R(g, i & 1 ? '#c8c860' : '#385a28', rand() * 50 | 0, rand() * 50 | 0, 7 + rand() * 14 | 0, 5 + rand() * 9 | 0); }); bits(g, o, 460, 0.2); }, 40],
-    // louvred doors: slats lit on their upper edge
-    slatRoomba: () => [16, 32, (g, { R }) => { R(g, '#f2ece0', 0, 0, 16, 32); for (let y = 0; y < 32; y += 4) { R(g, '#8a7c68', 0, y + 3, 16, 1); R(g, '#fffaf0', 0, y, 16, 1); } }, 4],
-    // a shelf of books, spines of the seventies; one tile = one shelf high (v), 7 m wide
-    booksRoomba: () => [64, 32, (g, { R, rand, veil }) => { R(g, '#24120a', 0, 0, 64, 32); for (let x = 0; x < 63;) { const w = 2 + (rand() * 4 | 0), t = 3 + (rand() * 9 | 0); R(g, ['#d8562a', '#e9d9b4', '#6b7a2c', '#7b2d3c', '#d8a523', '#3f5a66', '#8a4a26', '#c9b48a'][rand() * 8 | 0], x, t, w, 32 - t); veil(g, 0.4, () => { R(g, '#000', x, t, 1, 32); R(g, '#fff', x + 1, t + 4, w - 1, 1); }); x += w; } }, 8],
     // loudspeaker cloth and grilles
     grilleRoomba: () => [16, 16, (g, { R }) => { R(g, '#4a3426', 0, 0, 16, 16); for (let y = 0; y < 16; y += 2) for (let x = y & 2 ? 1 : 0; x < 16; x += 2) R(g, '#1c100a', x, y, 1, 1); }, 2],
 

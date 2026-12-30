@@ -4,7 +4,7 @@
   const { roadEdge } = window; /* sim.js */ const { K, UP, SLAB, ROOF, PIT, FURNITURE, ON, WALLS, FLOORS, STAIRS, RAILS } = VILLA_ROOMBA;
   Object.assign(SCENERY, {
     roomba(h) {
-      const { THREE, S, N } = h, { C, kit } = ROOMBA, SKIN = SKIN_ROOMBA(h), made = new Map(); h.scene.userData.skin = SKIN;
+      const { THREE, S, N } = h, { C, kit, sculpt } = ROOMBA, SKIN = SKIN_ROOMBA(h), made = new Map(); h.scene.userData.skin = SKIN;
       const lay = (o, x, y, z, turn = 0, name, shade = 1) => { for (const [zn, g] of Object.entries(o)) { if (name) Object.assign(g.userData, { shape: name, zone: zn }); const m = new THREE.Mesh(g, SKIN[zn]); m.position.set(x * K, y * K, -z * K); m.rotation.y = turn * Math.PI / 2; m.castShadow = !!shade && !!g.userData.shadows; m.receiveShadow = zn !== 'lit'; h.scene.add(m); } };
       const put = (shape, x, z, y, turn, ...a) => { const name = shape + 'Roomba', key = name + JSON.stringify(a); if (!made.has(key)) made.set(key, SHAPES[name](...a)); lay(made.get(key), x, y, z, turn, name); };
 
@@ -21,20 +21,22 @@
       // ---------- walls: each face takes the paper of the room it looks into, a skirting board, a moulding ----------
       const roomAt = (x, z, y) => FLOORS.find(([f, x0, z0, x1, z1]) => (y > UP - 0.1 ? f > 1 : f < 1) && x > x0 && x < x1 && z > z0 && z < z1), cutX = [...new Set(FLOORS.flatMap(f => [f[1], f[3]]))], cutZ = [...new Set(FLOORS.flatMap(f => [f[2], f[4]]))];
       const face = (k, zone, c, along, a, b, at, sd, y0, y1, out = 0) => { const p = (t, y) => along ? [t, y, -(at + sd * out)] : [at + sd * out, y, -t], flip = along ? sd > 0 : sd < 0; flip ? k.quad(zone, c, p(b, y0), p(a, y0), p(a, y1), p(b, y1)) : k.quad(zone, c, p(a, y0), p(b, y0), p(b, y1), p(a, y1)); };
-      for (const [x0, z0, x1, z1, y, ht, t, door] of WALLS) { const along = z0 === z1, A = along ? x0 : z0, B = along ? x1 : z1, mid = along ? z0 : x0, cuts = [A, ...(along ? cutX : cutZ).filter(q => q > A && q < B).sort((p, q) => p - q), B], top = y + ht;
+      const joinery = [], leaf = (name, W, H, x0, z0, x1, z1, y, ht, t, sd) => { const along = z0 === z1; joinery.push([name, (x0 + x1) / 2 + (along ? 0 : sd * t / 2), y, -(z0 + z1) / 2 - (along ? sd * t / 2 : 0), { ry: along ? (sd > 0 ? Math.PI : 0) : sd * Math.PI / 2, s: [Math.hypot(x1 - x0, z1 - z0) / W, ht / H, 1] }]); }; // the doors and the steps, sculpted
+      for (const [x0, z0, x1, z1, y, ht, t, door] of WALLS) { if (door) { if (z0 === 16) leaf('frontDoor', 1.8, 2.3, x0, z0, x1, z1, y, UP - SLAB, t, -1); else for (const sd of [-1, 1]) leaf('door', 1, 2.5, x0, z0, x1, z1, y, ht, t, sd); continue; }
+        const along = z0 === z1, A = along ? x0 : z0, B = along ? x1 : z1, mid = along ? z0 : x0, cuts = [A, ...(along ? cutX : cutZ).filter(q => q > A && q < B).sort((p, q) => p - q), B], top = y + ht;
         for (const sd of [-1, 1]) for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2, side = mid + sd * 0.3, look = q => roomAt(along ? m : side, along ? side : m, q), at = mid + sd * t / 2, g = look(0), u = look(UP); if (!g && !u) continue;
-          for (const [r, lo, hi, k, f] of [...(g && y < 2 ? [[g, 0, u ? Math.min(top, UP - SLAB) : top, low, 0]] : []), ...(u && top > 3 ? [[u, Math.max(y, UP), top, up, UP]] : [])]) { const [zone, c] = door ? ['wood', C.burnt] : [r[7], r[8]]; if (hi - lo < 0.1) continue;
-            face(k, zone, c, along, a, b, at, sd, lo - f, Math.min(lo + 0.35, hi) - f); face(k, zone, c, along, a, b, at, sd, Math.min(lo + 0.35, hi) - f, hi - f); if (door) continue;
+          for (const [r, lo, hi, k, f] of [...(g && y < 2 ? [[g, 0, u ? Math.min(top, UP - SLAB) : top, low, 0]] : []), ...(u && top > 3 ? [[u, Math.max(y, UP), top, up, UP]] : [])]) { const [zone, c] = [r[7], r[8]]; if (hi - lo < 0.1) continue;
+            face(k, zone, c, along, a, b, at, sd, lo - f, Math.min(lo + 0.35, hi) - f); face(k, zone, c, along, a, b, at, sd, Math.min(lo + 0.35, hi) - f, hi - f);
             for (const [h0, h1, o, q] of [[0, 0.13, 0.02, C.dark], [hi - lo - 0.07, hi - lo, 0.02, C.walnut]]) { face(k, 'wood', q, along, a, b, at, sd, lo - f + h0, lo - f + h1, o); const e = [at, at + sd * o].sort((p, q) => p - q); if (h0 === 0) along ? k.quad('wood', q, [a, h1, -e[0]], [b, h1, -e[0]], [b, h1, -e[1]], [a, h1, -e[1]]) : k.quad('wood', q, [e[0], h1, -a], [e[1], h1, -a], [e[1], h1, -b], [e[0], h1, -b]); } } }
-        if (t < 0.15 && !door) { const k = y ? up : low; for (const e of [A, B]) k.box('wood', C.walnut, along ? 0.09 : t + 0.05, ht, along ? t + 0.05 : 0.09, along ? e : mid, 0, -(along ? mid : e)); } } // jambs
-      flat.box('chrome', C.white, 0.05, 0.4, 0.06, 9.5, 0.95, -15.9); // the handle of the front door
+        if (t < 0.15) { const k = y ? up : low; for (const e of [A, B]) k.box('wood', C.walnut, along ? 0.09 : t + 0.05, ht, along ? t + 0.05 : 0.09, along ? e : mid, 0, -(along ? mid : e)); } } // jambs
 
       // ---------- the bay window, the balustrades, the stairs for people ----------
       bay.box('wood', C.walnut, 22, 0.62, 0.2, 11, -0.4, 0); bay.box('wood', C.walnut, 22, 0.35, 0.2, 11, ROOF - 0.35, 0); bay.box('wood', C.walnut, 22, 0.1, 0.14, 11, UP - 0.1, 0); for (let x = 0; x <= 22; x += 2.75) bay.box('wood', C.walnut, 0.14, ROOF, 0.16, x, 0, 0);
       const rail = (x0, z0, x1, z1, y0 = 0, y1 = 0) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.2), P = (t, y) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + y, -(z0 + (z1 - z0) * t)]; up.tube('wood', C.walnut, [P(0, 0.9), P(1, 0.9)], 0.04, 6); up.tube('chrome', C.white, [P(0, 0.14), P(1, 0.14)], 0.016, 4); for (let i = 0; i <= n; i++) up.tube('chrome', C.white, [P(i / n, -0.1), P(i / n, 0.9)], 0.02, 5);
         for (let i = 0; i < n; i++) { const a = (i + 0.08) / n, b = (i + 0.92) / n; for (const s of [0, 1]) { const q = [P(a, 0.2), P(b, 0.2), P(b, 0.8), P(a, 0.8)]; if (s) q.reverse(); up.quad('glass', C.amber, ...q); } } }; // smoked panes
       for (const r of RAILS) rail(...r);
-      for (const [x, w] of STAIRS) for (let i = 0; i < 16; i++) { const r = UP / 17, z = -(10.115 + 0.27 * i); low.box('stone', C.cream, w, r * (i + 1) - 0.05, 0.27, x, 0, z); low.box('carpet', i & 1 ? C.burnt : C.orange, w, 0.05, 0.3, x, r * (i + 1) - 0.05, z + 0.01); }
+      for (const [x, w] of STAIRS) for (let i = 0; i < 16; i++) { const r = UP / 17, z = -(10.115 + 0.27 * i); if (i) low.box('stone', C.cream, w, r * i, 0.27, x, 0, z); joinery.push(['step', x, r * i, z, { s: [w / 1.8, 1, 1], c1: i & 1 ? C.burnt : C.orange }]); }
+      lay(sculpt(add => joinery.forEach(a => add(...a))), 0, 0, 0, 0, '', 0);
 
       // ---------- the painted bands of the two stairwells: they climb along the wall with the road ----------
       for (const [wall, sd] of [[22 - 0.09, -1], [0.09, 1]]) { const run = S.filter(s => Math.abs(s.x / K - wall) < 1.7 && -s.z / K > 1 && -s.z / K < 15.8).sort((a, b) => b.z - a.z); run.unshift({ y: run[0].y, z: -0.2 * K }); run.push({ y: run[run.length - 1].y, z: -15.9 * K });
@@ -63,11 +65,11 @@
 
       // ---------- the limits of the open floor: walls and furniture (EDGES of the plan). Skittles and a woollen yarn only at GATES; on the rim of the bed, a bolster ----------
       const pins = kit({ k: 1, foot: 0.8 });
-      const skittle = (x, y, z) => pins.at(x, y, z, () => { pins.lathe('matter', C.cream, [[0, 0], [0.34, 0], [0.42, 0.35], [0.36, 0.75]], 0, 0, 8); pins.lathe('matter', C.orange, [[0.36, 0.75], [0.3, 0.95], [0.21, 1.15]], 0, 0, 8); pins.lathe('matter', C.cream, [[0.21, 1.15], [0.2, 1.3], [0.3, 1.5], [0.24, 1.75], [0, 1.85]], 0, 0, 8); });
+      const stood = [], skittle = (x, y, z) => stood.push([x / K, y / K, z / K]);
       const fence = P => { let last = null; P.forEach((p, i) => { const d = last ? Math.hypot(p[0] - last[0], p[2] - last[2]) : 1e9; if (d < 4.5 && i < P.length - 1) return; if (d < 1) return; skittle(...p); if (last) for (const y of [0.55, 1.2]) { const m = [(p[0] + last[0]) / 2, (p[1] + last[1]) / 2 + y - 0.13, (p[2] + last[2]) / 2]; pins.tube('cloth', C.burnt, [[last[0], last[1] + y, last[2]], m, [p[0], p[1] + y, p[2]]], 0.07, 4); } last = p; }); };
       for (const sd of [-1, 1]) { let roll = []; for (let i = 0; i <= N; i++) { const s = S[i % N], e = roadEdge(s, sd) - 0.1; if (i < N && L[i].top) { roll.push([s.x - s.tz * sd * e, s.y + 0.3, s.z + s.tx * sd * e]); continue; } if (roll.length > 1) pins.tube('cloth', C.mustard, roll, 0.42, 7); roll = []; } }
       for (const [y, x0, z0, x1, z1] of GATES) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) * K / 4.5); fence(Array.from({ length: n + 1 }, (_, i) => [(x0 + (x1 - x0) * i / n) * K, (y - SINK) * K, -(z0 + (z1 - z0) * i / n) * K])); }
-      for (const [z, g] of Object.entries(pins.done())) { const m = new THREE.Mesh(g, SKIN[z]); m.userData.keep = 1; m.receiveShadow = true; h.scene.add(m); }
+      for (const [z, g] of [pins.done(), sculpt(add => stood.forEach(p => add('skittle', ...p)))].flatMap(Object.entries)) { const m = new THREE.Mesh(g, SKIN[z]); m.userData.keep = 1; m.receiveShadow = true; h.scene.add(m); }
 
       // ---------- the way: a card only where the room is so open that nothing says which way it goes: leaving the dining table, and in front of the foot of the east ramp ----------
       for (const [x, z, y, look, left] of [[17.86, 6.1, 0, -Math.PI / 2, 1], [20.2, 0.3, 0, Math.PI, 1]]) { const c = Math.cos(look), q = Math.sin(look), P = (u, w) => [x * K + u * c + w * q, -z * K - u * q + w * c]; for (const [m, w] of [[h.mat('signRoomba', { emis: 1 }, left), 0.08], [wood, 0]]) { const [X, Z] = P(0, w), o = h.pose('chevron', m, h.scene, [X, y * K + 11, Z]); o.rotation.y = look; o.scale.setScalar(1.8); } for (const u of [-2.6, 2.6]) { const [X, Z] = P(u, -0.05); h.box(0.2, 11, 0.2, wood, X, y * K + 5.5, Z); } }
