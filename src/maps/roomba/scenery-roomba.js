@@ -53,7 +53,7 @@
       for (const [shape, x, z, y, turn, ...a] of ON) put(shape, x, z, y, turn, ...a);
 
       // ---------- what one drives on: the floor itself ----------
-      // No road on the flat: the cars drive on the carpet, the parquet, the bed. The changes of level belong to the house (LEVELS of the plan); only the two long ramps have something laid on them, a stair-runner between two skirting boards
+      // No road on the flat: the cars drive on the carpet, the parquet, the bed. The changes of level belong to the house (LEVELS of the plan); only the two long ramps, the cat's own beside the stairs, have something laid on them: sisal between two boards, battens across for its claws, and its burrow underneath
       const { lies, GATES, LEVELS, heightOf, levelAt } = VILLA_ROOMBA, L = S.map(lies), Y = s => s.y / K;
       const wood = h.mat('woodRoomba', { c: C.walnut, side: THREE.DoubleSide }), runner = h.mat('runnerRoomba', { side: THREE.DoubleSide }, ...h.TH.road), skirting = h.mat('skirtingRoomba', { side: THREE.DoubleSide });
       const slopes = []; for (let i = 0; i < N; i++) if (L[i].y === null && L[(i - 1 + N) % N].y !== null) { let n = 0; while (L[(i + n) % N].y === null) n++; slopes.push([i, n]); }
@@ -61,7 +61,8 @@
         h.ribbon(i0, c, s => -s.a, 0.02, s => s.a, 0.02, runner, 32); h.ribbon(i0, c, s => -s.a, down, s => s.a, down, wood);
         const inner = l.findIndex(s => s.x < 9 * K && s.z > -4.95 * K); // before the last bend the inside of the ramp has no skirting board at its foot: one cuts the corner there
         for (const sd of [-1, 1]) { const o = s => sd * s.a, low = s => Math.max(-2, down(s)), m = sd < 0 && inner > 0 ? inner + 3 : c; h.ribbon(i0, m, o, 1.1, o, low, skirting); h.ribbon(i0, m, o, low, o, down, wood, 12); }
-        const rods = kit({ k: 1, foot: 0.01 }); l.forEach((s, k) => { if (k % 3) return; const p = d => [s.x - s.tz * d, s.y + 0.1, s.z + s.tx * d]; rods.tube('chrome', C.brass, [p(-s.a + 0.4), p(s.a - 0.4)], 0.14, 5); }); for (const [z, g] of Object.entries(rods.done())) h.scene.add(new THREE.Mesh(g, SKIN[z])); } // brass stair-rods
+        const rods = kit({ k: 1, foot: 0.01 }); l.forEach((s, k) => { if (k % 3) return; const p = d => [s.x - s.tz * d, s.y + 0.1, s.z + s.tx * d]; rods.tube('matter', C.walnut, [p(-s.a + 0.4), p(s.a - 0.4)], 0.2, 5); });
+          for (const s of l) for (const [z, r] of [[6.75, 0.1], [7.6, 0.17], [8.6, 0.21], [9.55, 0.21]]) if (Math.abs(-s.z / K - z) < 0.026 && Y(s) > r * 2 + 0.06) { const sd = s.x > 11 * K ? -1 : 1; rods.at(s.x + sd * (s.a + 0.03), (r + 0.05) * K, s.z, () => { rods.dial('matter', C.mustard, (r + 0.03) * K, 0, 0, 0, 0.05, 20); rods.dial('matter', C.black, r * K, 0, 0, 0.05, 0.05, 20); }, { ry: sd * Math.PI / 2 }); } for (const [z, g] of Object.entries(rods.done())) h.scene.add(new THREE.Mesh(g, SKIN[z])); }
 
       // ---------- the levels: a floor in strips that follows the road over it, walnut sides, a skirting board where a wall stands ----------
       { const k = kit({ dim: 1 }), STRIP = 0.1, cuts = (a, b, step) => { const n = Math.max(1, Math.ceil((b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
