@@ -1,7 +1,7 @@
 // Everything one can name in the villa of "roomba", sculpted by tools/blender/roomba.py (ROOMBA_MODELS, in shapes-roomba-blender.js) and put together here: a sofa from its seats, a planter from its tufts, a lamp from its rod and its shade.
-// w, h, d = the envelope the plan reserves (plan-roomba.js): the model is stretched to it. ROOMBA.sculpt also gives the scenery the loose pieces (cat, toys, skittles, stairs).
+// w, h, d = the envelope the plan reserves (plan-roomba.js): the model is stretched to it. ROOMBA.sculpt also gives the scenery the loose pieces (toys, skittles, stairs).
 (function () {
-  const { K, C, TILE } = ROOMBA, PI = Math.PI, HUNG = /^(globe|rod|rose|shade|sconce|frame|round|wave|clock|mirrorBall|cat)/, LIFT = 6; // HUNG: drawn LIFT metres up in Blender, clear of the shadow of the floor
+  const { K, C, TILE } = ROOMBA, PI = Math.PI, HUNG = /^(globe|rod|rose|shade|sconce|frame|round|wave|clock|mirrorBall)/, LIFT = 6; // HUNG: drawn LIFT metres up in Blender, clear of the shadow of the floor
   // draw(add) places models: add(name, x, y, z, { rx, ry, rz, s: number or [x, y, z], c1: colour that replaces the zone "#c1" }). k = metres of the game per metre of the model
   const sculpt = (draw, k = K) => {
     const acc = {}, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), N3 = new THREE.Matrix3(), col = new THREE.Color();

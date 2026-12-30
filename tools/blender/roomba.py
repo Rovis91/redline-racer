@@ -234,6 +234,8 @@ for m in range(3): # what grows in the planters, a tuft every 30 cm: straps, a f
 for l in (120, 240): model('trough%d' % l); w = l / 100; A('wood', dark, box(w - .06, .26, .05, (0, 0, .025))); A('wood', walnut, soft(w, .32, .21, 0, 0, .05, .014)); A('matter', orange, soft(w + .006, .326, .035, 0, 0, .13, .008)); A('matter', ivory, slab(w, .32, [(0, .255), (0, .28), (.008, .288), (.022, .288), (.028, .27)], 24, 14, caps=0)); A('leaf', olive, box(w - .05, .27, .01, (0, 0, .272)))
 model('crate'); [A('matter', 'c1', soft(.33, .016, .085, 0, s * .162, z, .005)) for s in (-1, 1) for z in (.02, .13)]; [A('matter', 'c1', soft(.016, .34, .215, s * .157, 0, .01, .005)) for s in (-1, 1)]; A('matter', dark, box(.3, .31, .02, (0, 0, .02)))
 rnd = random.Random(9); [A('matter', c, box(.017, .3, .3, (0, 0, .15)), (-.127 + i * .032, 0, .02 + .012 * (i * 5 % 3)), ry=rnd.uniform(-.05, .05)) for i, c in enumerate((orange, cream, burgundy, mustard, avocado, terracotta, cream, burnt, 'c1'))]
+model('book') # a large one lying flat, 5 cm thick, its spine along the front: the ramps rest on piles of them
+A('matter', 'c1', soft(.46, .34, .006, 0, 0, 0, .002)); A('matter', 'c1', soft(.46, .34, .006, 0, 0, .044, .002)); A('matter', 'c1', soft(.46, .012, .046, 0, -.166, .002, .005, 2)); A('matter', cream, box(.44, .32, .038, (0, .002, .025))); [A('matter', mustard, box(.03, .003, .036, (x, -.1725, .025))) for x in (-.15, .15)]
 model('pouf'); bm = lathe([(0, .02), (.19, 0), (.235, .06), (.25, .14), (.238, .22), (.19, .275), (.1, .295), (.03, .285), (0, .28)], 24)
 for v in bm.verts: # sixteen gores
     a = math.atan2(v.co.y, v.co.x); k = 1 - .035 * (round(a / (2 * pi) * 24) % 2); v.co.x *= k; v.co.y *= k
@@ -304,22 +306,59 @@ for s in (-1, 1):
     A('robot', dark, lathe([(.2, 0), (.2, .05), (.16, .075), (0, .08)], 12), (.1, s * 1.27, .66), rx=-s * pi / 2); A('robot', steel, lathe([(.07, .07), (.06, .1), (0, .105)], 9), (.1, s * 1.27, .66), rx=-s * pi / 2) # side knobs
     for i in range(3): A('robot', dark, box(.3, .03, .05, (0, 0, 0)), (-.62 - i * .02, s * 1.262, .5 + i * .1 + .12))
     A('robot', black, lathe([(.12, .14), (.12, .2), (0, .21)], 9, (1.0, s * .98, 0))); [A('robot', cream, pipe([(1.0 + cos(a) * .1, s * .98 + sin(a) * .1, .17), (1.0 + cos(a) * .42, s * .98 + sin(a) * .42, .1)], [.035, .015], 4)) for a in (s * .1, s * .55, s * 1.0, s * 1.45)] # rotary brushes
-# ---------- the cat: a Siamese, 26 cm at the shoulder, one model per limb, its joint at the origin (LIFT metres up) ----------
-Z = LIFT; fur, mark, tan, back = 'efdcba', '4a2e22', 'a8825c', 'dcc298'
-def limb(name): model('cat' + name)
-def at(P): return tuple((x, y, z + Z) for x, y, z in P)
-limb('Torso'); paint('matter', fused([ball(.079, (.94, 1.15, 1), (0, -.1, -.004)), ball(.066, (.95, 1.5, 1), (0, .01, -.008)), ball(.076, (.95, 1.1, 1), (0, .12, -.004)), ball(.045, (.8, 1.1, 1.3), (.048, -.11, -.014)), ball(.045, (.8, 1.1, 1.3), (-.048, -.11, -.014)), ball(.05, (.75, 1.2, 1.2), (.05, .13, -.012)), ball(.05, (.75, 1.2, 1.2), (-.05, .13, -.012)), ball(.05, (.95, 1, 1), (0, -.165, .012))], .009, 420), lambda c: back if c.z > .046 else fur, (0, 0, Z))
-limb('Neck'); A('matter', fur, pipe(at([(0, .055, -.06), (0, .01, -.012), (0, -.035, .022), (0, -.07, .05)]), [.056, .055, .049, .045], 10)); A('matter', burgundy, lathe([(.049, -.008), (.054, 0), (.049, .008)], 12), (0, -.036, .024 + Z), rx=.85); A('chrome', brass, orb(.011, 0, -.082, Z - .01, 7))
-limb('Head'); skull = fused([ball(.062, (1.03, 1, .92), (0, 0, 0)), ball(.03, (1.15, 1, .85), (0, -.054, -.018)), ball(.026, (1, 1, .9), (.03, -.028, -.018)), ball(.026, (1, 1, .9), (-.03, -.028, -.018)), ball(.02, (.8, 1.6, .8), (0, -.046, .006))], .0065, 420)
-def mask(c): d = (Vector((c.x * .95, c.y + .072, (c.z + .008) * 1.05))).length; return mark if d < .044 else tan if d < .056 else fur
-paint('matter', skull, mask, (0, 0, Z)); A('matter', 'c98a78', rings([[(x * .009, -.083, -.006 + z * .006 + Z) for x, z in ((-1, 1), (0, -1), (1, 1))], [(x * .007, -.0875, -.006 + z * .004 + Z) for x, z in ((-1, 1), (0, -1), (1, 1))]], 2))
+# ---------- the cat: a Siamese, 26 cm at the shoulder, standing straight in one piece; its bones and its colours are in cat-roomba.js, at the same joints ----------
+# Points are given as in the game: x to its left, y up, z forward. Exported 100 times larger: the smooth shading shows a tenth of a millimetre
+def g3(p): return (p[0], -p[2], p[1])
+def gball(r, at, k=1): return ball(1, (r[0] * k, r[2] * k, r[1] * k), g3(at)) # r = half-sizes along x, y, z
+def gtube(a, b, r0, r1, n=14): return tube(g3(a), g3(b), r0, r1, n)
+def limb(P): return [gtube(a, b, r, q) for (a, r), (b, q) in zip(P, P[1:])] + [gball((r, r, r), a) for a, r in P] # a chain of rounded cones
+def C100(zone, bm): bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); [setattr(v, 'co', v.co * 100) for v in bm.verts]; CUR.append((zone + '#ffffff', obj(bm)))
+HS = 1.25; HJ = (0, .328, .212) # the head is drawn round its own joint, then enlarged
+def hd(p): return tuple(HJ[i] + p[i] * HS for i in range(3))
+def hball(r, at): return gball(r, hd(at), HS)
+def htube(a, b, r0, r1, n=14): return gtube(hd(a), hd(b), r0 * HS, r1 * HS, n)
+def sleek(bms, voxel, passes, tris): o = bake(obj(join(bms)), ('REMESH', dict(mode='VOXEL', voxel_size=voxel))); o = bake(o, ('SMOOTH', dict(factor=.5, iterations=passes)), ('TRIANGULATE', {})); o = bake(o, ('DECIMATE', dict(ratio=min(1, tris / len(o.data.polygons))))); b = bmesh.new(); b.from_mesh(o.data); return b
+model('cat')
+body = [gball((.05, .066, .092), (0, .205, .085)), gball((.043, .052, .1), (0, .207, -.025)), gball((.048, .058, .07), (0, .213, -.125)), gball((.038, .052, .045), (0, .212, .155)), gball((.03, .03, .05), (0, .232, -.165))]
+body += limb([((0, .243, -.16), .024), ((0, .246, -.05), .027), ((0, .244, .06), .028), ((0, .254, .14), .032)]) + limb([((0, .235, .15), .047), ((0, .28, .185), .039), ((0, .322, .207), .036)])
 for s in (-1, 1):
-    a, b, c, t, d = [(s * x, y, z + Z) for x, y, z in ((.012, -.012, .046), (.064, -.002, .018), (.04, .034, .03), (.056, .008, .124), (.041, .006, .054))]
-    for col, F in ((mark, ((b, c, t), (c, a, t))), ('c98a78', ((a, b, d), (a, d, t), (d, b, t)))): bm = bmesh.new(); [bm.faces.new([bm.verts.new(p) for p in (f if s > 0 else f[::-1])]) for f in F]; A('matter', col, bm)
-    A('lit', '4a90c8', orb(.0125, s * .0285, -.0525, .015 + Z, 9)); A('matter', black, orb(.0062, s * .0305, -.0645, .0145 + Z, 6, 1.6)); [A('lit', cream, pipe(at([(s * .018, -.078, -.02), (s * .1, -.066, -.02 + v)]), .0011, 3)) for v in (-.02, 0, .02)]
-limb('Arm'); A('matter', fur, pipe(at([(0, 0, .055), (0, 0, .03), (0, 0, 0), (0, 0, -.05), (0, 0, -.1), (0, 0, -.13), (0, 0, -.142)]), [.012, .033, .041, .035, .026, .024, .01], 9))
-limb('Thigh'); A('matter', fur, rings([[(cos(i / 10 * 2 * pi) * r * .8, y + sin(i / 10 * 2 * pi) * r, z + Z) for i in range(10)] for z, r, y in ((-.142, .01, 0), (-.13, .023, 0), (-.1, .027, 0), (-.055, .044, -.004), (0, .057, 0), (.035, .042, 0), (.055, .014, 0))]))
-limb('Shin'); A('matter', mark, pipe(at([(0, 0, -.052), (0, 0, -.09), (0, 0, -.122), (0, 0, -.13)]), [.0205, .017, .0175, .008], 8)); A('matter', fur, pipe(at([(0, 0, .016), (0, 0, 0), (0, 0, -.054)]), [.01, .0245, .0212], 8))
-limb('Paw'); A('matter', mark, cush(.046, .062, .028, 0, -.01, -.012 + Z, 3, 2)); [A('matter', mark, orb(.0105, x, -.041 + abs(x) * .3, Z - .002, 7, .95)) for x in (-.0145, 0, .0145)]
-limb('Tail'); A('matter', 'c1', pipe(at([(0, -.009, 0), (0, 0, 0), (0, .045, 0), (0, .055, 0)]), [.006, .017, .0162, .006], 8))
+    body += [gball((.022, .045, .036), (s * .036, .205, .125))] + limb([((s * .038, .2, .132), .026), ((s * .04, .135, .1), .0205), ((s * .04, .09, .106), .0165), ((s * .04, .045, .112), .0125), ((s * .04, .024, .118), .0125)])
+    body += [gball((.0165, .0125, .024), (s * .04, .0125, .133))] + [gball((.0062, .0085, .0105), (s * .04 + t * .0095, .0095, .151 - abs(t) * .003)) for t in (-1.15, -.38, .38, 1.15)]
+    body += [gball((.026, .056, .044), (s * .035, .19, -.108)), gball((.021, .04, .03), (s * .04, .155, -.085))] + limb([((s * .04, .165, -.09), .03), ((s * .044, .14, -.07), .0245), ((s * .043, .1, -.106), .0165), ((s * .042, .072, -.135), .0125), ((s * .042, .04, -.122), .0118), ((s * .042, .02, -.112), .012)])
+    body += [gball((.0165, .0125, .026), (s * .042, .0125, -.098))] + [gball((.0062, .0085, .0105), (s * .042 + t * .0095, .0095, -.078 - abs(t) * .003)) for t in (-1.15, -.38, .38, 1.15)]
+body += limb([((0, .25, -.18), .019), ((0, .25, -.25), .0145), ((0, .25, -.38), .0125), ((0, .25, -.525), .0105)])
+C100('fur', sleek(body, .0036, 5, 4600))
+face = [hball((.043, .038, .046), (0, .02, .014)), hball((.034, .024, .034), (0, .034, .02)), htube((0, .024, .046), (0, .0085, .0705), .0125, .0082), hball((.0085, .0068, .0065), (0, .0085, .0705)), hball((.02, .015, .022), (0, .0, .05))]
+for s in (-1, 1): face += [hball((.02, .019, .024), (s * .024, .002, .026)), hball((.0122, .0098, .0125), (s * .0088, -.0022, .0625)), hball((.0135, .0075, .013), (s * .0205, .0335, .043)), hball((.009, .006, .009), (s * .0215, .0075, .0525))] # cheeks, whisker pads, brows, lower lids
+C100('head', sleek(face, .0026, 4, 2600))
+C100('jaw', sleek([hball((.0125, .0062, .0165), (0, -.0135, .0525)), hball((.008, .006, .0075), (0, -.0125, .0635)), hball((.017, .0085, .022), (0, -.0105, .036))], .0022, 3, 220)); C100('mouth', ball(1, (.0105 * HS, .015 * HS, .003 * HS), g3(hd((0, -.0088, .0525))), sub=2))
+C100('nose', sleek([hball((.0052, .0034, .003), (0, .0108, .0765)), hball((.0024, .0036, .003), (0, .0074, .0768))], .0011, 2, 120))
+C100('line', pipe([g3(hd(p)) for p in ((0, .0062, .0775), (0, -.001, .0752))], .0011, 5)); [C100('line', pipe([g3(hd(p)) for p in ((0, -.001, .0752), (s * .005, -.0052, .0745), (s * .0115, -.0068, .069), (s * .0165, -.0045, .0615))], .0011, 5, 1)) for s in (-1, 1)]
+for s in (-1, 1): # eyes set deep between brow and cheek: a dark rim, two rings of blue, a slit; over each a lid that comes down
+    e = (s * .0212, .0205, .0465); R = .0132; yaw = s * .3
+    def cap(r, a0, a1, n=20, m=4, sx=1): # part of a sphere round the line of sight, between two angles from it
+        bm = bmesh.new(); L = []
+        for j in range(m + 1): t = a0 + (a1 - a0) * j / m; L.append([bm.verts.new((sin(t) * cos(i / n * 2 * pi) * r * sx, -cos(t) * r, sin(t) * sin(i / n * 2 * pi) * r)) for i in range(n)])
+        for a, b in zip(L, L[1:]): [bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n])) for i in range(n)]
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7); m4 = Matrix.Translation(g3(hd(e))) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(-.12, 4, 'X') @ Matrix.Scale(HS, 4)
+        for v in bm.verts: v.co = m4 @ v.co
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if a1 >= pi else None; return bm
+    C100('eye', cap(R, 0, pi, 18, 9)); C100('iris', cap(R * 1.012, .0, .72)); C100('ring', cap(R * 1.018, .52, .74, 20, 1)); C100('pupil', cap(R * 1.03, 0, .5, 16, 3, .42))
+    C100('glint', ball(1, (.0024 * HS, .0014 * HS, .0024 * HS), g3(hd((e[0] + sin(yaw) * R - .003, e[1] + .0042, e[2] + R * .97))), sub=1))
+    bm = cap(R * 1.09, 0, pi / 2 + .25, 20, 8); m4 = Matrix.Translation(g3(hd(e))) @ Matrix.Rotation(-2.25, 4, 'X') @ Matrix.Translation(-Vector(g3(hd(e)))) # drawn open: turned up under the brow
+    for v in bm.verts: v.co = m4 @ v.co
+    C100('lid', bm)
+    # the ear: a cupped leaf with two skins, opening forwards and outwards
+    for skin, off in (('earIn', 0), ('ear', -.0022)):
+        bm = bmesh.new(); n = 10; L = []
+        for j in range(n + 1):
+            v = j / n; w = .0235 * (1 - v) ** .62 * (1 - .12 * v); L.append([bm.verts.new((u * w, (1 - u * u) * .0125 * (1 - .75 * v) - .003 * v + (-off if abs(u) < .99 else 0), .058 * v - .008 * u * u * (1 - v))) for u in [k / 4 - 1 for k in range(9)]])
+        for a, b in zip(L, L[1:]): [bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]) if skin == 'earIn' else (b[i], b[i + 1], a[i + 1], a[i])) for i in range(8)]
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); m4 = Matrix.Translation(g3(hd((s * .0265, .044, .006)))) @ Matrix.Rotation(s * .42, 4, 'Z') @ Matrix.Rotation(s * .3, 4, 'Y') @ Matrix.Rotation(.12, 4, 'X') @ Matrix.Scale(HS, 4)
+        for q in bm.verts: q.co = m4 @ q.co
+        C100(skin, bm)
+    for k in range(5): a = -.32 + k * .16; C100('whisker', pipe([g3(hd(p)) for p in ((s * .013, -.001 + a * .012, .068), (s * .035, .001 + a * .035, .066), (s * .06, -.004 + a * .075, .052))], [.0008, .0006, .0002], 3, 1))
+bm = lathe([(.0425, -.0065), (.0452, -.004), (.0452, .004), (.0425, .0065)], 24); m4 = Matrix.Translation(g3((0, .287, .188))) @ Matrix.Rotation(.5, 4, 'X')
+for v in bm.verts: v.co = m4 @ v.co
+C100('collar', bm); C100('bell', ball(.0105, (1, 1, 1), g3((0, .262, .2335)), sub=2))
 export(SETS, 'roomba')

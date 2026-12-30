@@ -300,6 +300,7 @@
         "src/maps/roomba/shapes-roomba-sculpt.js",
         "src/maps/roomba/skin-roomba.js",
         "src/maps/roomba/plan-roomba.js",
+        "src/maps/roomba/cat-roomba.js",
         "src/maps/roomba/scenery-roomba-life.js",
         "src/maps/roomba/scenery-roomba.js"
       ],

@@ -50,8 +50,8 @@
     [2.7, 18.6, 14.3, 22, 16, ...GALLERY]];
   // What closes the open floor where no wall does: things of the house set end to end, so that the bend is read from them. [shape, x0, z0, x1, z1, altitude, depth, height, ...settings]: from one end to the other, at any angle
   const EDGES = [
-    // the start: nobody goes round the gantry
-    ['crates', 2.45, 3.3, 3.5, 2.05, 0, 0.34, 0.34], ['crates', 2.3, 0.1, 3.52, 0.58, 0, 0.34, 0.34], ['planter', 1.74, 4.85, 2.95, 3.85, 0, 0.32, 0.36], ['planter', 3.6, 3.55, 4.5, 3.55, 0, 0.32, 0.36],
+    // the start: a funnel down to the gantry, along the straight where the grid stands
+    ['crates', 2.45, 3.3, 3.55, 2.3, 0, 0.34, 0.34], ['crates', 3.6, 2.24, 4.86, 2.1, 0, 0.34, 0.34], ['crates', 2.3, 0.1, 3.5, 0.5, 0, 0.34, 0.34], ['crates', 3.56, 0.52, 4.86, 0.64, 0, 0.34, 0.34], ['planter', 1.74, 4.85, 2.95, 3.85, 0, 0.32, 0.36], ['planter', 3.6, 3.55, 4.5, 3.55, 0, 0.32, 0.36],
     // the lounge
     ['planter', 7.85, 0.15, 7.85, 2.7, 0, 0.34, 0.42], ['planter', 7.95, 2.95, 7.95, 4.15, PIT[4], 0.34, 0.78],
     // the dining room is a room again: planters between it and the lounge, the kitchen, the hall
@@ -67,7 +67,7 @@
   const box = (kind, x, z, w, d, y, ry = 0) => ({ kind, o: [x * K, -z * K, w * K / 2, d * K / 2, ry, y * K] }), line = (kind, y, x0, z0, x1, z1, t) => box(kind, (x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + t, Math.abs(z1 - z0) + t, y);
   const SOLID = [line('wall', 0, 0, 0, 22, 0, 0.16), ...WALLS.flatMap(([x0, z0, x1, z1, y, ht, t]) => [...(y < 2 ? [line('wall', 0, x0, z0, x1, z1, t)] : []), ...(y + ht > 3 ? [line('wall', UP, x0, z0, x1, z1, t)] : [])]), ...RAILS.map(r => line('wall', UP, ...r, 0.06)), ...STAIRS.map(([x, w]) => box('stairs', x, 12.14, w, 4.32, 0)),
     ...FURNITURE.filter(f => f[0] || f[3] < 0.5).flatMap(([shape, x, z, y, w, d, , , round]) => round ? [0, 1, 2].map(i => box(shape || 'leg', x, z, w * 0.74, d * 0.74, y, i * Math.PI / 6)) : [box(shape || 'leg', x, z, w, d, y)]), // a round piece: three squares turned on each other
-    ...[-1, 1].map(s => box('gantry', 3.6, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), ...[20.42, 1.58].map(x => line('ramp', 0, x, x < 9 ? 4.65 : 5.65, x, 9.95, 0.02)),
+    ...[-1, 1].map(s => box('gantry', 4.95, 1.4 + s * 0.585, 0.09, 0.07, 0)), ...EDGES.map(([k, x0, z0, x1, z1, y, d]) => box(k, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), d, y, Math.atan2(z1 - z0, x1 - x0))), ...[20.42, 1.58].map(x => line('ramp', 0, x, x < 9 ? 4.65 : 5.65, x, 9.95, 0.02)),
     ...GATES.map(([y, x0, z0, x1, z1]) => box('gate', (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), 0.03, y, Math.atan2(z1 - z0, x1 - x0)))];
   const inside = ({ o: [x, z, hx, hz, ry] }, px, pz) => { const c = Math.cos(ry), s = Math.sin(ry), dx = px - x, dz = pz - z; return Math.abs(dx * c - dz * s) < hx && Math.abs(dx * s + dz * c) < hz; };
   // where the segment from a towards b meets the box, as a share of it, 1 if it does not
