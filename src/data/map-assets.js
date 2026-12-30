@@ -311,8 +311,16 @@
         "src/maps/berlin/scenery-berlin.js"
       ],
       "dante": [
+        "src/maps/dante/textures-dante.js",
+        "src/maps/dante/skin-dante.js",
+        "src/maps/dante/shapes-dante-blender.js",
+        "src/maps/dante/shapes-dante-sculpt.js",
         "src/maps/dante/cart-dante.js",
-        "src/maps/dante/scenery-dante.js"
+        "src/maps/dante/scenery-dante.js",
+        "src/maps/dante/scenery-dante-light.js",
+        "src/maps/dante/scenery-dante-works.js",
+        "src/maps/dante/scenery-dante-events.js",
+        "src/maps/dante/scenery-dante-life.js"
       ],
       "mekong": [
         "src/maps/mekong/textures-mekong.js",
@@ -335,6 +343,9 @@
       ]
     },
     "dependencies": {
+      "dante": [
+        "src/maps/steam/textures-steam.js"
+      ],
       "mekong": [
         "src/maps/chapada/shapes-chapada-flora.js"
       ],

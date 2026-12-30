@@ -1,7 +1,7 @@
 // The pieces of the race interface that belong to one map: the edge of its panels, its rev counter, its local lettering; and the corner sign, which it only colours. game.js draws the rest, at the same place on every map.
 // A map picks pieces by name in th.hud (maps.js): the edge says the place, the rev counter says the car or the place's one idea; how to choose is in docs/ART-STYLE.md.
 //   edge { top, bottom: FRIEZES; ends: colour of the knobs of a rod; bolt, frame: colours; scan; round }   the panel stays inside its rectangle, the texts keep their rows
-//   gauge: a name of BARS (columns lit one by one) or of DIALS (rays lit by sector, or a needle)
+//   gauge: a name of BARS (columns lit one by one) or of DIALS (rays lit by sector, rings lit from the centre out, or a needle)
 // Every fixed drawing is painted once in a canvas; a frame costs a few copies, and what moves: needle, water, signal. HU: th.hud · calm: reduced motion · all sizes in HUD units (270 lines).
 (function (G) {
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PALE = '#e8e8e4', PI = Math.PI;
@@ -80,7 +80,7 @@
       if (i % 7 === 2 || i % 7 === 5) rows(g, ['..g..', '.ggg.', '.gGg.', 'ggGgg', '..k..'], on ? { g: '#6a9a3c', G: '#3f6a2c', k: '#5a3418' } : { g: '#2e3a22', G: '#24301c', k: '#2a1a10' }, x, y - 5, 5); } },
   };
   const SIGNS = [[15, 9, 11, 8, 15], [6, 9, 6, 4, 14], [9, 15, 4, 15, 9], [14, 2, 15, 8, 14], [4, 14, 5, 7, 4], [15, 1, 13, 9, 15], [9, 6, 15, 6, 9], [7, 4, 14, 2, 15], [15, 11, 15, 9, 9]];
-  // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; over(g, d, v): each frame, above the needle (below it in the red zone)
+  // dials: pivot (x, y), radius r, from angle a to b; paint(g, d, ink): the fixed face (d.k: thousands of rpm at the end of it); lit(g, d, ink): what the revs uncover by sector; steps: number of rays, lit whole; rings: number of rings, paint(g, d, ink, n) draws n of them lit, the last one is the red zone; over(g, d, v): each frame, above the needle (below it in the red zone)
   const at = (d, f) => d.a + (d.b - d.a) * f, put = (g, d, f, q, c, t = 1) => { const a = at(d, f); R(g, c, Math.round(d.x + Math.cos(a) * q) - (t >> 1), Math.round(d.y + Math.sin(a) * q) - (t >> 1), t, t); };
   const arc = (g, d, c, red, q = d.r + 1) => { for (let f = 0; f <= 1.001; f += 0.01) put(g, d, f, q, f > RED ? red : c, f > RED ? 3 : 1); };
   const ticks = (g, d, c, red, skip = []) => { for (let k = 0; k <= d.k; k++) { if (skip.includes(k)) continue; for (let q = d.r - (k % 2 ? 3 : 6); q <= d.r; q++) put(g, d, k / d.k, q, k / d.k > RED ? red : c, k % 2 ? 1 : 2); } };
@@ -107,8 +107,13 @@
     canopy: { ...HALF, steps: 15, paint: (g, d) => panes(g, d, () => ['#2c4488', '#24386e'], ['#8a3a48', '#6c2e40']), lit: (g, d, k) => panes(g, d, () => ['#ffe6a0', '#ffc04a'], [k.r, '#d03a34']) },
     orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#44444f'); }, // the moon, and the capsule that goes round it with the revs
       lit: (g, d, k) => trail(g, d, f => f > RED ? k.r : k.c), over: (g, d, v, k) => { const a = at(d, v.f), x = Math.round(d.x + Math.cos(a) * d.r), y = Math.round(d.y + Math.sin(a) * d.r); R(g, '#101018', x - 4, y - 4, 9, 9); R(g, '#f4f4f0', x - 3, y - 3, 7, 7); R(g, v.f > RED ? k.r : k.c, x - 1, y - 1, 3, 3); } },
+    // the pit of the nine circles, seen from its rim: they catch fire one by one round the horned one, and the ninth is the red zone
+    circles: { rings: 9, paint: (g, d, k, n) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x - 62.5) / 63, v = (48.5 - y) / 48, q = (Math.hypot(u, v) - 0.2) / 0.62 * 8, t = q < 8 ? q : 8 + (q - 8) / 2.33, i = Math.floor(t); if (i < 0 || i > 8) continue;
+        const [tread, riser] = i === 8 ? n > 8 ? [k.r, '#a01c10'] : ['#74302c', '#4a1e1c'] : i < n ? [PIT[i], '#8a4014'] : ['#4c4440', '#2c2624'], m = (Math.atan2(v, u) / PI * (7 + i * 3) + i / 2) % 1; R(g, t - i < 0.36 ? riser : tread, x, y, 1, 1); if (t - i >= 0.36 && m < 0.1) R(g, 'rgba(0,0,0,.35)', x, y, 1, 1); } // joints of the stone
+      rows(g, DEVIL, { k: n > 8 ? k.r : '#8a3426', e: n > 8 ? '#ffffff' : n ? '#ffd060' : '#1c1210' }, 56, 41, 14); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
   };
+  const PIT = ['#d07a24', '#d88428', '#e0902e', '#e89c36', '#f0a840', '#f6b64e', '#fcc660', '#ffd878'], DEVIL = ['.k..........k.', 'kk..........kk', 'kkk.kkkkkk.kkk', '.kkkkkkkkkkkk.', '..kkeekkeekk..', '..kkkekkekkk..', '...kkkkkkkk...', '....kkkkkk....'];
   // 13 feathers round the pivot: [vane, eye near the tip, quill] by feather, and those of the red zone
   const crest = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, i = Math.min(12, Math.floor(a / PI * 13)), l = Math.abs(q * Math.sin(a - (i + 0.5) * PI / 13)), t = (q - 20) / (i % 2 ? 22 : 26);
     if (t < 0 || t > 1 || l > (t < 0.7 ? 2 + 3 * t : 4.1 * Math.sqrt((1 - t) / 0.3))) continue; const c = (i + 0.5) / 13 > RED ? red : tint(i); R(g, l < 0.6 && t < 0.62 ? c[2] : t > 0.62 && t < 0.88 && l < 2.2 ? c[1] : c[0], x, y, 1, 1); } };
@@ -132,14 +137,16 @@
   function make(HU, { calm, red }) {
     const E = HU.edge, cards = new Map(), ink = { y: HU.y, c: HU.c, r: HU.r };
     const panel = E && ((g, x, y, w, h) => { const k = w * 1000 + h; let c = cards.get(k); if (!c) cards.set(k, c = sheet(w, h, g => { R(g, HU.backdrop, 0, 0, w, h); edge(g, E, w, h); })); g.drawImage(c, Math.round(x), y); });
-    const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on;
+    const B = BARS[HU.gauge], D = DIALS[HU.gauge] && { ...DIALS[HU.gauge], k: red / 1000 }; let off, on, stages;
     const col = i => Math.round(i * W / B.n), bars = lit => sheet(W, H, g => { if (!lit && B.paint) B.paint(g); for (let i = 0; i < B.n; i++) { const f = (i + 0.5) / B.n, h = Math.round(B.top(f, i)); B.skin(g, col(i), H - h, B.w, h, lit, !lit ? f > RED ? '#74302c' : B.off : f > RED ? HU.r : HU.lit || HU.c, i, f > RED); } });
     if (B) { off = bars(false); on = bars(true); }
-    if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
+    if (D && D.rings) stages = Array.from({ length: D.rings + 1 }, (_, n) => sheet(W, H, g => D.paint(g, D, ink, n)));
+    else if (D) { off = sheet(W, H, g => D.paint(g, D, ink)); on = D.lit && sheet(W, H, g => D.lit(g, D, ink)); }
     // rpm: 0 to 1 and a little over · load: how hard the engine pulls · turn: steering of the car (-1 to 1) · vu: the view, which keeps the water level
     const gauge = (B || D || HU.gauge === 'scope') && ((g, x, y, rpm, load, turn, vu) => {
       const f = Math.max(0, Math.min(1, rpm));
       if (B) { const n = Math.round(f * B.n), w = n && col(n); g.drawImage(off, x, y); if (w) g.drawImage(on, 0, 0, w, H, x, y, w, H); return; }
+      if (stages) { g.drawImage(stages[f > RED ? D.rings : Math.round(f / RED * (D.rings - 1))], x, y); return; }
       if (!D) { // scope: a signal received from the left, up to the revs; beyond, the line is flat
         const t = calm() ? 0 : performance.now() / 260; for (let k = 0; k <= 4; k++) R(g, '#123a22', x, y + 4 + k * 10, W, 1); R(g, '#5a2420', x + Math.round(W * RED), y + 2, W - Math.round(W * RED), 45);
         R(g, '#0f4a28', x, y + 6, Math.round(f * W), 37); for (let i = 0; i < 63; i++) { const q = (i + 0.5) / 63, a = q > f ? 0 : Math.round((5 + 17 * q) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 - t) * Math.cos(i * 0.21 + t * 0.4)))); R(g, q > f ? '#2a7a48' : q > RED ? HU.r : HU.c, x + i * 2, y + 24 - a, q > f ? 2 : 1, a * 2 + 1); }
