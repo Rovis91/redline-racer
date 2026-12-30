@@ -4,6 +4,8 @@
   const { pt } = PLACERS;
   // one line per zone: colours of the rock, road, edge stones, lamps
   const TONES = [[0x8d8068, '#7d735f', 0xf0e2c0, 0xffc890], [0x807a76, '#79746c', 0xeadfca, 0xffd0a0], [0x5f6656, '#676a5c', 0xdfe2c8, 0xe8e0b0], [0x84694a, '#7c6c52', 0xf4dca0, 0xffc060], [0x4d4a44, '#5e5a50', 0xe6cfae, 0xffa860], [0x5a4238, '#66544a', 0xf0c8a0, 0xff8a48], [0x65504a, '#6a5a54', 0xffc090, 0xff7a30], [0x47444e, '#5a5a62', 0xd4dce4, 0xb8c8e0], [0x54748a, '#2f6076', 0xe4f6ff, 0x90d0f0]];
+  // how bright each circle is: more where the stone is dark, so that all of them read alike
+  const LEVEL = [1.1, 1.25, 0.8, 1.05, 1.5, 1.25, 1.6, 1.65, 0.95];
   // the cave, from a metre on: [metre, how far its wall stands behind the edge of the ground on the left, on the right, height, depth of the void between the two on the left, on the right]. No void: the rock itself is the edge
   const CAVES = [[-80, 4, 4, 20, 0, 0], [100, 6, 6, 42, 0, 0], [300, 50, 50, 50, 34, 34], [410, 6, 6, 45, 0, 0], [600, 60, 65, 75, 55, 55], [832, 5, 70, 70, 0, 60], [1018, 6, 6, 45, 0, 0], [1120, 6, 70, 42, 0, 9], [1275, 6, 6, 40, 0, 0], [1400, 4, 4, 20, 0, 0], [1480, 5, 65, 42, 0, 9], [1570, 6, 6, 45, 0, 0], [1855, 65, 70, 65, 40, 40], [2005, 6, 6, 55, 0, 0], [2225, 5, 90, 50, 0, 9], [2495, 60, 65, 55, 38, 38], [2630, 6, 6, 45, 0, 0],
     [2846, 6, 6, 46, 0, 0], [3045, 6, 6, 45, 0, 0], [3392, 4, 4, 20, 0, 0], [3560, 6, 6, 45, 0, 0], [3700, 6, 6, 52, 0, 0], [3850, 85, 95, 70, 34, 34], [4075, 6, 6, 58, 0, 0], [4425, 70, 4, 60, 70, 0], [4612, 6, 6, 70, 0, 0], [4780, 90, 70, 75, 65, 65], [5022, 6, 6, 48, 0, 0], [5310, 6, 6, 50, 0, 0], [5398, 4, 4, 60, 0, 0], [5545, 6, 6, 55, 0, 0], [5920, 6, 6, 45, 0, 0], [5960, 4, 4, 50, 0, 0], [6040, 10, 10, 130, 0, 0]];
@@ -56,7 +58,7 @@
       // ---------- what stands there and what moves ----------
       const D = [-1, 1].map((sg, q) => { const d = new Float64Array(N); ring.slice(0, count).forEach((i, j) => { for (let k = 0; k < step; k++) d[(i + k) % N] = wide[q][j] + (wide[q][Math.min(count - 1, j + 1)] - wide[q][j]) * k / step; }); return d; }); // how far the wall of the cave stands from the axis, by side and sample
       const pack = CELLS(h), skins = SKIN_DANTE(h), c = { h, S, N, T, M, K, at, metre, zoneAt, voidAt, cave, falls, hsh, ss, lead, runs, D, skins, TONES, light: DANTE.lights(THREE), spots: new Map(), over: [], lamps: [] }; h.scene.userData.skin = skins[3]; // read by pages/gallery.html and cart-dante.js
-      DANTE.works(c); DANTE.glows(c); c.fires = DANTE.fires(c); lit.forEach(c.light.bake); pack({ light: c.light.vertex, block: 420, plain: /matter|board|cloth|bark|plates|carved/, drawn: /stone|rock|slate|ice/, breaks: false }); return DANTE.life(c);
+      DANTE.works(c); DANTE.glows(c); c.fires = DANTE.fires(c); const road = Array.from({ length: Math.floor((T.seam + N - lead) / 4) }, (_, j) => (lead + j * 4) % N); c.light.even(S, road, road.map(i => LEVEL[zoneAt(metre[i])])); lit.forEach(c.light.bake); pack({ light: c.light.vertex, block: 420, plain: /matter|board|cloth|bark|plates|carved/, drawn: /stone|rock|slate|ice/, breaks: false }); return DANTE.life(c);
     }
   });
 })();

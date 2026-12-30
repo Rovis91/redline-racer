@@ -8,6 +8,8 @@ assert(M.pts[60][1] > 0, 'the map is mirrored: it first goes to the right'); ass
 // the walls follow the road on a map from A to B too; each thing in a hall leaves a way 8 m wide between it and one wall at least, and one in the middle leaves a way on both sides
 for (const s of S) assert(s.wl > s.a - 0.1 && s.wr > s.a - 0.1, 'a wall stands on the road');
 M.obst.forEach((o, k) => { const s = S[near(o)], d = (o[1] - s.z) * s.tx - (o[0] - s.x) * s.tz, L = s.wl + d - o[2], R = s.wr - d - o[2], [m, side] = M.things[k]; assert(Math.abs(side) === 1 ? Math.max(L, R) > 8 : Math.min(L, R) > 8, `thing at ${m}: ${L.toFixed(1)} m on its left, ${R.toFixed(1)} m on its right`); });
+// one thing at a time in the middle of the road: after a bend there is time to see the next one
+{ const mid = M.obst.filter((_, k) => Math.abs(M.things[k][1]) !== 1).map(near).sort((a, b) => a - b); mid.forEach((i, k) => assert(!k || i - mid[k - 1] >= 60, `two things in the middle ${(i - mid[k - 1]) * 2} m apart, at sample ${i}`)); }
 
 // each fall, from a crawl to flat out: one flight, a landing in the shaft before the next bend, no wall, and the car drives on
 for (const lip of lips) for (const v of [18, 25, 33, 40, 48, 56, 62, 68]) { const s = S[lip - 10], c = newCar(T); Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * v, vz: s.tz * v, vf: v, idx: lip - 10, dist: lip - 10 }); let t = 0, flights = 0, at = 0, was = 0, v0 = 0;
