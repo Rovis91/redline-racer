@@ -19,7 +19,7 @@
       // wob(angle, seed): a fixed irregular wave round a centre, -1 to 1: what breaks a rim (its height, or its radius where nothing is driven)
       const wob = (a, s) => 0.5 * Math.sin(a * 3 + s) + 0.3 * Math.sin(a * 7 + s * 2.1) + 0.2 * Math.sin(a * 13 + s * 3.7), hash = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
       // [.., jr, jh, r0]: the radius wanders by jr (south basin: nobody drives its wall) and the crest by jh of its height, from radius r0 outward (the arena is exact up to M.place.r: the physics is a circle)
-      const bowl = ([cx, cz, rf, rr, ro, yf, yr, jr = 0, jh = 0, r0 = 0], x, z, y) => { const a = Math.atan2(z - cz, x - cx), r = Math.hypot(x - cx, z - cz) / (1 + jr * wob(a, cx)), top = yr + (yr - yf) * jh * wob(a, cz) * ss((r - r0) / 40);
+      const bowl = ([cx, cz, rf, rr, ro, yf, yr, jr = 0, jh = 0, r0 = 0], x, z, y) => { const d = Math.hypot(x - cx, z - cz); if (d > ro * (1 + jr)) return y; if (d < rf * (1 - jr)) return yf; const a = Math.atan2(z - cz, x - cx), r = d / (1 + jr * wob(a, cx)), top = yr + (yr - yf) * jh * wob(a, cz) * ss((r - r0) / 40);
         return r > ro ? y : r < rf ? yf : r < rr ? yf + (top - yf) * ((r - rf) / (rr - rf)) ** P : y + (top - y) * (1 - (r - rr) / (ro - rr)) ** P; };
       const inside = ([cx, cz, , rr], x, z) => Math.hypot(x - cx, z - cz) < rr;
       const OVER = new Set(); // the terrain vertices raised over the tunnel
@@ -45,8 +45,8 @@
         if (tun) { natLast = t; if (d < W + 9 && t < s.y + 10.5) { t = s.y + 10.5; OVER.add(Math.fround(x) + "," + Math.fround(z)); } return y - t; } // over the tunnel the ground is kept above the vault from one mouth to the other: a berm where the bowl is still low
         if (floor != null) return y - t;
         if (k >= nArena + nTun) t += (y - t) * (1 - ss((d - s.w - 6) / 40));               // elsewhere the road stays laid: its own level up to 6 m from the wall, the crater profile 40 m further
-        let c = 0; for (const [cx, cz, r, f] of BESIDE) { const q = Math.hypot(x - cx, z - cz) / (r * (1 + 0.07 * wob(Math.atan2(z - cz, x - cx), cx))); if (q < 1) c = Math.max(c, (t - f) * (1 - q ** P)); }
-        for (const [cx, cz, r, dp] of EXTRA) { const q = Math.hypot(x - cx, z - cz) / (r * (1 + 0.14 * wob(Math.atan2(z - cz, x - cx), cz))); if (q < 1) c = Math.max(c, dp * (1 - q ** P)); }
+        let c = 0; for (const [cx, cz, r, f] of BESIDE) { const e = Math.hypot(x - cx, z - cz); if (e > r * 1.07) continue; const q = e / (r * (1 + 0.07 * wob(Math.atan2(z - cz, x - cx), cx))); if (q < 1) c = Math.max(c, (t - f) * (1 - q ** P)); }
+        for (const [cx, cz, r, dp] of EXTRA) { const e = Math.hypot(x - cx, z - cz); if (e > r * 1.14) continue; const q = e / (r * (1 + 0.14 * wob(Math.atan2(z - cz, x - cx), cz))); if (q < 1) c = Math.max(c, dp * (1 - q ** P)); }
         { const q = Math.hypot(x - RAD[0], z - RAD[1]) / RADIO[3]; if (q < 1) c = Math.max(c, RADIO[4] * (1 - q ** P)); }
         { const pk = i / N * LAP, e = ss((pk - RILLE[0]) / 60) * ss((RILLE[1] - pk) / 60); if (e > 0 && ((x - s.x) * -s.tz + (z - s.z) * s.tx) * RILLE[2] > 0) { const q = Math.abs(d - s.w - RILLE[3] - 13 * Math.sin(pk * 0.034) - 5 * Math.sin(pk * 0.081)) / RILLE[4]; if (q < 1) c = Math.max(c, RILLE[5] * e * (1 - q ** 3)); } }
         const cut = Math.min(c, Math.max(0, d - 16) * 0.8), out = tE > y + 0.5 || tS > y + 0.5 ? 0 : 1;

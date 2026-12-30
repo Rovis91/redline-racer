@@ -101,16 +101,21 @@
   window.GAME_LOADER = { scripts, mapScripts, keepPreview, previewFrame, reveal, hide, failed, progress, beginRace, get raceLoading() { return raceLoading; } };
   { const HOT = ['#ffffff', '#ffeecc', '#ffcc77'], FIRE = ['#ffcc88', '#ff6633', '#ee2200', '#aa0000']; // the logo, in the menus' pixels
     title.replaceChildren(...[['REDLINE', HOT, '#880000'], ['RACER', FIRE, '#110000']].map(([s, c, sh]) => PIXEL.text(s, 'X', c, '#110000', sh).c)); }
+  // The menus show pictures, never a scene: a player who opens the game gets them on an empty stand-in (host: the map it speaks for), and START builds the first map like any other.
+  // The map itself is built at once for the tools (any other parameter), a challenge link and a draft.
+  const played = [...new URLSearchParams(location.search).keys()].every(k => ['map', 'players', 'room'].includes(k)) && !location.hash.startsWith('#defi=');
+  const menuHost = host => { const base = MAPS[0]; (window.SCENERY || (window.SCENERY = {})).menu = () => {};
+    return { ...base, id: 'menu', host, radio: host.radio, tun: null, amb: [], pts: Array.from({ length: 12 }, (_, i) => [Math.sin(i * Math.PI / 6) * 150, Math.cos(i * Math.PI / 6) * 150, 0]), hotList: [3, 5], sect: [4, 8], racingLine: undefined, th: { ...base.th, scenery: 'menu', small: [], nObjects: 0 } }; };
   window.GAME_READY = (async () => {
     for (const node of document.querySelectorAll('[data-boot-text]')) node.textContent = text(node.dataset.bootText);
-    cardShow();
+    if (!played) cardShow(); // the title comes too fast to read the controls: they wait for the first race
     let loaded = 0; const core = [...GAME_ASSETS.core, 'src/engine/game.js']; progress(0, 'MISE EN ROUTE', 1);
     await scripts(core, () => progress(++loaded / core.length * 0.2, 'MISE EN ROUTE', 1));
-    document.getElementById('loading-circuit').textContent = text(MAP_DEF.label);
+    const front = played && MAPS.includes(MAP_DEF) ? menuHost(MAP_DEF) : MAP_DEF;
     const count = GAME_ASSETS.maps[MAP_DEF.th.scenery].length + (GAME_ASSETS.dependencies[MAP_DEF.th.scenery] || []).length;
-    loaded = 0; await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PRÉPARATION DU CIRCUIT', 2));
+    loaded = 0; if (front === MAP_DEF) { document.getElementById('loading-circuit').textContent = text(MAP_DEF.label); await mapScripts(MAP_DEF, () => progress(0.2 + ++loaded / count * 0.1, 'PRÉPARATION DU CIRCUIT', 2)); }
     await document.fonts.load('12px "Redline Arcade"');
-    await nextFrame(); await nextFrame(); await launchGame(); await SOUND.prepare();
+    await nextFrame(); await nextFrame(); await launchGame(front); SOUND.prepare(); // the title does not wait for its music
     progress(1, 'PRÊT À ROULER', 3);
     if (/[?&]perf\b/.test(location.search)) import('../../tools/perf.js').then(m => m.runSuite());
     await hide(); // (nothing returned: this promise would keep the first map in memory for good)

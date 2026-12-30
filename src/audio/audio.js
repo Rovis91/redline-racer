@@ -128,9 +128,10 @@
   // ---------- recordings (assets/samples, credits beside them) ----------
   // Two scripts made by tools/effects.py, base64 so that they also load from file://: 'effects' (blows, tyres, nitro) with the sound engine, 'crowd' with the first map that places people.
   // Nothing waits for them: until a recording is there, or if it never comes, its sound is missing and the race goes on.
+  const bytes = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }; // a plain loop: Uint8Array.from with a function blocked the page 0.1 s and more per track
   const takes = {}, packs = {}, waits = {}, lastTake = {}, HERE = document.currentScript ? document.currentScript.src.replace(/[^/]*$/, '') : 'src/audio/'; // takes: name → its recordings, decoded once for the page; waits: name → the loops that wait for it
   const load = pack => packs[pack] || (packs[pack] = new Promise((ok, no) => { if (!document.head) return ok(); const s = document.createElement('script'); s.src = HERE + pack + '-samples.js'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); })
-    .then(() => { const P = (window.EFFECTS || {})[pack] || {}; return Promise.all(Object.keys(P).map(k => AC.decodeAudioData(Uint8Array.from(atob(P[k]), c => c.charCodeAt(0)).buffer).then(b => { const n = k.replace(/\d+$/, ''); (takes[n] = takes[n] || []).push(b); }, () => { }))); })
+    .then(() => { const P = (window.EFFECTS || {})[pack] || {}; return Promise.all(Object.keys(P).map(k => AC.decodeAudioData(bytes(P[k])).then(b => { const n = k.replace(/\d+$/, ''); (takes[n] = takes[n] || []).push(b); }, () => { }))); })
     .then(() => { if (window.EFFECTS) delete EFFECTS[pack]; for (const n in waits) if (takes[n]) { for (const l of waits[n]) l.go(); delete waits[n]; } }, () => { delete packs[pack]; })); // did not come: asked for again by the next map
   function take(name, t, vol, dest, rate = 1) { // one of the recordings of a sound, never the same twice in a row
     const l = takes[name]; if (!l || vol < 0.002) return; let i = Math.random() * l.length | 0; if (i === lastTake[name]) i = (i + 1) % l.length; lastTake[name] = i;
@@ -357,7 +358,7 @@
   // the MP3s (src/audio/tracks/, packed by tools/music.py): decoded only for the map in play (~30 MB each)
   const tracks = {}, tracksP = {};
   const loadTrack = n => tracksP[n] || (tracksP[n] = new Promise(ok => { if (typeof document === 'undefined') return ok(); const s = document.createElement('script'); s.src = HERE + 'tracks/' + n + '.js'; s.onload = s.onerror = ok; document.head.appendChild(s); })
-    .then(() => AC.decodeAudioData(Uint8Array.from(atob(window.TRACKS[n]), ch => ch.charCodeAt(0)).buffer)).then(b => { delete window.TRACKS[n]; if (tracksP[n]) tracks[n] = b; }).catch(() => { delete tracksP[n]; })); // not arrived: the station stays silent, the next loadRadios tries again
+    .then(() => AC.decodeAudioData(bytes(window.TRACKS[n]))).then(b => { delete window.TRACKS[n]; if (tracksP[n]) tracks[n] = b; }).catch(() => { delete tracksP[n]; })); // not arrived: the station stays silent, the next loadRadios tries again
   // sampled instruments (smp timbre, see instruments.js): decoded only for the stations in play (decoded, an instrument weighs ~6 MB)
   const ins = {}, insP = {};
   // the notes (instruments-notes.js, 3.7 MB compressed) only come for a score: in the meantime the timbres play their oscillators (o)
@@ -371,7 +372,7 @@
     const files = new Set([...radios.flat(), MENU].filter(filed).map(x => x.file));
     if (radios.length === 1) for (const n of Object.keys(tracksP)) if (!files.has(n)) { delete tracks[n]; delete tracksP[n]; }
     return Promise.all([...files].map(loadTrack).concat([...labels].filter(n => INS[n]).map(n => insP[n] || (insP[n] = Promise.all(Object.entries(INS[n]).map(([m, b64]) => new Promise(ok => // a decoding already started is awaited, not restarted
-      AC.decodeAudioData(Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer, b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok))))))));
+      AC.decodeAudioData(bytes(b64), b => { (ins[n] = ins[n] || {})[m] = b; ok(); }, ok))))))));
   }
   function hitS(name, t, vol, dur = 0, rate = 1, dest = drumG) { // dur: cuts the sound with a fade (the 808 kick rings 1.5 s); rate: playback pitch
     const b = smp[name]; if (!b || vol < 0.002) return !!b;
@@ -1145,7 +1146,7 @@ registerProcessor('engine', Moteur);`;
   }
   let radioAssetsPending = false;
   function initAudio(ctx, preparatory = false) { // Bootstrap prepares the suspended graph; gestures only resume it. Sampled radio notes wait for race preparation.
-    if (AC && live && !ctx) { if (radioAssetsPending && !preparatory) { radioAssetsPending = false; readyMs = Promise.all([readyMs, loadRadios(ST)]); } return AC.resume(); }
+    if (AC && live && !ctx) { if (radioAssetsPending && !preparatory) { radioAssetsPending = false; loadRadios(ST); } return AC.resume(); }
     if (AC && live) AC.close();
     AC = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); live = !ctx; // playback: 20 ms blocks instead of 10, so a late audio thread has twice the margin; 8 ms more latency
     // every source cuts itself loose when it ends, and so does its envelope (n.out, set by osc, nz, tone, hitS…). Envelopes of finished notes left on a bus until a major GC cost the audio thread 3 points of load per 1,000 nodes (volcan: 38 to 69 % in 90 s), up to dropouts
@@ -1181,12 +1182,12 @@ registerProcessor('engine', Moteur);`;
     { const x = mbuf.getChannelData(0); for (let i = 0; i < x.length; i++) { let v = 0; for (const f of [410.6, 608.8, 739.2, 1045.4, 1080, 1600]) v += Math.sin(2 * Math.PI * f * i / AC.sampleRate) > 0 ? 1 : -1; x[i] = v / 6; } }
     const SP = { ...window.SMP, ...window.PERC }; // PERC: recorded acoustic drums (instruments.js)
     readyMs = Promise.all(Object.keys(SP).map(k => new Promise(ok => { // decoding of the TR-808 sounds; if it fails the drums stay synthesized
-      const bin = atob(SP[k]), u8 = Uint8Array.from(bin, ch => ch.charCodeAt(0));
-      AC.decodeAudioData(u8.buffer, b => { smp[k] = b; ok(); }, ok);
+      const bin = bytes(SP[k]);
+      AC.decodeAudioData(bin, b => { smp[k] = b; ok(); }, ok);
     })));
     modOk = false; const ac0 = AC, url = URL.createObjectURL(new Blob([MOTOR_JS], { type: 'application/javascript' }));
     modP = AC.audioWorklet ? AC.audioWorklet.addModule(url).then(() => { if (AC !== ac0) return; modOk = true; for (const v of [...VX, ...AU]) plug(v); }, () => { }) : Promise.resolve(); // without AudioWorklet: no engine, the rest plays
-    radioAssetsPending = preparatory; readyMs = Promise.all([readyMs, modP, preparatory ? loadRadios([]) : loadRadios(ST)]); // []: the menu music alone
+    radioAssetsPending = preparatory; readyMs = Promise.all([readyMs, modP, preparatory ? void loadRadios([]) : loadRadios(ST)]); // []: the menu music alone, which nothing waits for
     const ns = AC.createBufferSource(); ns.buffer = nbuf; ns.loop = true; ns.start();
     gbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); // gravel: tight 7 ms impacts, played faster with speed
     { const x = gbuf.getChannelData(0); let a = 0; for (let i = 0; i < x.length; i++) { if (Math.random() < 0.012) a = 0.3 + 0.7 * Math.random(); x[i] = (Math.random() * 2 - 1) * a; a *= 0.997; } }

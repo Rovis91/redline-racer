@@ -36,8 +36,8 @@ Around them: `network.js` replaces the step of the race when online, `devices.js
 
 1. `index.html` shows the title and loads the list of scripts, the font of the logo, then the loader.
 2. The loader fetches the shared scripts in parallel and runs them in order.
-3. It adds the scripts of the chosen map, and the few it borrows from others, then `launchGame` builds that map.
-4. The sampled notes, the recorded effects, PeerJS and the debug tools load when they are first needed.
+3. `launchGame` runs the menus on an empty stand-in map. START adds the scripts of the chosen map, and the few it borrows from others, then `launchGame` builds that map.
+4. The videos of the menu load for the row the player rests on, the radio stations with their map. The sampled notes, the recorded effects, PeerJS and the debug tools load when they are first needed.
 
 Changing map puts the current one on standby and builds or resumes the other. Only the last two maps shown stay in memory: nothing global may hold a game instance, or it never leaves. The renderer and the sound engine are shared.
 

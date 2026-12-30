@@ -27,7 +27,7 @@ const server=http.createServer((q,r)=>{const f=path.resolve(root,'.'+decodeURICo
  const ms=await ev('menuResponse');samples.push({code,ms:+ms.toFixed(1)});assert(ms<=budget,code+' response '+ms+' ms exceeds '+budget+' ms');return ms;
  };
  await key('ArrowRight');await key('ArrowLeft');await key('Enter','!__g.home');await key('Enter','!__g.menu.choice');
- const ids=await ev('MAPS.map(m=>m.id)');const initial=await ev('Object.keys(__maps)');const rows=ids.length+1; // the maps, then La Tournée
+ const ids=await ev('MAPS.map(m=>m.id)');const initial=await ev('Object.keys(__maps)');assert.deepStrictEqual(initial,['menu'],'The title must not wait for a circuit');const rows=ids.length+1; // the maps, then La Tournée
  for(let pass=0;pass<3;pass++)for(let i=1;i<=rows;i++)await key('ArrowDown',`__g.menu.pick===${i%rows}`+(i%rows<ids.length?` && __g.menu.id==='${ids[i%rows]}'`:''));
  assert.deepStrictEqual(await ev('Object.keys(__maps)'),initial,'Browsing must not construct another circuit');assert.deepStrictEqual(await ev('Object.keys(__inProgress)'),initial,'Browsing must not queue circuit builds');
  await key('Enter',`__g.menu.step==='setup'`);await key('ArrowDown');await key('ArrowUp');await key('Enter',`__g.menu.step==='opts'&&__g.menu.opt===__g.menu.opts`);await key('ArrowDown','__g.menu.opt===0');await key('ArrowRight');await key('ArrowLeft');await key('Escape',`__g.menu.step==='setup'`);await key('Escape',`__g.menu.step==='pick'`);

@@ -26,12 +26,17 @@
     const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; }, STILL = {}, still = id => STILL[id] || (STILL[id] = img(base + 'previews/' + id + '.webp')), ART = img(base + 'start-line.webp');
     // videos are fetched whole, so seeking works on a server without range requests (file:// falls back to a plain source)
     const VID = {}, box = document.body.appendChild(document.createElement('div')); box.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-    const vid = id => { if (!VID[id]) { const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true }), src = base + 'previews/' + id + '.webm';
-      fetch(src).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { v.src = URL.createObjectURL(b); }, () => { v.src = src; }); box.append(v); VID[id] = v; } return VID[id]; };
+    const vid = id => { if (!VID[id]) { const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true }), src = base + 'previews/' + id + '.webm', stop = v.stop = new AbortController();
+      fetch(src, { signal: stop.signal }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { v.src = URL.createObjectURL(b); }, () => { if (!stop.signal.aborted) v.src = src; }); box.append(v); VID[id] = v; } return VID[id]; };
+    // about 1 MB each: only the row where the player rests is fetched, then its neighbours; a download left behind is dropped, it would hold up the map just chosen
+    const REST = 0.2; let wanted = '', wantedT = 0;
+    const wants = (ids, near) => { const key = ids.join(); if (key !== wanted) { wanted = key; wantedT = t; }
+      for (const [k, v] of Object.entries(VID)) if (!v.src && !ids.includes(k) && !near.includes(k)) { v.stop.abort(); v.remove(); delete VID[k]; }
+      if (t - wantedT >= REST) ids.forEach(vid); if (ids.every(i => VID[i] && VID[i].src)) near.forEach(vid); };
     let LASTV = null; // a new video picks up where the previous one was: the openings are alike
-    const playOnly = ids => { const prev = LASTV && VID[LASTV] && !ids.includes(LASTV) ? VID[LASTV].currentTime : null;
+    const playOnly = (ids, near = []) => { wants(ids, near); const prev = LASTV && VID[LASTV] && !ids.includes(LASTV) ? VID[LASTV].currentTime : null;
       for (const [k, v] of Object.entries(VID)) if (!ids.includes(k) && !v.paused) v.pause();
-      ids.forEach(i => { const v = vid(i); if (v.paused) { if (prev !== null) { const seek = () => { v.currentTime = prev % v.duration; }; if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true }); } v.play().catch(() => { }); } }); if (ids.length) LASTV = ids[0]; };
+      ids.forEach(i => { const v = VID[i]; if (v && v.paused) { if (prev !== null) { const seek = () => { v.currentTime = prev % v.duration; }; if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true }); } v.play().catch(() => { }); } }); if (VID[ids[0]]) LASTV = ids[0]; };
 
     // ---------- drawing kit: whole pixels, no smoothing ----------
     const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -48,7 +53,7 @@
       const o = PIXEL.text(s, f, col, ol, sh), w = Math.min(o.w, max), k = w / o.w; g.drawImage(o.c, Math.round(x - w * al / 2) - o.p, Math.round(y) - o.y, Math.round(o.c.width * k), o.c.height); return w; }
     function wrap(s, x, y, col, max, lh = 10) { let l = ''; for (const w of said(s).split(' ')) if (l && PIXEL.wide(l + ' ' + w, 's') > max) { tx(l, x, y, 's', col, { raw: 1, max }); y += lh; l = w; } else l = l ? l + ' ' + w : w; if (l) tx(l, x, y, 's', col, { raw: 1, max }); return y + lh; }
     const LIVE = {}, ready = s => s.videoWidth ? s.readyState > 1 : s.naturalWidth; // LIVE: small canvases kept for next time
-    const show = (id, x, y, w, h) => { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const src = [vid(id), still(id), ART].find(ready); if (!src) return; // video, else its still, else the start line; cropped to fill, smoothed down to the menus' pixels
+    const show = (id, x, y, w, h) => { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const src = [VID[id], still(id), ART].find(s => s && ready(s)); if (!src) return; // video, else its still, else the start line; cropped to fill, smoothed down to the menus' pixels
       const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight, k = Math.max(w / sw, h / sh); g.imageSmoothingEnabled = true; g.drawImage(src, (sw - w / k) / 2, (sh - h / k) / 2, w / k, h / k, x, y, w, h); g.imageSmoothingEnabled = false; };
     const icon = (k, x, y, z, c) => { g.fillStyle = c; (ICON[k] || ICON.raceCase).split(',').forEach((r, j) => { for (let i = 0; i < 12; i++) if (r[i] === '#') g.fillRect(Math.round(x) + i * z, Math.round(y) + j * z, z, z); }); };
     const bevel = (x, y, w, h, c = K1, a = K4, b = K0) => { R(b, x, y, w, h); R(a, x, y, w - 1, h - 1); R(b, x + 1, y + 1, w - 1, h - 1); R(c, x + 1, y + 1, w - 2, h - 2); };
@@ -132,7 +137,7 @@
     }
     function drawMaps(m) { // the wheel on the left (then the mode, then the settings), the video and the card on the right
       const L = m.list, n = L.length, c = L[m.sel], setup = m.step !== 'pick', u0 = Math.min(1, (t - stepT) / 0.25), u = setup ? u0 : 1 - u0, e = u * u * (3 - 2 * u), edge = RX() - 5; quiet();
-      for (const r of L) if (!r.tour) still(r.id); for (const d of [1, n - 1]) { const r = L[(m.sel + d) % n]; if (!r.tour) vid(r.id); } // stills of every map and the neighbours' videos load ahead: the frame is never black while scrolling
+      for (const r of L) if (!r.tour) still(r.id); // stills of every map load ahead: the frame is never black while scrolling
       let dw = m.sel - wheel; if (dw > n / 2) dw -= n; if (dw < -n / 2) dw += n; wheel = Math.abs(dw) < 0.02 ? m.sel : ((wheel + dw * 0.4) % n + n) % n; // the wheel eases to the chosen row, round the shortest way
       clip(0, 0, edge, H, () => {
         if (e < 1) for (let d = -5; d <= 5; d++) { const i = ((Math.round(wheel) + d) % n + n) % n; let o = i - wheel; if (o > n / 2) o -= n; if (o < -n / 2) o += n; const a = Math.abs(o); if (a > 4.6) continue;
@@ -149,7 +154,7 @@
         (c.tour ? c.facts : [['LONGUEUR', p.km ? String(p.km).replace('.', ',') + ' KM' : '--'], ['SURFACE', SURFACE[c.id] || '--'], ['RECORD', c.record]]).forEach(([a, b], i) => { tx(a, x + 8, y0 + i * dy, 's', DIM, { max: 60 }); tx(b, x + 8, y0 + 9 + i * dy, 'T', IV, { max: w - mw - 14 }); });
         if (c.tour) icon('tourAll', x + w - 70, cy + 42, 5, AM); else minimap(c.id, x + w - mw - 1, y0, mw, 70); }
       else { const md = m.modes[m.step === 'setup' ? m.row : m.mode] || m.modes[0]; icon(md.key, x + w - 50, cy + 42, 4, AM); tx(md.name, x + 8, cy + 46, 'L', GOLD, { max: w - 64 }); let y = wrap(md.lines[0], x + 8, cy + 70, IV, w - 66); y = wrap(md.lines[1], x + 8, y + 3, DIM, w - 66); wrap(m.foot, x + 8, y + 6, AM, w - 16); }
-      playOnly([id]);
+      playOnly([id], [1, n - 1].map(d => L[(m.sel + d) % n]).filter(r => !r.tour).map(r => r.id));
     }
     function drawSetup(m, e) { // step 'setup': the modes; step 'opts': the chosen mode as a reminder, the settings and START
       const ox = Math.round(-(1 - e) * 260), row = (md, y, on) => { const x = 14 + ox; plate(x, y, 184, 26, on); icon(md.key, x + 13, y + 7, 1, on ? '#ffffff' : AM); label(md.name, x + 32, y + 6, 142, on); return x; };

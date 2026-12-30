@@ -1,6 +1,6 @@
 // Loading bench: the game as a player opens it on GitHub Pages, empty cache, throttled network.
-//   node tools/load.js            → index.html (home, default map)
-//   node tools/load.js paris      → index.html?map=paris
+//   node tools/load.js            → index.html (the title, as a player opens the game: no map is built)
+//   node tools/load.js paris      → index.html?auto&map=paris (the map, built at once)
 //   --all: each map          --detail: the 15 largest files          --profile: the functions that take the loading time (first visit)
 // Like GitHub Pages: built-in server that gzips text (js, html, json, svg, css) and answers Cache-Control: max-age=600.
 // A fresh windowless Chrome per measurement (empty profile = empty cache), network BUDGET.network, CPU slowed BUDGET.cpu times (modest laptop).
@@ -51,7 +51,7 @@ async function measurement(mapDef) {
   await Promise.all(['Runtime.enable', 'Page.enable', 'Network.enable', 'Performance.enable'].map(m => cmd(m)));
   await cmd('Network.emulateNetworkConditions', { offline: false, latency: BUDGET.network.latencyMs, downloadThroughput: BUDGET.network.throughput, uploadThroughput: BUDGET.network.throughput / 4 });
   await cmd('Emulation.setCPUThrottlingRate', { rate: BUDGET.cpu });
-  const url = 'http://127.0.0.1:' + PORT + '/index.html' + (mapDef ? '?map=' + mapDef : '');
+  const url = 'http://127.0.0.1:' + PORT + '/index.html' + (mapDef ? '?auto&map=' + mapDef : '');
   const pass = async () => {
     const profData = opt('profile') && !files.size; if (profData) { await cmd('Profiler.enable'); await cmd('Profiler.setSamplingInterval', { interval: 500 }); await cmd('Profiler.start'); }
     files.clear(); errors.length = 0; const t0 = Date.now(); await cmd('Page.navigate', { url }); let readyMs = 0;

@@ -14,7 +14,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     // only on the map the address names: another one chosen from the menu is the real one. The map changes in place (the menu finds it in MAPS) and keeps M.trial, a short code of the options, for its own records
     if (o && !MAP_DEF.trial && new URLSearchParams(location.search).get('map') === MAP_DEF.id) { Object.assign(MAP_DEF, fu({ ...MAP_DEF }, JSON.parse(o))); MAP_DEF.trial = [...o].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36); window.__trial = 1; }
   }
-  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge && +MAP_DEF.shoulder[0] || 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th; // active map and its theme: see maps.js
+  const T = buildTrack(THREE, MAP_DEF), CARD = T.car, S = T.S, N = T.n, W = T.W, WS = W + (T.verge && +MAP_DEF.shoulder[0] || 0), V3 = THREE.Vector3, M = MAP_DEF, TH = M.th, HOME = M.host || M; // active map and its theme: see maps.js. HOME: the map the menus name; behind the title it is the one chosen, not the empty stand-in (see loader.js)
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const AUTO = /[?&]auto(?![a-z])/.test(location.search); // debug: the autopilot drives (the parameter ?auto alone: ?map=autoroute must not switch it on)
@@ -91,6 +91,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
 
   // ---------- low-definition rendering: scene → 270p target → final pass (speed blur, HUD, scanlines) ----------
   const renderer = window.__rendered || (window.__rendered = new THREE.WebGLRenderer({ antialias: false })); // a single one for the whole session: it keeps the shaders from one map to the next
+  renderer.debug.checkShaderErrors = AUTO; // reading the log of each shader held the page up while a map loads: only the tools read it
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
   // three r152+ converts colours (sRGB ↔ linear): the whole game is tuned by eye without conversion, so we turn it off to keep the same image
   THREE.ColorManagement.enabled = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -1370,7 +1371,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const waiting = () => { choice = true; csel = 2; enl = { sel: 1, typing: NET.code, waiting: true }; };
   // address of the map shown. The number of players follows the preference; forced by the address (?players=), it stays from one map to the next. The room: reloading the page mid-race leads back to it
   const address = c => { try { history.replaceState(null, '', location.pathname + '?map=' + c.id + (Q.has('players') ? '&players=' + VIEWS.length : '') + (online() ? '&room=' + NET.code : '')); } catch (e) { } };
-  const quitsLounge = () => { NET.closeBrowser(); address(M); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
+  const quitsLounge = () => { NET.closeBrowser(); address(HOME); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
   const onNet = m => {
     if (m.t === 'errorMsg') { padSaid(m.msg); quitsLounge(); }
     else if (m.t === 'left') padSaid('JOUEUR ' + (m.i + 1) + ' PARTI'); else if (m.t === 'away') padSaid('JOUEUR ' + (m.i + 1) + ' DÉCONNECTÉ'); else if (m.t === 'back') padSaid('JOUEUR ' + (m.i + 1) + ' DE RETOUR');
@@ -1399,9 +1400,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     else if (code === 'Enter' || code === 'Space') { players(1); NET.hosting(onNet); mode = 'raceCase'; SOUND.beep(660);
       try { navigator.clipboard.writeText(location.origin + location.pathname + '?room=' + NET.code).then(() => padSaid('LIEN DU SALON COPIÉ'), () => { }); } catch (e) { } }
   };
-  for (const ev of ['mousedown', 'pointerup', 'touchend']) addEventListener(ev, e => { inactive = 0; if (demo) { if (!outTarget && ev !== 'mousedown') demoEnd(); return; } if (performance.now() - demoExit < 400) return; if (home) { if (ev === 'mousedown') return; if (e.isTrusted && !aMenu) PER.hidAuto(); SOUND.init(); if (UI.shown) return; const l = e.clientX < innerWidth / 2 ? 'fr' : 'en'; if (l === language) homeAct('ok'); else { aMenu = true; choosesLang(l); } } else SOUND.init(); }); // on the home screen: a left click picks French, a right click English; a second click on the same side moves on
+  for (const ev of ['mousedown', 'pointerup', 'touchend']) addEventListener(ev, e => { inactive = 0; if (demo) { if (!outTarget && ev !== 'mousedown') demoEnd(); return; } if (performance.now() - demoExit < 400) return; if (home) { if (ev === 'mousedown') return; if (e.isTrusted && !aMenu) PER.hidAuto(); wakeSound(); if (UI.shown) return; const l = e.clientX < innerWidth / 2 ? 'fr' : 'en'; if (l === language) homeAct('ok'); else { aMenu = true; choosesLang(l); } } else wakeSound(); }); // on the home screen: a left click picks French, a right click English; a second click on the same side moves on
   const fmt = t => `${t / 60 | 0}'${String(t % 60 | 0).padStart(2, '0')}"${String(t * 100 % 100 | 0).padStart(2, '0')}`;
   addEventListener('mousemove', e => { if (state !== 'race' && state !== 'count') return; const vu = VIEWS[0]; vu.lookA = clamp(vu.lookA + e.movementX * 0.006, -Math.PI, Math.PI); vu.lookP = clamp(vu.lookP + e.movementY * 0.03, -1, 5); vu.lookT = 2.5; }); // free mouse camera: that of the first view (there is only one mouse)
+  const wakeSound = () => state === 'title' && !AUTO && !ST && !GAME_LOADER.raceLoading ? SOUND.initMenu() : SOUND.init(); // in the menus, no radio: they would download before the map the player is about to choose
   let state = 'title', count = 0, shown = 0, goT = 0, acc = 0, last = 0, manual = pref('vpr.boite', 'a') === 'm', ideal = pref('vpr.trajectoire', 'n') === 'o'; // ideal: the racing line is shown
   // sectors (entry and exit of the interchange) and record ghost: [x, y, z, heading] at 20 Hz
   // mode: 'solo' (time trial with chained laps), 'glisse' (two laps, scored: the score is kept by sim.js, see GL), 'course' (3 laps against sim.js's BOTS), 'casse' (the same race, but damage affects the driving; score: place + takedowns, see BROKEN_PTS) 'elim' (elimination race: the last one out at each line crossing) or 'tournee' (all maps in a row, see below); race = the current race, otherwise null
@@ -1449,14 +1451,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const summary = vu => { const c = vu.car, l = vu.lap0, b = [c.nDrift - l[0], c.nBoost - l[1], c.nWall - l[2]]; vu.lap0 = [c.nDrift, c.nBoost, c.nWall]; return b; }; // slides, nitro boosts and walls of the lap completed by this view's player
 
   function start(go) { // go: start of an online race, decided by the host
-    SOUND.init(); home = false;
-    if (online()) { mode = 'raceCase'; if (!go) { if (!guest() && !NET.go((outTarget || M).id, diff)) padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } if (!NET.racing) { if (guest()) waiting(); return; } } // online: Race only; the host starts for everyone, and comes back here with go like the others
+    wakeSound(); home = false;
+    if (online()) { mode = 'raceCase'; if (!go) { if (!guest() && !NET.go((outTarget || HOME).id, diff)) padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } if (!NET.racing) { if (guest()) waiting(); return; } } // online: Race only; the host starts for everyone, and comes back here with go like the others
     if (two() && !AUTO && !PLACES.every(p => p && branch(p))) { enrolled(); return; } // with two players, only the two taken seats start; they are kept: a rematch asks nothing again
     if (state === 'title' && !AUTO && !ST && !GAME_LOADER.raceLoading) {
-      preparingRace = true; const selected = outTarget || M;
+      preparingRace = true; const selected = outTarget || HOME;
       GAME_LOADER.beginRace(selected).then(() => {
-        if (online() && selected !== (outTarget || M)) return; // the host has launched another map since
-        if (selected !== M) { if (online()) netgo(); else { sessionStorage.setItem('vpr.go', 2); changeMap(); } }
+        if (online() && selected !== (outTarget || HOME)) return; // the host has launched another map since
+        if (selected !== M) { if (online()) netgo(); else { outTarget = selected; sessionStorage.setItem('vpr.go', 2); changeMap(); } }
         else { outTarget = null; preparingRace = false; start(go); GAME_LOADER.hide(); }
       }); return;
     }
@@ -1516,7 +1518,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   function menuAct(d) {
     if (outTarget && msel === 5) { if (outTarget === M) outTarget = null; start(); return; }
     if (msel === 0) { // changing map: the name changes at once, the map shows as soon as scrolling stops (0.15 s); already built, immediately
-      outTarget = MAPS[(MAPS.indexOf(outTarget || M) + d + MAPS.length) % MAPS.length];
+      outTarget = MAPS[(MAPS.indexOf(outTarget || HOME) + d + MAPS.length) % MAPS.length];
       window.__wanted = outTarget.id;
       setPref('vpr.carte', outTarget.id); // Selection only updates the card; construction belongs to START.
     } else if (msel === 1) { // split screen only (the line does not exist in solo): 2, 3 or 4 players, kept in the preferences
@@ -1537,7 +1539,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     c.manual = !m; if (!vu.n) { manual = !m; setPref('vpr.boite', manual ? 'm' : 'a'); }
   };
   const onKey = e => { // keyboard: e.code = physical position (KeyW/KeyA are Z/Q on an AZERTY keyboard)
-    PER.keyboard(e); SOUND.init(); // the audio context can only start after a gesture
+    PER.keyboard(e); wakeSound(); // the audio context can only start after a gesture
     if (/^Arrow|Space|Slash/.test(e.code)) e.preventDefault(); // Slash : recherche rapide de Firefox
     if (e.repeat) return;
     if (e.isTrusted && e.code === 'KeyJ') PER.hidRequest(); // before everything else: also works from the home screen
@@ -1546,7 +1548,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   };
   const command = e => { // a menu command, from a keyboard key or a gamepad (poll: { code, key, periph })
     if (preparingRace) return;
-    if (state === 'title') SOUND.initMenu(); else SOUND.init(); inactive = 0; if (demo) { if (!outTarget) demoEnd(); return; }
+    wakeSound(); inactive = 0; if (demo) { if (!outTarget) demoEnd(); return; }
     if (home) { homeAct(/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code) ? 'v' : /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code) ? 'h' : e.code === 'Enter' || e.code === 'Space' ? 'ok' : ''); return; }
     if (choice) { choiceAct(e.code, e.key); return; }
     const key = (e.key || '').toLowerCase(); // actually typed letter, for commands named by a letter (the driving, itself, stays on physical positions)
@@ -1644,7 +1646,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   window.__menuTr = tr; const UI = window.__menuUI || (window.__menuUI = MenuUI()); // one canvas for all maps, the text in this map's language
   const TOUR = { id: 'tour' }, ONLINE_V = MAPS[Math.random() * MAPS.length | 0].id; // the online tile shows a random map
   let mstep = 'pick', mpick = 0, mrow = 0, quick = false, uiScreen = '';
-  const wheelMaps = () => { const own = MAPS.includes(M) ? [] : [M]; return two() || online() ? [...own, ...MAPS] : [...own, ...MAPS, TOUR]; }; // own: a draft (DRAFTS of maps.js), listed only while it is open
+  const wheelMaps = () => { const own = MAPS.includes(HOME) ? [] : [M]; return two() || online() ? [...own, ...MAPS] : [...own, ...MAPS, TOUR]; }; // own: a draft (DRAFTS of maps.js), listed only while it is open
   const modeList = () => online() ? ['raceCase'] : two() ? MODES2 : MODES.filter(m => m !== 'tourAll');
   const MODE_UI = { solo: ['CONTRE-LA-MONTRE', 'TOURS LANCÉS CONTRE TON FANTÔME', 'FANTÔMES BRONZE, ARGENT, OR'], glisse: ['GLISSE', 'DEUX TOURS, CHAQUE DÉRAPAGE PAYE', 'LES MURS CASSENT LA SÉRIE'],
     raceCase: ['COURSE', 'TROIS TOURS CONTRE TROIS IA', 'DÉPART ARRÊTÉ'], broken: ['CASSE', 'LES DÉGÂTS COMPTENT', 'POINTS : PLACE + TAKEDOWNS'], elim: ['ÉLIMINATION', 'QUATRE TOURS', 'LE DERNIER SORT À CHAQUE PASSAGE'],
@@ -1655,7 +1657,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const OPT_ROWS = [[1, 'JOUEURS', () => '' + VIEWS.length], [3, 'DIFFICULTÉ', () => DIFF[diff].label], [6, 'TOURS', () => '' + tnLaps]];
   const optRows = () => OPT_ROWS.filter(r => !cache(r[0])); // the lines of menuAct this mode has (see cache)
   const pickTo = i => { const L = wheelMaps(); mpick = (i + L.length) % L.length; const c = L[mpick]; if (c !== TOUR) { outTarget = c; window.__wanted = c.id; setPref('vpr.carte', c.id); } }; // the card changes at once; building belongs to START
-  const menuEnter = () => { const L = wheelMaps(); mstep = 'pick'; mrow = 0; mpick = Math.max(0, mode === 'tourAll' && L.includes(TOUR) ? L.indexOf(TOUR) : L.indexOf(outTarget || M)); };
+  const menuEnter = () => { const L = wheelMaps(); mstep = 'pick'; mrow = 0; mpick = Math.max(0, mode === 'tourAll' && L.includes(TOUR) ? L.indexOf(TOUR) : L.indexOf(outTarget || HOME)); };
   const uiGo = () => { if (mode === 'tourAll') { const c = EVENING[tnOu().handle]; outTarget = c === M ? null : c; } msel = 5; menuAct(1); }; // La Tournée: straight to the map of its round
   const toOpts = () => { mstep = 'opts'; mrow = optRows().length; }; // on START: pressing Enter over and over leads to a race
   function mapsAct(a) {
@@ -1670,7 +1672,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       else if (a === 'back') { quick = false; choice = true; csel = two() ? 1 : 0; if (online()) { csel = 2; enl = { sel: 0, typing: '' }; } }
     } else if (mstep === 'setup') {
       if (a === 'up' || a === 'down') mrow = (mrow + (a === 'up' ? ml.length - 1 : 1)) % ml.length;
-      else if (a === 'ok') { if (ml[mrow] !== mode || CHALLENGE_DEF && (outTarget || M) !== M) modeTo(ml[mrow]); /* passing by the mode already shown is no choice; but another map than the challenge's would not know it */ toOpts(); SOUND.beep(660); }
+      else if (a === 'ok') { if (ml[mrow] !== mode || CHALLENGE_DEF && (outTarget || HOME) !== M) modeTo(ml[mrow]); /* passing by the mode already shown is no choice; but another map than the challenge's would not know it */ toOpts(); SOUND.beep(660); }
       else if (a === 'back') mstep = 'pick';
     } else {
       const R = optRows(), n = R.length + 1; // the settings, then START
@@ -1693,7 +1695,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const modeName = modeUI(mode).name, ord = n => n + (n === 1 ? 'ER' : 'E');
     if (s === 'title') return { screen: s, lang: language, help: PER.touch ? 'TOUCHE TON DRAPEAU' : '< > LANGUE   ENTRÉE : JOUER', click: i => { const l = i ? 'fr' : 'en'; aMenu = true; if (l === language) homeAct('ok'); else choosesLang(l); } };
     if (s === 'main') return { screen: s, sel: csel, items: [['SOLO', "COURSES CONTRE L'IA, GLISSE, CHRONO", 'UNE VOITURE, CINQ MODES, DES MÉDAILLES SUR CHAQUE CARTE.'], ['ÉCRAN PARTAGÉ', '2 À 4 JOUEURS SUR CET ÉCRAN', 'MANETTES, JOY-CON OU LES DEUX MOITIÉS DU CLAVIER.'], ['EN LIGNE', 'COURSE À PLUSIEURS PAR CODE', 'CRÉE UN SALON ET DONNE LE CODE, OU REJOINS UN AMI.']],
-      videos: [[M.id], ['touge', 'canal', 'givre', 'plage'], [ONLINE_V]], click: i => uiSel(csel, i, j => { csel = j; }, () => choiceAct('Enter')), back: () => choiceAct('Escape'), scroll: d => choiceAct(d > 0 ? 'ArrowDown' : 'ArrowUp') };
+      videos: [[HOME.id], ['touge', 'canal', 'givre', 'plage'], [ONLINE_V]], click: i => uiSel(csel, i, j => { csel = j; }, () => choiceAct('Enter')), back: () => choiceAct('Escape'), scroll: d => choiceAct(d > 0 ? 'ArrowDown' : 'ArrowUp') };
     if (s === 'maps') { const ml = mode === 'tourAll' ? ['tourAll'] : modeList(), t = tn(), r = trophy(), R = optRows();
       const note = online() ? 'SALON ' + NET.code + ' · ' + NET.n + ' JOUEURS' : challengeErr || (CHALLENGE_DEF ? 'DÉFI : ' + fmt(CHALLENGE_DEF.t) + ' À BATTRE' : quick ? modeName + (isRaceMode() ? ' · ' + DIFF[diff].label : '') + " · " + (PER.touch ? '' : 'ENTRÉE : ') + "C'EST PARTI" : '');
       return { screen: s, step: mstep, sel: mpick, row: mrow, mode: Math.max(0, ml.indexOf(mode)), note, go: mode === 'tourAll' && t ? 'REPRENDRE' : 'DÉMARRER',
@@ -1704,7 +1706,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         foot: (fm => fm === 'tourAll' ? EVENING.length + ' MANCHES · ' + tnLaps + ' TOURS' : two() ? "RIEN N'EST ENREGISTRÉ" : USING_AI.includes(fm) ? '' : 'SEUL EN PISTE')(mstep === 'setup' ? ml[mrow] : mode), // that of the mode shown
         click: i => { if (mstep === 'opts') { mrow = i; mapsAct(i < R.length ? 'right' : 'ok'); } else if (mstep === 'setup') uiSel(mrow, i, j => { mrow = j; }, () => mapsAct('ok')); else uiSel(mpick, i, pickTo, () => mapsAct('ok')); },
         back: () => mapsAct('back'), scroll: d => mapsAct(d > 0 ? 'down' : 'up') }; }
-    if (s === 'lobby') { const h = NET.role === 'hostRole', key = c => () => loungeAct(c), m = { screen: s, map: (outTarget || M).id, back: key('Escape'), scroll: () => loungeAct('ArrowDown') };
+    if (s === 'lobby') { const h = NET.role === 'hostRole', key = c => () => loungeAct(c), m = { screen: s, map: (outTarget || HOME).id, back: key('Escape'), scroll: () => loungeAct('ArrowDown') };
       if (h || enl.waiting) { const inside = h || NET.self >= 0 && !NET.lost, acts = h ? ['CHOISIR LA CARTE', 'QUITTER LE SALON'] : ['QUITTER LE SALON'];
         return { ...m, phase: 'room', host: h, code: NET.code, n: inside ? NET.n : 0, max: NET.MAXJ, self: h || !inside ? '' : 'VOUS ÊTES J' + (NET.self + 1), items: acts, sel: h ? +!!enl.leave : -1, // the guest leaves by Esc or a tap: Enter, just pressed for the code, must not close the room
           help: h ? 'DONNE CE CODE AUX AUTRES, PUIS CHOISIS LA CARTE.' : hostPicks(), click: i => { enl.leave = h && i > 0; loungeAct(h ? 'Enter' : 'Escape'); } }; }
@@ -1929,9 +1931,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     return [c.air ? 0.7 * Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : rideY(T, c, lead) > ground(T, c) ? /* leaving the lip of a ramp: the slope under the car is already the cliff */ Math.atan2(c.vy, Math.max(5, Math.hypot(c.vx, c.vz))) : Math.atan(s.sl + gn * (s.tx * az - s.tz * ax) + df), -Math.atan(gn * (s.tx * ax + s.tz * az) + (c.air ? 0 : dr))]; };
   freshView(); // the player's view: the scenery is built, all its light fixtures are declared
   // Background maps warm the full scene; first boot can display its visible materials while off-screen programs finish compiling.
-  if (backdrop) await renderer.compileAsync(scene, VIEWS[0].cam); else renderer.compile(scene, VIEWS[0].cam);
+  if (backdrop) await renderer.compileAsync(scene, VIEWS[0].cam); else if (!M.host) renderer.compile(scene, VIEWS[0].cam);
   // the fragments (glass: MeshStandardMaterial + envMap) make their PMREM and their shader at the first break: one of each rendered once into an 8 px target, during loading
-  { const rt = new THREE.WebGLRenderTarget(8, 8), r0 = renderer.getRenderTarget(); for (const k in DESTRUCTION.MATERIALS) DK.fragments.burst(k, { x: 0, y: 0, z: 0, idx: -1, y0: 0, n: 1 });
+  if (!M.host) { const rt = new THREE.WebGLRenderTarget(8, 8), r0 = renderer.getRenderTarget(); for (const k in DESTRUCTION.MATERIALS) DK.fragments.burst(k, { x: 0, y: 0, z: 0, idx: -1, y0: 0, n: 1 });
     renderer.setRenderTarget(rt); renderer.render(scene, VIEWS[0].cam); renderer.setRenderTarget(r0); DK.fragments.reset(); rt.dispose(); }
   // One or two players: as many views. With two, each has their device. Set in the menu: called during a race, we come back to it.
   // Each one's device comes from the sign-up screen (PLACES); the mode and difficulty are re-read from the preferences for this number of players. The comparison styles (?style=) stay with one view.
@@ -2290,7 +2292,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     return E[c.id];
   };
-  const api = { get scenery() { return { walls: damage.walls, dz: damage.walls.dz, obj: damage.scenery.objects, pieces: damage.scenery.all, strike: damage.scenery.impact, get inventory() { return damage.scenery.inventory(); }, gone: damage.scenery.gone, bodies: damage.scenery.moving, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, hit: (lx, lz, f) => damage.car.hit(carG, lx, lz, f, VIEWS[0].self.vx, VIEWS[0].self.vz), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get menu() { return { id: (outTarget || M).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
+  const api = { get scenery() { return { walls: damage.walls, dz: damage.walls.dz, obj: damage.scenery.objects, pieces: damage.scenery.all, strike: damage.scenery.impact, get inventory() { return damage.scenery.inventory(); }, gone: damage.scenery.gone, bodies: damage.scenery.moving, showMarks: damage.walls.marks, beg: damage.car.debris, twists: damage.walls.twists, mark: damage.walls.mark, hit: (lx, lz, f) => damage.car.hit(carG, lx, lz, f, VIEWS[0].self.vx, VIEWS[0].self.vz), oil: damage.car.oil, materials: Object.keys(DESTRUCTION.MATERIALS), burst: DK.fragments.burst, moving: DK.fragments.moving, dirty: [carG, ...opps].map(g => +dirtyDe(g).n.toFixed(2)) }; }, wakeup, resumes, get enl() { return enl; }, get demo() { return demo; }, get inactive() { return inactive; }, frame, start, ending, frees, players, places: PLACES, get ins() { return ins; }, get menu() { return { id: (outTarget || HOME).id, row: msel, pauseRow: psel, choiceRow: csel, choice, mode, diff, manual: manual1(), preparing: preparingRace, step: mstep, pick: mpick, opt: mrow, opts: optRows().length }; }, mapDef: id => { outTarget = MAPS.find(m => m.id === id); if (state === 'title' && !AUTO && !ST) { window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); } else changeMap(); }, get tnEnd() { return ses.tnEnd; }, get challenge() { return { CHALLENGE_DEF, challengeErr, lastIdx: ses.lastIdx }; }, get ghostRun() { return { label: labelF(), visible: ghostM.visible, colour: ghostM.material.color.getHexString(), x: ghostM.position.x, z: ghostM.position.z }; }, M, T, scene, cam: VIEWS[0].cam, views: VIEWS, renderer, LUX, get race() { return race; }, get mode() { return mode; }, keys, ambAt, nearS, get home() { return home; }, get car() { return VIEWS[0].self; }, get state() { return state; }, get t() { return ses.tRace; }, get ac() { return SOUND.ac; }, get out() { return SOUND.out; }, get smp() { return SOUND.smp; }, damage: x => { for (const g of [carG, ...opps]) { const D = g.userData.dmgP; D.z0 = [1, 1, 1, 1]; for (const [a, b, i] of [[1, 0, 0], [-1, 0, 1], [0, -1, 2], [0, 1, 3]]) for (let k = 0; k < 60 && D.z[i] < x - 0.01; k++) damage.car.hit(g, a, b, 12); } } }; // instance of the map (and test handle, on window.__g when it is displayed); damage(x): each zone of each car damaged to x (captures)
   if (/[?&]hitbox\b/.test(location.search)) import('./hitbox.js').then(h => h.watch(THREE, T, scene)); // debug: collision limits in transparent red
   if (backdrop) { // Upload every resource once, but rasterize only 8 × 8 pixels instead of the full menu with all culling disabled.
     await whoosh(); const vu = VIEWS[0], caches = [], triIdx = [];
