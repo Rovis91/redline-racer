@@ -1,139 +1,130 @@
-// Scenery placement for "london" (Black Smoke), the playable blockout: ground, docks and Thames, then every volume of the plan as a plain box at its final size, the main ones with their name above. The finished scenery fills each footprint.
-// All positions are those of the plan, in metres: x = east, z = south.
+// Scenery placement for "london" (Black Smoke). The city comes first: M.streets, M.legs (metres at which each race street begins) and M.circus (LONDON in maps.js) are its streets and round places, all paved and lined with houses in the same way, whether the race takes them or not.
+// The race only closes the streets it leaves with a fence, and half of Piccadilly Circus with a barrage (M.barrage, solid boxes of the simulation). What stops the car is always a low wall it sees: railings before the houses, a parapet along the works and the water. Positions in metres: x = east, z = south.
+// Shapes: shapes-london-*.js; materials: skin-london.js; what lives and moves: scenery-london-life.js, scenery-london-events.js.
 (function () {
-  const { near, terrain, marker, edgePt, inst, block } = PLACERS;
-  // [name on the plan, x, z, length (diameter when the depth is 0: round), depth, height, turn in degrees]. The name gives the colour (KIND); FRONT_ = a row of house fronts along the road
-  const VOLUMES = [
-    ['MKT_HALL',108.6,-121.9,185.5,137.8,22,0],
-    ['MKT_N1',106,-402.8,212,143.1,17,0],
-    ['MKT_N2',397.4,-402.8,238.5,143.1,15,0],
-    ['MKT_W1',-230.5,-392.1,201.4,153.7,14,0],
-    ['MKT_W2',-246.4,-190.8,169.6,185.5,15,0],
-    ['MKT_E1',434.5,11.9,185.5,172.2,14,0],
-    ['RAIL_HALL',692.9,-422.6,219.9,129.8,22,0],
-    ['RAIL_YARD',694.2,-19.9,190.8,172.2,13,0],
-    ['RAIL_H2',1029.4,-21.2,172.2,153.7,14,0],
-    ['RAIL_N2',1049.3,-422.6,206.7,119.2,16,0],
-    ['GAS_N',1332.8,-413.4,243.8,127.2,16,0],
-    ['GAS_E',1683.9,-121.9,129.8,174.9,22,0],
-    ['GAS_S',1660,133.8,140.4,113.9,4,0],
-    ['DOCK_W1',1078.4,401.4,90.1,34.5,14,0],
-    ['DOCK_W2',1189.7,401.4,90.1,34.5,14,0],
-    ['DOCK_W3',1301,401.4,90.1,34.5,14,0],
-    ['DOCK_E',1668,527.3,145.7,238.5,19,0],
-    ['QUAY_W1',663.7,476.9,172.2,159,15,0],
-    ['QUAY_W2',443.8,469,209.3,148.4,14,0],
-    ['QUAY_W3',5.3,737.9,185.5,55.6,9,0],
-    ['EAST_B1',-219.9,219.9,222.6,143.1,11,0],
-    ['EAST_B2',-205.3,420,198.7,161.6,11,0],
-    ['EAST_B3',-178.8,612.1,251.7,148.4,11,0],
-    ['EAST_B4',161.6,184.2,169.6,108.6,12,0],
-    ['EAST_B5',96.7,511.4,119.2,159,11,0],
-    ['EAST_CHURCH',-141.8,47.7,82.1,90.1,31,0],
-    ['CENTRAL_01',536.6,237.1,145.7,193.4,16,0],
-    ['CENTRAL_02',756.5,229.2,219.9,214.6,16,0],
-    ['GAS_HOLDER_A',1338.1,-84.8,164.3,0,27,0],
-    ['GAS_HOLDER_B',1258.6,84.8,169.6,0,28,0],
-    ['GAS_CHIMNEY',1666.6,272.9,37.1,0,48,0],
-    ['FRONT_01_000_L',-62.6,-27.3,65,32,14,128],
-    ['FRONT_01_001_R',-37.8,-149.7,65,32,14,87],
-    ['FRONT_01_001_L',-107.7,-153.4,65,32,14,87],
-    ['FRONT_01_002_R',1.4,-217.3,65,32,14,30.9],
-    ['FRONT_01_002_L',-31.4,-272.3,65,32,14,30.9],
-    ['FRONT_01_003_R',93.8,-242.1,65,32,14,-0.2],
-    ['FRONT_01_003_L',94,-304.9,65,32,14,-0.2],
-    ['FRONT_01_004_L',219.9,-272.6,65,32,14,-28.2],
-    ['FRONT_01_005_R',274.2,-151.5,65,32,14,-41.1],
-    ['FRONT_01_005_L',315.6,-199,65,32,14,-41.1],
-    ['FRONT_01_006_R',402.4,-104.3,65,32,14,4.2],
-    ['FRONT_01_006_L',397.5,-172.1,65,32,14,4.2],
-    ['FRONT_01_007_R',522.2,-157.1,65,32,14,39],
-    ['FRONT_01_007_L',482.7,-205.8,65,32,14,39],
-    ['FRONT_02_000_R',623.1,-234,80,36,15,30.5],
-    ['FRONT_02_000_L',588.8,-292.1,80,36,15,30.5],
-    ['FRONT_02_001_R',743.6,-263.7,80,36,15,-0.2],
-    ['FRONT_02_001_L',743.8,-331.7,80,36,15,-0.2],
-    ['FRONT_02_003_R',983.1,-187.8,80,36,15,-49.2],
-    ['FRONT_02_003_L',1033,-230.8,80,36,15,-49.2],
-    ['FRONT_03_000_R',1237.7,-153.2,63,38,16,26.6],
-    ['FRONT_03_000_L',1206,-216.5,63,38,16,26.6],
-    ['FRONT_03_001_R',1394.9,-245.5,63,38,16,3.2],
-    ['FRONT_03_002_R',1520.1,-169.4,63,38,16,-67.2],
-    ['FRONT_03_002_L',1586.1,-197.2,63,38,16,-67.2],
-    ['FRONT_03_003_R',1488.7,-19.8,63,38,16,-129.8],
-    ['FRONT_03_004_R',1401.1,182.9,63,38,16,-67.3],
-    ['FRONT_03_004_L',1470.3,154,63,38,16,-67.3],
-    ['FRONT_04_000_R',1444.7,303.9,80,38,14,-133.6],
-    ['FRONT_04_000_L',1504,360.2,80,38,14,-133.6],
-    ['FRONT_04_001_R',1320.5,311.4,80,38,14,166.6],
-    ['FRONT_04_002_R',1135.2,302.7,80,38,14,-172.2],
-    ['FRONT_04_003_R',952.9,385.5,80,38,14,-120.7],
-    ['FRONT_04_004_R',904.3,556.6,80,38,14,-112.8],
-    ['FRONT_04_004_L',969.1,583.9,80,38,14,-112.8],
-    ['FRONT_06_000_R',242.6,628.2,55,23,11,106.3],
-    ['FRONT_06_000_L',191.2,643.3,55,23,11,106.3],
-    ['FRONT_06_001_R',237.1,547.1,55,23,11,80.7],
-    ['FRONT_06_001_L',184.6,538.4,55,23,11,80.7],
-    ['FRONT_06_002_R',251.9,446.7,55,23,11,93.1],
-    ['FRONT_06_002_L',199,449.6,55,23,11,93.1],
-    ['FRONT_06_003_R',208.3,345.8,55,23,11,132.1],
-    ['FRONT_06_003_L',169.2,381.1,55,23,11,132.1],
-    ['FRONT_06_004_R',119.4,289,55,23,11,154.6],
-    ['FRONT_06_004_L',96.9,336.4,55,23,11,154.6],
-    ['FRONT_06_005_R',55.2,241.7,55,23,11,125.6],
-    ['FRONT_06_005_L',12.5,272.3,55,23,11,125.6],
-    ['FRONT_06_006_R',43.6,172.7,55,23,11,75.4],
-    ['FRONT_06_006_L',-7.8,159.3,55,23,11,75.4],
-    ['FRONT_06_007_R',59.8,69.9,55,23,11,99.3],
-    ['FRONT_06_007_L',6.5,78.6,55,23,11,99.3]];
-  // the boards: what a volume is, in the words of the game
-  const LABEL = { MKT_HALL: 'GRANDE HALLE', MKT_E1: 'ANNEXE DU MARCHÉ', RAIL_HALL: 'GARE DE FRET', RAIL_YARD: 'ATELIERS', RAIL_H2: 'ENTREPÔT', RAIL_N2: 'ENTREPÔT', GAS_N: 'USINE À GAZ', GAS_E: 'FOURS', GAS_S: 'CHARBON', DOCK_W1: 'HANGAR 1', DOCK_W2: 'HANGAR 2', DOCK_W3: 'HANGAR 3', DOCK_E: 'ENTREPÔT EST', QUAY_W1: 'ENTREPÔT', QUAY_W2: 'ENTREPÔT', QUAY_W3: 'QUAI OUEST', CENTRAL_02: 'ÎLOT CENTRAL', GAS_HOLDER_A: 'GAZOMÈTRE A', GAS_HOLDER_B: 'GAZOMÈTRE B',
-    FRONT_01_000_L: 'RUE DU MARCHÉ', FRONT_02_000_R: 'RUE DE LA GARE', FRONT_03_000_R: 'RUE DU GAZ', FRONT_04_000_R: 'RUE DES DOCKS', FRONT_06_000_L: 'RUE OUVRIÈRE', FRONT_06_004_R: 'PUB' };
-  const KIND = [[/^MKT/, 0x8f7a62], [/^RAIL/, 0x6a5145], [/^GAS_HOLDER/, 0x4d6058], [/^GAS_S/, 0x2b2b2a], [/^GAS/, 0x5d4a40], [/^DOCK/, 0x6e6152], [/^QUAY/, 0x85735c], [/^EAST/, 0x7d5a48], [/^CENTRAL/, 0x716a60], [/^FRONT_01/, 0x9a7b5c], [/^FRONT_02/, 0x735a4c], [/^FRONT_03/, 0x5f5a50], [/^FRONT_04/, 0x7a6a56], [/^FRONT_06/, 0x8a5f4a]];
-  const BRICK = 0x6b4f42, IRON = 0x3a4240, STONE = 0xa39c8b, SOOT = 0x6f6d67, WOOD = 0x5a4a3a;
-  // water: [x0, x1, z0, z1], one level, y = 0; the river goes on past both ends of the ground
+  const { near, terrain, insts } = PLACERS, FOOT = 3, D2R = Math.PI / 180; // FOOT: what stands goes this deep into the ground
+  // the houses of each kind of street: [storeys above the ground floor or in all, width of a front, depth]
+  const HOUSES = { grand: [[2, 5], 16, 14], quad: [[3, 3], 9.6, 13], shop: [[2, 4], 9.6, 12], square: [[3, 3], 9.6, 12], town: [[2, 4], 12, 12], rail: [[3, 4], 16, 12], palace: [[4, 4], 24, 16], works: [[2, 3], 24, 16], dock: [[3, 5], 22, 16], poor: [[2, 3], 6.4, 9] };
+  const RACE_KIND = ['grand', 'quad', 'grand', 'shop', 'square', 'square', 'square', 'rail', 'rail', 'rail', 'works', '', 'works', 'dock', 'dock', 'quad', 'palace', 'poor', 'poor'], SIDE_KIND = ['grand', 'town', 'town', 'shop', 'town', 'town', 'rail', 'works', 'rail', 'works', 'poor', 'poor']; // no houses between the gasholders
+  // one house in SPECIAL_EVERY gives way to another building: [kind, narrowest front it takes]
+  const SPECIAL_EVERY = 6, SPECIAL = { grand: [['theatre', 14], ['pub', 9]], shop: [['pub', 8]], town: [['pub', 9], ['hoarding', 8]], rail: [['hoarding', 9], ['pub', 9]], works: [['hoarding', 12]], poor: [['pub', 5.5], ['chapel', 5.5], ['hoarding', 5.5]] };
+  const HALL = [-45, 125], GARDEN = [383, -334, 196, 130]; // the market hall the race drives through: x of its two ends; the garden of the square: centre and size
+  // landmarks on the free ground between the streets: [shape, x, z, room it takes along x and z (one number: a round one), turn in degrees, settings of the shape]
+  const CLOCK = [282, 738]; // the great clock, straight ahead of the car along the river
+  const QUAY = [1215, 397, 400, 60]; // the open quay between the road and the basin: no house on it, paved, with the rails of its goods train
+  // what each race street lays over its setts (solLondon)
+  const SOL = { 4: 'bois', 5: 'bois', 6: 'bois', 10: 'cendre', 11: 'cendre', 12: 'cendre', 13: 'dalle', 14: 'dalle', 15: 'macadam', 16: 'macadam', 17: 'boue', 18: 'boue' };
+  const LANDMARKS = [['tourHorloge', ...CLOCK, [15, 15], 0, []], ['cornues', 1168, -108, [78, 32], -43.5, [76, 28]], ['cornues', 1118, -53, [66, 32], 136.5, [64, 28]], ['chateauEau', 800, -272, [10, 10], 28, []], ['chateauEau', 1211, 23, [10, 10], 45, []], ['gazometre', 1345, -75, [164], 0, [79, 31, 0.8]], ['gazometre', 1160, 120, [168], 0, [81, 33, 0.45]], ['atelier', 962, -490, [150, 100], -15, [150, 100, 14, 'works']], ['atelier', 1235, -245, [170, 90], 21, [170, 90, 12, 'worksDark']], ['atelier', 1530, 80, [120, 140], -17, [120, 140, 17, 'works']], ['tas', 1540, 320, [100, 90], 0, [100, 90, 9]], ['cheminee', 1455, 190, [20], 0, [54, 5]], ['cheminee', 1620, 175, [18], 0, [46, 4]], ['cheminee', 1150, -330 + 118, [14], 0, [40, 3.4]],
+    ['atelier', 1650, 560, [130, 230], 0, [130, 230, 14, 'dock']], ['atelier', 880, 675, [150, 90], 0, [150, 90, 13, 'dock']], ['atelier', 740, 680, [95, 80], 0, [95, 80, 11, 'works']], ['atelier', 470, 680, [120, 70], 0, [120, 70, 11, 'dock']], ['clocher', 150, 520, [28, 70], 0, []], ['cathedrale', -300, 235, [90, 72], 100, []]];
+  // water: [x0, x1, z0, z1], one level, y = 0
   const WATER = [[1020.1, 1457.3, 431.9, 699.5], [1396.4, 1491.8, 690, 800], [-1e4, 1e4, 779, 948.6]], inWater = (x, z) => Math.max(...WATER.map(([a, b, c, d]) => Math.min(x - a, b - x, z - c, d - z))); // metres inside, negative on land
-  // quays: [x0, z0, x1, z1, x and z of the way out to the land]
-  const QUAYS = [[-490, 779, 1396, 779, 0, -1], [1492, 779, 1980, 779, 0, -1], [-490, 948.6, 1980, 948.6, 0, 1], [1020, 420, 1020, 711, -1, 0], [1010, 432, 1467, 432, 0, -1], [1457, 422, 1457, 700, 1, 0], [1020, 699.5, 1396, 699.5, 0, 1], [1396, 699.5, 1396, 779, -1, 0], [1492, 690, 1492, 779, 1, 0], [1457, 699.5, 1502, 699.5, 0, -1]];
-  const RAIL = { x: 861.1, z0: -535, z1: 127, top: 17.2, w: 9 }, FOOT = 3; // the viaduct: middle, ends, height of its deck. FOOT: what stands goes this deep into the ground
+  const QUAYS = [[-490, 779, 1396, 779, 0, -1], [1492, 779, 1980, 779, 0, -1], [-490, 948.6, 1980, 948.6, 0, 1], [1020, 420, 1020, 711, -1, 0], [1010, 432, 1467, 432, 0, -1], [1457, 422, 1457, 700, 1, 0], [1020, 699.5, 1396, 699.5, 0, 1], [1396, 699.5, 1396, 779, -1, 0], [1492, 690, 1492, 779, 1, 0], [1457, 699.5, 1502, 699.5, 0, -1]]; // [x0, z0, x1, z1, x and z of the way out to the land]
+  const RAILS = [[[900, -590], [540, 88]], [[160, 612], [505, 598]]]; // the two viaducts, of the goods line and of the East End: they cross the streets as they come
 
   Object.assign(SCENERY, {
     london(h) {
-      const { THREE, S, N, T, M } = h, at = m => Math.round(m / 5000 * N) % N, paint = c => h.mat('paint', { c }), box = (c, w, ht, d, x, y, z, ry = 0) => { const m = h.pose('boxMesh', paint(c), h.scene, [x, y + ht / 2, z], w, ht, d); m.rotation.y = ry; return m; };
-      const round = (c, r, ht, x, y, z, r2 = r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, ht, 40), paint(c)); m.position.set(x, y + ht / 2, z); h.scene.add(m); };
-      const sign = (label, x, y, z) => { const s = S[near(h, x, z)], w = Math.max(12, label.length * 2), b = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), h.mat('written', { emis: 1, side: THREE.DoubleSide }, 256, 64, '#16202a', '#ffffff', label, 44)); b.position.set(x, y + w / 8 + 1, z); b.rotation.y = Math.atan2(-s.tx, -s.tz); h.scene.add(b); }; // turned to the car that passes, whatever the turn of the volume
+      const pack = CELLS(h), { THREE, S, N, T, M } = h, skin = SKIN_LONDON(h), DS = { side: THREE.DoubleSide }, hash = LONDON_KIT.hash; h.scene.userData.skin = skin;
+      const put = (label, x, y, z, ry = 0, ...a) => { for (const m of h.pose(label + 'London', skin, h.scene, [x, y, z], ...a)) { m.rotation.y = ry; m.receiveShadow = true; } };
+      const many = (label, list, ...a) => { if (list.length) insts(h, label + 'London', skin, list, { a }); };
+      const sub = S.filter((s, i) => i % 8 === 0), level = (x, z) => { let w = 0, y = 0; for (const s of sub) { const d = (s.x - x) ** 2 + (s.z - z) ** 2, k = 1 / ((d + 100) * (d + 100)); w += k; y += k * s.y; } return y / w; }; // the ground of the city: the height of the race streets, spread between them
 
       // ---------- ground, water, quays ----------
-      const g = terrain(h, { stepSec: 8, margin: 420, mat: paint(0x6d695f), hollow: (x, z, y) => inWater(x, z) > -3 ? y + 6 : 0 }); // the step of the ground is hidden in the thickness of the quay
-      { const p = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), paint(0x6d695f)); p.rotation.x = -Math.PI / 2; p.position.y = -7; h.scene.add(p); }
-      h.water(0, { size: [5000, 560], x: 750, z: 690, depth: 5, clarity: 0.8, shallow: 0x5c665c, deep: 0x39453f, sky: 0x8d8d86, foam: 0.2, mirror: 0 });
-      for (const [x0, z0, x1, z1, ox, oz] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 60); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, x = x0 + (x1 - x0) * f + ox * 4, z = z0 + (z1 - z0) * f + oz * 4, top = Math.max(2, g.hAt(x + ox * 14, z + oz * 14) + 0.3); box(STONE, ox ? 12 : l / n, top + 7, ox ? l / n : 12, x, -7, z); } }
+      const cinder = h.mat('cendreLondon'), g = terrain(h, { stepSec: 8, margin: 420, mat: cinder, hollow: (x, z, y) => inWater(x, z) > -3 ? y + 6 : 0 }); // the step of the ground is hidden in the thickness of the quay
+      { const p = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), h.mat('paint', { c: 0x6a6050 })); p.rotation.x = -Math.PI / 2; p.position.y = -7; h.scene.add(p); }
+      h.water(0, { size: [5000, 560], x: 750, z: 690, depth: 5, clarity: 0.7, shallow: 0x6a624c, deep: 0x3c4238, sky: 0xa08a68, foam: 0.2, mirror: 0 });
+      const quayStone = h.mat('pierreLondon', {}, '#8f8776'); for (const [x0, z0, x1, z1, ox, oz] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 40); for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, x = x0 + (x1 - x0) * f + ox * 4, z = z0 + (z1 - z0) * f + oz * 4, top = level(x, z) - 0.25; h.pose('boxMesh', quayStone, h.scene, [x, (top - 7) / 2, z], ox ? 12 : l / n, top + 7, ox ? l / n : 12); } } // lower than the roadway: the embankment runs over it
 
-      // ---------- the volumes of the plan ----------
-      for (const [name, x, z, w, d, ht, deg] of VOLUMES) { const y = g.hAt(x, z) - FOOT, c = KIND.find(([r]) => r.test(name))[1], ry = deg * Math.PI / 180;
-        if (name === 'GAS_CHIMNEY') { round(c, w / 2, 8 + FOOT, x, y, z); round(BRICK, 5, ht + FOOT, x, y, z, 3.4); sign('CHEMINÉE', x, y + ht + FOOT, z); }
-        else if (name === 'EAST_CHURCH') { box(c, 30, 15 + FOOT, 70, x, y, z); box(STONE, 13, ht + FOOT, 13, x + 26, y, z); sign('CLOCHER', x + 26, y + ht + FOOT, z); }
-        else if (d) box(c, w, ht + FOOT, d, x, y, z, ry); else round(c, w / 2, ht + FOOT, x, y, z);
-        if (LABEL[name]) sign(LABEL[name], x, y + ht + FOOT, z); }
+      // ---------- the streets: which ground is taken ----------
+      const SIDES = M.streets.map(([hw, pts]) => pts.slice(1).map((b, k) => { const a = pts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, l, tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, hw }; })), LEGS = SIDES.flat();
+      const legDist = (q, x, z) => { const t = Math.max(0, Math.min(q.l, (x - q.a[0]) * q.tx + (z - q.a[1]) * q.tz)); return Math.hypot(x - q.a[0] - q.tx * t, z - q.a[1] - q.tz * t); };
+      const inSide = (x, z, m = 0) => LEGS.some(q => legDist(q, x, z) < q.hw + m), inCircus = (x, z, m = 0) => M.circus.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + m);
+      const race = (x, z) => { const i = near(h, x, z), s = S[i], d = (z - s.z) * s.tx - (x - s.x) * s.tz; return { i, s, d, out: Math.max(Math.abs(d) - roadEdge(s, d), Math.hypot(x - s.x, z - s.z) - Math.max(s.wl, s.wr)) }; }; // out: metres beyond the edge of the race street
+      const ways = RAILS.map(([[rx0, rz0], [rx1, rz1]]) => { const rl = Math.hypot(rx1 - rx0, rz1 - rz0), ra = [(rx1 - rx0) / rl, (rz1 - rz0) / rl]; return { rx0, rz0, rl, ra, on: (x, z, m) => { const t = (x - rx0) * ra[0] + (z - rz0) * ra[1]; return t > -m && t < rl + m && Math.abs((x - rx0) * ra[1] - (z - rz0) * ra[0]) < 5 + m; } }; }), inRail = (x, z, m) => ways.some(w => w.on(x, z, m));
+      const taken = new Map(), cell = (x, z) => Math.floor(x / 60) + ':' + Math.floor(z / 60), take = (x, z, w, d, ry) => { const b = [x, z, w / 2, d / 2, Math.cos(ry), Math.sin(ry)], r = Math.hypot(w, d) / 2; for (let i = Math.floor((x - r) / 60); i <= Math.floor((x + r) / 60); i++) for (let j = Math.floor((z - r) / 60); j <= Math.floor((z + r) / 60); j++) { const k = i + ':' + j; taken.set(k, [...(taken.get(k) || []), b]); } };
+      const spots = (x, z, w, d, ry, f) => { const c = Math.cos(ry), q = Math.sin(ry), nw = Math.ceil(w / 5), nd = Math.ceil(d / 5); for (let i = 0; i <= nw; i++) for (let j = 0; j <= nd; j++) { const a = (i / nw - 0.5) * w, b = (j / nd - 0.5) * d; if (f(x + a * c + b * q, z - a * q + b * c)) return true; } return false; };
+      const free = (x, z, w, d, ry) => !spots(x, z, w, d, ry, (px, pz) => inWater(px, pz) > -7 || inRail(px, pz, 2) || inCircus(px, pz, 0.2) || inSide(px, pz, 0.1) || race(px, pz).out < 0.6 || (taken.get(cell(px, pz)) || []).some(([X, Z, hw, hd, c, q]) => { const dx = px - X, dz = pz - Z; return Math.abs(dx * c - dz * q) < hw - 0.3 && Math.abs(dx * q + dz * c) < hd - 0.3; }));
 
-      // ---------- the viaduct and its train, parked above the road until the scenery comes to life ----------
-      { const { x, z0, z1, top, w } = RAIL, s = S[at(1258)], open = s.a + 4.5; box(IRON, w, 2, z1 - z0, x, top - 2, (z0 + z1) / 2); for (const sd of [-1, 1]) box(BRICK, 0.6, 1.2, z1 - z0, x + sd * (w / 2 - 0.3), top, (z0 + z1) / 2);
-        for (let z = z0 + 3; z < z1; z += 14) if (Math.abs(z - s.z) > open + 3) box(BRICK, w - 1, top - 2 + FOOT, 6, x, -FOOT, z); for (const sd of [-1, 1]) box(BRICK, w, top - 2 + FOOT, 5, x, -FOOT, s.z + sd * (open + 2.5));
-        sign('VIADUC', x, top + 5, s.z - 30); box(0x23282a, 2.8, 3.6, 10, x, top + 0.6, s.z + 6); for (let k = 0; k < 6; k++) box(WOOD, 2.8, 3, 8, x, top + 0.6, s.z - 5 - k * 9); }
+      // ---------- landmarks ----------
+      const lines = [], smoke = []; // mouths that smoke: [x, y, z, strength]
+      for (const [label, x, z, room, deg, a] of LANDMARKS) { const y = level(x, z), ry = deg * D2R; put(label, x, y, z, ry, ...a); if (room.length === 2) take(x, z, ...room, ry); else for (const k of [0, 1, 2, 3]) take(x, z, room[0] * 0.98, room[0] * 0.38, k * Math.PI / 4); if (label === 'cheminee') smoke.push([x, y + a[0], z, 1]); if (label === 'cornues') for (const e of [-1, 1]) smoke.push([x + Math.cos(ry) * e * a[0] * 0.42 - Math.sin(ry) * 5.6, y + 24.4, z - Math.sin(ry) * e * a[0] * 0.42 - Math.cos(ry) * 5.6, 0.8]); }
+      { const i0 = near(h, HALL[0], -443), i1 = near(h, HALL[1], -447), bay = 6, l = bay * T.len / N, m = S[(i0 + i1) >> 1], e = Math.max(m.wl, m.wr) + 0.9; // the market hall: one bay every 12 m of road, a gate at each end
+        for (let i = i0, k = 0; i <= i1; i += bay, k++) { const s = S[i]; put('halle', s.x, s.y, s.z, Math.atan2(-s.tz, s.tx), l + 0.02, e, k); } for (const i of [i0 - 4, i1 + 4]) { const s = S[i]; put('porteHalle', s.x, s.y, s.z, Math.atan2(s.tx, s.tz), e); }
+        take(m.x, m.z, HALL[1] - HALL[0] + 26, 2 * e + 34, Math.atan2(-m.tz, m.tx)); }
+      { const [x, z, w, d] = GARDEN, y = level(x, z), trees = [[], [], []], lawn = h.pose('boxMesh', h.mat('gazonLondon'), h.scene, [x, y - 0.4, z], w, 1.2, d); lawn.receiveShadow = true; take(x, z, w + 56, d + 50, 0); // no house on its edge; the garden of the square: lawn, gravel walks, plane trees, a bandstand
+        const walk = h.mat('cendreLondon', {}, '#a08c68'); for (const [a, b] of [[w, 5], [5, d]]) h.pose('boxMesh', walk, h.scene, [x, y - 0.36, z], a, 1.2, b).receiveShadow = true;
+        for (let k = 0; k < 64; k++) { const px = x + (hash(k) - 0.5) * (w - 12), pz = z + (hash(k + 99) - 0.5) * (d - 12); if (Math.abs(px - x) > 6 && Math.abs(pz - z) > 6 && Math.hypot(px - x, pz - z) > 17) trees[k % 3].push([px, y + 0.2, pz, hash(k + 7) * 6, 0.85 + 0.45 * hash(k + 31)]); } trees.forEach((l, k) => many('platane', l, k)); put('kiosque', x, y + 0.2, z); }
+      take(...QUAY, 0); for (const { rx0, rz0, rl, ra, on } of ways) { let deck = 0; const X = t => rx0 + ra[0] * t, Z = t => rz0 + ra[1] * t, a = Math.atan2(ra[0], ra[1]); for (const s of S) if (on(s.x, s.z, 0)) deck = Math.max(deck, s.y); deck += 8; // the viaduct: brick arches 12 m long, an iron span wherever a street passes below
+        for (let t = 6; t < rl; t += 12) { const open = spots(X(t), Z(t), 9, 12, a, (x, z) => race(x, z).out < 0.8 || inSide(x, z, 0.3)), y = level(X(t), Z(t)); if (!open) put('arche', X(t), y, Z(t), a, 12, deck - y); put('tablier', X(t), y, Z(t), a, 12.02, deck - y, open ? 1 : 0); }
+        for (let t = 6, k = 0; t < rl; t += 12, k++) for (const sd of [-1, 1]) { const px = X(t) + ra[1] * sd * 4.1, pz = Z(t) - ra[0] * sd * 4.1; if (hash(k, sd) < 0.75 && race(px, pz).out > 1.5 && !spots(X(t), Z(t), 9, 12, a, (x, z) => race(x, z).out < 0.8 || inSide(x, z, 0.3))) put('echoppe', px, level(px, pz), pz, a + sd * Math.PI / 2, Math.floor(hash(k, sd, 2) * 3)); }
+        for (const [t, e] of [[-52, 0], [rl + 52, Math.PI]]) { const y = level(X(t), Z(t)); put('gare', X(t), y, Z(t), a + e, 104, deck - y); take(X(t), Z(t), 36, 106, a); }
+        const over = S.reduce((b, s, i) => Math.abs((s.x - rx0) * ra[1] - (s.z - rz0) * ra[0]) < Math.abs((S[b].x - rx0) * ra[1] - (S[b].z - rz0) * ra[0]) && on(s.x, s.z, 40) ? i : b, S.findIndex(s => on(s.x, s.z, 40))); // the sample where the race passes below
+        lines.push({ over, cross: (S[over].x - rx0) * ra[0] + (S[over].z - rz0) * ra[1], at: t => [X(t), deck + 0.16, Z(t)], ry: a - Math.PI / 2, from: -52, to: rl + 52 }); }
 
-      // ---------- landmarks the plan names without a volume ----------
-      { const s = S[N - 30], G = marker(h, s), m = paint(STONE), L = s.a + 0.8; for (const sd of [-1, 1]) h.pose('boxMesh', m, G, [sd * (L + 2), 5.5, 0], 4, 17, 4); h.pose('boxMesh', m, G, [0, 11.5, 0], 2 * L + 8, 4, 4); sign('PORTAIL DU MARCHÉ', s.x, s.y + 14, s.z); } // the gate, 9.5 m clear, 60 m before the line: behind the grid, it leaves the view of the start free
-      for (const [label, x, z] of [['GRUE', 1245, 424], ['GRUE', 1012, 560]]) { box(IRON, 6, 24, 6, x, 3, z); box(IRON, x > 1100 ? 3 : 26, 2.5, x > 1100 ? 26 : 3, x + (x > 1100 ? 0 : 13), 24, z + (x > 1100 ? 13 : 0)); sign(label, x, 28, z); } // the arm hangs over the basin, never over the road
-      for (const [label, x, z, l, w, ht, ry] of [['NAVIRE', 1130, 500, 80, 13, 9, 0.1], ['NAVIRE', 1330, 590, 90, 14, 10, -0.5], ['BARGE', 760, 850, 28, 7, 3, 0.1], ['BARGE', 520, 830, 28, 7, 3, -0.1], ['BARGE', 180, 865, 28, 7, 3, 0.05]]) block(h, label, WOOD, l, ht, w, x, -1, z, ry);
-      for (const sd of [-1, 1]) { box(STONE, 16, 62, 16, -380, -5, 864 + sd * 36); box(IRON, 5, 4, 60, -380, 9, 864 + sd * 72); } box(IRON, 5, 4, 60, -380, 9, 864); box(IRON, 5, 4, 60, -380, 40, 864); sign('TOWER BRIDGE', -380, 58, 864); // ahead of the car all along the river
-      for (let k = 0; k < 15; k++) { const q = Math.sin(k * 12.9898) * 43758.5453 % 1, x = -400 + k * 155; box(SOOT, 120, 14 + Math.abs(q) * 14, 40, x, 0, 1015); if (k % 3 === 1) round(SOOT, 3.5, 52, x + 30, 0, 1050, 2.4); } // the south bank
-      for (const [x, z] of [[-330, -560], [180, -590], [560, -560], [900, -620], [1240, -590], [1780, -420], [1880, 60], [1840, 420], [-420, 160]]) round(SOOT, 4.5, 58, x, 0, z, 3); // chimneys all round the horizon
+      // ---------- the ground of the streets ----------
+      const setts = h.mat('paveLondon', DS), flags = h.mat('shoulder', DS, '#97907f', '#837b6b', '#a69e8c', '#b8b09c', 1), kerb = h.mat('pierreLondon', DS, '#c0b69e');
+      const strip = (rows, m, tile = 8) => { const pos = [], uv = [], idx = []; let v = 0; rows.forEach((r, k) => { let u = 0; if (k) v += Math.hypot(r[0][0] - rows[k - 1][0][0], r[0][2] - rows[k - 1][0][2]) / tile; r.forEach(([x, y, z], j) => { if (j) u += Math.hypot(x - r[j - 1][0], y - r[j - 1][1], z - r[j - 1][2]) / tile; pos.push(x, y, z); uv.push(tile ? u : j / (r.length - 1), v); if (k && j) { const w = r.length, a = (k - 1) * w + j - 1; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } }); }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; h.scene.add(o); return o; };
+      const face = (rows, m, len) => { const o = strip(rows, m), u = o.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, i % rows[0].length, u.getY(i) * 8 / len); }; // a wall: its drawing from the top (first point of a row) to the foot, `len` metres per tile along it
+      const fence = (rows, m) => { const o = strip(rows, m), u = o.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * 8 / 3.2, 1 - i % 2); }; // the same with a drawing laid level
+      LEGS.forEach((q, li) => { const n = Math.ceil(q.l / 8), P = q.hw - 2.4, row = (t, offs, up) => offs.map(o => { const x = q.a[0] + q.tx * t - q.tz * o, z = q.a[1] + q.tz * t + q.tx * o; return [x, level(x, z) - 0.12 + up + (li % 7) * 0.006, z]; }), line = (offs, up, m, ok) => { let r = []; for (let k = 0; k <= n; k++) { const t = q.l * k / n, x = q.a[0] + q.tx * t - q.tz * (offs[0] + offs.at(-1)) / 2, z = q.a[1] + q.tz * t + q.tx * (offs[0] + offs.at(-1)) / 2; if (ok(x, z)) r.push(row(t, offs, up)); else { if (r.length > 1) strip(r, m); r = []; } } if (r.length > 1) strip(r, m); };
+        line([-q.hw - 0.5, -q.hw / 2, 0, q.hw / 2, q.hw + 0.5], 0, setts, (x, z) => inWater(x, z) < -2); const clear = (x, z) => race(x, z).out > 1 && !inCircus(x, z, 1) && !LEGS.some(o => o !== q && legDist(o, x, z) < o.hw - 1.5); for (const sd of [-1, 1]) { line([sd * P, sd * (q.hw + 0.4)], 0.12, flags, clear); line([sd * (P - 0.3), sd * P], 0.14, kerb, clear); } });
+      const mouth = S.map(s => [-1, 1].map(sd => { const w = roadEdge(s, sd), x = o => s.x - s.tz * sd * (w + o), z = o => s.z + s.tx * sd * (w + o); return inSide(x(1.5), z(1.5), -0.5) && inSide(x(6), z(6), -0.5); })), PL = M.circus[0], onPlace = s => Math.hypot(s.x - PL[0], s.z - PL[1]) < PL[2] + 0.5; // the edge of the race street opens on another street
+      const legAt = i => { let k = M.legs.length - 1; const m = i / N * T.len; M.legs.forEach(([a], j) => { if (a <= m) k = j; }); return M.legs[k][1]; }, KIND = S.map((s, i) => RACE_KIND[legAt(i)]);
+      const edge = (sd, a, b, up, m, ok, lay = strip, len) => { let r = []; const end = () => { if (r.length > 1) lay(r, m, len); r = []; }; for (let k = 0; k <= N; k++) { const s = S[k % N]; if (ok(s, k % N)) { const e = roadEdge(s, sd), f = v => typeof v === 'function' ? v(s, e) : v; r.push([a, b].map((o, j) => { const w = f(o); return [s.x - s.tz * sd * w, s.y + (Array.isArray(up) ? up[j] : up), s.z + s.tx * sd * w]; })); if (r.length > 120) { const last = r.at(-1); end(); r = [last]; } } else end(); } end(); };
+      const plinth = h.mat('capWall', DS, '#a49b86', '#5d5446', '#3a3128'), parapet = h.mat('capWall', DS, '#cfc4a8', '#7a705e', '#443c30'), rails = h.mat('grilleLondon', { ...DS, alphaTest: 0.5 }), HOMES = /grand|quad|shop|square|palace|poor/;
+      { const LEG = S.map((s, i) => legAt(i)), lay = { ...DS, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, steel = h.mat('matiereLondon', { ...lay, c: 0x9a9890, polygonOffsetFactor: -2 }), across = (list, up, m) => { for (let a = 0; a < list.length - 1; a += 100) strip(list.slice(a, a + 101).map(([s, offs]) => offs.map(o => [s.x - s.tz * o, s.y + up, s.z + s.tx * o])), m); };
+        for (let i = 0; i < N;) { let j = i; while (j < N && SOL[LEG[j]] === SOL[LEG[i]]) j++; const l = S.slice(i, Math.min(N, j + 1)); if (SOL[LEG[i]]) { across(l.map(s => [s, [-s.a - 0.1, -s.a / 2, 0, s.a / 2, s.a + 0.1]]), 0.022, h.mat('solLondon', lay, SOL[LEG[i]])); if (/dalle|cendre/.test(SOL[LEG[i]])) for (const o of [-3.7, -2.27, 2.2, 3.63]) across(l.map(s => [s, [o, o + 0.13]]), 0.03, steel); } i = j; }
+        const wharf = S.slice(1562, 1666); across(wharf.map(s => [s, [-76, -54, -32, -10]]), 0.05, h.mat('solLondon', lay, 'dalle')); for (const o of [-36.79, -35.35]) across(S.slice(1534, 1666).map(s => [s, [o, o + 0.14]]), 0.07, steel); } // the rails of the docks and of the gasworks, let into the roadway
+      [-1, 1].forEach((sd, k) => { const wet = s => inWater(s.x - s.tz * sd * (roadEdge(s, sd) + 12), s.z + s.tx * sd * (roadEdge(s, sd) + 12)) > -3, at = (s, e) => e, walk = (s, e) => Math.max(s.a, e - 4), wall = (s, i) => !mouth[i][k] && !onPlace(s), homes = (s, i) => HOMES.test(KIND[i]) && !wet(s);
+        edge(sd, s => s.a, (s, e) => e + 0.5, 0.02, setts, (s, i) => mouth[i][k] || onPlace(s)); edge(sd, s => s.a, walk, 0.02, setts, (s, i) => wall(s, i) && walk(s, roadEdge(s, sd)) > s.a + 0.1); edge(sd, walk, (s, e) => e + 1.6, 0.03, flags, wall); edge(sd, (s, e) => walk(s, e) - 0.35, walk, 0.045, kerb, wall); // pavements level with the roadway: the car rides over them
+        edge(sd, at, at, [0.5, -2], plinth, (s, i) => wall(s, i) && homes(s, i), face, 8); edge(sd, at, at, [1.3, 0.48], rails, (s, i) => wall(s, i) && homes(s, i), fence); edge(sd, at, at, [1, -2], parapet, (s, i) => wall(s, i) && !homes(s, i), face, 8);
+        for (let i = 0; i < N; i++) if (mouth[i][k] && !onPlace(S[i])) { let j = i; while (j + 1 < N && mouth[j + 1][k] && j - i < 5) j++; if (j === i) continue; const A = S[i], B = S[j], p = q => { const w = roadEdge(q, sd); return [q.x - q.tz * sd * w, q.z + q.tx * sd * w]; }, [ax, az] = p(A), [bx, bz] = p(B); put('palissade', (ax + bx) / 2, (A.y + B.y) / 2, (az + bz) / 2, Math.atan2(-(bz - az), bx - ax) + (sd > 0 ? Math.PI : 0), Math.hypot(bx - ax, bz - az)); i = j - 1; } });
 
-      // ---------- gas lamps: they mark both edges, close together where the road runs in the open along the river ----------
-      const lamps = []; for (let m = 20; m < 4990; m += m > 3400 && m < 4230 ? 22 : 44) for (const sd of [-1, 1]) { const s = S[at(m)], [x, z] = edgePt(s, sd, s.a + 0.9); lamps.push([x, s.y, z]); }
-      const post = new THREE.BoxGeometry(0.28, 6, 0.28).translate(0, 2.5, 0), head = new THREE.BoxGeometry(0.7, 0.9, 0.7).translate(0, 5.7, 0); inst(h, post, paint(0x20262a), lamps); inst(h, head, h.mat('paint', { c: 0xffcf8a, emis: 1 }), lamps);
-      h.scene.userData.skin = {}; // read by pages/gallery.html once the shapes exist
-      return () => { };
+      // ---------- the bends: painted hands on boards, outside, turned to the car that arrives ----------
+      { const signs = [[], []]; S.forEach((s, i) => { if (i % 9 || Math.abs(s.k) < 0.012 || onPlace(s)) return; const sd = s.k > 0 ? -1 : 1, w = roadEdge(s, sd) + 0.35, x = s.x - s.tz * sd * w, z = s.z + s.tx * sd * w, from = S[(i - 20 + N) % N]; signs[s.k > 0 ? 1 : 0].push([x, s.y, z, Math.atan2(from.x - x, from.z - z)]); }); signs.forEach((l, k) => many('main', l, k ? 1 : -1)); }
+
+      // ---------- Piccadilly Circus: paving, wall, the fountain, the barrage ----------
+      const lots = [], block = new Set(), boards = new Set(), spot = (x, z) => Math.floor(x / 4) + ':' + Math.floor(z / 4); let built = 0; // lots: the houses, [x, z, width, depth, turn, height]; block: the squares of 4 m they hide the view with
+      const house = (kind, x, z, w, d, ry, floors) => { take(x, z, w, d, ry); const [[a, b]] = HOUSES[kind], q = hash(x * 0.31, z * 0.17), n = floors || a + Math.floor(q * (b - a + 1)), other = !floors && SPECIAL[kind] && ++built % SPECIAL_EVERY === 0 && SPECIAL[kind][Math.floor(built / SPECIAL_EVERY) % SPECIAL[kind].length], what = other && w >= other[1] ? other[0] : kind;
+        put('maison', x, level(x, z), z, ry, what, w, d, n, q * 97 + 1, race(x, z).out < 22 ? 1 : 0); lots.push([x, z, w, d, ry, what === 'hoarding' ? 0 : what === 'theatre' ? 17 : what === 'chapel' ? 6 : n * 3.4 + 2]); const hides = what === 'hoarding' ? boards : block; spots(x, z, w, d, ry, (px, pz) => { hides.add(spot(px, pz)); }); };
+      M.circus.forEach(([x, z, r, e]) => { const s0 = S[near(h, x, z)], top = s0.y, ring = [], bar = []; for (let k = 0; k < 120; k++) { const a = k * Math.PI / 60, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (race(px, pz).out > -0.3) (inSide(px + Math.cos(a) * 3, pz + Math.sin(a) * 3) ? bar : ring).push(a); }
+        const arc = (a, up) => [-1, 0, 1].map(d => up.map(v => [x + Math.cos(a + d * Math.PI / 119) * r, top + v, z + Math.sin(a + d * Math.PI / 119) * r])); for (const a of ring) { face(arc(a, [0.5, -2]), plinth, 8); fence(arc(a, [1.3, 0.48]), rails); } for (let i = 0; i < bar.length; i += 2) put('palissade', x + Math.cos(bar[i] + Math.PI / 120) * r, top, z + Math.sin(bar[i] + Math.PI / 120) * r, -Math.PI / 2 - bar[i] - Math.PI / 120, r * Math.PI / 30);
+        const floor = strip(Array.from({ length: 49 }, (_, k) => { const a = k * Math.PI / 24; return [0, 0.25, 0.5, 0.75, 1].map(f => { const q = f * (r + 1.2), px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, w = race(px, pz); return [px, (w.out < 0 ? w.s.y : top) - 0.06, pz]; }); }), setts).geometry; { const p = floor.attributes.position, u = floor.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 8, p.getZ(i) / 8); } // paved in one direction, not in rings
+        put('fontaine', x, top, z, 0.6, e); for (const [a, b, c, d] of M.barrage) put('barrage', (a + c) / 2, top, (b + d) / 2, Math.atan2(b - d, c - a), Math.hypot(c - a, d - b));
+        for (let k = 0; k < 180; k++) { const a = k * Math.PI / 90, w = 12.8, d = 14, off = r + 1.4 + d / 2, px = x + Math.cos(a) * off, pz = z + Math.sin(a) * off, ry = -Math.PI / 2 - a; if (free(px, pz, w, d, ry)) house('grand', px, pz, w, d, ry, 4); } });
+
+      // ---------- houses along every street, the same way whether the race takes it or not ----------
+      const GAP = 1.35; // from the wall to the houses: the area behind the railings
+      for (const sd of [-1, 1]) for (let i = 0; i < N;) { const s = S[i], kind = KIND[i]; if (!kind) { i++; continue; } const [, w0, d] = HOUSES[kind], bend = Math.abs(s.k) > 0.004, own = kind === 'quad' ? 1 : 0.8 + 0.4 * hash(i, sd), step = [1, 0.67, 0.4].some(cut => { const w = Math.max(3.2, Math.min(w0 * own, bend ? kind === 'poor' ? 6.4 : 9 : 99) * cut), off = roadEdge(s, sd) + GAP + (s.k * sd < -0.011 ? 0.9 : 0) + w * w * Math.abs(s.k) / 8 + d / 2, x = s.x - s.tz * sd * off, z = s.z + s.tx * sd * off, ry = Math.atan2(-s.tz, s.tx) + (sd > 0 ? Math.PI : 0); if (free(x, z, w, d, ry)) { house(kind, x, z, w, d, ry); i += Math.max(1, Math.round(w / 2)); return true; } }); if (!step) i++; } // a narrower house where a whole one does not fit
+      SIDES.forEach((legs, k) => { for (const q of legs) for (const sd of [-1, 1]) for (let t = 0; t < q.l;) { const kind = SIDE_KIND[k], [, w0, d] = HOUSES[kind]; if (![1, 0.5].some(cut => { const w = w0 * (0.8 + 0.4 * hash(t, sd * 7 + k)) * cut, off = q.hw + 0.7 + d / 2, x = q.a[0] + q.tx * (t + w / 2) - q.tz * sd * off, z = q.a[1] + q.tz * (t + w / 2) + q.tx * sd * off, ry = Math.atan2(-q.tz, q.tx) + (sd > 0 ? Math.PI : 0); if (race(x, z).out > 230) { t += w; return true; } if (free(x, z, w, d, ry)) { house(kind, x, z, w, d, ry); t += w; return true; } })) t += 2; } }); // beyond 230 m of the race nobody sees them
+
+      // ---------- behind the first row: more houses wherever the driver would see bare ground ----------
+      const seen = (i, x, z) => { for (let b = -8; b <= 72; b += 8) { const s = S[(i - b + N) % N], l = Math.hypot(x - s.x, z - s.z), n = Math.ceil(l / 3); let k = 1; while (k < n && !block.has(spot(s.x + (x - s.x) * k / n, s.z + (z - s.z) * k / n))) k++; if (k >= n - 2) return true; } return false; };
+      for (const off of [24, 42, 60, 80, 100, 125, 150, 180]) for (const sd of [-1, 1]) for (let i = 0; i < N; i += 4) { const s = S[i], kind = { '': 'works', grand: 'town', quad: 'town', square: 'town', palace: 'town' }[KIND[i]] ?? KIND[i], [, w, d] = HOUSES[kind], o = roadEdge(s, sd) + off, x = s.x - s.tz * sd * o, z = s.z + s.tx * sd * o, ry = Math.atan2(-s.tz, s.tx) + (sd > 0 ? Math.PI : 0); if (Math.abs(s.k * o) < 0.7 && race(x, z).out > 14 && free(x, z, w, d, ry) && seen(i, x, z)) house(kind, x, z, w, d, ry); }
+      const views = S.filter((s, i) => i % 12 === 0); for (let x = -300; x <= 1650; x += 15) for (let z = -560; z <= 700; z += 15) { const { i, s, d, out } = race(x, z); if (out < 14 || out > 190) continue; const kind = { '': 'works', grand: 'town', quad: 'town', square: 'town', palace: 'town' }[KIND[i]] ?? KIND[i], [, w, dp] = HOUSES[kind], ry = Math.atan2(-s.tz, s.tx) + (d > 0 ? Math.PI : 0); // then what is left, from every point of the lap that faces it
+        if (free(x, z, w, dp, ry) && views.some(v => { const dx = x - v.x, dz = z - v.z, l = Math.hypot(dx, dz); if (l > 260 || dx * v.tx + dz * v.tz < 0.55 * l) return false; const n = Math.ceil(l / 3); let k = 1; while (k < n - 2 && !block.has(spot(v.x + dx * k / n, v.z + dz * k / n))) k++; return k >= n - 2; })) house(kind, x, z, w, dp, ry); }
+      // an advertisement on the blind walls that a gap in the row leaves in sight of the road
+      { const bare = (x, z) => !block.has(spot(x, z)) && !boards.has(spot(x, z)); for (const [x, z, w, d, ry, h] of lots) for (const e of [-1, 1]) { const c = Math.cos(ry), q = Math.sin(ry), at = (o, f) => [x + e * c * o + q * f, z - e * q * o + c * f], [ax, az] = at(w / 2 + 5, 0); if (h > 9 && d > 9 && bare(ax, az) && bare(...at(w / 2 + 10, 0)) && bare(...at(w / 2 + 5, 4)) && race(ax, az).out < 40) { const [px, pz] = at(w / 2 + 0.08, 0); put('reclame', px, level(x, z) + 3.4, pz, ry + e * Math.PI / 2, [0, 1, 2, 6, 7][Math.floor(hash(x, z, e) * 5)], 6.4, 6); } } }
+
+      // ---------- over the street ----------
+      const cloth = { guirlande: [], drapeau: [] }, hall = s => s.x > HALL[0] - 20 && s.x < HALL[1] + 20 && s.z < -400, built2 = (s, o) => [-1, 1].every(sd => { const w = roadEdge(s, sd) + GAP + o; return block.has(spot(s.x - s.tz * sd * w, s.z + s.tx * sd * w)); }); // cloth: [x, y, z, turn, stretch], moved by scenery-london-life.js
+      for (let i = 0, next = 0; i < N; i++) { const s = S[i], K = KIND[i], L = roadEdge(s, -1) + roadEdge(s, 1) + 2 * GAP + 0.6, mid = (roadEdge(s, 1) - roadEdge(s, -1)) / 2, x = s.x - s.tz * mid, z = s.z + s.tx * mid, ry = Math.atan2(-s.tx, -s.tz); if (i < next || onPlace(s) || hall(s)) continue;
+        if (K === 'square' && i % 40 === 0 || K === 'works' && i % 60 === 0) continue; if (K === '') { if (i % 62 === 20) { put('passerelle', x, s.y, z, ry, L + 2, 2, 8.6); next = i + 40; } continue; } if (Math.abs(s.k) > 0.006 || !built2(s, 3) || mouth[i][0] || mouth[i][1]) continue;
+        if (K === 'grand' || K === 'shop') { cloth.guirlande.push([x, s.y + (K === 'grand' ? 11.4 : 9), z, ry, L / 26]); next = i + (K === 'grand' ? 14 : 10); }
+        else if (K === 'dock' || K === 'rail') { put('passerelle', x, s.y, z, ry, L, K === 'dock' ? 0 : 1, 8.4 + 1.2 * hash(i)); next = i + (K === 'dock' ? 42 : 95); } }
+      for (let i = 0; i < N; i += 13) for (const [k, sd] of [[0, -1], [1, 1]]) if (/grand|quad/.test(KIND[i]) && !mouth[i][k] && !onPlace(S[i])) { const s = S[i], w = roadEdge(s, sd) + GAP - 0.1; if (block.has(spot(s.x - s.tz * sd * (w + 3), s.z + s.tx * sd * (w + 3)))) cloth.drapeau.push([s.x - s.tz * sd * w, s.y + 6.2, s.z + s.tx * sd * w, Math.atan2(s.tz * sd, -s.tx * sd), 1]); }
+      { const pipes = [], tubs = []; for (let i = 0; i < N; i += 6) { const s = S[i]; if (KIND[i] !== '' || Math.abs(s.k) > 0.006) continue; const p = (sd, o) => { const w = roadEdge(s, sd) + o; return [s.x - s.tz * sd * w, s.z + s.tx * sd * w]; }, ry = Math.atan2(-s.tz, s.tx); for (const [list, sd, o, ok] of [[pipes, -1, 2.6, 1], [tubs, 1, 4.2, i % 12 === 0]]) { const [x, z] = p(sd, o); if (ok && free(x, z, 7, 1, ry)) list.push([x, s.y - 0.2, z, ry]); } } many('tuyaux', pipes, 12.05); tubs.forEach((q, k) => put('wagon', q[0], q[1], q[2], q[3], k)); } // along the gasholders: the gas main on one side, a siding of coal wagons on the other
+
+      // ---------- docks, river, horizon ----------
+      [[1335, 441.5, 0], [1255, 442.5, Math.PI], [1172, 441.5, 0], [1029.5, 498, Math.PI / 2], [1030.5, 572, -Math.PI / 2], [1029.5, 648, Math.PI / 2]].forEach(([x, z, ry], k) => put('voilier', x, 0, z, ry, k % 3)); // the clippers along both quays
+      const cranes = [], crane = (x, z, ry) => { put('grue', x, level(x, z), z, ry, 21, 0); cranes.push([x, level(x, z), z, ry]); }; crane(1225, 424, -Math.PI / 2); crane(1350, 424, -Math.PI / 2 + 0.3); crane(1110, 424, -Math.PI / 2 - 0.4); crane(1012, 520, 0.2); crane(1012, 640, -0.2); // the arms hang over the basin, never over the road
+      put('vapeur', 1130, 0, 520, 0.1, 84); put('vapeur', 1330, 0, 600, -0.5, 92); put('vapeur', 700, 0, 905, Math.PI + 0.05, 74); for (const [x, z, ry, sail] of [[1190, 640, 0.3, 0], [860, 850, 0.1, 1], [620, 830, -0.1, 0], [180, 850, 3.1, 1], [1000, 880, 0.2, 0]]) put('barge', x, 0, z, ry, sail);
+      { const list = []; for (let x = 360; x < 980; x += 16) { const y = level(x, 774); if (race(x, 774).out > 2) list.push([x, y - 0.2, 774.6]); } many('quai', list, 16); } put('towerBridge', -190, 0, 864, Math.PI / 2); // ahead of the car all along the river
+      for (let k = 0; k < 15; k++) put('horizon', -400 + k * 155, 0, 1010 + (k % 3) * 22, 0, 152, k % 5); [[-380, -560, 0.5], [180, -760, 0], [560, -790, 0], [1100, -760, -0.2], [1560, -640, -0.7], [1930, 0, -1.4], [1930, 420, -1.7], [-480, 160, 1.4], [-470, 500, 1.6]].forEach(([x, z, ry], k) => put('horizon', x, 2, z, ry, 230, k % 5)); // the smoke of the town all round
+      [[-330, -520], [280, -640], [560, -700], [1500, -600], [1860, 60], [1840, 440], [-420, 120]].forEach(([x, z], k) => { put('cheminee', x, 3, z, 0, 52 + k % 3 * 6, 4.4); smoke.push([x, 55 + k % 3 * 6, z, 1.2]); });
+
+      LONDON_LIFE({ h, S, N, T, M, skin, put, many, level, race, inCircus, inWater, inRail, LEGS, KIND, mouth, onPlace, smoke, GARDEN, HALL, lines, cloth, cranes, lots, CLOCK: [CLOCK[0], 50, CLOCK[1]] });
+      pack({ plain: /matiere|ardoise|pierre|toles|planches|store|feuilles|charbon|verriere/, drawn: /facade|brique|vitrine|reclame/, breaks: false }); CELLS.ground(h, g, 400, y => y > -6); // src/render/cells.js: blocks culled off screen, light versions far away
+      return LONDON_LIFE.tick;
     }
   });
 })();

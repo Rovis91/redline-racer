@@ -68,7 +68,7 @@ def person(pose): # 1.75 m, front towards +X. Head, shoulders and arms apart at 
     return [('pantalon', fuse(legs, .03, 90)), ('chemise', fuse(top, .03, 130)), ('peau', fuse(skin, .026, 120)), ('noir', obj(join(shoes))), ('chaume', obj(join(hat)))]
 def wheel(x, y, z, r, w, n=12): return tube((x, y - w / 2, z), (x, y + w / 2, z), r, r, n)
 
-def export(SETS, label): # SETS = { shape: [(zone, object), ...] }; writes window.<LABEL>_MODELS in the file given after --. A shape named rock... or stone... keeps the millimetre (it is fitted into 1 x 1 x 1)
+def export(SETS, label, air=()): # air: the shapes laid above the ground by the map (bays, cornices, roofs), which receive no shadow from it. SETS = { shape: [(zone, object), ...] }; writes window.<LABEL>_MODELS in the file given after --. A shape named rock... or stone... keeps the millimetre (it is fitted into 1 x 1 x 1)
     out = sys.argv[sys.argv.index('--') + 1]
     js = {}; total = 0
     for name, parts in SETS.items():
@@ -81,7 +81,7 @@ def export(SETS, label): # SETS = { shape: [(zone, object), ...] }; writes windo
                 hit = 0
                 for _ in range(48):
                     d = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized(); d = d if d.dot(v.normal) > 0 else -d
-                    if bvh.ray_cast(v.co + v.normal * size * .008, d, reach)[0] or (d.z < 0 and v.co.z / -d.z < reach): hit += 1
+                    if bvh.ray_cast(v.co + v.normal * size * .008, d, reach)[0] or (name not in air and d.z < 0 and v.co.z / -d.z < reach): hit += 1
                 q['s'].append(round(115 - 60 * hit / 48)); q['v'] += [round(a * unit) for a in (v.co.x, v.co.z, -v.co.y)]
             for t in o.data.loop_triangles: q['f'] += [base + i for i in t.vertices]
         js[name] = {'u': unit, 'z': Z}; n = {z: len(q['f']) // 3 for z, q in Z.items()}; total += sum(n.values()); print(name, sum(n.values()), n)
