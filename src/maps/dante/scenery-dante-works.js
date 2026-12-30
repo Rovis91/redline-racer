@@ -30,7 +30,8 @@
   const VERSIONS = { house0: { house0: 1, house2: 1, house3: 0.6, house0r: 0.8, house2r: 0.6 }, house1: { house1: 1, house3: 1, house2: 0.6, house1r: 0.8, house0r: 0.5 }, palace: { palace: 1, palace1: 0.9, palacer: 0.7, palace1r: 0.5 }, crypt: { crypt: 1, palace1r: 1 }, hut: { hut: 1, hutr: 0.7 }, store: { store: 1, storer: 1 }, niche: { niche: 1, nicher: 0.8 }, mausoleum: { mausoleum: 1, mausoleumr: 0.7 }, scaffold: { scaffold: 1, scaffoldr: 0.6 } }, RUIN = [0.8, 1.5, 1, 0.55, 2.2, 1.1, 1.5, 1.8, 1];
   // windows: the panes of a building are dealt into four groups, each lit, dying or dark on its own. LIT: share of the groups that are lit, per circle; WARM: tints of their fire
   const WINDOWS = /^(house|palace|crypt|store|hut|mausoleum)/, LIT = [0.7, 0.5, 0.5, 0.66, 0.4, 0.72, 0.4, 0.5, 0.4], WARM = [[1, 1, 1], [1, 0.8, 0.55], [1, 0.62, 0.34], [1, 1.02, 0.85]];
-  const MARKED = /^(barge|ruin$|storer?$|tomb|graves|noria|mask|skull|brazier|vat)/; // what burns, turns or looks: scenery-dante-events.js
+  const HOPPERS = [2040, 2194]; // the bridges of OVER the misers pour their gold from
+  const MARKED = /^(barge|ruin$|storer?$|tomb|graves|noria|mask|skull|brazier|vat|hopper)/; // what burns, turns or looks: scenery-dante-events.js
   const UNIT = /^(rock|stone_)/; // models of 1 x 1 x 1
   const LAMPS = ['lantern', 'lantern', 'lantern', 'brazier', 'brazier', 'brazier', 'brazier', 'brazier', 'icelamp'];
 
@@ -47,7 +48,8 @@
     M.things.forEach(([m, side, , , H, label], k) => { const [x, z, hx, hz, ry, y] = M.obst[k], by = Math.abs(side) === 1; let n = THINGS[label], a = ry + (by ? side * Q : 2 * Q); if (n === 'ruin' && H > 30) n = 'tower'; if (SHAPES[n + '0Dante'] && !SHAPES[n + 'Dante']) n += n === 'basalt' ? (hx > 5 ? 0 : 1) : k % 2;
       const [W, P, Y] = SIZE[n], wd = by && !/^(basalt|rock|tower)/.test(n) ? [2 * hz, 2 * hx] : [2 * hx, 2 * hz]; if (by && wd[0] === 2 * hx) a = ry; if (n === 'skull') a = ry + 2 * Q; const free = FREE.test(n) && (n === 'icepillar' ? 1 : H / Y);
       put(n, zoneAt(m), x, y, z, a, free || wd[0] / W, H / Y, free || wd[1] / P); if (by) busy.push([m, hz / K + 3, side]);
-      if (!by) { if (!NATURAL.test(n)) { const b = h.pose('boxMesh', h.mat('stoneSteam', { c: new THREE.Color(TONES[zoneAt(m)][2]).multiplyScalar(0.75).getHex() }), h.scene, [x, y + 0.12, z], 2 * hx + 0.5, 0.3, 2 * hz + 0.5); b.rotation.y = ry; } h.emis(at(m), x - Math.sin(ry) * (hz + 2.5), y + 3, z - Math.cos(ry) * (hz + 2.5), TONES[zoneAt(m)][3], 26, 0.4); } }); // a pale step round what stands in the way, and light on its face
+      if (!by) { if (!NATURAL.test(n)) { const b = h.pose('boxMesh', h.mat('stoneSteam', { c: new THREE.Color(TONES[zoneAt(m)][2]).multiplyScalar(0.75).getHex() }), h.scene, [x, y + 0.12, z], 2 * hx + 0.5, 0.3, 2 * hz + 0.5); b.rotation.y = ry; } h.emis(at(m), x - Math.sin(ry) * (hz + 2.5), y + 3, z - Math.cos(ry) * (hz + 2.5), TONES[zoneAt(m)][3], 26, 0.4); }
+      { const c = Math.cos(ry), q = Math.sin(ry), s = S[at(m)], right = Math.sign(-s.tz * c - s.tx * q); for (const sg of by ? [-Math.sign(side) * right] : [-1, 1]) { const a = sg * (hx - 0.8), b = -hz - 0.4; put(LAMPS[zoneAt(m)], zoneAt(m), x + c * a + q * b, y, z - q * a + c * b, ry + (sg > 0 ? 0 : Math.PI), zoneAt(m) > 6 ? 0.35 : 0.55); } } }); // a pale step round what stands in the way, and a lamp at each of its two corners the driver sees, one on the side of the road against a wall
 
     // ---------- what carries and covers the road ----------
     for (const [a, b, label, gap] of DECKS) for (let m = a + gap / 2 / K; m < b; m += gap / K) { const i = at(m), s = S[i], c = cave(m), [x, z] = edgePt(s, 1, (s.wr - s.wl) / 2); const low = Math.min(...[-6, -3, 0, 3, 6].map(d => S[(i + d + N) % N].y)); /* under the road over its whole length */ put(label, zoneAt(m), x, low - 0.3, z, h.across(s), (s.wl + s.wr + 2.4) / 42, Math.max(c[4], c[5], 30) / 43, gap === 24 ? 1.06 : 1); }
@@ -59,7 +61,8 @@
     // the piers of the banners, across the great fracture; the cloths are hung by scenery-dante-life.js
     for (const m of DANTE.MASTS) { const s = S[at(m)], [x, z] = edgePt(s, 1, (s.wr - s.wl) / 2); put('timber', 1, x, s.y - 0.5, z, h.across(s), (s.wl + s.wr + 1) / 26, 1.75, 1.3); }
 
-    for (const [m, label, up, clear, e] of OVER) { const s = S[at(m)], [x, z] = edgePt(s, 1, (s.wr - s.wl) / 2); put(label, zoneAt(m), x, s.y + up, z, h.across(s), (s.wl + s.wr + 6) / clear, e, e); }
+    for (const [m, label, up, clear, e] of OVER) { const s = S[at(m)], [x, z] = edgePt(s, 1, (s.wr - s.wl) / 2); put(label, zoneAt(m), x, s.y + up, z, h.across(s), (s.wl + s.wr + 6) / clear, e, e);
+      if (HOPPERS.includes(m)) for (const sg of [-1, 1]) { const [a, b] = edgePt(s, 1, (s.wr - s.wl) / 2 + sg * (s.wl + s.wr) * 0.24); put('hopper', zoneAt(m), a - s.tx * 3.8 * e, s.y + up + 13 * e, b - s.tz * 3.8 * e, h.across(s), 1.8); } }
 
     // ---------- along the walls ----------
     TIERS.forEach(([a, b, side, list, gap, up, size, skip], n) => { for (const sg of side ? [side] : [-1, 1]) for (let m = a + gap / K * (sg > 0 ? 0.6 : 0.1), k = sg > 0 ? 1 : 0, half = 0; m < b; m += half + gap / K, k++) { half = SIZE[list[k % list.length]][0] * size / 2 / K; m += half; const i = at(m), v = hsh(k + n * 23, sg + 11), label = list[k % list.length], [W, P, Y] = SIZE[label], y = up + (label === 'pipe' ? 0 : (v - 0.5) * up * 0.3); if (hsh(k + n * 5, sg + 3) < skip || voidAt(i, sg > 0 ? 1 : 0) || falls.some(f => i > f.lip - 6 && i < f.land + 60) || y + Y * size > cave(m)[3] * 1.15) continue;

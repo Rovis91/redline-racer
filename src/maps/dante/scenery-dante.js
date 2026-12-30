@@ -58,7 +58,7 @@
       // ---------- what stands there and what moves ----------
       const D = [-1, 1].map((sg, q) => { const d = new Float64Array(N); ring.slice(0, count).forEach((i, j) => { for (let k = 0; k < step; k++) d[(i + k) % N] = wide[q][j] + (wide[q][Math.min(count - 1, j + 1)] - wide[q][j]) * k / step; }); return d; }); // how far the wall of the cave stands from the axis, by side and sample
       const pack = CELLS(h), skins = SKIN_DANTE(h), c = { h, S, N, T, M, K, at, metre, zoneAt, voidAt, cave, falls, hsh, ss, lead, runs, D, skins, TONES, light: DANTE.lights(THREE), spots: new Map(), over: [], lamps: [] }; h.scene.userData.skin = skins[3]; // read by pages/gallery.html and cart-dante.js
-      DANTE.works(c); DANTE.glows(c); c.fires = DANTE.fires(c); const road = Array.from({ length: Math.floor((T.seam + N - lead) / 4) }, (_, j) => (lead + j * 4) % N); c.light.even(S, road, road.map(i => LEVEL[zoneAt(metre[i])])); lit.forEach(c.light.bake); pack({ light: c.light.vertex, block: 420, plain: /matter|board|cloth|bark|plates|carved/, drawn: /stone|rock|slate|ice/, breaks: false }); return DANTE.life(c);
+      DANTE.works(c); DANTE.glows(c); c.fires = DANTE.fires(c); const road = Array.from({ length: Math.floor((T.seam + N - lead) / 4) }, (_, j) => (lead + j * 4) % N); c.light.even(S, road, road.map(i => LEVEL[zoneAt(metre[i])]), road.map(i => new THREE.Color(TONES[zoneAt(metre[i])][3]).lerp(new THREE.Color(0xffffff), 0.4))); lit.forEach(c.light.bake); pack({ light: c.light.vertex, block: 420, plain: /matter|board|cloth|bark|plates|carved/, drawn: /stone|rock|slate|ice/, breaks: false }); return DANTE.life(c);
     }
   });
 })();
