@@ -33,8 +33,8 @@
   const randomStation = () => Math.random() * ST.length | 0;
   let station = randomStation(), S16 = 60 / ST[station].bpm / 4;
 
-  // menu music: one calm track for all maps, a finished mix. Changing map in the menu keeps the song's position (quitGame() / reprendre() still serve for reloading).
-  const MENU = { file: 'plastic-night', bpm: 112, bars: 48 };
+  // menu music: calm finished mixes, the same for all maps, one drawn at each opening of the game. Changing map in the menu keeps the song's position (quitGame() / reprendre() still serve for reloading).
+  const MENUS = [{ file: 'plastic-night', bpm: 112, bars: 48 }, { file: 'klow', bpm: 104, bars: 48 }, { file: 'turbina-3', bpm: 104, bars: 48 }], MENU = MENUS[Math.random() * MENUS.length | 0];
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
     ville: [['highpass', 6000, 0.5, 0.012], ['bandpass', 1400, 0.6, 0.03, 0.13, 0.3], ['lowpass', 110, 0.7, 0.2, 0.07, 0.4]], // pluie, rumeur de ville
@@ -1422,7 +1422,7 @@ registerProcessor('engine', Moteur);`;
     clack: down => AC && clack(down), lever: down => AC && lever(down), impact: v => AC && impact(v), contact: v => AC && contact(v), boost: () => AC && boostFx(), backfire: () => AC && backfire(), hiss: () => AC && hiss(), landing: l => AC && landing(l), broken: (m, force = 14, d = 0, side = 0) => AC && breakFx(m, force, d, side), klaxon: () => AC && klaxon(), horn: () => AC && (M.car.engine === 'hooves' ? klaxon(AC.currentTime, V.motorFam, [175, 262, 349], 0.7, 1500) /* a cornu */ : M.car.engine === 'steam' ? whistle() : klaxon(AC.currentTime, V.motorFam, [415, 523], 0.35, 3500)),
     monitor(v) { if (outG) outG.gain.value = OUT * v; }, get vu() { return vu; }, // listening bench gain: no effect on the game
     get vol() { return vol; }, get readyMs() { return readyMs; }, get recordings() { return Promise.all(Object.values(packs)); }, // recordings: those asked for so far, for the renders
-    get stations() { return ST; }, get menu() { return MENU; },
+    get stations() { return ST; }, get menus() { return MENUS; },
     get station() { return station; }, get label() { return ST[station].name; }, get fq() { return ST[station].fq; }, get genre() { return ST[station].genre; }, get musicOn() { return musicOn; },
     get beat() { return AC ? Math.max(0, (AC.currentTime - t0) / (4 * S16)) : 0; }, // time elapsed since the start of the station, locked to the kick
     get pulse() { return AC ? Math.exp(-(this.beat % 1) * 5) : 0; },

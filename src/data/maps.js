@@ -82,8 +82,132 @@
     return o; };
   const F4 = 'x...x...x...x...', OFF = '..o...o...o...o.', SN = '....x.......x...', CP = '....c.......c...';
   const raceTheme = o => st({ ...o, raceTheme: true }); // complete groove from the first lap
-  const themes = {
-    barrage: raceTheme({
+  // Every station is played from an MP3 (src/audio/tracks/<file>.js), all at one loudness. bars: length of the written track, its tail excluded.
+  // track(): a finished mix, no score. The others keep their score, which only the music editor and tools/render-music.js play: after changing one, render it again.
+  const track = (file, name, fq, genre, bpm, bars) => ({ file, name, fq, genre, bpm, bars });
+  // Three stations a map, and no station on two maps.
+  const RADIO = {
+    ville: [
+      // big beat: heavy sampled breakbeat, dirty bass, stabbed guitar or brass, siren; no pad, no clap, few keyboards
+      st({ name: 'KAIZO BREAKS', lO: -12, drumset: { sS: 'sn1', sR: 0.9, hS: 'hhc', hOo: 'hho' }, fq: '87.5', vol: 1.09, genre: 'BIG BEAT', bpm: 132, scl: 'mineur', key: 64, kit: 'brk', eq: [-6, 1800, 4, 8], rev: 0.13, echo: [2, 0.18], pump: 0.5, mx: { h: 0.65 }, // in the style of Prodigy / Chemical Brothers: dirtied breakbeat, stabbed overdriven guitar, siren; sustained dirty bass, almost no octave jumps (the acid bounced)
+        prog: ['Em Em Em G Em Em Am Bm', 'Em G Am Bm'], k: ['x..x......x.....', 'x..x...x..x..x..', 'x.....x...x..x..'], s: ['....x..g.g..x..g', '....x.......x.gg'], h: ['x.x.x.x.x.x.x.o.', 'x.xxx.x.x.xxx.o.'],
+        b: ['bGrit', '0 - - - - - 0 - - - 0 - 3 - 5 - | 0 - - - - - 0 - - - 10 - 7 - 5 3', '0 - - 0 - - 0 - - - 0 - - 3 - -'], c: ['gtSat', 'x.....x.........', 'x..x..x...x.x...'], cO: -12,
+        l: ['ldSiren', '12 - - - - - - - 7 - - - - - - - | 12 - - - - - - - 14 - - - 14 - - -',
+          '24 - - - 19 - - - 24 - - - 27 - 26 - | 22 - - - - - - - 19 - - - - - - -'],
+        sec: { i: 'h0 b0 lo', a: 'k0 s0 h0 b0', b: 'k0 s0 b0 c0', c: 'k1 s0 h0 b1 l0', x: 'b0 l1 lo', u: 'k2 h1 b0 roll', e: 'k2 s1 h1 b1 c0' }, form: 'iabcaxucebcc' }),
+      track('neon-167', 'NEON 167', '91.4', 'DRUM AND BASS', 167, 32),
+      track('redline-146', 'REDLINE 146', '98.7', 'DARKSYNTH', 146, 40),
+    ],
+    touge: [
+      // eurobeat: four-on-the-floor kick, continuous octave bass, open hi-hat on the offbeat, clap, brass and sawtooth theme; no slow pad
+      st({ name: 'KARASU SPEED', fq: '155', genre: 'EUROBEAT', scl: 'mineur', borrows: 'A', key: 62, vol: 1.46, bpm: 155, pump: 0.3, rev: 0.12, echo: [3, 0.21], eq: [-6, 3000, 2, 4], kit: 'k909', cO: -12, drumset: { sS: 'sd', cS: 'cp', hF: 10500, hD: 0.02 }, // in the style of Super Eurobeat: FM bass in octaves, stabbed brass; theme with one note per beat, eighth-note bass: few notes, but long; in the mids (D4 to F5)
+        prog: ['Dm Bb F C Dm Bb C A', 'Bb C Dm Dm'], k: ['x...x...x...x...'], s: ['....c.......c...', '....c.......c.cc'], h: ['..o...o...o...o.', 'x.o.x.o.x.o.x.o.'],
+        b: ['bFM', '0 - 12 - 0 - 12 - 0 - 12 - 0 - 12 -', '0 - 12 - 0 - 12 - 0 - 12 - 7 - 12 -'], d: ['super', 0], c: ['brassStab', 'x..x..x.x..x..x.', 'x.......x.......'],
+        l: ['ldEuro', '7 - - - 12 - - - 10 - - - 7 - - - | 5 - - - 3 - - - 5 - - - - - - - | 7 - - - 12 - - - 10 - - - 7 - - - | 10 - - - 7 - - - 5 - - - 7 - - - | 7 - - - 12 - - - 10 - - - 7 - - - | 5 - - - 3 - - - 8 - - - 10 - - - | 12 - - - 10 - - - 7 - - - 5 - - - | 2 - - - - - - - . - - - - - - -', '8 - - - 12 - - - 15 - - - 12 - - - | 10 - - - 14 - - - 17 - - - 14 - - - | 15 - - - 12 - - - 10 - - - 12 - - - | 12 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b0 d0', b: 'k0 s0 h1 b0 c1', c: 'k0 s1 h1 b0 l0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k0 s1 h1 b1 l1 P1' }, form: 'iabccxuceacc' }),
+      // nightcore / hands-up: pumping four-on-the-floor kick, clap, open hi-hat on the offbeat, rolling bass, sawtooth theme; pad only at the break
+      st({ name: 'HANABI 175', drumset: { sT: [260, 380], sN: ['highpass', 3000, 0.7], hF: 11000 }, fq: '175', vol: 0.54, genre: 'NIGHTCORE', bpm: 175, scl: 'majeur', key: 62, kit: 'k808', eq: [3, 2500, 1, 5], rev: 0.18, echo: [3, 0.18], pump: 0.22, pumpT: 0.18, drive: 0.2, cO: -12, mx: {  }, // "bass boosted" version: rumbling 808 kick, saturated sub, pushed low end, the whole bus slightly dirtied; the sawtooth theme, no voice; nightcore of an early-2000s hands-up hit (original composition, inspired by the mix of the time): intro on piano and theme, then the drop; sawtooth block chords off the beat, deep pump under the kick, offbeat bass, sawtooth theme, chorus in long notes leaping upward (vi IV I V)
+        prog: ['Bm G D A Bm G D A', 'G A Bm Bm'], k: [F4], s: [CP, '....c.......c.cc'], h: [OFF, 'xxoxxxoxxxoxxxox'],
+        b: ['bBoost', '. . 0 - . . 0 - . . 0 - . . 0 -', '0 - - 0 - - 0 - 0 - - 0 - - 12 -'], d: ['strings', 0], c: ['super', '..x...x...x...x.', 'x.......x.......'],
+        l: ['ldSaw', '14 - 12 - 11 - 9 - - - - - 7 - 9 - | 12 - - - 9 - 7 - - - - - . - 7 9 | 12 - - - 14 - 16 - - - - - 14 - 12 - | 11 - - - - - - - . - - - 9 - 11 - | 14 - 12 - 11 - 9 - - - - - 7 - 9 - | 12 - - - 12 - 14 - - - - - 16 - 17 - | 19 - - - 16 - 14 - - - - - 12 - 14 - | 16 - - - - - - - . - - - - - - -',
+          '14 - - 12 - - 12 - 12 - - - 14 - 16 - | 16 - - 14 - - 11 - 9 - - - 11 - 11 - | 14 - - 16 - - 16 - 16 - - - 14 - 12 - | 16 - - - - - - - . - - - - - - -'],
+        sec: { i: 'l0 d lo', a: 'k0 h0 b0 d', b: 'k0 s0 h0 b0 d', c: 'k0 s1 h0 b1 l0', x: 'l1 d P1', u: 'k0 h1 b0 c1 roll P1', e: 'k0 s1 h0 b1 l1 P1' }, form: 'iabcxucceabc' }),
+      track('descent-150', 'DESCENT 150', '106.3', 'MINOR EUROBEAT', 150, 48),
+    ],
+    wangan: [
+      track('eurobeat', 'TURBO 160', '96.5', 'ITALO EUROBEAT', 160, 40),
+      track('shuto-154', 'SHUTO 154', '88.2', 'EUROBEAT', 154, 40),
+      track('bayline-150', 'BAYLINE 150', '102.5', 'HANDS UP', 150, 32),
+    ],
+    paris: [
+      // filtered house: pumping 909 kick, filtered disco loop, funk bass, clap, open hi-hat on the offbeat; no pad
+      st({ name: 'FILTRE FM', fq: '89.0', genre: 'HOUSE FILTREE', scl: 'majeur', key: 64, sweep: 1, pumpT: 0.3, vol: 0.84, bpm: 123, sw: 0.12, pump: 0.12, rev: 0.09, echo: [3, 0.24], eq: [6, 500, 3, -6], cv: 1.3, lO: -12, kit: 'dur', mx: { h: 0.55, s: 0.4, d: 0.4, k: 0.55 }, cO: -12, drumset: { sS: 'clap', cS: 'cb', hS: 'hhcp', hOo: 'hho', hR: 1.1 }, // French touch in the style of Daft Punk / Stardust: a disco loop that never changes, the filter and the pump do everything
+        prog: ['F#m7 B7 EM7 C#m7', 'AM7 B7 G#m7 C#m7'], k: ['x...x...x...x...'], s: ['....c.......c...'], h: ['..o...o...o...o.', 'x.o.x.oxx.o.x.ox'],
+        b: ['bPick', '0 - - 0 - 12 - 0 - - 7 - 12 - 0 - | 0 - - 0 - 12 - 0 - 12 - 7 - 12 - 7', '0 - - - - - 0 - - - 12 - - - 7 -'], d: ['stringsSustained', 0], c: ['super', 'x..x..x.x..x.x..', 'x..x..x.x..x.x.x'],
+        l: ['voiceChopped', '14 - 14 . 17 - 14 . 21 - - - 17 - - - | 19 - 19 . 23 - 19 . 26 - - - 23 - - - | 16 - 16 . 19 - 16 . 24 - - - 23 - - - | 21 - 21 . 24 - 21 . 28 - - - 24 - - -'],
+        sec: { i: 'k0 c0', a: 'k0 h0 b1 c0', b: 'k0 s0 h1 b0 c0', c: 'k0 s0 h1 b0 l0', x: 'l0 d0', u: 'k0 h1 c0 roll', e: 'k0 s0 h1 b0 c1 P1' }, form: 'iabbcxucecbc' }),
+      track('rivoli-134', 'RIVOLI 134', '92.8', 'FRENCH HOUSE', 134, 32),
+      // eurodance: four-on-the-floor kick, octave bass, stabbed piano, clap, chorus sung in unison; eighth-note hi-hat, no guitar
+      st({ name: 'EURO 95', fq: '95.0', genre: 'EURODANCE', scl: 'mineur', key: 57, vol: 1.83, bpm: 136, pump: 0.4, rev: 0.15, echo: [3, 0.18], eq: [-7, 2500, 3, 6], kit: 'k909', mx: { c: 0.8, l: 1, d: 0.6, s: 0.5, h: 0.35 }, fx: { l: { ec: 0.3, rv: 0.15 }, d: { ec: 0.35 } }, cO: -12, drumset: { cS: 'cp', sS: 'sd', hS: 'ch', hOo: 'oh' }, // the voice sings the chords in unison ("oh"): solo on the theme, it sounded out of tune; in the style of Corona / Culture Beat: four-on-the-floor kick, octave bass, syncopated stabbed house piano, sawtooth pad, gimmick in the mids
+        prog: ['Am F C G Am F C G', 'Dm F G Am'], k: ['x.......x...x...'], s: ['....c.......c...', '....c.......c..c'], h: ['..o.......o.....', 'xxoxxx.xxxoxxx.x'],
+        b: ['bOff', '0 - . 0 . . 12 . 0 - . 0 . . 12 .', '. . 0 - . . 0 - . . 0 - . . 0 -'], d: ['chorusPad', 0], c: ['pianoAc', 'x..x..x...x..x..', 'x.x..x..x.x..x..'],
+        l: ['ldEuro', '12 - - 12 - - 10 - 12 - - - 15 - 12 - | 8 - - 8 - - 7 - 8 - - - 12 - 10 - | 7 - - 7 - - 3 - 7 - - - 10 - 7 - | 10 - - - 7 - - - 5 - - - . - - - | 12 - - 12 - - 10 - 12 - - - 15 - 17 - | 15 - - - 12 - - - 8 - - - 12 - - - | 10 - - 10 - - 7 - 10 - - - 12 - 10 - | 7 - - - - - - - . - - - - - - -', '5 - - 8 - - 12 - 10 - - - 8 - 5 - | 8 - - 12 - - 15 - 12 - - - 10 - 8 - | 10 - - 14 - - 17 - 14 - - - 14 - 10 - | 12 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b1 d0', b: 'k0 s0 h1 b1 c0', c: 'k0 s1 b0 l0 d0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k0 s1 b0 l1 d0 P1' }, form: 'iabcxucceabc' }),
+    ],
+    canal: [
+      // desert rock: repetitive guitar riff, round bass, heavy slow played drums, twang guitar; no synth, no clap, no pad
+      st({ name: 'HIGH DESERT', drumset: { sS: 'sn1', sR: 0.85, hS: 'hhc', hOo: 'hhl', hR: 0.9 }, fq: '66.6', vol: 0.71, genre: 'ROCK DU DESERT', bpm: 104, sw: 0.1, cv: 1.1, scl: 'mineur', borrows: 'G', key: 48, kit: 'rock', eq: [-4, 1500, 3, 1], rev: 0.21, echo: [3, 0.21], pump: 1, fz: 0.2, mx: { h: 0.7 }, // desert rock, between western and Tuareg blues: round, slightly swung drums, bass with a pick, clean plucked guitar, theme on twang guitar in the echo, C minor chord with a major dominant (G); overdriven guitar only in the chorus, barely pushed
+        prog: ['Cm Cm Ab G Cm Cm Bb G', 'Fm Ab Bb G'], k: ['x.....x.x.....x.', 'x..x..x...x..x..'], s: ['....x..g....x..g', '....x..g....x.gx'], h: ['x.x.x.x.x.x.x.o.', 'r.r.r.r.r.r.r.r.'],
+        b: ['bassFingerS', '0 - - 0 - - 7 - 0 - - 0 - 3 - 5 | 0 - - 0 - - 7 - 10 - - 7 - 5 - 3', '0 - - - - - 0 - 7 - - - 0 - - -'], c: ['gtSat', 'x..x..x...x.x...', 'x.....x.x.......'], cO: -12,
+        l: ['ldGuitar', '19 - - - 17 - - - 14 - - - . - - - | 12 - - - - - - - . - 15 - 17 - 19 - | 20 - - - 19 - 17 - 15 - - - 12 - - - | 14 - - - 11 - - - 7 - - - . - - - | 19 - - - 22 - - - 24 - - - . - - - | 15 - - - - - 14 - 12 - - - . - - - | 17 - - - 14 - - - - - 17 - 22 - - - | 23 - - - - - - - 19 - - - - - - -',
+          '24 - - - 20 - - - 17 - - - 20 - - - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - - 22 - - - 17 - - - 22 - 26 - | 23 - - - - - - - 26 - - - . - - -'],
+        sec: { i: 'b1 c1 lo', a: 'k0 s0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s1 h1 b0 l0', x: 'h1 b1 l1 P1', e: 'k1 s1 h1 b0 l1 P1', q: 'k0 s0 h1 b0 c0' }, form: 'iabcqxecabcc' }),
+      track('lowride-131', 'LOWRIDE 131', '94.0', 'ELECTRO G-FUNK', 131, 40),
+      track('breaker-135', 'BREAKER 135', '102.9', 'ELECTRO BREAKS', 135, 36),
+    ],
+    stade: [
+      // stadium hard rock: drums played in their room (open hi-hat and ride), overdriven guitars in riffs, simple bass, keyboards in the chorus; no clap, no 808
+      st({ name: 'ARENA ROCK FM', gO: -12, drumset: { sS: 'sn3', sR: 0.92, hS: 'hhc', hOo: 'hho' }, fq: '105.5', vol: 0.62, genre: 'HARD ROCK', bpm: 140, scl: 'mineur', bBy: [0, 3, 5, 7, 10, -2], key: 52, kit: 'rock', eq: [3, 500, 3, -5], lO: -12, lV: 1.6, rev: 0.21, echo: [3, 0.24], pump: 1, // stadium rock: power chords, drums in their room, theme on 80s-style synth brass (the overdriven guitar did not fit), chords set back. Low register: theme an octave lower, upper mids pulled back (it was shouting)
+        prog: ['E5 E5 G5 A5 E5 E5 C5 D5', 'C5 D5 E5 E5'], k: ['x.....x.x.....x.', 'x..x..x.x..x..x.', 'x...x...x...x...'], s: [SN, '....x.......x.xx'], h: ['x...x...x...x...', 'o.......o.......', 'r...r...r...r...'],
+        b: ['bPick', '0 - 0 - 0 - 0 - 0 - 0 - 0 - 3 5', '0 0 0 0 0 0 0 0 0 0 0 0 7 7 10 10'], c: ['gtSat', 'x..x..x...x.x...', 'x.......x.......'], fz: 0.15, mx: { c: 0.7, h: 0.5 }, toneFlt: { c: 0.4 }, g: ['gtrMute', 'x.x.x.x.x.x.x.x.'],
+        l: ['ldGtr', '19 - - - - - - - 22 - - - 19 - - - | 17 - - - - - - - . - - - - - - - | 19 - - - - - - - 22 - - - 26 - - - | 24 - - - - - - - . - - - - - - - | 19 - - - - - - - 22 - - - 19 - - - | 17 - - - - - - - 15 - - - - - - - | 20 - - - - - - - 19 - - - 15 - - - | 17 - - - - - - - . - - - - - - -',
+          '20 - - - - - - - 24 - - - - - - - | 22 - - - - - - - 17 - - - - - - - | 19 - - - - - - - 22 - - - 24 - - - | 24 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h0 g0', a: 'k0 s0 b0 g0', b: 'k0 s0 b0 c0', c: 'k1 s1 h1 b0 l0', x: 'h2 b1 l1 P1', e: 'k1 s1 h1 b1 l1 P1', q: 'k2 s0 b1 c1' }, form: 'iabcqxecabcc' }),
+      // Japanese jazz-rock fusion: played drums (ride, toms), slapped bass, electric piano, theme on wind controller or saxophone; no drum machine or clap
+      st({ name: 'GRAND PRIX FM', fq: '86.2', genre: 'FUSION JAZZ-ROCK', scl: 'majeur', borrows: 'B7', key: 62, vol: 1.34, bpm: 136, pump: 1, rev: 0.15, echo: [3, 0.24], eq: [-8, 1100, 9, -3], cv: 1.2, lV: 0.7, lO: -12, kit: 'acous', mx: { c: 0.85, b: 1, l: 0.85, h: 0.6 }, pan: { b: 0 }, toneFlt: { b: -0.3 }, fx: { b: { rv: 0.15, ec: 0 } }, bO: 0, cO: -12, drumset: { sS: 'sn2', sG: 'sn2g', hS: 'hhcp', hA: 'shk2', hOo: 'hhl' }, // in the style of T-Square / Casiopea: drums played with ride and toms, slapped bass, electric piano, theme on wind controller in long notes, singable
+        prog: ['Em9 A9 DM7 GM7 Em9 A9 F#m7 B7', 'GM7 F#m7 Em9 A9'], k: ['x..x..x...x..x..', 'x..x..x..xx..x.x', 'x.....x..x....x.'], s: ['....x..g.g..x..g', '....x..g....x.g.'], h: ['r.r.r.rrr.r.r.rr', 'x.x.x.x.x.x.x.o.', 'b.r.r.b.r.r.b.r.'],
+        b: ['e_slap', '0 - 12 - 0 0 - 9 - 12 - 0 - 7 9 12 | 0 - 12 0 - 7 - 9 12 - 9 - 7 - 5 7', '0 - - 0 - - 7 - 0 - - 12 - 9 7 -'], d: ['warm', 0], c: ['rhodesSoft', '..x..x....x..x..', 'x.....x...x.....'],
+        l: ['ldSax', '21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - 14 - 16 - | 21 - - - - - 19 - 16 - - - - - - - | 14 - - - - - - - . - - - 16 - 19 - | 21 - - - 23 - - - 24 - - - 23 - 21 - | 19 - - - - - - - . - - - 16 - 19 - | 21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - - - - -', '19 - - - - - 21 - 19 - - - 16 - - - | 16 - - - - - - - 14 - - - 16 - - - | 19 - - - 21 - - - 23 - - - 21 - 19 - | 16 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h2 c1', a: 'k0 s1 h0 b1 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h1 b1 l0', x: 'h2 l1 d0 P1', e: 'k2 s1 h2 b1 l1 P1' }, form: 'iabccxecabcc' }),
+      track('tifo-172', 'TIFO 172', '91.9', 'HAPPY HARDCORE', 172, 32),
+    ],
+    givre: [
+      // dub techno: muffled four-on-the-floor kick, offbeat hi-hat, block chord drowned in echo, discreet bass, hiss; no theme, no clap
+      st({ name: 'POLAIRE 118', cO: -12, drumset: { sS: 'rim', sR: 0.8, hS: 'shk2', hR: 0.9 }, fq: '118', vol: 3.47, genre: 'DUB TECHNO', bpm: 118, scl: 'mineur', sw: 0.06, key: 62, kit: 'k909', eq: [1, 700, 0, -1], rev: 0.27, echo: [3, 0.36], pump: 0.5, mx: { h: 0.65 }, // a minor block chord that the echo repeats until it dies out, round bass, shaker: no theme, the road deserted before dawn
+        prog: ['Dm7 Dm7 Gm7 Gm7 Dm7 Dm7 BbM7 Am7', 'Gm7 Am7 Dm7 Dm7'], k: [F4, 'x...x...x...x..x'], s: ['....r.......r...', CP], h: [OFF, 'x.oxx.oxx.oxx.ox'],
+        b: ['bSeq', '0 - - - - - 0 - - - 0 - - - 7 -', '0 - - 0 - - 0 - - 0 - - 12 - 7 -'], c: ['stabM7', 'x.....x.........', '..x...x...x...x.'],
+        sec: { i: 'k0 c0 lo', a: 'k0 h0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h0 b1 c1', x: 'c0 P1', u: 'k0 h0 b0 c1 roll P1', e: 'k1 s0 h1 b0 c1 P1' }, form: 'iabcbxucecbc' }),
+      track('aurora-154', 'AURORA 154', '94.4', 'SYNTH-POP', 154, 44),
+      track('sleigh-140', 'SLEIGH 140', '101.2', 'ICE TRANCE', 140, 32),
+    ],
+    terre: [
+      // punk rock: overdriven guitars, eighth-note bass, fast drums (snare, eighth-note hi-hat); no keyboards, no pad, no clap
+      st({ name: 'RADIO CAILLOU', gO: -12, drumset: { sS: 'sn1', sR: 1.05, hS: 'hhc', hOo: 'hhl' }, fq: '88.8', vol: 0.66, genre: 'PUNK ROCK', bpm: 176, scl: 'majeur', key: 57, kit: 'rock', eq: [-2, 1500, 2, 0], rev: 0.12, echo: [3, 0.24], pump: 1, lO: -24, mx: { c: 0.5, g: 0.3, h: 0.75 }, // theme two octaves lower than written, on slightly overdriven, dark guitar (the fuzz guitar whistled), chords set back // three power chords in major, straight ahead, drums flat out: the crowd's radio
+        prog: ['A5 A5 D5 E5 A5 F#5 D5 E5', 'D5 E5 F#5 E5'], k: ['x.....x.x.....x.', 'x..x..x.x..x..x.', 'x.x.x.x.x.x.x.x.'], s: [SN, '....x.......x.xx'], h: ['X.X.X.X.X.X.X.o.', 'r.r.r.r.r.r.r.r.'],
+        b: ['bPick', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 7', '0 - 0 - 0 - 0 - 0 - 0 - 7 - 12 -'], c: ['gtSat', 'x.x.x.x.x.x.x.x.', 'x.....x.....x...'], cO: -12, g: ['gtrMute', 'x.xxx.xxx.xxx.xx'],
+        l: ['ldCrunch', '28 - - - 26 - 24 - 26 - - - 31 - - - | 28 - - - - - 26 - 28 - - - 24 - - - | 28 - - - 26 - 24 - 26 - - - 33 - - - | 31 - - - 28 - - - 26 - - - . - - -',
+          '36 - 36 - 33 - 31 - 33 - - - 31 - - - | 33 - 31 - 29 - 28 - 29 - - - 28 - - - | 31 - 33 - 35 - 36 - 38 - - - 36 - - - | 40 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h0 g0', a: 'k0 s0 h0 b0 g0', b: 'k1 s0 h0 b0 c1', c: 'k2 s1 h0 b0 l0', x: 'h1 b1 l1 P1', e: 'k2 s1 h0 b1 l1 P1', q: 'k1 s0 h1 b1 c1' }, form: 'iabcqxecabcc' }),
+      track('ochre-140', 'OCHRE 140', '97.9', 'BIG BEAT', 140, 44),
+      // ska: offbeat guitar (skank) under the whole track, organ, walking bass, brass, played drums; discreet hi-hat, no pad or clap
+      st({ name: 'SKA DES PINS', cO: -12, drumset: { sS: 'sn2', sR: 1.12, sG: 'xs', hS: 'hhcp', hOo: 'hhl' }, fq: '93.3', vol: 1, genre: 'SKA', bpm: 150, scl: 'mineur', key: 62, kit: 'acous', lO: -12, lV: 0.85, mx: { h: 0.5 }, eq: [2, 1000, 5, 1], rev: 0.15, echo: [3, 0.24], pump: 1, // saxophone an octave lower (it was shouting); offbeat guitar, organ, brass riff and saxophone: the village dance on a rally evening
+        prog: ['Dm Gm C F Dm Gm Bb C', 'Bb C Dm Dm'], k: ['x.......x.......', 'x.....x.x.....x.'], s: [SN, '....x..g....x.xx'], h: [OFF, 'x.x.x.x.x.x.x.o.'],
+        b: ['bSlap', '0 - - 0 - - 7 - 0 - - 0 - 7 12 -', '0 - 0 - 7 - 7 - 12 - 12 - 7 - 7 -'], d: ['organ', 0], c: ['gtCleanLd', '..x...x...x...x.', '..xx..xx..xx..xx'],
+        l: ['saxTenorLd', '24 - . 24 - . 27 - 26 - 24 - 22 - - - | 22 - . 22 - . 26 - 24 - 22 - 19 - - - | 19 - . 22 - . 24 - 26 - - - 24 - - - | 24 - - - 19 - - - 17 - - - . - - - | 24 - . 24 - . 27 - 29 - 27 - 26 - - - | 26 - . 26 - . 29 - 31 - 29 - 26 - - - | 29 - . 27 - . 27 - 24 - - - 22 - - - | 24 - - - 26 - - - 24 - - - - - - -',
+          '29 - - 27 - - 24 - 27 - - - 29 - - - | 31 - - 29 - - 26 - 29 - - - 31 - - - | 34 - - 31 - - 29 - 26 - - - 29 - - - | 26 - - - - - - - . - - - - - - -'],
+        sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 c0', c: 'k1 s1 b0 c0 l0', x: 'l1 d P1', e: 'k1 s1 b1 c0 l1 P1' }, form: 'iabccxecabcc' }),
+    ],
+    perse: [
+      // 90s breakbeat: chopped sampled break, low bass or Reese, stabs or arpeggio; no four-on-the-floor kick, no dense pad, no clap
+      st({ name: 'ROUTE 129', aO: -12, drumset: { sS: 'sn3', sR: 1.1, hS: 'tmb', hA: 'hhc' }, fq: '99.2', vol: 1.32, genre: 'BREAKBEAT', bpm: 129, sw: 0.04, scl: 'mineur', borrows: 'Eb D', key: 50, kit: 'brk', eq: [-4, 1600, 3, 4], rev: 0.18, echo: [3, 0.27], pump: 0.5, // in the style of late-90s rally game menus: broken kick, drone bass on the tonic, wide pad, santur arpeggio, rare theme on tar
+        prog: ['Dm Dm Eb Dm Dm Dm Bb C', 'Bb C Eb D'], k: ['x..xx...x.x.x...', 'x..x...x..x..x..'], s: ['....x..g.g..x..g', '....x.......x.gg'], h: ['x.x.x.xxx.x.x.x.', 'x.xxx.x.x.xxx.o.'],
+        b: ['bReese', '0 - - - . . 0 - 0 - - - . . 7 -', '0 - - 0 - - 12 - 0 - - 0 - 7 12 -'], d: ['glass', 0], a: ['santour', '0.2.4.2.0.2.4.2.', '0124012401240124'],
+        l: ['ldTar', '12 - - - . . 15 - 14 - - - 12 - - - | 17 - - - 15 - 14 - 12 - - - . - - - | 13 - - - 12 - - - 10 - 12 - 13 - - - | 12 - - - - - - - . - - - - - - - | 19 - - - 17 - 15 - 17 - - - 19 - - - | 22 - - - 19 - 17 - 15 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 17 - - - 14 - - - 12 - - - 10 - - -',
+          '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 25 - - - 22 - - - 20 - - - 15 - - - | 24 - - - - - - - 16 - - - - - - -'],
+        sec: { i: 'h0 d a0 lo', a: 'k0 s0 h0 b0 d', b: 'k0 s0 h0 b0 a0', c: 'k1 s1 h0 b1 l0', x: 'a0 l1 P1', u: 'k0 h1 b0 roll P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
+      // hard techno: clean four-on-the-floor kick, rolling bass, santur riff, theme on tar; the major dominant (F) gives the eastern step (G flat, A).
+      // No bus saturation and no bass cut: three stacked distortions made the first version unlistenable
+      raceTheme({ name: 'TEHRAN 152', drumset: { kf: 230, kd: 0.22, sS: 'clap2', sV: 0.8, hS: 'hhcp', hOo: 'hho' }, fq: '70.7', vol: 1.33, genre: 'HARD TECHNO', bpm: 152, game: 0.4, scl: 'mineur', borrows: 'F', key: 58, kit: 'k909', eq: [0, 1400, -1, 1], rev: 0.14, echo: [3, 0.2], pump: 0.55, pumpT: 0.12, aO: -12, mx: { a: 1.3, l: 2.1, h: 0.7 },
+        prog: ['Bbm Bbm Gb F Bbm Bbm Ebm F', 'Gb Ab Bbm F'], k: [F4, 'x...x...x...x..x', 'x.......x.......'], s: [CP, '....c.......c..c'], h: [OFF, 'x.o.x.o.x.o.x.o.'], p: ['h..l..h.l..h..l.'],
+        b: ['bSeq', '. . 0 0 . . 0 0 . . 0 0 . . 0 0', '. 0 0 12 . 0 0 0 . 0 0 12 . 0 7 0', '0 - - - - - - - 0 - - - - - 0 -'], d: ['warm', 0], a: ['santour', '0..2..1.0..2..1.', '0.2.1.2.4.2.1.2.'],
+        l: ['ldTar', '12 - - 14 - - 15 - - - 14 - 12 - - - | 19 - - - 17 - 15 - 14 - - - 12 - - - | 20 - - - 24 - - - 22 - 20 - 15 - - - | 19 - - - 20 19 17 - 14 - - - 11 - - - | 12 - - 14 - - 15 - - - 19 - 15 - - - | 22 - - - 19 - 17 - 15 - - - 14 - - - | 17 - - - 20 - - - 24 - - - 20 - 17 - | 23 - - - - - 19 - 14 - - - . - - -',
+          '24 - - 26 - - 27 - - - 26 - 24 - - - | 22 - - - 19 - - - 22 - 24 - 19 - - - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - - 23 - - - 19 - - - 23 - - - | 24 - - 26 - - 27 - - - 31 - 27 - - - | 29 - - - 27 - 26 - 24 - - - 19 - - - | 29 - - - 27 - - - 24 - - - 20 - - - | 23 - - - 26 - - - 29 - - - . - - -',
+          '24 - - - - - - - 20 - - - 15 - - - | 22 - - - - - - - 26 - - - 22 - - - | 19 - - - - - - - 24 - - - 27 - - - | 26 - - - - - 23 - 19 - - - . - - -'],
+        sec: { i: 'k0 s0 h0 b0 a0', a: 'k0 s0 h0 b0 a0 l0', b: 'k1 s0 h1 b1 a1 p0', c: 'k1 s1 h1 b1 l1 d p0', x: 'k2 s0 h0 b2 a0 l2 d P1', e: 'k1 s1 h1 b1 a1 l2 d P1' }, form: 'iaabbccxxaabbccee' }),
+      track('santur-145', 'SANTUR 145', '104.8', 'EASTERN TRANCE', 145, 32),
+    ],
+    barrage: [
+      raceTheme({
       name: "PRESSION 150",
       fq: "71.0",
       genre: "RUSSIAN HARDBASS",
@@ -152,118 +276,98 @@
       },
       form: "iiaabbccddxxccffee",
     }),
-    chapada: raceTheme({
-      name: "SERRA PHONK",
-      fq: "89.7",
-      genre: "DRIFT PHONK",
-      bpm: 156,
-      key: 54,
-      scl: "mineur",
-      kit: "k808",
-      drumset: {"sS": "sn2", "sR": 0.9, "sV": 0.9, "hS": "ch", "hA": "ch", "fill": null, "room": 0.01},
-      game: 0.08,
-      vol: 1.12,
-      pump: 0.94,
-      pumpT: 0.05,
-      drive: 0.025,
-      eq: [-2, 550, 1, 1],
-      rev: 0.045,
-      echo: [3, 0.075],
-      bO: 0,
-      pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
-      fx: {"b": {"rv": 0, "ec": 0}, "l": {"rv": 0.045, "ec": 0.07}},
-      brightness: 1.15,
-      prog: ["F#m F#m F#m F#m D D F#m F#m", "F#m F#m D D Bm Bm F#m F#m"],
-      k: ["x.....x...x.....|x..x........x...|x.....x...x..x..|x....x.....x..g.", "x..x......x.....|x.....x.....x.x.|x.....xx..x.....|x..x.......x..gx", "x.........x.....|x.....x.....x...|x...x.....x.....|x......x....x.g.", "x..x..x...x.....|x.....x.....x.x.|x..x...x..x..x..|x.....x...x..gx."],
-      s: ["........x.......|........x.....g.|........x.......|.......gx....g..", "........x.....g.|........x..g....|........x.......|........x....g.g", "........x.......|........x.......|........x.....g.|........x....g.."],
-      h: ["x.x.x.x.x.x.xx.x|x.x.x.x.x.xx.xxx|x.x.x.x.x.x.xx.x|x.x.xx.xx.x.xxxx", "x.x.xx.xx.x.xxx.|x.xxx.x.x.xx.xxx|x.x.xx.xx.x.xxxx|x.xxx.x.xx.xxxxx", "x.x...x.x.x...x.|x.x.x.x.x.x.xx..|x.x...x.x.x...x.|x.x.x.x.x.xxx.xx"],
-      b: [
-        "drift808",
-        "0 - - - - - - - . . 0 - - - . . | 0 - - - - - - - . . . . 0 - - -",
-        "0 - - - - - . . 0 - - - . . . . | 0 - - - - - - - . . 0 - - - . .",
-        "0 - - - - - - - - - - - . . . . | 0 - - - - - - - . . . . 0 - - -",
-        "0 - - - - - . . 0 - - - . . 0 - | 0 - - - - - - - . . 0 - - - . .",
-      ],
-      l: [
-        "driftCowbell",
-        "12 - . 12 . . 15 - 12 - . . 19 - 15 - | 12 - . . 15 - 12 - . 12 . . 20 . 19 - | 12 - . 12 . . 15 - 12 - . . 19 - 15 - | 12 - . . 19 - 20 . 19 - . 15 12 - . . | 12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . . 15 - 12 - . 12 . . 20 . 19 - | 12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . . 19 - 20 . 19 - . 15 12 - . .",
-        "12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . . 19 - 20 . 19 - . 15 12 - . . | 12 - . 12 . . 15 - 12 - . . 19 - 15 - | 12 - . . 15 - 12 - . 12 . . 20 . 19 - | 12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . . 19 - 20 . 19 - . 15 12 - . . | 12 - . 15 . . 19 - 20 . 19 - . 15 12 . | 12 - . . 15 - 12 - . 12 . . 20 . 19 -",
-        "24 - . 24 . . 27 - 24 - . . 31 - 27 - | 24 - . . 27 - 24 - . 24 . . 32 . 31 - | 12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . 15 . . 19 - 20 . 19 - . 15 12 . | 24 - . 24 . . 27 - 24 - . . 31 - 27 - | 24 - . . 27 - 24 - . 24 . . 32 . 31 - | 12 - 12 . . 15 . 12 19 - . . 15 - 12 - | 12 - . . 19 - 20 . 19 - . 15 12 - . .",
-        "12 - . . . . 15 - . . 12 - . . 19 - | 12 - . . 15 - 12 - . 12 . . 20 . 19 - | 12 - . . . . 15 - . . 12 - . . 19 - | 12 - . . 19 - 20 . 19 - . 15 12 - . . | 12 - . 12 . . 15 - 12 - . . 19 - 15 - | 12 - . . . . 15 - . . 12 - . . 19 - | 12 - . 15 . . 19 - 20 . 19 - . 15 12 . | 12 - . . 19 - 20 . 19 - . 15 12 - . .",
-      ],
-      mx: {"k": 1.15, "b": 1.1, "s": 0.95, "h": 0.8, "l": 1.4},
-      sectionMix: {
-        i: {"l": 0.78},
-        a: {"l": 0.85},
-        b: {"l": 0.92},
-        c: {"l": 1},
-        d: {"l": 0.76},
-        x: {"l": 0.88},
-        e: {"l": 0.95},
-        f: {"l": 1},
-      },
-      sec: {
-        i: "k0 s0 h0 b0 l0",
-        a: "k0 s0 h0 b0 l0",
-        b: "k1 s1 h1 b1 l1",
-        c: "k1 s1 h1 b1 l2",
-        d: "k2 s2 h2 b2 l3 P1",
-        x: "k0 s0 h0 b2 l3 P1",
-        e: "k1 s1 h1 b3 l1",
-        f: "k3 s1 h1 b3 l2",
-      },
-      form: "iiaabbccddxxccffee",
-    }),
-    rome: raceTheme({ // a games day: brass fanfare, plucked lyre, war drums over a house beat
-      name: "TRIUMPHUS 132",
-      fq: "88.1",
-      genre: "BRASS HOUSE",
-      bpm: 132,
-      key: 50,
-      scl: "mineur",
-      kit: "k909",
-      drumset: {"kf": 230, "kd": 0.24, "sS": "clap2", "sV": 0.7, "hS": "tmb", "hA": "hhcp", "fill": null},
-      game: 0.45,
-      vol: 1.2,
-      pump: 0.6,
-      pumpT: 0.12,
-      drive: 0,
-      eq: [1, 1500, -1, 2],
-      rev: 0.2,
-      echo: [3, 0.2],
-      cO: -12,
-      pan: {"b": 0, "c": -0.2, "a": 0.25, "l": 0},
-      brightness: 1.4,
-      prog: ["Dm Dm C C Bb Bb C Dm", "Gm Gm Dm Dm Bb C Dm Dm"],
-      k: ["x...x...x...x...|x...x...x..xx...", "x...x..xx...x...|x...x...x...x..x", "x.......x..x....|x..x....x......."],
-      s: ["....c.......c...", "....c.......c...|....c.......c..c", "....r.......r..."],
-      h: ["..x...x...x...x.", "x.x.x.x.x.x.x.x.", "x...x...x...x..."],
-      p: ["1..1..2.1..1..3.|1..1..2.1.1.2.3.", "1.......1..1....|1.......1...2.3."],
-      b: [
-        "bString",
-        "0 - - - . . 0 - 0 - - - . . 7 -",
-        "0 - . 0 . . 7 - 0 - . 0 . . 12 -",
-        "0 - - - - - 7 - 0 - - - - - 12 -",
-      ],
-      a: ["santour", "0.2.4.2.0.2.4.2.", "0124012401240124"],
-      c: ["brassStab", "x..x..x.........|x..x..x...x.....", "x.......x.......", "x..x..x...x..x.."],
-      l: [
-        "ldBrass",
-        "12 - - 12 19 - - - 19 - 17 - 15 - - - | 14 - - - 12 - - - 7 - - - - - - - | 10 - - 10 17 - - - 17 - 19 - 14 - - - | 17 - - - 14 - - - 10 - - - - - - - | 12 - - 12 20 - - - 20 - 19 - 17 - - - | 19 - - - 17 - - - 15 - - - 12 - - - | 14 - - - 17 - - - 22 - - - 19 - - - | 24 - - - - - - - 19 - - - . - - -",
-        "17 - - - 20 - - - 24 - - - 22 - 20 - | 22 - - - - - 20 - 17 - - - - - - - | 19 - - - 15 - - - 12 - - - 15 - 17 - | 19 - - - - - - - 12 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 14 - - - 17 - - - 22 - - - 20 - - - | 19 - - - - - 17 - 15 - - - 14 - - - | 12 - - - - - - - . - - - . - - -",
-      ],
-      mx: {"k": 1.05, "b": 1.1, "s": 0.65, "h": 0.5, "p": 0.9, "c": 0.7, "a": 0.8, "l": 0.8},
-      sec: {
-        i: "k0 s0 h0 p1 b0 a0",
-        a: "k0 s0 h0 p0 b0 a0 c1",
-        b: "k1 s1 h1 p0 b1 a1 c0",
-        c: "k1 s1 h1 p0 b1 c0 l0",
-        x: "k2 s2 h2 p1 b2 a0 l1 P1",
-        e: "k1 s1 h1 p0 b1 a1 c2 l1 P1",
-      },
-      form: "iaabbccxxeeccxeecc",
-    }),
-    egee: raceTheme({
+      track('valve-146', 'VALVE 146', '92.7', 'HARD TRANCE', 146, 32),
+      track('turbine-146', 'TURBINE 146', '66.4', 'INDUSTRIAL TECHNO', 146, 32),
+    ],
+    chapada: [
+      // Electro-reggaeton remix of QUINTA FM: original melody over a quicker, denser dembow.
+      raceTheme({
+        name: "QUINTA 307",
+        fq: "99.3",
+        genre: "ELECTRO-REGGAETON",
+        bpm: 132,
+        key: 57,
+        scl: "mineur",
+        kit: "k808",
+        drumset: {"sS": "rim", "sR": 1.16, "hS": "ch", "hR": 1.03, "fill": null},
+        game: 0.45,
+        vol: 0.66,
+        sw: 0.13,
+        pump: 0.72,
+        drive: 0.06,
+        eq: [2, 1200, -1, 2],
+        rev: 0.16,
+        echo: [3, 0.23],
+        lO: -12,
+        cO: -12,
+        pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
+        fx: {"b": {"rv": 0, "ec": 0}, "c": {"rv": 0.07, "ec": 0.1}, "l": {"rv": 0.12, "ec": 0.14}},
+        brightness: 1.5,
+        prog: ["Am Am F F C C G G", "F G Em Am Dm F G Am"],
+        k: ["x...x...x...x...|x...x...x..gx...|x...x...x...x...|x...x...x..gx..g", "x...x..xx...x...|x...x...x...x..g|x...x..xx...x...|x...x...x..xx...", "x...x...x...x...|x...x...x...x..g|x...x...x...x...|x...x...x..gx...", "x...x..xx...x...|x...x...x..gx...|x...x..xx...x..g|x...x..xx..xx..."],
+        s: ["...x..x....x..x.|...x..x....x..x.|...x..x....x..x.|...x..x...gx..xc", "...x..x....x..xc|...x..x...gx..x.|...x..x....x..xc|...x..x...xx..xc", "...r..x....r..x.|...r..x....r..x.|...r..x....r..x.|...r..x...gr..x."],
+        h: ["..o.x.o...o.x.o.|..o...o.x.o...o.|..o.x.o...o.x.o.|..o.x.o...o.xxox", "x.o.x.o.xxoxx.o.|x.oxx.o.x.o.x.o.|x.o.x.o.xxoxx.o.|x.oxx.oxx.o.xxox", "x...x...x...x...|x.x.x...x.x.x...|x...x...x...x...|x.x.x...x.x.x.x."],
+        p: ["..v...l...v..h..|..v..h....l...h.", "m.v...l.m.v..h..|m.v..h..m.l...h."],
+        b: [
+          "bMoog",
+          "0 - - . . . 0 - 0 - - . . . 7 -",
+          "0 - . 0 . . 12 - 0 - . 7 . . 12 -",
+          "0 - - - - - 7 - 0 - - - - - 12 - | 0 - - - . - 0 - 7 - - - 12 - - - | 0 - - - - - 12 - 7 - - - - - 0 - | 0 - - - - - - - 7 - - - 12 - - -",
+          "0 - . 12 0 - 7 - 0 - . 12 7 - 12 - | 0 - 7 12 . - 0 - 12 - 7 - . - 0 -",
+        ],
+        c: [
+          "chFrench",
+          "..x...x...x..x..|..x..x....x...x.",
+          "x.......x.......|..x.......x.....",
+          "..x..x..x..x..x.|..x..x....x..x..",
+        ],
+        l: [
+          "steelLd",
+          "12 - - - - - 15 - 19 - - - 15 - - - | 19 - - - 22 - 24 - 22 - - - 19 - - - | 20 - - - - - 17 - 12 - - - 8 - - - | 17 - - - 20 - - - 24 - - - 20 - - - | 19 - - - - - 15 - 12 - - - 7 - - - | 15 - - - 19 - - - 22 - - - 19 - - - | 22 - - - - - 19 - 14 - - - 10 - - - | 19 - - - - - - - 14 - - - . - - -",
+          "24 - - 19 - - 15 - 12 - - - 15 - 19 - | 27 - - - 24 - - - 22 - - - 19 - - - | 24 - - 20 - - 17 - 12 - - - 17 - 20 - | 27 - - - 24 - - - 20 - - - 17 - - - | 22 - - 19 - - 15 - 12 - - - 15 - 19 - | 24 - - - 22 - - - 19 - - - 15 - - - | 26 - - 22 - - 19 - 14 - - - 17 - 19 - | 22 - - - - - - - 19 - - - . - - -",
+          "24 - - - 22 - 19 - . - 17 - 19 - - - | 24 - - - 27 - 26 - 24 - - - . - - - | 24 - - - 22 - 20 - . - 17 - 20 - - - | 27 - - - 24 - - - 20 - - - . - - - | 22 - - - 19 - 15 - . - 14 - 15 - - - | 19 - - - 22 - 24 - 22 - - - . - - - | 26 - - - 22 - 19 - . - 17 - 14 - - - | 17 - - - - - - - . - - - . - - -",
+          "24 - - - - - - - 20 - - - 17 - - - | 22 - - - - - 19 - 14 - - - - - - - | 19 - - - - - - - 22 - - - 26 - - - | 24 - - - - - - - 19 - - - 15 - - - | 17 - - - - - 20 - 24 - - - - - - - | 24 - - - - - - - 20 - - - 17 - - - | 26 - - - - - 22 - 19 - - - - - - - | 24 - - - - - - - 19 - - - . - - -",
+        ],
+        mx: {"k": 1, "b": 1.2, "s": 0.75, "h": 0.58, "p": 0.65, "c": 0.7, "l": 0.85},
+        sectionMix: {
+          i: {"l": 0.7, "c": 0.8},
+          a: {"l": 0.85, "c": 0.8},
+          b: {"l": 0.9, "c": 0.9},
+          c: {"l": 1, "c": 0.8},
+          d: {"l": 0.85, "c": 0.9},
+          x: {"l": 0.9, "c": 0.85},
+          e: {"l": 1, "c": 0.8},
+          f: {"l": 1, "c": 0.9},
+        },
+        sec: {
+          i: "k0 s0 h0 b0 c0 l0 p0",
+          a: "k0 s0 h0 b0 c0 l0 p0",
+          b: "k1 s0 h1 b1 c1 l1 p1",
+          c: "k1 s1 h1 b1 c2 l2 p1",
+          d: "k2 s2 h2 b2 c1 l3 P1 p0",
+          x: "k0 s0 h0 b2 c1 l3 P1 p0",
+          e: "k1 s0 h1 b3 c0 l3 p1 P1",
+          f: "k3 s1 h1 b3 c2 l2 p1",
+        },
+        form: "iiaabbccddxxccffee",
+      }),
+      track('jaguar-150', 'JAGUAR 150', '101.8', 'DRIFT PHONK', 150, 36),
+      track('batuque-135', 'BATUQUE 135', '95.6', 'BRAZILIAN HOUSE', 135, 32),
+    ],
+    plage: [
+      // SWEET RALLY: F sharp minor at 129, a back-and-forth of two chords (F sharp minor, C sharp minor, one per bar), strong swing (0.25 to 0.6),
+      // open hi-hat on the offbeat (the loudest), bass circling the fourth, voice moving by steps in the mids
+      st({ ref: 'ilysam Mc Ster - SWEET RALLY', destFor: 'plage', name: 'DOUCE 129', cO: -12, gO: -12, drumset: { cS: 'clap2', hS: 'hhcp', hOo: 'hho', hR: 1.05 }, fq: '95.6', vol: 1.5, genre: 'FUNKY HOUSE', bpm: 129, sw: 0.3, hn: [0.49, 0.26, 1, 0.22], scl: 'mineur', key: 54, kit: 'k909', eq: [1, 1500, 2, 3], rev: 0.16, echo: [3, 0.21], pump: 0.45, // two chords answering each other, circling bass, real guitar chops, electric piano on the offbeat, recorded voice without words
+      prog: ['F#m C#m F#m C#m', 'F#m C#m F#m C#m'], k: [F4], s: [CP, '....c.......c.c.'], h: [OFF, 'x.o.x.o.x.o.x.oo'],
+      b: ['bOff', '. . . . 5 5 0 5 . 5 0 . 0 . . 0', '. . . 7 0 0 0 0 . 7 0 0 . 10 . .'], c: ['gtCocotte', '..x...x...x...x.', 'x.x..x.x..x..x.x'], g: ['rhodesSoft', '...x..x....x..x.'], d: ['warm', 0],
+      l: ['voiceOohs', '19 - 17 - 15 - - - 14 - 12 - 14 - - - | 19 - - - 22 - - - 26 - - - 24 - 22 - | 24 - - - 22 - 19 - 22 - - - 19 - 17 - | 19 - - - - - - - 14 - - - . - - -',
+        '12 - 14 - 15 - - - 17 - 19 - - - 17 - | 19 - 22 - 26 - - - 22 - 19 - - - - - | 24 - - - 19 - - - 15 - - - 14 - 12 - | 14 - - - 19 - - - 14 - - - . - - -'],
+      sec: { i: 'h0 c0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h1 b1 c1 g0', c: 'k0 s0 h1 b0 c0 g0 l0 d', x: 'g0 l1 d P1', u: 'k0 h1 b1 c1 roll P1', e: 'k0 s1 h1 b1 c0 g0 l1 P1' }, form: 'iabcbcxcce' }),
+      track('mirror-133', 'MIRROR 133', '104.1', 'DISCO HOUSE', 133, 46),
+      track('marea-147', 'MAREA 147', '98.1', 'BEACH EURODANCE', 147, 32),
+    ],
+    egee: [
+      raceTheme({
       name: "MELTEMI 140",
       fq: "91.2",
       genre: "COASTAL RALLY HOUSE",
@@ -333,145 +437,21 @@
       },
       form: "iiaabbccddxxeeccff",
     }),
-    area51: raceTheme({
-      name: "PORTEUSE 140",
-      fq: "105.1",
-      genre: "SIGNAL BASS HOUSE",
-      bpm: 140,
-      key: 48,
-      scl: "mineur",
-      kit: "k909",
-      drumset: {"kd": 0.18, "hF": 6500, "sS": "clap2", "sV": 0.7, "fill": null},
-      game: 0.3,
-      vol: 1.5,
-      sw: 0.12,
-      pump: 0.62,
-      drive: 0,
-      eq: [1, 1700, -2, 2],
-      rev: 0.16,
-      echo: [3, 0.19],
-      borrows: "G7",
-      cO: -12,
-      pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
-      fx: {"b": {"rv": 0, "ec": 0}, "c": {"rv": 0.07, "ec": 0.1}, "l": {"rv": 0.12, "ec": 0.14}},
-      brightness: 1.5,
-      prog: ["Cm7 AbM7 EbM7 Bb7 Cm7 AbM7 Fm7 G7", "Fm7 AbM7 Cm7 G7 Fm7 Bb7 G7 Cm7"],
-      k: ["x...x...x...x...|x...x...x..xx...|x...x...x...x...|x...x..xx...x..g", "x...x..xx...x...|x...x...x...x..g|x...x...x..xx...|x...x..xx...x...", "x.......x..x....|x..x....x.......|x.......x..x....|x...x...x..xx...", "x...x...x...x...|x...x..xx...x...|x...x...x...x..g|x...x..xx..xx..."],
-      s: ["....c.......c...|....c.......c...|....c.......c...|....c.......c..r", "....c.......c...|....c.......c..c|....c.......c...|....c.....c.c..c", "....r.......r...|....r.......r..g|....r.......r...|....r......gr..."],
-      h: ["..o.x.o...o.x.o.|..o...o.x.o...o.|..o.x.o...o.x.o.|..o.x.o...o.xxox", "x.o.x.o.xxoxx.o.|x.oxx.o.x.o.x.o.|x.o.x.o.xxoxx.o.|x.oxx.oxx.o.xxox", "x...x...x...x...|x.x.x...x.x.x...|x...x...x...x...|x.x.x...x.x.x.x."],
-      b: [
-        "bSeq",
-        "0 - . 12 . . 0 - . . 7 0 . . 0 -",
-        "0 - - . . 0 . . 12 - . . 0 - - .",
-        "0 - - - - - 7 - 0 - - - - - 12 - | 0 - - - . - 0 - 7 - - - 12 - - - | 0 - - - - - 12 - 7 - - - - - 0 - | 0 - - - - - - - 7 - - - 12 - - -",
-        "0 - . 12 0 - 7 - 0 - . 12 7 - 12 - | 0 - 7 12 . - 0 - 12 - 7 - . - 0 -",
-      ],
-      c: [
-        "pianoHouse",
-        "..x...x...x..x..|..x..x....x...x.",
-        "x.......x.......|..x.......x.....",
-        "..x..x..x..x..x.|..x..x....x..x..",
-      ],
-      l: [
-        "leadBrass",
-        "12 - - - 15 - 19 - 22 - - - 19 - - - | 20 - - - - - 15 - 12 - - - 15 - - - | 19 - - - 22 - 26 - 22 - - - 15 - - - | 22 - - - - - 19 - 14 - - - 10 - - - | 24 - - - 22 - 19 - 15 - - - 12 - - - | 20 - - - - - 24 - 27 - - - 24 - - - | 17 - - - 20 - 24 - 20 - - - 17 - - - | 23 - - - - - - - 19 - - - . - - -",
-        "19 - - 22 - - 24 - - - 22 - 19 - - - | 24 - - - 20 - 15 - 12 - - - 15 - - - | 26 - - 22 - - 19 - - - 15 - 19 - - - | 26 - - - 22 - 19 - 14 - - - - - - - | 27 - - 24 - - 22 - - - 19 - 15 - - - | 27 - - - 24 - 20 - 15 - - - 12 - - - | 24 - - 20 - - 17 - - - 15 - 17 - - - | 23 - - - 26 - - - 19 - - - . - - -",
-        "24 - - - 27 - 31 - 27 - - - 24 - - - | 20 - - - 24 - 27 - 24 - - - 20 - - - | 19 - - - 22 - 26 - 31 - - - 26 - - - | 26 - - - 22 - - - 19 - - - 14 - - - | 24 - - - 27 - 31 - 34 - - - 31 - - - | 32 - - - 27 - - - 24 - - - 20 - - - | 29 - - - 27 - 24 - 20 - - - 17 - - - | 26 - - - 23 - - - 19 - - - . - - -",
-        "17 - - - - - - - 20 - - - 24 - - - | 20 - - - - - - - 15 - - - 12 - - - | 19 - - - - - 22 - 24 - - - - - - - | 23 - - - - - 19 - 14 - - - - - - - | 24 - - - - - - - 20 - - - 17 - - - | 22 - - - - - 19 - 14 - - - - - - - | 23 - - - - - - - 26 - - - 19 - - - | 24 - - - - - - - 19 - - - . - - -",
-      ],
-      mx: {"k": 1.05, "b": 1.25, "s": 0.66, "h": 0.6, "c": 1.5, "l": 1.15},
-      sectionMix: {
-        i: {"l": 0.7, "c": 0.8},
-        a: {"l": 0.85, "c": 0.8},
-        b: {"l": 0.9, "c": 0.9},
-        c: {"l": 1, "c": 0.8},
-        d: {"l": 0.85, "c": 0.9},
-        x: {"l": 0.9, "c": 0.85},
-        e: {"l": 1, "c": 0.8},
-        f: {"l": 1, "c": 0.9},
-      },
-      sec: {
-        i: "k0 s0 h0 b0 c0 l0",
-        a: "k0 s0 h0 b0 c0 l0",
-        b: "k1 s0 h1 b1 c1 l1",
-        c: "k1 s1 h1 b1 c2 l2",
-        d: "k2 s2 h2 b2 c1 l3 P1",
-        x: "k0 s0 h0 b2 c1 l3 P1",
-        e: "k1 s0 h1 b3 c0 l3 P1",
-        f: "k3 s1 h1 b3 c2 l2",
-      },
-      form: "iiaabbccddccxxffee",
-    }),
-    piliers: raceTheme({
-      name: "MER DE NUAGES",
-      fq: "94.7",
-      genre: "SUMMIT RALLY HOUSE",
-      bpm: 142,
-      key: 55,
-      scl: "majeur",
-      kit: "k909",
-      drumset: {"kd": 0.19, "kc": 0.3, "sS": "clap", "sV": 0.62, "hS": "hhcp", "fill": null},
-      game: 0.4,
-      vol: 1.3,
-      sw: 0.1,
-      pump: 0.6,
-      drive: 0,
-      eq: [1, 1500, -1, 2],
-      rev: 0.19,
-      echo: [3, 0.23],
-      lO: -12,
-      cO: -12,
-      pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
-      fx: {"b": {"rv": 0, "ec": 0}, "c": {"rv": 0.07, "ec": 0.1}, "l": {"rv": 0.11, "ec": 0.13}},
-      brightness: 1.2,
-      prog: ["G D Em C G D C D", "C D Bm Em C D Bm Em"],
-      k: ["x...x...x...x...|x...x...x..xx...|x...x...x...x...|x...x..xx...x..g", "x...x..xx...x...|x...x...x...x..g|x...x...x..xx...|x...x..xx...x...", "x.......x..x....|x..x....x.......|x.......x..x....|x...x...x..xx...", "x...x...x...x...|x...x..xx...x...|x...x...x...x..g|x...x..xx..xx..."],
-      s: ["....c.......c...|....c.......c...|....c.......c...|....c.......c..r", "....c.......c...|....c.......c..c|....c.......c...|....c.....c.c..c", "....r.......r...|....r.......r..g|....r.......r...|....r......gr..."],
-      h: ["..o.x.o...o.x.o.|..o...o.x.o...o.|..o.x.o...o.x.o.|..o.x.o...o.xxox", "x.o.x.o.xxoxx.o.|x.oxx.o.x.o.x.o.|x.o.x.o.xxoxx.o.|x.oxx.oxx.o.xxox", "x...x...x...x...|x.x.x...x.x.x...|x...x...x...x...|x.x.x...x.x.x.x."],
-      b: [
-        "bMotor",
-        "0 - . 0 . . 12 - 0 - . 7 . . 12 -",
-        "0 - . 12 . . 0 - 7 - . 0 . . 12 -",
-        "0 - - - - - 7 - 0 - - - - - 12 - | 0 - - - . - 0 - 7 - - - 12 - - - | 0 - - - - - 12 - 7 - - - - - 0 - | 0 - - - - - - - 7 - - - 12 - - -",
-        "0 - . 12 0 - 7 - 0 - . 12 7 - 12 - | 0 - 7 12 . - 0 - 12 - 7 - . - 0 -",
-      ],
-      c: [
-        "pianoHouse",
-        "..x...x...x..x..|..x..x....x...x.",
-        "x.......x.......|..x.......x.....",
-        "..x..x..x..x..x.|..x..x....x..x..",
-      ],
-      l: [
-        "cloudAnalog",
-        "12 - - - 16 - 19 - 24 - - - 19 - - - | 14 - - - - - 19 - 23 - - - 19 - - - | 12 - - - 16 - 19 - 21 - - - 16 - - - | 17 - - - - - - - 21 - - - 24 - - - | 19 - - - 24 - 28 - 24 - - - 19 - - - | 26 - - - - - 23 - 19 - - - 14 - - - | 21 - - - 24 - 29 - 24 - - - 21 - - - | 26 - - - - - - - 19 - - - . - - -",
-        "19 - - 24 - - 28 - - - 24 - 19 - - - | 23 - - - 26 - - - 31 - - - 26 - - - | 24 - - 21 - - 19 - - - 16 - 12 - - - | 21 - - - 24 - - - 28 - - - 24 - - - | 28 - - 24 - - 19 - - - 16 - 19 - - - | 26 - - - 23 - - - 19 - - - 14 - - - | 29 - - 24 - - 21 - - - 17 - 21 - - - | 26 - - - - - - - 23 - - - 19 - - -",
-        "16 - - - 19 - - - 24 - - - 19 - - - | 14 - - - 19 - - - 23 - - - 19 - - - | 12 - - - 16 - - - 21 - - - 16 - - - | 17 - - - 21 - - - 24 - - - - - - - | 28 - - - 24 - - - 19 - - - 16 - - - | 26 - - - 23 - - - 19 - - - 14 - - - | 21 - - - 24 - - - 29 - - - 24 - - - | 26 - - - - - - - 31 - - - - - - -",
-        "17 - - - - - - - 21 - - - 24 - - - | 19 - - - - - - - 23 - - - 26 - - - | 23 - - - - - 19 - 14 - - - - - - - | 24 - - - - - - - 19 - - - 16 - - - | 24 - - - - - - - 21 - - - 17 - - - | 26 - - - - - - - 23 - - - 19 - - - | 23 - - - - - 26 - 31 - - - - - - - | 24 - - - - - - - 19 - - - . - - -",
-      ],
-      mx: {"k": 1, "b": 1.1, "s": 0.5, "h": 0.6, "c": 0.75, "l": 1.3},
-      sectionMix: {
-        i: {"l": 0.7, "c": 0.8},
-        a: {"l": 0.85, "c": 0.8},
-        b: {"l": 0.9, "c": 0.9},
-        c: {"l": 1, "c": 0.8},
-        d: {"l": 0.85, "c": 0.9},
-        x: {"l": 0.9, "c": 0.85},
-        e: {"l": 1, "c": 0.8},
-        f: {"l": 1, "c": 0.9},
-      },
-      sec: {
-        i: "k0 s0 h0 b0 c0 l0",
-        a: "k0 s0 h0 b0 c0 l0",
-        b: "k1 s0 h1 b1 c1 l1",
-        c: "k1 s1 h1 b1 c2 l2",
-        d: "k2 s2 h2 b2 c1 l3 P1",
-        x: "k0 s0 h0 b2 c1 l3 P1",
-        e: "k1 s0 h1 b3 c0 l3 P1",
-        f: "k3 s1 h1 b3 c2 l2",
-      },
-      form: "iiaabbccddxxccffee",
-    }),
-    volcan: raceTheme({
+      track('cyclades-130', 'CYCLADES 130', '96.1', 'CLASSIC HOUSE', 130, 48),
+      track('bouzouki-140', 'BOUZOUKI 140', '103.3', 'GREEK TRANCE', 140, 36),
+    ],
+    area51: [
+      track('drum-and-bass', 'ZONE 51', '95.1', 'ATMOSPHERIC DNB', 174, 36),
+      track('hangar-133', 'HANGAR 133', '97.5', 'ELECTRO HOUSE', 133, 32),
+      track('radar-145', 'RADAR 145', '102.6', 'ACID TECHNO', 145, 52),
+    ],
+    piliers: [
+      track('trance', 'ZENITH 140', '107.4', 'UPLIFTING TRANCE', 140, 36),
+      track('summit-142', 'SUMMIT 142', '99.4', 'SUMMIT TRANCE', 142, 32),
+      track('dragon-156', 'DRAGON 156', '88.8', 'EUROBEAT', 156, 40),
+    ],
+    volcan: [
+      raceTheme({
       name: "BASALTE 142",
       fq: "96.4",
       genre: "SPEED GARAGE",
@@ -540,7 +520,12 @@
       },
       form: "iiaabbccxxddccffee",
     }),
-    lune: raceTheme({
+      track('eruption-134', 'ERUPTION 134', '88.6', 'TRIBAL ELECTRO', 134, 48),
+      track('caldera-154', 'CALDERA 154', '96.9', 'HARDSTYLE', 154, 44),
+    ],
+    lune: [
+      track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36),
+      raceTheme({
       name: "SELENE 134",
       fq: "98.2",
       genre: "FRENCH TOUCH",
@@ -622,272 +607,62 @@
       },
       form: "iiaabbccddxxeeccff",
     }),
-    autoroute: raceTheme({
-      name: "CHAUSSEE 146",
-      fq: "97.2",
-      genre: "TURBO RALLY HOUSE",
-      bpm: 146,
-      key: 50,
-      scl: "mineur",
-      kit: "k909",
-      drumset: {"kf": 240, "ke": 49, "kd": 0.18, "kc": 0.45, "sS": "clap2", "sV": 0.8, "hS": "hhcp", "hA": "hhc", "fill": null},
-      game: 0.35,
-      vol: 1.01,
-      sw: 0.16,
-      pump: 0.7,
-      pumpT: 0.1,
-      drive: 0.08,
-      eq: [1, 1600, -1, 2],
-      rev: 0.14,
-      echo: [3, 0.2],
-      borrows: "A",
-      cO: -12,
-      pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
-      fx: {"b": {"rv": 0, "ec": 0}, "c": {"rv": 0.07, "ec": 0.1}, "l": {"rv": 0.12, "ec": 0.14}},
-      brightness: 1.7,
-      prog: ["Dm Bb F C Dm Bb Gm A", "Gm Bb F C Gm Bb A Dm"],
-      k: ["x...x...x...x...|x...x...x..xx...|x...x...x...x...|x...x..xx...x..g", "x...x..xx...x...|x...x...x...x..g|x...x...x..xx...|x...x..xx...x...", "x.......x..x....|x..x....x.......|x.......x..x....|x...x...x..xx...", "x...x...x...x...|x...x..xx...x...|x...x...x...x..g|x...x..xx..xx..."],
-      s: ["....c.......c...|....c.......c...|....c.......c...|....c.......c..r", "....c.......c...|....c.......c..c|....c.......c...|....c.....c.c..c", "....r.......r...|....r.......r..g|....r.......r...|....r......gr..."],
-      h: ["..o.x.o...o.x.o.|..o...o.x.o...o.|..o.x.o...o.x.o.|..o.x.o...o.xxox", "x.o.x.o.xxoxx.o.|x.oxx.o.x.o.x.o.|x.o.x.o.xxoxx.o.|x.oxx.oxx.o.xxox", "x...x...x...x...|x.x.x...x.x.x...|x...x...x...x...|x.x.x...x.x.x.x."],
-      b: [
-        "bMotor",
-        "0 . 0 12 . . 0 - 0 . 7 12 . . 0 -",
-        "0 - . 12 . . 0 - 7 . 0 12 . . 7 -",
-        "0 - - - - - 7 - 0 - - - - - 12 - | 0 - - - . - 0 - 7 - - - 12 - - - | 0 - - - - - 12 - 7 - - - - - 0 - | 0 - - - - - - - 7 - - - 12 - - -",
-        "0 - . 12 0 - 7 - 0 - . 12 7 - 12 - | 0 - 7 12 . - 0 - 12 - 7 - . - 0 -",
-      ],
-      c: [
-        "pianoHouse",
-        "..x...x...x..x..|..x..x....x...x.",
-        "x.......x.......|..x.......x.....",
-        "..x..x..x..x..x.|..x..x....x..x..",
-      ],
-      l: [
-        "ldTurbo",
-        "12 - - - - - 15 - 19 - - - 17 - - - | 20 - - - 17 - - - 12 - - - 8 - - - | 19 - - - - - 15 - 12 - - - 15 - - - | 22 - - - - - - - 19 - - - 14 - - - | 24 - - - - - 22 - 19 - - - 15 - - - | 20 - - - 24 - - - 20 - - - 17 - - - | 17 - - - - - 20 - 24 - - - 20 - - - | 23 - - - - - - - 19 - - - . - - -",
-        "19 - - 24 - - 27 - - - 24 - 19 - - - | 24 - - - 20 - 17 - 12 - - - 17 - - - | 27 - - 24 - - 19 - - - 15 - 19 - - - | 26 - - - 22 - 19 - 14 - - - - - - - | 24 - - 27 - - 29 - - - 27 - 24 - - - | 29 - - - 24 - 20 - 17 - - - 12 - - - | 24 - - 20 - - 17 - - - 14 - 17 - - - | 23 - - - 26 - - - 19 - - - . - - -",
-        "24 - - 24 - - 22 - 24 - - - 27 - 24 - | 20 - - 20 - - 19 - 20 - - - 24 - 22 - | 19 - - 19 - - 15 - 19 - - - 22 - 19 - | 22 - - - 19 - - - 14 - - - . - - - | 24 - - 24 - - 22 - 24 - - - 27 - 29 - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - 26 - - 24 - 26 - - - 29 - 26 - | 23 - - - - - - - 19 - - - . - - -",
-        "17 - - - - - - - 20 - - - 24 - - - | 20 - - - - - - - 17 - - - 12 - - - | 19 - - - - - 24 - 27 - - - - - - - | 22 - - - - - - - 19 - - - 14 - - - | 24 - - - - - - - 20 - - - 17 - - - | 20 - - - - - 24 - 29 - - - - - - - | 23 - - - - - 26 - 31 - - - 26 - - - | 24 - - - - - - - 19 - - - . - - -",
-      ],
-      mx: {"k": 1.1, "b": 1.25, "s": 0.68, "h": 0.6, "c": 0.7, "l": 1.5},
-      sectionMix: {
-        i: {"l": 0.7, "c": 0.8},
-        a: {"l": 0.85, "c": 0.8},
-        b: {"l": 0.9, "c": 0.9},
-        c: {"l": 1, "c": 0.8},
-        d: {"l": 0.85, "c": 0.9},
-        x: {"l": 0.9, "c": 0.85},
-        e: {"l": 1, "c": 0.8},
-        f: {"l": 1, "c": 0.9},
-      },
-      sec: {
-        i: "k0 s0 h0 b0 c0 l0",
-        a: "k0 s0 h0 b0 c0 l0",
-        b: "k1 s0 h1 b1 c1 l1",
-        c: "k1 s1 h1 b1 c2 l2",
-        d: "k2 s2 h2 b2 c1 l3 P1",
-        x: "k0 s0 h0 b2 c1 l3 P1",
-        e: "k1 s1 h1 b3 c0 l1",
-        f: "k3 s1 h1 b3 c2 l2",
-      },
-      form: "iiaabbccxxddccffee",
-    }),
-  };
-  // Former radio trials promoted to full stations. ref and destFor preserve their original production notes.
-  const trial = {
-    // Monochrome Roulette: A flat major at 144, very dense accompaniment (five or six notes at a time, suspended and seventh chords), bass that never stops moving
-    damier: st({ ref: 'Enthusia - Monochrome Roulette', destFor: 'chapada', name: 'DAMIER 144', lO: -12, drumset: { cS: 'clap', hS: 'hhcp', hOo: 'hho' }, fq: '84.6', vol: 0.72, genre: 'FUSION HOUSE', bpm: 144, sw: 0.08, hn: [1, 0.63, 0.97, 0.55], scl: 'majeur', key: 56, kit: 'k909', eq: [-4, 1200, 4, 1], rev: 0.16, echo: [3, 0.24], pump: 0.6, // house with seventh chords, slapped bass, real electric piano comping tightly, vibraphone arpeggio, strings, theme on a softened wind controller
-      prog: ['AbM7 Fm7 DbM7 Eb7', 'DbM7 Cm7 Fm7 Eb7'], k: [F4], s: [CP, '....c.......c..c'], h: [OFF, 'x.o.x.o.x.o.x.o.'],
-      b: ['bSlap', '0 - 12 - 0 0 - 7 - 12 - 0 - 7 9 12', '0 - - 0 - - 7 - 12 - - 7 - - 0 -'], c: ['rhodesSoft', '..x..x.x..x..x.x', 'x..x..x...x..x..'], cO: -12, a: ['vibraArp', '0.2.1.3.2.4.1.3.'], d: ['strings', 0],
-      l: ['ldEwiSoft', '12 - - 16 - - 19 - 23 - - - 19 - - - | 21 - - - 19 - - - 16 - - - 12 - - - | 17 - - - 21 - - - 24 - - - 28 - - - | 26 - - - 23 - - - 19 - - - 17 - - -',
-        '17 - - 21 - - 24 - 28 - - - 24 - - - | 16 - - 19 - - 23 - 26 - - - 23 - - - | 21 - - 24 - - 28 - 31 - - - 28 - - - | 26 - - - 23 - - - 19 - - - - - - -'],
-      sec: { i: 'h0 c1 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h1 b1 c0 a0 d', c: 'k0 s1 h1 b0 c0 l0 d', x: 'c1 l1 d P1', u: 'k0 h1 b1 c1 a0 roll P1', e: 'k0 s1 h1 b1 c0 a0 l1 P1' }, form: 'iabcxucbce' }),
-    // Issa Vibe: G minor at 132, a single chord almost throughout, garage kick in two beats, very low bass in rare hits (end of bar), the voice up front
-    grave: st({ ref: 'Issa Vibe', destFor: 'wangan', name: 'GRAVE 132', drumset: { sS: 'rim', sR: 1.3, cS: 'clap2', hS: 'shk2' }, fq: '93.6', vol: 1.52, genre: 'BASSLINE', bpm: 132, sw: 0.1, hn: [1, 0.54, 0.7, 0.63], scl: 'mineur', key: 55, kit: 'k909', eq: [0, 600, 1, 3], rev: 0.12, echo: [3, 0.2], pump: 0.5, // two-step garage on a single chord, huge bass in rare hits, chopped recorded voice up front, almost nothing else
-      prog: ['Gm Gm Gm Gm', 'Eb Eb Gm Gm'], k: ['x.x...x...x..x..', 'x.x..xx...x..x..'], s: [SN, '....x..x....x...'], h: ['xxxxxxxxx.xxxxxx', 'x.xxx.x.x.xxx.x.'],
-      b: ['bBoost', '. . . . . . . . . . 0 0 - - . .', '0 - . . . . . . . . 0 0 - . 12 -'], d: ['warm', 0],
-      l: ['voiceChopped', '12 . 12 . 15 - 12 - . . 10 - 12 - - - | 19 . 19 . 17 - 15 - . . 12 - - - - - | 12 . 12 . 15 - 12 - . . 10 - 7 - - - | 10 - - - 7 - - - 12 - - - . - - -',
-        '19 . 19 . 15 - - - 10 - - - . - - - | 22 . 22 . 19 - - - 15 - - - . - - - | 15 - - - 19 - - - 22 - - - 19 - - - | 12 - - - - - - - . - - - - - - -'],
-      sec: { i: 'h1 l0 lo', a: 'k0 s0 h0 b0 l0', b: 'k1 s1 h0 b1', c: 'k1 s1 h0 b0 l0', x: 'l1 d P1', u: 'k0 h1 b1 roll P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabcbcxcue' }),
-    // MONTE CARLO: A minor at 132, very dense accompaniment (nearly fifty notes per bar: tight arpeggios), suspended chords; B flat major (minor second) before the return
-    corniche: st({ ref: 'MONTE CARLO', destFor: 'canal', name: 'CORNICHE 132', lO: -12, drumset: { sT: [230], sN: ['bandpass', 2600, 0.7], hF: 9000 }, fq: '103.7', vol: 1.16, genre: 'ELECTRO BREAKS', bpm: 132, hn: [1, 0.52, 0.63, 0.45], scl: 'mineur', borrows: 'Bb', key: 57, kit: 'dur', eq: [-2, 2400, 1, 6], rev: 0.15, echo: [3, 0.21], pump: 0.5, // tight syncopated kick, sequenced bass, sixteenth-note arpeggio, dark choir, formant theme
-      prog: ['Am Am F Bb', 'F G Am Am'], k: ['x.x...x.x.x...x.', 'x.x...x.xx..x.x.'], s: [SN, '....x..x....x.x.'], h: ['x.x.x.xxx.x.x.x.', 'x.xxx.x.x.xxx.x.'],
-      b: ['bSeq', '0 . 0 0 . 0 0 . 0 . 0 0 . 0 12 0', '0 0 12 0 0 0 12 0 0 0 12 0 7 0 12 0'], a: ['seqArp', '0.1.2.4.0.1.2.4.', '0124210401242104'], d: ['choir', 0],
-      l: ['ldSync', '12 - - 15 - - 19 - 15 - - - 12 - - - | 19 - - 22 - - 24 - 22 - - - 19 - - - | 20 - - 24 - - 27 - 24 - - - 20 - - - | 25 - - - 20 - - - 17 - - - 13 - - -',
-        '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 24 - - - 19 - - - 15 - - - 12 - - - | 12 - - - - - - - . - - - - - - -'],
-      sec: { i: 'h0 a0 lo', a: 'k0 s0 h0 b0 a0', b: 'k1 s0 h1 b1 a1', c: 'k1 s1 h1 b1 a1 l0 d', x: 'a0 l1 d P1', u: 'k0 h1 b0 a1 roll P1', e: 'k1 s1 h1 b1 a1 l1 P1' }, form: 'iabcabcxue' }),
-    // Tokyo Bonus Track: C minor, almost continuous hi-hat, dense accompaniment (nearly forty notes per bar), suspended chords on G and C
-    shuto: st({ ref: 'Metropolis Street Racer - Tokyo Bonus Track', destFor: 'wangan', name: 'SHUTO 172', lO: -12, drumset: { sS: 'sn2', sR: 1.2, sG: 'sn2g', hS: 'hhcp' }, fq: '89.9', vol: 0.68, genre: 'JUNGLE', bpm: 172, hn: [1, 0.52, 0.76, 0.79], scl: 'mineur', key: 60, kit: 'dnb', eq: [3, 900, -2, 2], rev: 0.22, echo: [3, 0.27], pump: 0.7, // fast breakbeat, sustained "Reese" bass, glass pad, softened real electric piano, vibraphone arpeggio, theme on portamento synth
-      prog: ['Cm Ab Eb Bb', 'Ab Bb Cm Cm'], k: ['x.........x.....', 'x.x.......x..x..'], s: [SN, '....x..g.g..x..g'], h: ['x.xxx.xxx.xxx.xx', 'xxxxxxxxxxxxxxxx'],
-      b: ['bReese', '0 - - - - - - - 0 - - 7 - - - -', '0 - - 0 - - 12 - 0 - - 10 - 7 - -'], d: ['glass', 0], c: ['rhodesSoft', '..x..x....x..x..'], cO: -12, a: ['vibraArp', '0.2.4.2.1.2.4.2.'],
-      l: ['ldMoog', '12 - - - - - 15 - 19 - - - 15 - - - | 20 - - - - - 15 - 12 - - - 8 - - - | 15 - - - - - 19 - 22 - - - 19 - - - | 22 - - - - - 17 - 14 - - - 10 - - -',
-        '24 - - - 20 - - - 15 - - - 20 - - - | 26 - - - 22 - - - 17 - - - 22 - - - | 27 - - - 24 - - - 19 - - - 15 - - - | 24 - - - - - - - . - - - - - - -'],
-      sec: { i: 'h0 d lo', a: 'k0 s0 h0 b0 d a0', b: 'k1 s1 h1 b0 c0', c: 'k1 s1 h1 b1 l0 d a0', x: 'l1 d P1', u: 'k0 h1 b0 d a0 roll P1', e: 'k1 s1 h1 b1 l1 a0 P1' }, form: 'iabcxbcuce' }),
-    // SWEET RALLY: F sharp minor at 129, a back-and-forth of two chords (F sharp minor, C sharp minor, one per bar), strong swing (0.25 to 0.6),
-    // open hi-hat on the offbeat (the loudest), bass circling the fourth, voice moving by steps in the mids
-    douce: st({ ref: 'ilysam Mc Ster - SWEET RALLY', destFor: 'plage', name: 'DOUCE 129', cO: -12, gO: -12, drumset: { cS: 'clap2', hS: 'hhcp', hOo: 'hho', hR: 1.05 }, fq: '95.6', vol: 1.5, genre: 'FUNKY HOUSE', bpm: 129, sw: 0.3, hn: [0.49, 0.26, 1, 0.22], scl: 'mineur', key: 54, kit: 'k909', eq: [1, 1500, 2, 3], rev: 0.16, echo: [3, 0.21], pump: 0.45, // two chords answering each other, circling bass, real guitar chops, electric piano on the offbeat, recorded voice without words
-      prog: ['F#m C#m F#m C#m', 'F#m C#m F#m C#m'], k: [F4], s: [CP, '....c.......c.c.'], h: [OFF, 'x.o.x.o.x.o.x.oo'],
-      b: ['bOff', '. . . . 5 5 0 5 . 5 0 . 0 . . 0', '. . . 7 0 0 0 0 . 7 0 0 . 10 . .'], c: ['gtCocotte', '..x...x...x...x.', 'x.x..x.x..x..x.x'], g: ['rhodesSoft', '...x..x....x..x.'], d: ['warm', 0],
-      l: ['voiceOohs', '19 - 17 - 15 - - - 14 - 12 - 14 - - - | 19 - - - 22 - - - 26 - - - 24 - 22 - | 24 - - - 22 - 19 - 22 - - - 19 - 17 - | 19 - - - - - - - 14 - - - . - - -',
-        '12 - 14 - 15 - - - 17 - 19 - - - 17 - | 19 - 22 - 26 - - - 22 - 19 - - - - - | 24 - - - 19 - - - 15 - - - 14 - 12 - | 14 - - - 19 - - - 14 - - - . - - -'],
-      sec: { i: 'h0 c0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h1 b1 c1 g0', c: 'k0 s0 h1 b0 c0 g0 l0 d', x: 'g0 l1 d P1', u: 'k0 h1 b1 c1 roll P1', e: 'k0 s1 h1 b1 c0 g0 l1 P1' }, form: 'iabcbcxcce' }),
-    // Rally House: at 123, D minor and A major (the major dominant, an eastern colour), kick doubled in sixteenth notes, swung snare, hi-hat accented on the beat
-    parcFerme: st({ ref: 'prod. DTM - Rally House', destFor: 'terre', name: 'PARC FERMÉ', cO: -12, aO: -12, drumset: { cS: 'clap', hS: 'shk', hA: 'hhcp' }, fq: '123.0', vol: 1.1, genre: 'TECH HOUSE', bpm: 123, sw: 0.16, hn: [1, 0.4, 0.67, 0.4], scl: 'mineur', borrows: 'A', key: 50, kit: 'k909', eq: [-2, 1300, 3, 2], rev: 0.13, echo: [3, 0.24], pump: 0.5, // lilting hi-hats, doubled kick, round portamento bass, clavinet, chopped voice, short electro theme; major dominant (A) at the end of the phrase
-      prog: ['Dm Dm Dm A', 'Bb C Dm A'], k: ['x...x..xx...x...', 'x...x..xx...x..x'], s: [CP, '....c..c....c...'], h: ['x.x.x.x.x.x.x.x.', 'x.xxx.xxx.xxx.xx'],
-      b: ['bMoog', '0 - . 0 - . 12 - . 0 - . 10 - 12 -', '0 . . 0 . . 0 . 12 . . 0 . . 7 .'], c: ['kbd', '..x..x....x..x..'], a: ['voiceChopped', '..0...2...0..4..'], d: ['warm', 0],
-      l: ['ldElectro', '12 . . 12 . . 15 . 17 - 15 - 12 - - - | 19 . . 19 . . 17 . 15 - 17 - 19 - - - | 22 . . 22 . . 19 . 17 - 15 - 12 - - - | 19 - - - 23 - - - 26 - - - 19 - - -',
-        '20 - - - 24 - - - 27 - - - . - - - | 22 - - - 26 - - - 29 - - - . - - - | 24 - - - 19 - - - 15 - - - 12 - - - | 19 - - - 23 - - - 26 - - - - - - -'],
-      sec: { i: 'h0 c0 lo', a: 'k0 s0 h0 b0 c0', b: 'k1 s1 h1 b1 c0 a0', c: 'k0 s0 h1 b0 l0 d', x: 'a0 l1 d P1', u: 'k0 h1 b0 roll P1', e: 'k1 s1 h1 b1 a0 l1 P1' }, form: 'iabcxbcuec' }),
-  };
-  const relocated = {
-    // 70s estrada funk: muted played drums, funk bass, organ or electric piano, brass, strings; no drum machine or clap
-    mayak: st({ name: 'MAYAK 74', lO: -12, lV: 1.35, drumset: { sS: 'sn2', hS: 'hhcp', hOo: 'hho' }, fq: '69.8', vol: 0.93, genre: 'ESTRADA FUNK', bpm: 112, scl: 'mineur', sw: 0.06, key: 57, kit: 'lin', eq: [2, 1200, 3, 1], rev: 0.16, echo: [3, 0.2], pump: 1, cO: -12, // funk variety orchestra: slapped bass, organ, strings, theme on brass playing the chord notes
-      prog: ['Am Am Dm Em', 'F G Am Am'], k: ['x..x..x...x.....', 'x.....x.x..x....'], s: [SN, '....x..g....x..g'], h: ['x.x.x.x.x.x.x.o.', 'x.xxx.x.x.xxx.o.'],
-      b: ['slapS', '0 - 12 - 0 0 - 7 - 12 - 0 - 7 - 12', '0 - - 0 - - 7 - 0 - - 12 - 7 - -'], d: ['stringsSustained', 0], c: ['organ', '..x...x...x...x.', 'x.....x.........'],
-      l: ['trompetteLd', '12 - - - 15 - - - 19 - - - 15 - 12 - | 19 - - - 17 . 15 - 12 - - - . - - - | 17 - - - 20 - - - 24 - - - 20 - 17 - | 19 - - - 22 - - - 26 - - - 22 - 19 -',
-        '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 24 - - - 19 - - - 15 - - - 12 - - - | 12 - - - - - - - . - - - - - - -'],
-      sec: { i: 'h0 d lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 c0', c: 'k1 s1 h0 b0 l0', x: 'l1 d P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabccxecabcc' }),
-    // forró / baião: zabumba on dotted eighths, triangle on eighths, accordion, fife or synth on the theme, electric bass; no clap or pad
-    serra: st({ name: 'SERRA FM', cO: -12, drumset: { sS: 'rim', hS: 'tmb', hA: 'shk' }, fq: '89.7', vol: 0.87, genre: 'FORRO ELECTRO', bpm: 128, scl: 'majeur', key: 55, kit: 'acous', eq: [0, 1500, 2, 2], rev: 0.14, echo: [3, 0.2], pump: 0.8, mx: { h: 0.65 }, // baião: zabumba on dotted eighths, triangle, block accordion, fife
-      prog: ['G C D G G C D G', 'Em C D D'], k: ['x..x....x..x....'], s: [SN], h: ['x.xxx.xxx.xxx.xx', 'x.x.x.x.x.x.x.x.'],
-      b: ['bSlap', '0 - - 7 - - 0 - 0 - - 7 - - 12 -', '0 - - 0 - - 7 - 0 - - 0 - - 7 -'], c: ['organ', '..x...x...x...x.'],
-      l: ['fluteLd', '19 - - - 16 - 24 - - - - - 16 - - - | 21 - - - 17 - 24 - - - - - 17 - - - | 23 - - - 19 - 26 - - - - - 19 - - - | 19 - - - 16 - - - 12 - - - . - - - | 19 - - - 16 - 24 - - - - - 16 - - - | 21 - - - 17 - 24 - - - - - 17 - - - | 23 - - - 19 - 26 - - - - - 19 - - - | 24 - - - - - - - . - - - - - - -',
-        '21 - 24 - 28 - 24 - 21 - - - 16 - - - | 24 - 21 - 17 - 21 - 24 - - - . - - - | 26 - 23 - 19 - 23 - 26 - - - 23 - - - | 19 - - - - - - - . - - - - - - -'],
-      sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h1 b0 c0', c: 'k0 s0 h0 b1 l0', x: 'h0 l1 P1', e: 'k0 s0 h0 b1 l1 P1' }, form: 'iabccxecabcc' }),
-    // cumbia: güiro or guacharaca in eighth notes, drums (congas), simple bass on 1 and 3, accordion or organ on the theme; no hi-hat, no clap, no pad
-    cumbia: st({ name: 'CUMBIA 307', cO: -12, drumset: { sS: 'rim', sR: 0.9, hS: 'shk', hA: 'shk' }, fq: '90.7', vol: 1.52, genre: 'CUMBIA', bpm: 96, sw: 0.04, scl: 'majeur', key: 55, kit: 'acous', eq: [1, 2200, 2, 2], rev: 0.14, echo: [3, 0.16], pump: 1, // güiro (shaker) and congas, bass jumping from root to fifth, organ on the theme
-      prog: ['G G D D D D G G', 'C D G G'], k: ['x.......x.......'], s: ['....c.......c...'], h: ['x.xxx.xxx.xxx.xx'], p: ['m.mmm.mmm.mmm.mm', '..h.l...h.l.h.l.'],
-      b: ['bString', '0 - - - 7 - - - 0 - - - 7 - - -', '0 - - 0 7 - - - 0 - - 0 7 - 5 -'], c: ['gtrNylon', '..x...x...x...x.'],
-      l: ['panFluteLd', '16 - 14 - 12 - - - 14 - 16 - 19 - - - | 21 - 19 - 16 - - - 14 - 12 - 14 - - - | 14 - - - 11 - 14 - 19 - - - 21 - - - | 23 - 21 - 19 - - - 14 - - - . - - - | 14 - 16 - 14 - 11 - 9 - - - 11 - - - | 14 - - - 19 - - - 23 - - - 21 - - - | 19 - 16 - 14 - 12 - 14 - 16 - . - - - | 12 - - - - - - - . - - - . - - -',
-        '21 - - - 19 - 16 - 12 - - - 16 - - - | 14 - - - 11 - 14 - 19 - - - . - - - | 19 - 16 - 14 - 12 - 14 - 16 - 19 - - - | 24 - - - - - - - . - - - . - - -'],
-      sec: { i: 'p0 c0', a: 'k0 h0 b0 c0 p1', b: 'k0 s0 h0 b1 c0', c: 'k0 h0 b0 l0 p1', x: 'l1 P1 p0', e: 'k0 h0 b1 l1 P1 p1' }, form: 'iabcbxecabc' }),
-  };
-  // Every station is played from an MP3 (src/audio/tracks/<file>.js), all at one loudness. bars: length of the written track, its tail excluded.
-  // track(): a finished mix, no score. The others keep their score, which only the music editor and tools/render-music.js play: after changing one, render it again.
-  const track = (file, name, fq, genre, bpm, bars) => ({ file, name, fq, genre, bpm, bars });
-  const RADIO = {
-    ville: [
-      track('liquid', 'MINUIT 174', '91.4', 'LIQUID DNB', 174, 44),
-      // darksynth: dry 80s drum machine, snare with heavy reverb, saturated eighth-note bass, sawtooth theme; few pads, discreet hi-hat, no clap
-      st({ name: 'NEON CITY FM', fq: '98.7', genre: 'DARKSYNTH', scl: 'mineur', borrows: 'Bb E', key: 57, vol: 0.56, bpm: 128, sw: 0, pump: 0.3, rev: 0.15, echo: [3, 0.24], eq: [2, 2500, 0, 10], lO: -24, kit: 'dur', mx: { l: 0.8 }, toneFlt: { l: 0 }, fx: { l: { ec: 0.45, rv: 0.3 } }, drumset: { sT: [180], sN: ['bandpass', 1500, 0.8], hF: 9500, hD: 0.025 }, // in the style of Carpenter Brut / Perturbator: 80s drum machine, saturated bass, dark choir, screaming theme
-        prog: ['Am Am F G Am Am Bb E', 'F G Dm E'], k: ['x...x...x...x...', 'x...x...x.x.x...'], s: ['....x.......x...'], h: ['..x...x...x...x.', 'xxXxxxXxxxXxxxXx'],
-        b: ['bDark', '0 - 0 0 - - 12 0 - - 0 3 0 - -2 1 | 0 - 0 0 - - 12 0 - 0 7 - 6 - 5 3', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 12 0'], d: ['chorusPad', 0],
-        l: ['e_tenorSax', '19 - - - . . 17 - 19 - - - 22 - - - | 19 - - - - - . - 15 - 17 - 15 - - - | 20 - - - . . 19 - 20 - - - 24 - - - | 22 - - - - - . - 17 - 19 - 17 - - - | 19 - - - . . 17 - 19 - - - 22 - - - | 19 - - - - - . - 15 - 17 - 15 - - - | 20 - - - . . 17 - 20 - - - 25 - - - | 23 - - - - - - - 26 - - - - - - -', '20 - - - 24 - - - 27 - 24 - 20 - - - | 22 - - - 26 - - - 29 - 26 - 22 - - - | 29 - - 27 - - 24 - 20 - - - 24 - - - | 23 - - - 26 - - - 31 - - - - - - -'],
-        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b0 d0', b: 'k0 s0 h1 b0 d0', c: 'k1 s0 b0 l0 d0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k1 s0 h1 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // big beat: heavy sampled breakbeat, dirty bass, stabbed guitar or brass, siren; no pad, no clap, few keyboards
-      st({ name: 'KAIZO BREAKS', lO: -12, drumset: { sS: 'sn1', sR: 0.9, hS: 'hhc', hOo: 'hho' }, fq: '87.5', vol: 1.09, genre: 'BIG BEAT', bpm: 132, scl: 'mineur', key: 64, kit: 'brk', eq: [-6, 1800, 4, 8], rev: 0.13, echo: [2, 0.18], pump: 0.5, mx: { h: 0.65 }, // in the style of Prodigy / Chemical Brothers: dirtied breakbeat, stabbed overdriven guitar, siren; sustained dirty bass, almost no octave jumps (the acid bounced)
-        prog: ['Em Em Em G Em Em Am Bm', 'Em G Am Bm'], k: ['x..x......x.....', 'x..x...x..x..x..', 'x.....x...x..x..'], s: ['....x..g.g..x..g', '....x.......x.gg'], h: ['x.x.x.x.x.x.x.o.', 'x.xxx.x.x.xxx.o.'], 
-        b: ['bGrit', '0 - - - - - 0 - - - 0 - 3 - 5 - | 0 - - - - - 0 - - - 10 - 7 - 5 3', '0 - - 0 - - 0 - - - 0 - - 3 - -'], c: ['gtSat', 'x.....x.........', 'x..x..x...x.x...'], cO: -12, 
-        l: ['ldSiren', '12 - - - - - - - 7 - - - - - - - | 12 - - - - - - - 14 - - - 14 - - -',
-          '24 - - - 19 - - - 24 - - - 27 - 26 - | 22 - - - - - - - 19 - - - - - - -'],
-        sec: { i: 'h0 b0 lo', a: 'k0 s0 h0 b0', b: 'k0 s0 b0 c0', c: 'k1 s0 h0 b1 l0', x: 'b0 l1 lo', u: 'k2 h1 b0 roll', e: 'k2 s1 h1 b1 c0' }, form: 'iabcaxucebcc' }),
+      track('liftoff-147', 'LIFTOFF 147', '107.1', 'SPACE TRANCE', 147, 40),
     ],
-    touge: [
-      // eurobeat: four-on-the-floor kick, continuous octave bass, open hi-hat on the offbeat, clap, brass and sawtooth theme; no slow pad
-      st({ name: 'KARASU SPEED', fq: '155', genre: 'EUROBEAT', scl: 'mineur', borrows: 'A', key: 62, vol: 1.46, bpm: 155, pump: 0.3, rev: 0.12, echo: [3, 0.21], eq: [-6, 3000, 2, 4], kit: 'k909', cO: -12, drumset: { sS: 'sd', cS: 'cp', hF: 10500, hD: 0.02 }, // in the style of Super Eurobeat: FM bass in octaves, stabbed brass; theme with one note per beat, eighth-note bass: few notes, but long; in the mids (D4 to F5)
-        prog: ['Dm Bb F C Dm Bb C A', 'Bb C Dm Dm'], k: ['x...x...x...x...'], s: ['....c.......c...', '....c.......c.cc'], h: ['..o...o...o...o.', 'x.o.x.o.x.o.x.o.'],
-        b: ['bFM', '0 - 12 - 0 - 12 - 0 - 12 - 0 - 12 -', '0 - 12 - 0 - 12 - 0 - 12 - 7 - 12 -'], d: ['super', 0], c: ['brassStab', 'x..x..x.x..x..x.', 'x.......x.......'],
-        l: ['ldEuro', '7 - - - 12 - - - 10 - - - 7 - - - | 5 - - - 3 - - - 5 - - - - - - - | 7 - - - 12 - - - 10 - - - 7 - - - | 10 - - - 7 - - - 5 - - - 7 - - - | 7 - - - 12 - - - 10 - - - 7 - - - | 5 - - - 3 - - - 8 - - - 10 - - - | 12 - - - 10 - - - 7 - - - 5 - - - | 2 - - - - - - - . - - - - - - -', '8 - - - 12 - - - 15 - - - 12 - - - | 10 - - - 14 - - - 17 - - - 14 - - - | 15 - - - 12 - - - 10 - - - 12 - - - | 12 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b0 d0', b: 'k0 s0 h1 b0 c1', c: 'k0 s1 h1 b0 l0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k0 s1 h1 b1 l1 P1' }, form: 'iabccxuceacc' }),
-      // Japanese jazz-rock fusion: played drums (ride, toms), slapped bass, electric piano, theme on wind controller or saxophone; no drum machine or clap
-      st({ name: 'GRAND PRIX FM', fq: '86.2', genre: 'FUSION JAZZ-ROCK', scl: 'majeur', borrows: 'B7', key: 62, vol: 1.34, bpm: 136, pump: 1, rev: 0.15, echo: [3, 0.24], eq: [-8, 1100, 9, -3], cv: 1.2, lV: 0.7, lO: -12, kit: 'acous', mx: { c: 0.85, b: 1, l: 0.85, h: 0.6 }, pan: { b: 0 }, toneFlt: { b: -0.3 }, fx: { b: { rv: 0.15, ec: 0 } }, bO: 0, cO: -12, drumset: { sS: 'sn2', sG: 'sn2g', hS: 'hhcp', hA: 'shk2', hOo: 'hhl' }, // in the style of T-Square / Casiopea: drums played with ride and toms, slapped bass, electric piano, theme on wind controller in long notes, singable
-        prog: ['Em9 A9 DM7 GM7 Em9 A9 F#m7 B7', 'GM7 F#m7 Em9 A9'], k: ['x..x..x...x..x..', 'x..x..x..xx..x.x', 'x.....x..x....x.'], s: ['....x..g.g..x..g', '....x..g....x.g.'], h: ['r.r.r.rrr.r.r.rr', 'x.x.x.x.x.x.x.o.', 'b.r.r.b.r.r.b.r.'],
-        b: ['e_slap', '0 - 12 - 0 0 - 9 - 12 - 0 - 7 9 12 | 0 - 12 0 - 7 - 9 12 - 9 - 7 - 5 7', '0 - - 0 - - 7 - 0 - - 12 - 9 7 -'], d: ['warm', 0], c: ['rhodesSoft', '..x..x....x..x..', 'x.....x...x.....'],
-        l: ['ldSax', '21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - 14 - 16 - | 21 - - - - - 19 - 16 - - - - - - - | 14 - - - - - - - . - - - 16 - 19 - | 21 - - - 23 - - - 24 - - - 23 - 21 - | 19 - - - - - - - . - - - 16 - 19 - | 21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - - - - -', '19 - - - - - 21 - 19 - - - 16 - - - | 16 - - - - - - - 14 - - - 16 - - - | 19 - - - 21 - - - 23 - - - 21 - 19 - | 16 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h2 c1', a: 'k0 s1 h0 b1 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h1 b1 l0', x: 'h2 l1 d0 P1', e: 'k2 s1 h2 b1 l1 P1' }, form: 'iabccxecabcc' }),
-      // city pop: played drums or LinnDrum, eighth-note hi-hat, funky bass, electric piano, guitar chops, saxophone, strings in the chorus; no cold pad
-      // nightcore / hands-up: pumping four-on-the-floor kick, clap, open hi-hat on the offbeat, rolling bass, sawtooth theme; pad only at the break
-      st({ name: 'HANABI 175', drumset: { sT: [260, 380], sN: ['highpass', 3000, 0.7], hF: 11000 }, fq: '175', vol: 0.54, genre: 'NIGHTCORE', bpm: 175, scl: 'majeur', key: 62, kit: 'k808', eq: [3, 2500, 1, 5], rev: 0.18, echo: [3, 0.18], pump: 0.22, pumpT: 0.18, drive: 0.2, cO: -12, mx: {  }, // "bass boosted" version: rumbling 808 kick, saturated sub, pushed low end, the whole bus slightly dirtied; the sawtooth theme, no voice; nightcore of an early-2000s hands-up hit (original composition, inspired by the mix of the time): intro on piano and theme, then the drop; sawtooth block chords off the beat, deep pump under the kick, offbeat bass, sawtooth theme, chorus in long notes leaping upward (vi IV I V)
-        prog: ['Bm G D A Bm G D A', 'G A Bm Bm'], k: [F4], s: [CP, '....c.......c.cc'], h: [OFF, 'xxoxxxoxxxoxxxox'],
-        b: ['bBoost', '. . 0 - . . 0 - . . 0 - . . 0 -', '0 - - 0 - - 0 - 0 - - 0 - - 12 -'], d: ['strings', 0], c: ['super', '..x...x...x...x.', 'x.......x.......'], 
-        l: ['ldSaw', '14 - 12 - 11 - 9 - - - - - 7 - 9 - | 12 - - - 9 - 7 - - - - - . - 7 9 | 12 - - - 14 - 16 - - - - - 14 - 12 - | 11 - - - - - - - . - - - 9 - 11 - | 14 - 12 - 11 - 9 - - - - - 7 - 9 - | 12 - - - 12 - 14 - - - - - 16 - 17 - | 19 - - - 16 - 14 - - - - - 12 - 14 - | 16 - - - - - - - . - - - - - - -',
-          '14 - - 12 - - 12 - 12 - - - 14 - 16 - | 16 - - 14 - - 11 - 9 - - - 11 - 11 - | 14 - - 16 - - 16 - 16 - - - 14 - 12 - | 16 - - - - - - - . - - - - - - -'],
-        sec: { i: 'l0 d lo', a: 'k0 h0 b0 d', b: 'k0 s0 h0 b0 d', c: 'k0 s1 h0 b1 l0', x: 'l1 d P1', u: 'k0 h1 b0 c1 roll P1', e: 'k0 s1 h0 b1 l1 P1' }, form: 'iabcxucceabc' }),
-    ],
-    wangan: [
-      track('eurobeat', 'TURBO 160', '96.5', 'ITALO EUROBEAT', 160, 40),
+    autoroute: [
       // 2000s trance: 909 kick, offbeat bass, open hi-hat, sawtooth theme, chopped pad, rising roll; no continuous clap
       st({ name: 'BAY 138', drumset: { sS: 'clap2', cS: 'clap2', hF: 9000, hO: 0.18 }, fq: '138', vol: 1.47, genre: 'TRANCE', bpm: 138, scl: 'mineur', borrows: 'B', key: 64, kit: 'k909', eq: [-7, 3000, 1, 3], rev: 0.24, echo: [3, 0.27], pump: 0.25, gate: 'x.xx.xx.x.xx.xx.', lO: -12, // theme and arpeggio an octave lower (the theme climbed to E7), highs less pushed; in the style of Wangan Midnight Maximum Tune: offbeat bass, chopped pad, echoing arpeggio, sawtooth anthem
         prog: ['Em C G D Em C Am B', 'C D Em Em'], k: [F4], s: [CP], h: [OFF, 'x.o.x.o.x.o.x.o.'],
-        b: ['bOff', '. . 0 - . . 0 - . . 0 - . . 0 -', '. . 0 - . . 0 - . . 0 - . 0 12 -', '. 0 0 0 . 0 0 0 . 0 0 0 . 0 0 0'], d: ['super', 0], 
+        b: ['bOff', '. . 0 - . . 0 - . . 0 - . . 0 -', '. . 0 - . . 0 - . . 0 - . 0 12 -', '. 0 0 0 . 0 0 0 . 0 0 0 . 0 0 0'], d: ['super', 0],
         l: ['ldSaw', '19 - - - - - 22 - 24 - - - 22 - 19 - | 20 - - - - - 24 - 27 - - - 24 - 20 - | 22 - - - - - 26 - 27 - - - 26 - 22 - | 26 - - - - - 29 - 26 - - - 22 - - - | 19 - - - - - 22 - 24 - - - 22 - 19 - | 20 - - - - - 24 - 27 - - - 24 - 20 - | 24 - - - - - 27 - 29 - - - 27 - 24 - | 23 - - - - - 26 - 31 - - - - - - -',
           '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 24 - - - 27 - - - 31 - - - 27 - - - | 36 - - - - - - - 34 - - - 31 - - -'],
         sec: { i: 'd lo', a: 'k0 h0 b0 d gate', b: 'k0 h1 b0 d gate', c: 'k0 h1 b2 l0 d gate', x: 'l1 d P1', u: 'k0 h1 d gate roll P1', e: 'k0 h1 b1 l1 d P1' }, form: 'iabcxucceabc' }),
-      // liquid drum and bass: breakbeat at 174 (played snare, hi-hat or fine ride), round bass, electric piano, warm pad; no clap
-      st({ name: 'LIQUID 174', lO: -12, cO: -12, drumset: { kf: 150, ke: 48, ks: 0.04, kd: 0.24, kc: 0.35, sS: 'sn1', sR: 1.15, sG: 'sn1g', hS: 'shk', hA: 'hhc' }, fq: '174', vol: 0.67, genre: 'DRUM AND BASS', bpm: 174, cv: 1.2, scl: 'mineur', borrows: 'A7', key: 62, kit: 'dnb', eq: [2, 700, 0, 0], rev: 0.21, echo: [3, 0.24], pump: 0.85, // acid-jazz-tinged liquid: dry breakbeat, sustained "Reese" bass, glass pad, electric piano
-        prog: ['Dm9 Dm9 BbM7 BbM7 Gm7 Gm7 A7 A7', 'BbM7 BbM7 Am7 Am7'], k: ['x.........x.....', 'x.........x..x..', 'x......x..x.....'], s: [SN, '....x..g....x.g.', '....x..g.g..x..g'], h: ['x.x.x.x.x.x.x.x.', 'x.xXx.x.x.xXx.x.', 'r.r.r.r.r.r.r.r.'], 
-        b: ['bReese', '0 - - - - - - - - - 0 - - - 7 - | 0 - - - - - - - 12 - - - 10 - 7 -', '0 - - - - - - 0 - - 0 - - - - -'], d: ['stringsSustained', 0], c: ['rhodesSoft', 'x.........x.....', 'x...............'], 
-        l: ['fluteLd', '19 - - - - - - - 17 - - - 15 - - - | 14 - - - - - - - . - - - 12 - 14 - | 17 - - - - - - - 15 - - - 15 - - - | 10 - - - - - - - . - - - - - - - | 22 - - - - - - - 19 - - - 17 - - - | 15 - - - - - - - . - - - 14 - 15 - | 19 - - - - - - - 14 - - - 11 - - - | 7 - - - - - - - . - - - - - - -',
-          '17 - - - - - - - 22 - - - 20 - - - | 17 - - - - - - - . - - - - - - - | 19 - - - - - - - 24 - - - 22 - - - | 19 - - - - - - - . - - - 14 - - -'],
-        sec: { i: 'h2 c1 lo', a: 'k0 s0 h0 b1 d', b: 'k0 s1 h0 b0 c0', c: 'k1 s2 h0 b0 l0', x: 'l1 d P1', u: 'h2 b1 d roll P1', e: 'k2 s2 h0 b0 l1 P1' }, form: 'iabcxucceabc' }),
-      // Detroit techno: TR-909, looped bass, string or block chords with echo, open hi-hat on the offbeat, few elements; no voice or chorus
-      st({ name: 'MOTOR BAY', fq: '127.3', genre: 'TECHNO DE DETROIT', scl: 'mineur', borrows: 'Ebm7 Abm7 Bbm7', key: 60, vol: 2.6, bpm: 127, sw: 0.06, pump: 0.5, rev: 0.15, echo: [3, 0.3], eq: [-9, 900, 9, -5], cv: 1.3, kit: 'k909', mx: { h: 0.3, s: 0.6 }, fx: { c: { ec: 0.2, rv: 0.5 } }, cO: -12, drumset: { sS: 'cp', cS: 'cp', hS: 'hhcp', hOo: 'oh', hR: 1.1 }, // in the style of Derrick May / Juan Atkins: parallel minor block chords with echo, synth strings, clave and congas; no theme
-        prog: ['Cm7 Cm7 Ebm7 Ebm7 Cm7 Cm7 Fm7 Bbm7', 'Abm7 Abm7 Bbm7 Bbm7'], k: ['x...x...x...x...', 'x...x...x...x..x'], s: ['....c.......c...', '....r..r....r...'], h: ['..o...o...o...o.', 'x.oxx.oxx.oxx.ox'],
-        b: ['bSeq', '0 - - 0 - - 0 - - 0 - - 12 - 0 -', '0 - - 0 - - 0 - - 0 - 12 - 10 - 7'], c: ['stabM7', 'x..x...x..x.....', '..x...x...x...x.'],
-        sec: { i: 'k0 h0 c1 lo', a: 'k0 s1 h0 b0 c0', b: 'k0 s0 h1 b0 c0', c: 'k1 s0 h1 b1 c0', x: 'c1 P1', u: 'k0 h1 b0 c1 roll P1', e: 'k1 s0 h1 b1 c1 P1' }, form: 'iabcbxucecbc' }),
+      track('piston-133', 'PISTON 133', '95.8', 'FRENCH ELECTRO', 133, 41),
+      track('sonar-140', 'SONAR 140', '93.7', 'MELODIC TECHNO', 140, 36),
     ],
-    paris: [
-      track('french-house', 'RIVE 128', '92.8', 'FRENCH HOUSE', 128, 36),
-      // filtered house: pumping 909 kick, filtered disco loop, funk bass, clap, open hi-hat on the offbeat; no pad
-      st({ name: 'FILTRE FM', fq: '89.0', genre: 'HOUSE FILTREE', scl: 'majeur', key: 64, sweep: 1, pumpT: 0.3, vol: 0.84, bpm: 123, sw: 0.12, pump: 0.12, rev: 0.09, echo: [3, 0.24], eq: [6, 500, 3, -6], cv: 1.3, lO: -12, kit: 'dur', mx: { h: 0.55, s: 0.4, d: 0.4, k: 0.55 }, cO: -12, drumset: { sS: 'clap', cS: 'cb', hS: 'hhcp', hOo: 'hho', hR: 1.1 }, // French touch in the style of Daft Punk / Stardust: a disco loop that never changes, the filter and the pump do everything
-        prog: ['F#m7 B7 EM7 C#m7', 'AM7 B7 G#m7 C#m7'], k: ['x...x...x...x...'], s: ['....c.......c...'], h: ['..o...o...o...o.', 'x.o.x.oxx.o.x.ox'],
-        b: ['bPick', '0 - - 0 - 12 - 0 - - 7 - 12 - 0 - | 0 - - 0 - 12 - 0 - 12 - 7 - 12 - 7', '0 - - - - - 0 - - - 12 - - - 7 -'], d: ['stringsSustained', 0], c: ['super', 'x..x..x.x..x.x..', 'x..x..x.x..x.x.x'],
-        l: ['voiceChopped', '14 - 14 . 17 - 14 . 21 - - - 17 - - - | 19 - 19 . 23 - 19 . 26 - - - 23 - - - | 16 - 16 . 19 - 16 . 24 - - - 23 - - - | 21 - 21 . 24 - 21 . 28 - - - 24 - - -'],
-        sec: { i: 'k0 c0', a: 'k0 h0 b1 c0', b: 'k0 s0 h1 b0 c0', c: 'k0 s0 h1 b0 l0', x: 'l0 d0', u: 'k0 h1 c0 roll', e: 'k0 s0 h1 b0 c1 P1' }, form: 'iabbcxucecbc' }),
-      // eurodance: four-on-the-floor kick, octave bass, stabbed piano, clap, chorus sung in unison; eighth-note hi-hat, no guitar
-      st({ name: 'EURO 95', fq: '95.0', genre: 'EURODANCE', scl: 'mineur', key: 57, vol: 1.83, bpm: 136, pump: 0.4, rev: 0.15, echo: [3, 0.18], eq: [-7, 2500, 3, 6], kit: 'k909', mx: { c: 0.8, l: 1, d: 0.6, s: 0.5, h: 0.35 }, fx: { l: { ec: 0.3, rv: 0.15 }, d: { ec: 0.35 } }, cO: -12, drumset: { cS: 'cp', sS: 'sd', hS: 'ch', hOo: 'oh' }, // the voice sings the chords in unison ("oh"): solo on the theme, it sounded out of tune; in the style of Corona / Culture Beat: four-on-the-floor kick, octave bass, syncopated stabbed house piano, sawtooth pad, gimmick in the mids
-        prog: ['Am F C G Am F C G', 'Dm F G Am'], k: ['x.......x...x...'], s: ['....c.......c...', '....c.......c..c'], h: ['..o.......o.....', 'xxoxxx.xxxoxxx.x'],
-        b: ['bOff', '0 - . 0 . . 12 . 0 - . 0 . . 12 .', '. . 0 - . . 0 - . . 0 - . . 0 -'], d: ['chorusPad', 0], c: ['pianoAc', 'x..x..x...x..x..', 'x.x..x..x.x..x..'],
-        l: ['ldEuro', '12 - - 12 - - 10 - 12 - - - 15 - 12 - | 8 - - 8 - - 7 - 8 - - - 12 - 10 - | 7 - - 7 - - 3 - 7 - - - 10 - 7 - | 10 - - - 7 - - - 5 - - - . - - - | 12 - - 12 - - 10 - 12 - - - 15 - 17 - | 15 - - - 12 - - - 8 - - - 12 - - - | 10 - - 10 - - 7 - 10 - - - 12 - 10 - | 7 - - - - - - - . - - - - - - -', '5 - - 8 - - 12 - 10 - - - 8 - 5 - | 8 - - 12 - - 15 - 12 - - - 10 - 8 - | 10 - - 14 - - 17 - 14 - - - 14 - 10 - | 12 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 d0 lo', a: 'k0 s0 h0 b1 d0', b: 'k0 s0 h1 b1 c0', c: 'k0 s1 b0 l0 d0', x: 'l1 d0 P1', u: 'k0 h1 b1 d0 roll P1', e: 'k0 s1 b0 l1 d0 P1' }, form: 'iabcxucceabc' }),
-      // space disco: disco drums (open hi-hat on the offbeat), octave bass, synth arpeggios and theme, strings; few pads
+    rome: [
+      track('gladius', 'GLADIVS 136', '92.3', 'WAR-DRUM BEAT', 136, 40),
+      track('arena-140', 'ARENA 140', '98.6', 'GLADIATOR ELECTRO', 140, 32),
+      track('circus-150', 'CIRCUS 150', '105.7', 'EUROBEAT', 150, 32),
     ],
-    canal: [
-      // G-funk: TR-808, heavy snare, sliding Moog bass, whistled theme with portamento, light hi-hat; few pads, no brass
-      st({ name: 'K-LOW', fq: '94.0', genre: 'G-FUNK', scl: 'mineur', borrows: 'D7', key: 55, sMin: 0.45, vol: 0.62, bpm: 104, sw: 0.1, pump: 0.9, rev: 0.12, echo: [3, 0.21], eq: [7, 450, -4, 3], cv: 1.25, lO: -12, kit: 'k808', mx: { h: 0.5 }, cO: -12, drumset: { sS: 'cp', cS: 'clap2', sR: 0.95, hS: 'shk2', hA: 'hhcp' }, // in the style of Dr. Dre / Warren G: laid-back, TR-808, snare up front, sliding round bass, portamento synth whistle
-        prog: ['Gm7 Gm7 Cm7 Cm7 Gm7 Gm7 EbM7 D7', 'EbM7 D7 Gm7 Gm7'], k: ['x......x..x.....', 'x..x...x..x...x.'], s: ['....x.......x...'], h: ['x.x.x.x.x.x.x.x.', 'x.x.x.xxx.x.x.o.'],
-        b: ['bMoog', '0 - - - - - 0 - - - 7 - 10 - 12 - | 0 - - - - - 0 - 12 - 10 - 7 - 5 3', '0 - - - - - - - 0 - - - - - 7 -'], d: ['warm', 0], c: ['rhodesSoft', '..x.......x..x..', 'x.......x.......'],
-        l: ['ldWhistle', '31 - - - - - 34 - 36 - - - 34 - 31 - | 29 - - - - - 27 - 31 - - - - - - - | 32 - - - - - 34 - 36 - - - 39 - 36 - | 34 - - - - - 32 - 29 - - - - - - - | 38 - - - - - 36 - 34 - - - 31 - 34 - | 36 - - - - - - - 31 - - - - - - - | 39 - - - - - 36 - 34 - - - 32 - 34 - | 35 - - - - - 38 - 41 - - - - - - -', '32 - - - 36 - - - 39 - - - 36 - - - | 31 - - - 35 - - - 38 - - - 41 - - - | 43 - - - - - 41 - 38 - - - 36 - - - | 34 - - - - - - - 31 - - - - - - -'],
-        sec: { i: 'h0 c1', a: 'k0 s0 h0 b1 c0', b: 'k0 s0 h1 b0 c0', c: 'k1 s0 b0 l0 d0', x: 'l1 d0 P1', e: 'k1 s0 h1 b0 l1 P1' }, form: 'iabccxecabcc' }),
+    mekong: [
+      track('synth-pop', 'PALMIERS 156', '98.1', 'SUNNY SYNTH-POP', 156, 36),
+      track('sampan-140', 'SAMPAN 140', '94.7', 'RIVER HOUSE', 140, 34),
+      track('rapids-154', 'RAPIDS 154', '101.3', 'HARD DANCE', 154, 32),
+    ],
+    berlin: [
+      track('overlord', 'OVERLORD 172', '94.4', 'BRASS DNB', 172, 52),
+      track('berlin', 'BERLIN 152', '88.4', 'RAVE TECHNO', 152, 48),
+      track('siren-154', 'SIREN 154', '101.9', 'HARD TECHNO', 154, 32),
+    ],
+    steam: [
+      // rally house: four-on-the-floor house kick, bouncing bass, Persian percussion (tambourine), theme on tar or santur, clap; open hi-hat on the offbeat
+      st({ name: 'KARAVAN 124', cO: -12, drumset: { sS: 'clap', cS: 'clap', hS: 'tmb', hOo: 'hho' }, fq: '122.0', vol: 1.78, genre: 'RALLY HOUSE', bpm: 124, scl: 'mineur', borrows: 'Bb E', key: 57, kit: 'k909', eq: [-3, 2000, 2, 3], rev: 0.15, echo: [3, 0.24], pump: 0.4, // rally house: four-on-the-floor kick, offbeat bass, stabbed piano, santur, theme on tar over the minor second (B flat) and the major dominant (E)
+        prog: ['Am Am Bb Am Am Am F E', 'F G Bb E'], k: [F4], s: [CP], h: [OFF, 'x.o.x.o.x.o.x.o.'],
+        b: ['bOff', '. . 0 - . . 0 - . . 0 - . . 0 -', '0 - . 0 . . 0 - . 0 . . 0 - 12 -'], d: ['warm', 0], c: ['pianoAc', 'x..x..x...x..x..'], a: ['santour', '0.1.2.4.2.1.0.1.'],
+        l: ['ldTar', '12 - - - 15 - 14 - 12 - - - 7 - - - | 10 - - - 7 - 5 - 7 - - - - - - - | 13 - - - 12 - 10 - 8 - - - 5 - - - | 12 - - - - - - - . - - - - - - - | 19 - - - 17 - 15 - 17 - - - 19 - - - | 22 - - - 19 - 17 - 15 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 19 - - - 14 - - - 11 - - - 7 - - -',
+          '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 25 - - - 22 - - - 20 - - - 17 - - - | 19 - - - - - - - 23 - - - - - - -'],
+        sec: { i: 'h0 a0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 a0', c: 'k0 s0 b1 l0 d', x: 'a0 l1 d P1', u: 'k0 h0 b0 roll P1', e: 'k0 s0 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
+      track('rails-146', 'RAILS 146', '98.4', 'RAILROAD TECHNO', 146, 32),
+      track('himalaya-157', 'HIMALAYA 157', '103.6', 'EUROBEAT', 157, 40),
+    ],
+    roomba: [
       // electro-funk: TR-808 (kick, clap, cowbell), funk synth bass, vocoder or talkbox, few keyboards; no continuous hi-hat, no pad
       st({ name: '808 BOULEVARD', drumset: { sS: 'sd', sR: 1.2, hS: 'ch', hR: 1.15, hOo: 'oh' }, fq: '102.9', vol: 0.55, genre: 'ELECTRO-FUNK', bpm: 122, cv: 1.9, scl: 'mineur', key: 62, kit: 'k808', eq: [-2, 2800, 0, 4], rev: 0.05, lO: -12, lV: 2.2, echo: [2, 0.18], pump: 1, sw: 0.06, mx: { h: 0.4, k: 1.25 }, // in the chorus, the bass stays on its verse line, with a round timbre (its melodic line in pulses sounded like a shrill second theme); electro-square theme, simple and clean (neither the talkbox nor the gliding synth worked), in the mids (C4 to A4; higher, it was too shrill), in call and response; hi-hats at -8 dB, rumbling 808 kick, 808 cowbell and swing for the groove; in the style of Egyptian Lover / Zapp: dry, syncopated TR-808, cowbell, sequenced bass, vocoder voice, talkbox
-        prog: ['Dm Dm Dm Dm Dm Dm C C', 'Bb Bb C C'], k: ['x..x..x...x.x...', 'x..x..x..xx.x..x', 'x.....x...x.....', 'x..x......x..x..'], s: [CP, '....c..c....c.c.'], h: ['xxXxxxXxxxXxxxox', 'x.x.x.x.x.x.x.o.'], p: ['..c...c...c..c..', 'c..c..c..c..c.c.'], 
+        prog: ['Dm Dm Dm Dm Dm Dm C C', 'Bb Bb C C'], k: ['x..x..x...x.x...', 'x..x..x..xx.x..x', 'x.....x...x.....', 'x..x......x..x..'], s: [CP, '....c..c....c.c.'], h: ['xxXxxxXxxxXxxxox', 'x.x.x.x.x.x.x.o.'], p: ['..c...c...c..c..', 'c..c..c..c..c.c.'],
         b: ['bMoog', '0 - 0 - 12 - 0 - 0 - 0 12 - 0 10 -'], aO: -12, a: ['arpRound', '0.2.1.2.0.2.1.3.', '0120012001200120'],
         l: ['ldElectro', '12 - - 12 - - 15 - - - 12 - - - . - | 10 - - - 12 - - - . - - - . - - - | 12 - - 12 - - 15 - - - 17 - - - . - | 19 - - - 17 - - - 15 - - - . - - - | 12 - - 12 - - 15 - - - 12 - - - . - | 10 - - - 12 - - - 15 - - - 17 - - - | 19 - - - - - 17 - 14 - - - - - - - | 12 - - - 10 - - - . - - - - - - -',
           '15 - - - 17 - - - 15 - - - 12 - - - | 10 - - - - - - - . - - - 8 - 10 - | 12 - - - 14 - - - 17 - - - 14 - - - | 12 - - - - - - - . - - - - - - -'],
         sec: { i: 'k2 h1 a0', a: 'k0 s0 h1 b0 a0', b: 'k3 s0 b0 a0 p0', c: 'k1 s1 h1 b0 l0', x: 'h1 l1 P1', u: 'k0 h0 b0 a1 roll P1', e: 'k1 s1 b0 l1 P1 p1' }, form: 'iabcbxucecbc' }),
-      // desert rock: repetitive guitar riff, round bass, heavy slow played drums, twang guitar; no synth, no clap, no pad
-      st({ name: 'HIGH DESERT', drumset: { sS: 'sn1', sR: 0.85, hS: 'hhc', hOo: 'hhl', hR: 0.9 }, fq: '66.6', vol: 0.71, genre: 'ROCK DU DESERT', bpm: 104, sw: 0.1, cv: 1.1, scl: 'mineur', borrows: 'G', key: 48, kit: 'rock', eq: [-4, 1500, 3, 1], rev: 0.21, echo: [3, 0.21], pump: 1, fz: 0.2, mx: { h: 0.7 }, // desert rock, between western and Tuareg blues: round, slightly swung drums, bass with a pick, clean plucked guitar, theme on twang guitar in the echo, C minor chord with a major dominant (G); overdriven guitar only in the chorus, barely pushed
-        prog: ['Cm Cm Ab G Cm Cm Bb G', 'Fm Ab Bb G'], k: ['x.....x.x.....x.', 'x..x..x...x..x..'], s: ['....x..g....x..g', '....x..g....x.gx'], h: ['x.x.x.x.x.x.x.o.', 'r.r.r.r.r.r.r.r.'], 
-        b: ['bassFingerS', '0 - - 0 - - 7 - 0 - - 0 - 3 - 5 | 0 - - 0 - - 7 - 10 - - 7 - 5 - 3', '0 - - - - - 0 - 7 - - - 0 - - -'], c: ['gtSat', 'x..x..x...x.x...', 'x.....x.x.......'], cO: -12, 
-        l: ['ldGuitar', '19 - - - 17 - - - 14 - - - . - - - | 12 - - - - - - - . - 15 - 17 - 19 - | 20 - - - 19 - 17 - 15 - - - 12 - - - | 14 - - - 11 - - - 7 - - - . - - - | 19 - - - 22 - - - 24 - - - . - - - | 15 - - - - - 14 - 12 - - - . - - - | 17 - - - 14 - - - - - 17 - 22 - - - | 23 - - - - - - - 19 - - - - - - -',
-          '24 - - - 20 - - - 17 - - - 20 - - - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - - 22 - - - 17 - - - 22 - 26 - | 23 - - - - - - - 26 - - - . - - -'],
-        sec: { i: 'b1 c1 lo', a: 'k0 s0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s1 h1 b0 l0', x: 'h1 b1 l1 P1', e: 'k1 s1 h1 b0 l1 P1', q: 'k0 s0 h1 b0 c0' }, form: 'iabcqxecabcc' }),
+      track('chase-140', 'CHASE 140', '97.3', 'CAR CHASE FUNK', 140, 36),
+      track('shag-133', 'SHAG 133', '90.7', 'FILTER DISCO', 133, 40),
     ],
-    stade: [
-      // stadium hard rock: drums played in their room (open hi-hat and ride), overdriven guitars in riffs, simple bass, keyboards in the chorus; no clap, no 808
-      st({ name: 'ARENA ROCK FM', gO: -12, drumset: { sS: 'sn3', sR: 0.92, hS: 'hhc', hOo: 'hho' }, fq: '105.5', vol: 0.62, genre: 'HARD ROCK', bpm: 140, scl: 'mineur', bBy: [0, 3, 5, 7, 10, -2], key: 52, kit: 'rock', eq: [3, 500, 3, -5], lO: -12, lV: 1.6, rev: 0.21, echo: [3, 0.24], pump: 1, // stadium rock: power chords, drums in their room, theme on 80s-style synth brass (the overdriven guitar did not fit), chords set back. Low register: theme an octave lower, upper mids pulled back (it was shouting)
-        prog: ['E5 E5 G5 A5 E5 E5 C5 D5', 'C5 D5 E5 E5'], k: ['x.....x.x.....x.', 'x..x..x.x..x..x.', 'x...x...x...x...'], s: [SN, '....x.......x.xx'], h: ['x...x...x...x...', 'o.......o.......', 'r...r...r...r...'], 
-        b: ['bPick', '0 - 0 - 0 - 0 - 0 - 0 - 0 - 3 5', '0 0 0 0 0 0 0 0 0 0 0 0 7 7 10 10'], c: ['gtSat', 'x..x..x...x.x...', 'x.......x.......'], fz: 0.15, mx: { c: 0.7, h: 0.5 }, toneFlt: { c: 0.4 }, g: ['gtrMute', 'x.x.x.x.x.x.x.x.'],
-        l: ['ldGtr', '19 - - - - - - - 22 - - - 19 - - - | 17 - - - - - - - . - - - - - - - | 19 - - - - - - - 22 - - - 26 - - - | 24 - - - - - - - . - - - - - - - | 19 - - - - - - - 22 - - - 19 - - - | 17 - - - - - - - 15 - - - - - - - | 20 - - - - - - - 19 - - - 15 - - - | 17 - - - - - - - . - - - - - - -',
-          '20 - - - - - - - 24 - - - - - - - | 22 - - - - - - - 17 - - - - - - - | 19 - - - - - - - 22 - - - 24 - - - | 24 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 g0', a: 'k0 s0 b0 g0', b: 'k0 s0 b0 c0', c: 'k1 s1 h1 b0 l0', x: 'h2 b1 l1 P1', e: 'k1 s1 h1 b1 l1 P1', q: 'k2 s0 b1 c1' }, form: 'iabcqxecabcc' }),
-      // funk fanfare: bass (sousaphone), marching snare, bass drum, brass in riffs and responses; few keyboards, no pad or continuous hi-hat
-      st({ name: 'TRIBUNE NORD', gO: -12, drumset: { sS: 'rim', sR: 1.1, sG: 'sn2g', hS: 'tmb' }, fq: '91.9', vol: 1.98, genre: 'FANFARE FUNK', bpm: 108, scl: 'mineur', borrows: 'D', sw: 0.12, key: 55, kit: 'acous', eq: [3, 900, 2, -2], rev: 0.18, echo: [3, 0.24], pump: 1, lO: -12, lV: 0.22, mx: {  }, // theme and brass an octave lower; the theme is played by the pad's organ, whose level (0.9) is that of an accompaniment: lV brings it back to that of a theme // the rink organ and the fans' fanfare: organ, stabbed brass, clavinet, bell and tambourine
-        prog: ['Gm Gm Cm D Gm Gm Eb D', 'Cm D Gm Gm'], k: ['x..x..x...x..x..', 'x.....x..xx.....'], s: ['....x..g.g..x..g', '....x..g....x.xx'], h: ['x.x.x.x.x.x.x.o.', 'b.x.x.b.x.x.b.x.'], 
-        b: ['bSlap', '0 - - 0 - 12 - 0 - - 7 - 12 - 0 - | 0 - - 0 - 12 - 0 - 12 - 7 - 12 - 7', '0 - - - - - 0 - - - 12 - - - 7 -'], d: ['organ', 0], g: ['kbd', '..x..x.x..x..x.x'],
-        l: ['trompetteLd', '19 - - 22 - - 19 - 17 - 19 - - - . - | 19 - - 22 - - 24 - 26 - - - 22 - - - | 24 - - 27 - - 24 - 22 - 24 - - - . - | 26 - - 23 - - 19 - 14 - - - 19 - - - | 31 - - 34 - - 31 - 29 - 31 - - - . - | 31 - - 29 - - 26 - 22 - - - 26 - - - | 27 - - 31 - - 27 - 27 - 27 - - - . - | 31 - - 26 - - 23 - 19 - - - - - - -',
-          '24 - 27 - 31 - 27 - 24 - 27 - 31 - - - | 26 - 31 - 35 - 31 - 26 - 31 - 35 - - - | 31 - - 26 - - 22 - 26 - - - 31 - - - | 34 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h1 d', a: 'k0 s0 h0 b1 g0', b: 'k0 s0 b0 d', c: 'k1 s1 h1 b0 l0', x: 'l1 d P1', e: 'k1 s1 h1 b0 l1 P1' }, form: 'iabccxecabcc' }),
-      // happy hardcore: four-on-the-floor kick at 170, hammered piano, clap, offbeat bass, sawtooth theme, choir; open hi-hat on the offbeat
-      st({ name: 'KOP 170', mx: { s: 0.6 }, drumset: { sS: 'clap', cS: 'clap', hF: 9800, hD: 0.03 }, fq: '170', vol: 1.41, genre: 'HAPPY HARDCORE', bpm: 170, scl: 'majeur', key: 60, kit: 'k909', eq: [-6, 3200, 2, 5], rev: 0.15, echo: [3, 0.21], pump: 0.3, lO: -24, // sawtooth theme two octaves lower than written (E4 to E5: it was climbing to E7), the voice sings the chords in unison (solo it sounded out of tune), highs less pushed; four-on-the-floor kick, offbeat bass, stabbed piano, major theme that the whole bend picks up
-        prog: ['C G Am F C G F G', 'F G Am Am'], k: [F4], s: [CP, '....c.......c.cc'], h: [OFF, 'x.o.x.o.x.o.x.o.'],
-        b: ['bOff', '. . 0 - . . 0 - . . 0 - . . 0 -', '. 0 0 0 . 0 0 0 . 0 0 0 . 0 0 0'], d: ['chorusPad', 0], 
-        l: ['ldSaw', '28 - - - 31 - 28 - 24 - - - 28 - - - | 26 - - - 31 - 26 - 23 - - - 26 - - - | 24 - - - 28 - 24 - 21 - - - 24 - - - | 24 - - - 29 - 24 - 21 - - - . - - - | 28 - - - 31 - 36 - 31 - - - 28 - - - | 26 - - - 31 - 35 - 31 - - - 26 - - - | 29 - - - 33 - 29 - 24 - - - 29 - - - | 31 - - - 35 - - - 38 - - - - - - -',
-          '29 - - - - - - - 28 - - - - - - - | 31 - - - - - - - 29 - - - - - - - | 33 - - - - - - - 31 - - - - - - - | 33 - - - - - - - . - - - - - - -'],
-        sec: { i: 'd lo', a: 'k0 h0 b0 d', b: 'k0 s0 h1 b0 d', c: 'k0 s1 b1 l0 d', x: 'l1 d P1', u: 'k0 h1 b0 d roll P1', e: 'k0 s1 h0 b1 l1 P1' }, form: 'iabcxucceabc' }),
+    dante: [
+      track('rock', 'MAGMA 150', '99.9', 'STONER ROCK', 150, 40),
+      track('inferno-153', 'INFERNO 153', '66.6', 'INFERNAL SYMPHONY', 153, 40),
+      track('abyss-158', 'ABYSS 158', '91.3', 'HORROR SYNTH', 158, 32),
     ],
-    givre: [
+    london: [
       // cold wave: dry drum machine, pick-played eighth-note bass up front, muted arpeggio, theme on the electric piano; no pad, nothing held behind, no clap, discreet hi-hat. The theme stays in the octave of a low voice (A3 to A4) and nothing doubles it above:
       // one sighing motif (a long note, a small fall, a step back up) carried from chord to chord, then a repeated-note answer
       st({ name: 'RADIO VERGLAS', mx: { s: 0.7, h: 0.7, a: 0.8 }, pan: { l: 0 }, lV: 0.11, aO: -12, toneFlt: { a: -0.25 }, drumset: { sS: 'sn3', sR: 0.95, hF: 7000 }, fq: '88.1', vol: 1.8, genre: 'COLD WAVE', bpm: 132, scl: 'mineur', key: 57, kit: 'lin', eq: [-2, 700, 1, 0], rev: 0.1, echo: [3, 0.15], pump: 0.9,
@@ -896,222 +671,10 @@
         l: ['rhodesSoft', '7 - - - - - 3 - 5 - - - 7 - - - | 5 - - - - - 3 - 0 - - - . - - - | 7 - - - - - 3 - 5 - - - 10 - - - | 7 - - - - - 5 - 2 - - - . - - - | 7 - - - - - 3 - 5 - - - 12 - - - | 12 - - - - - 10 - 8 - - - 3 - - - | 5 - - - - - 8 - 7 - - - 5 - - - | 7 - - - - - - - . - - - . - - -',
           '3 - - 3 3 - 5 - 3 - - - 0 - - - | 2 - - 2 2 - 5 - 7 - - - 5 - - - | 7 - - 7 7 - 5 - 3 - - - 0 - - - | 0 - - - - - - - . - - - . - - -'],
         sec: { i: 'b0 a0 lo', a: 'k0 s0 h0 b0 a0', b: 'k0 s0 h0 b0', c: 'k1 s0 h0 b1 l0', x: 'b0 a0 l1 P1', u: 'k1 h0 b1 roll P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // dub techno: muffled four-on-the-floor kick, offbeat hi-hat, block chord drowned in echo, discreet bass, hiss; no theme, no clap
-      st({ name: 'POLAIRE 118', cO: -12, drumset: { sS: 'rim', sR: 0.8, hS: 'shk2', hR: 0.9 }, fq: '118', vol: 3.47, genre: 'DUB TECHNO', bpm: 118, scl: 'mineur', sw: 0.06, key: 62, kit: 'k909', eq: [1, 700, 0, -1], rev: 0.27, echo: [3, 0.36], pump: 0.5, mx: { h: 0.65 }, // a minor block chord that the echo repeats until it dies out, round bass, shaker: no theme, the road deserted before dawn
-        prog: ['Dm7 Dm7 Gm7 Gm7 Dm7 Dm7 BbM7 Am7', 'Gm7 Am7 Dm7 Dm7'], k: [F4, 'x...x...x...x..x'], s: ['....r.......r...', CP], h: [OFF, 'x.oxx.oxx.oxx.ox'], 
-        b: ['bSeq', '0 - - - - - 0 - - - 0 - - - 7 -', '0 - - 0 - - 0 - - 0 - - 12 - 7 -'], c: ['stabM7', 'x.....x.........', '..x...x...x...x.'], 
-        sec: { i: 'k0 c0 lo', a: 'k0 h0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h0 b1 c1', x: 'c0 P1', u: 'k0 h0 b0 c1 roll P1', e: 'k1 s0 h1 b0 c1 P1' }, form: 'iabcbxucecbc' }),
-      // 80s synth-pop: LinnDrum, snare with reverb, eighth-note synth bass, keyboards, sawtooth chorus; eighth-note hi-hat, little guitar
-      st({ name: 'REFUGE FM', lO: -12, drumset: { sS: 'sd', sR: 0.9, cS: 'cp', hS: 'ch', hOo: 'oh' }, fq: '94.4', vol: 1.11, genre: 'SYNTH-POP', bpm: 120, scl: 'majeur', key: 60, kit: 'lin', eq: [2, 1800, 2, 6], rev: 0.18, echo: [3, 0.18], pump: 0.7, // major and warm: round bass, electric piano, strings, sawtooth chorus; the refuge's stove, at the top of the pass
-        prog: ['C G Am F C G F G', 'F G Em Am'], k: [F4, 'x...x...x..xx...'], s: [SN, CP], h: [OFF, 'x.x.x.x.x.x.x.o.'], 
-        b: ['bMoog', '0 - 0 - 12 - 0 - 0 - 0 - 12 - 7 -', '0 0 12 0 0 12 0 12 0 0 12 0 7 12 0 12'], d: ['stringsSustained', 0], c: ['pianoAc', '..x...x..x....x.', 'x.......x.......'], cO: -12, mx: { c: 0.7 }, 
-        l: ['ldSaw', '16 - - - 19 - - - 24 - - - 19 - - - | 14 - - - 19 - - - 23 - - - 19 - - - | 12 - - - 16 - - - 21 - - - 16 - - - | 17 - - - 21 - - - 24 - - - - - - - | 28 - - - 24 - - - 19 - - - 16 - - - | 26 - - - 23 - - - 19 - - - 14 - - - | 21 - - - 24 - - - 29 - - - 24 - - - | 26 - - - - - - - 31 - - - - - - -',
-          '24 - 28 - 31 - 28 - 24 - 28 - 31 - - - | 26 - 31 - 35 - 31 - 26 - 31 - 35 - - - | 28 - - - 23 - - - 19 - - - 23 - - - | 24 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 d lo', a: 'k0 s0 b0 c0', b: 'k0 s0 h1 b0 c0', c: 'k1 s1 h1 b1 l0', x: 'l1 P1', u: 'k0 h1 b0 roll P1', e: 'k1 s1 h1 b1 l1 P1' }, form: 'iabcxuceabcc' }),
+      track('smoke-137', 'SMOKE 137', '89.5', 'STEAM BIG BEAT', 137, 40),
+      track('fog-170', 'FOG 170', '102.7', 'GOTHIC JUNGLE', 170, 52),
     ],
-    terre: [
-      // punk rock: overdriven guitars, eighth-note bass, fast drums (snare, eighth-note hi-hat); no keyboards, no pad, no clap
-      st({ name: 'RADIO CAILLOU', gO: -12, drumset: { sS: 'sn1', sR: 1.05, hS: 'hhc', hOo: 'hhl' }, fq: '88.8', vol: 0.66, genre: 'PUNK ROCK', bpm: 176, scl: 'majeur', key: 57, kit: 'rock', eq: [-2, 1500, 2, 0], rev: 0.12, echo: [3, 0.24], pump: 1, lO: -24, mx: { c: 0.5, g: 0.3, h: 0.75 }, // theme two octaves lower than written, on slightly overdriven, dark guitar (the fuzz guitar whistled), chords set back // three power chords in major, straight ahead, drums flat out: the crowd's radio
-        prog: ['A5 A5 D5 E5 A5 F#5 D5 E5', 'D5 E5 F#5 E5'], k: ['x.....x.x.....x.', 'x..x..x.x..x..x.', 'x.x.x.x.x.x.x.x.'], s: [SN, '....x.......x.xx'], h: ['X.X.X.X.X.X.X.o.', 'r.r.r.r.r.r.r.r.'],
-        b: ['bPick', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 7', '0 - 0 - 0 - 0 - 0 - 0 - 7 - 12 -'], c: ['gtSat', 'x.x.x.x.x.x.x.x.', 'x.....x.....x...'], cO: -12, g: ['gtrMute', 'x.xxx.xxx.xxx.xx'],
-        l: ['ldCrunch', '28 - - - 26 - 24 - 26 - - - 31 - - - | 28 - - - - - 26 - 28 - - - 24 - - - | 28 - - - 26 - 24 - 26 - - - 33 - - - | 31 - - - 28 - - - 26 - - - . - - -',
-          '36 - 36 - 33 - 31 - 33 - - - 31 - - - | 33 - 31 - 29 - 28 - 29 - - - 28 - - - | 31 - 33 - 35 - 36 - 38 - - - 36 - - - | 40 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 g0', a: 'k0 s0 h0 b0 g0', b: 'k1 s0 h0 b0 c1', c: 'k2 s1 h0 b0 l0', x: 'h1 b1 l1 P1', e: 'k2 s1 h0 b1 l1 P1', q: 'k1 s0 h1 b1 c1' }, form: 'iabcqxecabcc' }),
-      // ska: offbeat guitar (skank) under the whole track, organ, walking bass, brass, played drums; discreet hi-hat, no pad or clap
-      st({ name: 'SKA DES PINS', cO: -12, drumset: { sS: 'sn2', sR: 1.12, sG: 'xs', hS: 'hhcp', hOo: 'hhl' }, fq: '93.3', vol: 1, genre: 'SKA', bpm: 150, scl: 'mineur', key: 62, kit: 'acous', lO: -12, lV: 0.85, mx: { h: 0.5 }, eq: [2, 1000, 5, 1], rev: 0.15, echo: [3, 0.24], pump: 1, // saxophone an octave lower (it was shouting); offbeat guitar, organ, brass riff and saxophone: the village dance on a rally evening
-        prog: ['Dm Gm C F Dm Gm Bb C', 'Bb C Dm Dm'], k: ['x.......x.......', 'x.....x.x.....x.'], s: [SN, '....x..g....x.xx'], h: [OFF, 'x.x.x.x.x.x.x.o.'], 
-        b: ['bSlap', '0 - - 0 - - 7 - 0 - - 0 - 7 12 -', '0 - 0 - 7 - 7 - 12 - 12 - 7 - 7 -'], d: ['organ', 0], c: ['gtCleanLd', '..x...x...x...x.', '..xx..xx..xx..xx'], 
-        l: ['saxTenorLd', '24 - . 24 - . 27 - 26 - 24 - 22 - - - | 22 - . 22 - . 26 - 24 - 22 - 19 - - - | 19 - . 22 - . 24 - 26 - - - 24 - - - | 24 - - - 19 - - - 17 - - - . - - - | 24 - . 24 - . 27 - 29 - 27 - 26 - - - | 26 - . 26 - . 29 - 31 - 29 - 26 - - - | 29 - . 27 - . 27 - 24 - - - 22 - - - | 24 - - - 26 - - - 24 - - - - - - -',
-          '29 - - 27 - - 24 - 27 - - - 29 - - - | 31 - - 29 - - 26 - 29 - - - 31 - - - | 34 - - 31 - - 29 - 26 - - - 29 - - - | 26 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 c0', c: 'k1 s1 b0 c0 l0', x: 'l1 d P1', e: 'k1 s1 b1 c0 l1 P1' }, form: 'iabccxecabcc' }),
-      // gypsy rumba: nylon-string guitars strummed (ventilador), palmas, bongos or güiro, simple bass, voice; no full drum kit, no synth, no pad
-      st({ name: 'GARRIGUE FM', mx: { s: 0.55 }, drumset: { sS: 'clap', cS: 'clap2', hS: 'shk' }, fq: '101.5', vol: 1.68, genre: 'RUMBA GITANE', bpm: 112, sw: 0.04, scl: 'mineur', borrows: 'E', key: 57, kit: 'acous', eq: [0, 2000, 1, 0], rev: 0.18, echo: [3, 0.15], pump: 1, cO: -12, // gypsy rumba, evening in the scrubland: nylon-string guitar plucked, palmas, round bass, theme on guitar over the Andalusian cadence (A minor, G, F, E major)
-        prog: ['Am G F E Am G F E', 'Dm Am F E'], k: ['x.....x...x.....', 'x.....x.x.....x.'], s: ['....c.......c...', '....c..c....c..c'], h: ['x.x.x.x.x.x.x.x.'],
-        b: ['bString', '0 - - 0 - - 7 - 0 - - 0 - - 7 -', '0 - - - 7 - - - 0 - - - 7 - 5 -'], c: ['gtrNylon', 'x..x..x.x..x..x.', 'x.......x.......'],
-        l: ['ldNylon', '12 - - - 15 - 14 - 12 - - - 10 - 12 - | 14 - - - 12 - 10 - - - - - . - - - | 12 - - - 10 - 8 - - - 7 - 8 - 10 - | 11 - - - - - 14 - 11 - - - 7 - - - | 12 - - - 15 - 17 - 19 - - - 17 - 15 - | 14 - - - 17 - 14 - 10 - - - . - - - | 15 - - - 12 - 10 - 8 - - - 7 - 8 - | 11 - - - 7 - - - - - - - . - - -',
-          '17 - - - 15 - 14 - 17 - - - . - - - | 15 - - - 14 - 12 - 15 - - - . - - - | 12 - - - 10 - 8 - 12 - - - 10 - 8 - | 7 - - - - - - - . - - - - - - -'],
-        sec: { i: 'c1 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s1 h0 b1 c0', c: 'k1 s0 b0 c1 l0', x: 'c1 l1 P1', u: 'k0 h0 b1 c0 roll P1', e: 'k1 s1 b0 c1 l1 P1' }, form: 'iabcxucceabc' }),
-
-    ],
-    // dam: the car radio of a 1974 state saloon, on the OIRT band (66 to 74 MHz). Levels (vol) not measured in listen.html: to be set
-    barrage: [
-      themes.barrage,
-      // krautrock motorik: hypnotic straight drums (eighth-note hi-hat, snare on 2 and 4), repetitive bass, guitar or looping sequence; no clap or break
-      st({ name: 'ORBITA 66', gO: -12, aO: -12, drumset: { sS: 'sn1', sR: 0.95, sG: 'sn1g', hS: 'hhcp', hA: 'hhc' }, fq: '66.4', vol: 1.57, genre: 'KRAUTROCK', bpm: 138, scl: 'mineur', key: 52, kit: 'acous', eq: [0, 1500, 2, 2], rev: 0.2, echo: [3, 0.3], pump: 1, // motorik: straight drums, pick bass on one note, looping sequence, clean guitar on the offbeat; no theme
-        prog: ['Em Em C D', 'Am C D Em'], k: ['x...x...x...x...', 'x...x...x..xx...'], s: [SN], h: ['x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx'],
-        b: ['bPick', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0', '0 0 12 0 0 0 12 0 0 0 12 0 7 0 12 0'], d: ['warm', 0], a: ['seqArp', '0.1.2.4.0.1.2.4.', '0124012401240124'], g: ['gtCleanLd', '..x...x...x...x.'],
-        sec: { i: 'a0 lo', a: 'k0 h0 b0 a0', b: 'k0 h0 b0 a0 d', c: 'k1 s0 h0 b1 a1', x: 'a0 d P1', u: 'k0 h0 b0 a1 roll P1', e: 'k1 s0 h1 b1 g0 P1' }, form: 'iabcxuceabcc' }),
-      // 70s jazz-funk: syncopated played drums, funky bass, electric piano or clavinet, brass; no drum machine or clap, rare pads
-      st({ name: 'TURBINA 3', drumset: { sS: 'sn3', sR: 1.08, sG: 'sn2g', hS: 'hhc', hOo: 'hhl' }, fq: '72.1', vol: 0.79, genre: 'JAZZ-FUNK', bpm: 104, scl: 'mineur', sw: 0.1, key: 50, kit: 'brk', eq: [3, 900, 2, -1], rev: 0.17, echo: [3, 0.22], pump: 1, cO: -12, // conservatory jazz-funk: breakbeat, round bass, electric piano in seventh chords, strings; no theme
-        prog: ['Dm7 Gm7 Dm7 Am7', 'BbM7 C7 Dm7 Dm7'], k: ['x..x......x.....', 'x..x...x..x..x..'], s: ['....x..g.g..x..g'], h: ['x.x.x.x.x.x.x.o.', 'r.r.r.rrr.r.r.rr'],
-        b: ['bassFingerS', '0 - - 0 - 12 - - 7 - - 0 - 12 7 -', '0 - 7 - 12 - 7 - 0 - 7 - 12 - 7 -'], c: ['rhodesSoft', '..x..x....x..x..', 'x.....x...x.....'], d: ['stringsSustained', 0],
-        sec: { i: 'c1 lo', a: 'k0 s0 h0 b0 c0', b: 'k1 s0 b0 c0 d', c: 'k1 s0 h1 b1 c0', x: 'c1 d P1', u: 'k0 h1 b0 c1 roll P1', e: 'k1 s0 h1 b1 c0 P1' }, form: 'iabcxuceabcc' }),
-    ],
-    chapada: [ // Chapada in the morning: three stations sketched for V1 (vol to be set by measurement in listen.html), original compositions, themes on the chord notes
-      track('latin-rock', 'FUEGO 128', '101.8', 'LATIN ROCK', 128, 36),
-      themes.chapada,
-      // bossa nova: nylon guitar in batida, simple double bass, brushes or snare rim, flute; no thick pad, no clap, no loud hi-hat
-      st({ name: 'CAFÉ BOSSA', lO: -12, cO: -12, drumset: { sS: 'xs', sR: 1.05, hS: 'shk', hA: 'shk2' }, fq: '102.3', vol: 0.84, genre: 'BOSSA NOVA', bpm: 132, scl: 'majeur', key: 62, kit: 'acous', eq: [0, 1200, 1, -1], rev: 0.18, echo: [3, 0.18], pump: 1, // guitare de nylon, cercle de caisse claire, contrebasse, cordes
-        prog: ['DM7 Em7 F#m7 GM7 DM7 Bm7 Em7 A7', 'GM7 F#m7 Em7 A7'], k: ['x..x....x..x....'], s: ['r..r..r...r..r..'], h: ['x.x.x.x.x.x.x.x.'],
-        b: ['bString', '0 - - 7 - - - - 0 - - 7 - - - -', '0 - - - 7 - - - 12 - - - 7 - - -'], d: ['stringsSustained', 0], c: ['gtrNylon', 'x..x..x...x..x..', 'x.....x...x.....'],
-        l: ['fluteLd', '16 - - - 19 - 16 - - - 23 - - - . - | 17 - - - 21 - 17 - - - 24 - - - . - | 19 - - - 23 - 19 - - - 26 - - - . - | 21 - - - 24 - - - 28 - - - 24 - - - | 23 - - - 19 - - - 16 - - - 12 - - - | 24 - - - 21 - - - 28 - - - . - - - | 21 - - - 17 - - - 14 - - - 17 - - - | 19 - - - - - - - . - - - - - - -',
-          '28 - - - 24 - - - 21 - - - 17 - - - | 26 - - - 23 - - - 19 - - - . - - - | 24 - - - 21 - - - 17 - - - 14 - - - | 23 - - - - - - - . - - - - - - -'],
-        sec: { i: 'h0 c0', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 b1 c1 d', c: 'k0 s0 b0 c0 l0', x: 'c1 l1 d P1', e: 'k0 s0 b1 c0 l1 P1' }, form: 'iabccxecabcc' }),
-    ],
-    // route royale: late-90s rally music (breakbeat, house, techno) with santur and tar; borrowed minor second (E flat over D, B flat over A), like the hijaz mode.
-    // Original compositions: tempo, key and grooves taken from the user's references (separated with demucs), themes written here. Levels (vol) set by measurement in listen.html (to about -21 dB RMS, like the earth and the canal)
-    perse: [
-      // 90s breakbeat: chopped sampled break, low bass or Reese, stabs or arpeggio; no four-on-the-floor kick, no dense pad, no clap
-      st({ name: 'ROUTE 129', aO: -12, drumset: { sS: 'sn3', sR: 1.1, hS: 'tmb', hA: 'hhc' }, fq: '99.2', vol: 1.32, genre: 'BREAKBEAT', bpm: 129, sw: 0.04, scl: 'mineur', borrows: 'Eb D', key: 50, kit: 'brk', eq: [-4, 1600, 3, 4], rev: 0.18, echo: [3, 0.27], pump: 0.5, // in the style of late-90s rally game menus: broken kick, drone bass on the tonic, wide pad, santur arpeggio, rare theme on tar
-        prog: ['Dm Dm Eb Dm Dm Dm Bb C', 'Bb C Eb D'], k: ['x..xx...x.x.x...', 'x..x...x..x..x..'], s: ['....x..g.g..x..g', '....x.......x.gg'], h: ['x.x.x.xxx.x.x.x.', 'x.xxx.x.x.xxx.o.'],
-        b: ['bReese', '0 - - - . . 0 - 0 - - - . . 7 -', '0 - - 0 - - 12 - 0 - - 0 - 7 12 -'], d: ['glass', 0], a: ['santour', '0.2.4.2.0.2.4.2.', '0124012401240124'],
-        l: ['ldTar', '12 - - - . . 15 - 14 - - - 12 - - - | 17 - - - 15 - 14 - 12 - - - . - - - | 13 - - - 12 - - - 10 - 12 - 13 - - - | 12 - - - - - - - . - - - - - - - | 19 - - - 17 - 15 - 17 - - - 19 - - - | 22 - - - 19 - 17 - 15 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 17 - - - 14 - - - 12 - - - 10 - - -',
-          '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 25 - - - 22 - - - 20 - - - 15 - - - | 24 - - - - - - - 16 - - - - - - -'],
-        sec: { i: 'h0 d a0 lo', a: 'k0 s0 h0 b0 d', b: 'k0 s0 h0 b0 a0', c: 'k1 s1 h0 b1 l0', x: 'a0 l1 P1', u: 'k0 h1 b0 roll P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // rally house: four-on-the-floor house kick, bouncing bass, Persian percussion (tambourine), theme on tar or santur, clap; open hi-hat on the offbeat
-      st({ name: 'KARAVAN 124', cO: -12, drumset: { sS: 'clap', cS: 'clap', hS: 'tmb', hOo: 'hho' }, fq: '122.0', vol: 1.78, genre: 'RALLY HOUSE', bpm: 124, scl: 'mineur', borrows: 'Bb E', key: 57, kit: 'k909', eq: [-3, 2000, 2, 3], rev: 0.15, echo: [3, 0.24], pump: 0.4, // rally house: four-on-the-floor kick, offbeat bass, stabbed piano, santur, theme on tar over the minor second (B flat) and the major dominant (E)
-        prog: ['Am Am Bb Am Am Am F E', 'F G Bb E'], k: [F4], s: [CP], h: [OFF, 'x.o.x.o.x.o.x.o.'],
-        b: ['bOff', '. . 0 - . . 0 - . . 0 - . . 0 -', '0 - . 0 . . 0 - . 0 . . 0 - 12 -'], d: ['warm', 0], c: ['pianoAc', 'x..x..x...x..x..'], a: ['santour', '0.1.2.4.2.1.0.1.'],
-        l: ['ldTar', '12 - - - 15 - 14 - 12 - - - 7 - - - | 10 - - - 7 - 5 - 7 - - - - - - - | 13 - - - 12 - 10 - 8 - - - 5 - - - | 12 - - - - - - - . - - - - - - - | 19 - - - 17 - 15 - 17 - - - 19 - - - | 22 - - - 19 - 17 - 15 - - - . - - - | 20 - - - 17 - - - 15 - - - 12 - - - | 19 - - - 14 - - - 11 - - - 7 - - -',
-          '20 - - - 24 - - - 27 - - - 24 - - - | 22 - - - 26 - - - 29 - - - 26 - - - | 25 - - - 22 - - - 20 - - - 17 - - - | 19 - - - - - - - 23 - - - - - - -'],
-        sec: { i: 'h0 a0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h0 b1 a0', c: 'k0 s0 b1 l0 d', x: 'a0 l1 d P1', u: 'k0 h0 b0 roll P1', e: 'k0 s0 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
-      // hard techno: clean four-on-the-floor kick, rolling bass, santur riff, theme on tar; the major dominant (F) gives the eastern step (G flat, A).
-      // No bus saturation and no bass cut: three stacked distortions made the first version unlistenable
-      raceTheme({ name: 'TEHRAN 152', drumset: { kf: 230, kd: 0.22, sS: 'clap2', sV: 0.8, hS: 'hhcp', hOo: 'hho' }, fq: '70.7', vol: 1.33, genre: 'HARD TECHNO', bpm: 152, game: 0.4, scl: 'mineur', borrows: 'F', key: 58, kit: 'k909', eq: [0, 1400, -1, 1], rev: 0.14, echo: [3, 0.2], pump: 0.55, pumpT: 0.12, aO: -12, mx: { a: 1.3, l: 2.1, h: 0.7 },
-        prog: ['Bbm Bbm Gb F Bbm Bbm Ebm F', 'Gb Ab Bbm F'], k: [F4, 'x...x...x...x..x', 'x.......x.......'], s: [CP, '....c.......c..c'], h: [OFF, 'x.o.x.o.x.o.x.o.'], p: ['h..l..h.l..h..l.'],
-        b: ['bSeq', '. . 0 0 . . 0 0 . . 0 0 . . 0 0', '. 0 0 12 . 0 0 0 . 0 0 12 . 0 7 0', '0 - - - - - - - 0 - - - - - 0 -'], d: ['warm', 0], a: ['santour', '0..2..1.0..2..1.', '0.2.1.2.4.2.1.2.'],
-        l: ['ldTar', '12 - - 14 - - 15 - - - 14 - 12 - - - | 19 - - - 17 - 15 - 14 - - - 12 - - - | 20 - - - 24 - - - 22 - 20 - 15 - - - | 19 - - - 20 19 17 - 14 - - - 11 - - - | 12 - - 14 - - 15 - - - 19 - 15 - - - | 22 - - - 19 - 17 - 15 - - - 14 - - - | 17 - - - 20 - - - 24 - - - 20 - 17 - | 23 - - - - - 19 - 14 - - - . - - -',
-          '24 - - 26 - - 27 - - - 26 - 24 - - - | 22 - - - 19 - - - 22 - 24 - 19 - - - | 27 - - - 24 - - - 20 - - - 24 - - - | 26 - - - 23 - - - 19 - - - 23 - - - | 24 - - 26 - - 27 - - - 31 - 27 - - - | 29 - - - 27 - 26 - 24 - - - 19 - - - | 29 - - - 27 - - - 24 - - - 20 - - - | 23 - - - 26 - - - 29 - - - . - - -',
-          '24 - - - - - - - 20 - - - 15 - - - | 22 - - - - - - - 26 - - - 22 - - - | 19 - - - - - - - 24 - - - 27 - - - | 26 - - - - - 23 - 19 - - - . - - -'],
-        sec: { i: 'k0 s0 h0 b0 a0', a: 'k0 s0 h0 b0 a0 l0', b: 'k1 s0 h1 b1 a1 p0', c: 'k1 s1 h1 b1 l1 d p0', x: 'k2 s0 h0 b2 a0 l2 d P1', e: 'k1 s1 h1 b1 a1 l2 d P1' }, form: 'iaabbccxxaabbccee' }),
-    ],
-    plage: [
-      track('synth-pop', 'PALMIERS 156', '98.1', 'SUNNY SYNTH-POP', 156, 36),
-      // Electro-reggaeton remix of QUINTA FM: original melody over a quicker, denser dembow.
-      raceTheme({
-        name: "QUINTA 307",
-        fq: "99.3",
-        genre: "ELECTRO-REGGAETON",
-        bpm: 132,
-        key: 57,
-        scl: "mineur",
-        kit: "k808",
-        drumset: {"sS": "rim", "sR": 1.16, "hS": "ch", "hR": 1.03, "fill": null},
-        game: 0.45,
-        vol: 0.66,
-        sw: 0.13,
-        pump: 0.72,
-        drive: 0.06,
-        eq: [2, 1200, -1, 2],
-        rev: 0.16,
-        echo: [3, 0.23],
-        lO: -12,
-        cO: -12,
-        pan: {"b": 0, "c": -0.2, "g": 0.25, "a": 0.25, "l": 0},
-        fx: {"b": {"rv": 0, "ec": 0}, "c": {"rv": 0.07, "ec": 0.1}, "l": {"rv": 0.12, "ec": 0.14}},
-        brightness: 1.5,
-        prog: ["Am Am F F C C G G", "F G Em Am Dm F G Am"],
-        k: ["x...x...x...x...|x...x...x..gx...|x...x...x...x...|x...x...x..gx..g", "x...x..xx...x...|x...x...x...x..g|x...x..xx...x...|x...x...x..xx...", "x...x...x...x...|x...x...x...x..g|x...x...x...x...|x...x...x..gx...", "x...x..xx...x...|x...x...x..gx...|x...x..xx...x..g|x...x..xx..xx..."],
-        s: ["...x..x....x..x.|...x..x....x..x.|...x..x....x..x.|...x..x...gx..xc", "...x..x....x..xc|...x..x...gx..x.|...x..x....x..xc|...x..x...xx..xc", "...r..x....r..x.|...r..x....r..x.|...r..x....r..x.|...r..x...gr..x."],
-        h: ["..o.x.o...o.x.o.|..o...o.x.o...o.|..o.x.o...o.x.o.|..o.x.o...o.xxox", "x.o.x.o.xxoxx.o.|x.oxx.o.x.o.x.o.|x.o.x.o.xxoxx.o.|x.oxx.oxx.o.xxox", "x...x...x...x...|x.x.x...x.x.x...|x...x...x...x...|x.x.x...x.x.x.x."],
-        p: ["..v...l...v..h..|..v..h....l...h.", "m.v...l.m.v..h..|m.v..h..m.l...h."],
-        b: [
-          "bMoog",
-          "0 - - . . . 0 - 0 - - . . . 7 -",
-          "0 - . 0 . . 12 - 0 - . 7 . . 12 -",
-          "0 - - - - - 7 - 0 - - - - - 12 - | 0 - - - . - 0 - 7 - - - 12 - - - | 0 - - - - - 12 - 7 - - - - - 0 - | 0 - - - - - - - 7 - - - 12 - - -",
-          "0 - . 12 0 - 7 - 0 - . 12 7 - 12 - | 0 - 7 12 . - 0 - 12 - 7 - . - 0 -",
-        ],
-        c: [
-          "chFrench",
-          "..x...x...x..x..|..x..x....x...x.",
-          "x.......x.......|..x.......x.....",
-          "..x..x..x..x..x.|..x..x....x..x..",
-        ],
-        l: [
-          "steelLd",
-          "12 - - - - - 15 - 19 - - - 15 - - - | 19 - - - 22 - 24 - 22 - - - 19 - - - | 20 - - - - - 17 - 12 - - - 8 - - - | 17 - - - 20 - - - 24 - - - 20 - - - | 19 - - - - - 15 - 12 - - - 7 - - - | 15 - - - 19 - - - 22 - - - 19 - - - | 22 - - - - - 19 - 14 - - - 10 - - - | 19 - - - - - - - 14 - - - . - - -",
-          "24 - - 19 - - 15 - 12 - - - 15 - 19 - | 27 - - - 24 - - - 22 - - - 19 - - - | 24 - - 20 - - 17 - 12 - - - 17 - 20 - | 27 - - - 24 - - - 20 - - - 17 - - - | 22 - - 19 - - 15 - 12 - - - 15 - 19 - | 24 - - - 22 - - - 19 - - - 15 - - - | 26 - - 22 - - 19 - 14 - - - 17 - 19 - | 22 - - - - - - - 19 - - - . - - -",
-          "24 - - - 22 - 19 - . - 17 - 19 - - - | 24 - - - 27 - 26 - 24 - - - . - - - | 24 - - - 22 - 20 - . - 17 - 20 - - - | 27 - - - 24 - - - 20 - - - . - - - | 22 - - - 19 - 15 - . - 14 - 15 - - - | 19 - - - 22 - 24 - 22 - - - . - - - | 26 - - - 22 - 19 - . - 17 - 14 - - - | 17 - - - - - - - . - - - . - - -",
-          "24 - - - - - - - 20 - - - 17 - - - | 22 - - - - - 19 - 14 - - - - - - - | 19 - - - - - - - 22 - - - 26 - - - | 24 - - - - - - - 19 - - - 15 - - - | 17 - - - - - 20 - 24 - - - - - - - | 24 - - - - - - - 20 - - - 17 - - - | 26 - - - - - 22 - 19 - - - - - - - | 24 - - - - - - - 19 - - - . - - -",
-        ],
-        mx: {"k": 1, "b": 1.2, "s": 0.75, "h": 0.58, "p": 0.65, "c": 0.7, "l": 0.85},
-        sectionMix: {
-          i: {"l": 0.7, "c": 0.8},
-          a: {"l": 0.85, "c": 0.8},
-          b: {"l": 0.9, "c": 0.9},
-          c: {"l": 1, "c": 0.8},
-          d: {"l": 0.85, "c": 0.9},
-          x: {"l": 0.9, "c": 0.85},
-          e: {"l": 1, "c": 0.8},
-          f: {"l": 1, "c": 0.9},
-        },
-        sec: {
-          i: "k0 s0 h0 b0 c0 l0 p0",
-          a: "k0 s0 h0 b0 c0 l0 p0",
-          b: "k1 s0 h1 b1 c1 l1 p1",
-          c: "k1 s1 h1 b1 c2 l2 p1",
-          d: "k2 s2 h2 b2 c1 l3 P1 p0",
-          x: "k0 s0 h0 b2 c1 l3 P1 p0",
-          e: "k1 s0 h1 b3 c0 l3 p1 P1",
-          f: "k3 s1 h1 b3 c2 l2 p1",
-        },
-        form: "iiaabbccddxxccffee",
-      }),
-      trial.douce,
-      // surf rock: twangy guitar with spring reverb, pick bass, galloping drum part, dry snare; no keys, no pad, no clap
-      st({ name: 'RADIO PONTON', cO: -12, drumset: { sS: 'sn2', sR: 1.15, hS: 'hhc', hOo: 'hho' }, fq: '104.1', vol: 1.27, genre: 'SURF ROCK', bpm: 150, scl: 'mineur', borrows: 'B', key: 52, kit: 'rock', eq: [-2, 1800, 3, 2], rev: 0.25, echo: [3, 0.25], pump: 1, mx: { h: 0.7 }, // galloping drums, pick bass, twangy guitar drowned in reverb; borrowed B major (dominant of E minor)
-        prog: ['Em Em C C D D B B', 'Am C B B'], k: ['x.....x.x.......'], s: ['....x.......x...'], h: ['x.x.x.x.x.x.x.x.'],
-        b: ['bPick', '0 - 0 - 0 - 0 - 0 - 0 - 7 - 5 -'], c: ['gtCleanLd', 'x..x..x...x.x...'],
-        l: ['ldTwang', '19 - 19 19 - - 17 - 15 - 14 - 12 - - - | 24 - 24 24 - - 22 - 19 - - - . - - - | 20 - 20 20 - - 19 - 15 - 12 - . - - - | 24 - - - 19 - - - 15 - - - . - - - | 22 - 22 22 - - 26 - 24 - 22 - . - - - | 17 - - - 14 - - - 10 - - - . - - - | 23 - 23 23 - - 19 - 14 - 11 - . - - - | 19 - - - - - - - . - - - . - - -',
-          '17 - - - 20 - 24 - 20 - - - . - - - | 19 - - - 15 - 12 - 15 - - - . - - - | 23 - - - 19 - 14 - 11 - - - . - - - | 19 - - - - - - - . - - - . - - -'],
-        sec: { i: 'b0 c0', a: 'k0 s0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k0 s0 h0 b0 l0', x: 'h0 b0 l1 P1', e: 'k0 s0 h0 b0 l1 P1' }, form: 'iabcxecc' }),
-    ],
-    egee: [track('city-pop', 'ISOLA 122', '103.3', 'SUMMER CITY POP', 122, 36), themes.egee, trial.parcFerme, relocated.serra],
-    area51: [track('drum-and-bass', 'ZONE 51', '95.1', 'ATMOSPHERIC DNB', 174, 36), themes.area51, trial.grave, track('ebm', 'HANGAR 134', '102.6', 'EBM', 134, 44)],
-    piliers: [track('trance', 'ZENITH 140', '107.4', 'UPLIFTING TRANCE', 140, 36), themes.piliers, trial.damier, trial.shuto],
-    volcan: [track('rock', 'MAGMA 150', '99.9', 'STONER ROCK', 150, 40), themes.volcan, track('breakbeat', 'GEYSER 138', '88.6', 'MELODIC BREAKS', 138, 36), track('rally-funk', 'OBSIDIENNE', '104.8', 'RALLY FUNK', 124, 44)],
-    lune: [track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36), themes.lune, relocated.mayak],
-    autoroute: [track('uk-garage', 'TUNNEL 134', '93.7', 'UK GARAGE', 134, 36), themes.autoroute, trial.corniche, relocated.cumbia],
   };
-  RADIO.rome = [track('gladius', 'GLADIVS 136', '92.3', 'WAR-DRUM BEAT', 136, 40), track('nero', 'NERO 148', '98.6', 'BRASS SYNTHWAVE', 148, 40), track('lyra', 'LYRA 126', '105.7', 'LYRE HOUSE', 126, 40), themes.rome];
-  RADIO.berlin = [track('overlord', 'OVERLORD 172', '94.4', 'BRASS DNB', 172, 52), track('panzer-160', 'PANZER 160', '101.9', 'WAR METAL', 160, 48), track('berlin', 'BERLIN 152', '88.4', 'RAVE TECHNO', 152, 48), themes.barrage];
-  RADIO.mekong = [raceTheme({ // dawn on the delta: a bamboo flute over a plucked zither, congas and a house beat, in the five notes of the region
-    name: 'DELTA 138', fq: '94.7', genre: 'DELTA HOUSE', bpm: 138, key: 57, scl: 'mineur', kit: 'k909', drumset: { kd: 0.24, sS: 'clap2', sV: 0.65, hS: 'shk', hA: 'hhcp', fill: null }, game: 0.45, vol: 1.2, sw: 0.1, pump: 0.65, pumpT: 0.12, drive: 0, eq: [1, 1500, -1, 2], rev: 0.22, echo: [3, 0.25],
-    cO: -12, pan: { b: 0, c: -0.25, a: 0.25, l: 0 }, brightness: 1.4, prog: ['Am Am F G Am Am C G', 'F G Am Am Dm F G Am'],
-    k: ['x...x...x...x...|x...x...x..xx...', 'x...x..xx...x...|x...x...x...x..x', 'x.......x..x....|x..x....x.......'],
-    s: ['....c.......c...', '....c.......c...|....c.......c..c', '....r.......r...'],
-    h: ['..x...x...x...x.', 'x.xxx.xxx.xxx.xx', 'x...x...x...x...'],
-    p: ['h..l..h.l..h.l..|h..l..h.l.hh.l.l', 'h.....l...h.l...|h.....l...h.1.2.'],
-    b: ['bOff', '. - 0 - . - 0 - . - 0 - . - 7 -', '0 - . 0 . . 12 - 0 - . 0 . . 7 -', '0 - - - - - 7 - 0 - - - - - 12 -'],
-    a: ['santour', '0.1.2.4.5.4.2.1.', '0124212401242124'],
-    c: ['pianoHouse', '..x...x...x..x..', 'x..x..x.........|x..x..x...x.....', 'x.......x.......'],
-    l: ['fluteLd',
-      '12 - - 15 17 - 15 - 12 - - - 10 - 7 - | 10 - 12 - - - - - 7 - 10 - 12 - - - | 15 - - 17 19 - 17 - 15 - - - 12 - - - | 17 - - - 19 - 17 - 10 - - - . - - - | 19 - - 22 24 - 22 - 19 - - - 17 - 15 - | 17 - 19 - - - - - 12 - 15 - 19 - - - | 22 - - 19 17 - 19 - 15 - - - 12 - - - | 17 - - - 14 - - - 10 - - - . - - -',
-      '24 - - - 22 - 19 - 17 - - - 15 - 17 - | 19 - - - - - 17 - 14 - - - 10 - - - | 12 - - - 15 - - - 19 - - - 22 - 19 - | 24 - - - - - - - 19 - - - . - - - | 17 - - - 20 - 17 - 12 - - - 17 - 19 - | 20 - - - 19 - 15 - 12 - - - - - - - | 14 - - - 17 - - - 22 - - - 26 - - - | 24 - - - - - - - 12 - - - . - - -'],
-    mx: { k: 1.05, b: 1.15, s: 0.65, h: 0.55, p: 0.95, c: 1.1, a: 1.35, l: 0.7 },
-    sec: { i: 'k0 s0 h1 p0 b1 a0 c0', a: 'k1 s1 h1 p0 b1 a1 c0', b: 'k1 s1 h1 p0 b1 a1 c1', c: 'k1 s1 h1 p0 b1 c0 l0', x: 'k2 s2 h2 p1 b2 a0 l1 P1', e: 'k1 s1 h1 p0 b1 a1 c2 l1 P1' }, form: 'iabbccxxeeccbbxxcc',
-  }), raceTheme({ // the electric dance bands of the river in the sixties: a twanging lute-like guitar, a cheap organ, cowbell and a rock kit
-    name: 'MOLAM 148', fq: '101.3', genre: 'MOLAM ROCK', bpm: 148, key: 52, scl: 'mineur', kit: 'rock', game: 0.45, vol: 1.2, pump: 0.7, drive: 0, eq: [1, 1800, 1, 1], rev: 0.18, echo: [3, 0.22],
-    cO: -12, pan: { b: 0, c: -0.3, a: 0.3, l: 0 }, brightness: 1.2, prog: ['Em Em Em Em D D Em Em', 'C C D D Em Em D Em'],
-       k: ['x.....x.x.......', 'x..x..x.x.x..x..', 'x.......x.......'],
-    s: ['....x.......x...', '....x..g....x.gg', '....r.......r...'],
-    h: ['x.x.x.x.x.x.x.x.', 'x.xxx.xxx.xxx.xx', 'r...r...r...r...'],
-    p: ['c...c...c...c...', 'c..c..c.c..c..c.'],
-    b: ['bPick', '0 - - - . - 0 - 7 - - - 0 - - -', '0 - . - 0 - . - 7 - . - 12 - . -', '0 - - - - - - - 7 - - - - - - -'],
-    a: ['pizzSeq', '0...2...4...2...'],
-    c: ['organ', 'x.......x.......', '..x.......x.....', 'x...............'],
- l: ['ldTwang',
-      '12 - 15 12 17 - 15 - 12 - 10 - 12 - - - | 12 - 15 12 17 - 19 - 17 - 15 - 12 - - - | 19 - 22 19 24 - 22 - 19 - 17 - 19 - - - | 22 - 19 - 17 - 15 - 17 - 15 12 10 - - - | 17 - 14 - 17 - 22 - 17 - - - 14 - 10 - | 17 - 22 - 26 - 22 - 17 - - - 10 - - - | 15 - 12 - 15 - 17 - 19 - - - 17 - 15 - | 12 - - - 7 - 10 - 12 - - - . - - -',
-      '24 - - - 22 - 19 - 15 - - - 19 - - - | 20 - - - 19 - 15 - 12 - - - 15 - - - | 22 - - - 17 - 14 - 10 - - - 14 - 17 - | 22 - - - - - 26 - 22 - - - . - - - | 24 - 22 - 19 - 17 - 19 - - - 15 - - - | 12 - 15 - 17 - 15 - 12 - - - - - - - | 17 - - - 14 - 17 - 22 - - - 26 - 22 - | 24 - - - - - 19 - 12 - - - . - - -'],
-    mx: { k: 0.9, b: 0.9, s: 0.85, h: 0.45, p: 0.45, c: 0.55, a: 0.6, l: 0.9 },
-    sec: { i: 'k0 s0 h0 p0 b0 a0 l0', a: 'k0 s0 h0 p0 b1 c0 l0', b: 'k1 s1 h1 p1 b1 a0 c1 l0', c: 'k0 s1 h1 p0 b0 c1 l0', x: 'k1 s1 h1 p1 b1 c0 l1 P1', u: 'k1 s1 h0 p1 b2 a0 l1 roll P1', e: 'k1 s1 h1 p0 b1 a0 c1 l1 P1' }, form: 'ibxcuxbeaxxe',
-  }), ...RADIO.plage.slice(0, 2)];
-
-  // Indian Steam: sitar, dhol, panpipe, and drums that roll like wheels over the rail joints
-  RADIO.roomba = [track('chase-140', 'CHASE 140', '97.3', 'CAR CHASE FUNK', 140, 36), track('shag-133', 'SHAG 133', '90.7', 'FILTER DISCO', 133, 40), track('mirror-133', 'MIRROR 133', '104.1', 'DISCO HOUSE', 133, 46)];
-  RADIO.steam = [track('express-138', 'EXPRESS 138', '98.4', 'RAILROAD TECHNO', 138, 48), track('darjeeling', 'DARJEELING', '103.6', 'HIGHLAND EUROBEAT', 158, 52), track('bazaar-126', 'BAZAAR 126', '91.9', 'BHANGRA HOUSE', 126, 44)];
-
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
   // Music editor (editor.html): its settings, by station name, are saved in localStorage "vpr.music" and applied on top
@@ -1752,7 +1315,7 @@
       // DANTE'S DESCENT: ore carts let loose from an old mine, through a buried gothic city, down to a frozen lake. A road from A to B with two free falls near the end; its layout is made below, under "dante". Scenery: src/maps/dante/.
       { id: 'dante', label: "DANTE'S DESCENT", W: 9, camH: 3.4, laps: 1, dial: [100, 275], grip: 21, sc: 1, tun: null, hotList: [516, 618], sect: [162, 430], amb: [], lookAhead: 1, fallCam: 1, softLand: 1,
         car: car({ label: 'ORE CART No. 9', ratios: [2.9, 1.85, 1.35, 1, 0.76, 0.6], final: 3.7, wheel: 0.31, mass: 1200, idle: 800, red: 6000, cd: 0.42, area: 2, tq: [0, 330, 430, 480, 490, 470, 420, 320, 140], trac: 13, rwd: 0, grip: 1.1, lock: 1.2, sound: 0.8, engine: 'rot', look: { type: 'steamloco', team: 'cartDante', col: 0x8a5a3c } }),
-        radio: [track('inferno-153', 'INFERNO 153', '66.6', 'INFERNAL SYMPHONY', 153, 40), track('abyss-158', 'ABYSS 158', '91.3', 'HORROR SYNTH', 158, 32), track('descent-150', 'DESCENT 150', '106.3', 'MINOR EUROBEAT', 150, 48)], rivals: ['CARLO', 'BICE', 'GUIDO'],
+        radio: RADIO.dante, rivals: ['CARLO', 'BICE', 'GUIDO'],
         th: { small: [], scenery: 'dante', bevel: 1, gloss: 0.03, fog: 0x1c1815, fogD: [120, 800], isFar: 900, sky: [[0, '#0b0a0c'], [0.5, '#14110f'], [1, '#14110f']], stars: 0,
           orb: { dir: [0, 1, 0.1], col: '#14110f', shadows: '#14110f', imgSize: 1 }, hemi: [0xc8ccd8, 0x8a8078, 0.5], sun: [0xffffff, 0], headlights: 1, bloom: 0.1, scan: 0.05, dust: [0.5, 0.45, 0.4],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#6e675c', '#7a7266', '#e6dcc4', '#e6dcc4', '#6e675c', '#6e675c', false], intoWall: ['#c7b9a2', '#847965', '#51483d', '#3a332b'], startLine: [0x51483d, 0x8a6240, '#e8dcc0', 'startMineDante'],
@@ -1763,7 +1326,7 @@
         segs: [[0, 'S01 SMITHFIELD MARKET'], [LONDON.leg(7), 'S02 RAILWAY VIADUCT'], [LONDON.leg(10), 'S03 THE GASWORKS'], [LONDON.leg(13), 'S04 LONDON DOCKS'], [LONDON.leg(15), 'S05 THAMES WATERFRONT'], [LONDON.leg(17), 'S06 THE EAST END']],
         pts: LONDON.pts, obst: LONDON.obst, place: LONDON.place, streets: LONDON.streets, circus: LONDON.circus, barrage: LONDON.barrage, legs: LONDON.legs,
         car: car({ label: 'STEAMROLLER GT', ratios: [3.2, 2.05, 1.4, 0.92], final: 2.45, wheel: 0.31, mass: 2100, idle: 700, red: 5200, cd: 0.65, area: 2.8, tq: [0, 966, 1187, 1325, 1352, 1297, 1132, 856, 331], trac: 12, rwd: 0, grip: 1, lock: 1.1, sound: 0.8, engine: 'steam', chuff: 0.35, look: { type: 'steamloco', team: 'london', col: 0x2c5a3e } }),
-        radio: [track('smoke-137', 'SMOKE 137', '89.5', 'STEAM BIG BEAT', 137, 40), track('fog-170', 'FOG 170', '102.7', 'GOTHIC JUNGLE', 170, 52), track('piston-133', 'PISTON 133', '95.8', 'FRENCH ELECTRO', 133, 41)], rivals: ['ALFRED', 'MAUD', 'SIDNEY'],
+        radio: RADIO.london, rivals: ['ALFRED', 'MAUD', 'SIDNEY'],
         th: { small: [], scenery: 'london', bevel: 1, gloss: 0.06, shadows: { soft: 1 }, fog: 0xb09a78, fogD: [130, 1250], isFar: 3000, sky: [[0, '#4a4c4e'], [0.2, '#66635c'], [0.36, '#8a7c66'], [0.45, '#b8986a'], [0.5, '#b09a78'], [1, '#b09a78']], stars: 0,
           orb: { dir: [-0.6, 0.4, 0.5], col: '#ffd9a0', shadows: '#ffd9a0', imgSize: 170 }, hemi: [0xb4b4b0, 0x8c7a60, 0.95], sun: [0xffd49a, 0.85], headlights: 0, bloom: 0.05, scan: 0.05, dust: [0.5, 0.46, 0.4],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, roadTex: 'chausseeLondon', road: ['#55534f', '#7d7a72', '#4b4c4b', '#4b4c4b', '#4b4c4b', '#4b4c4b', false], intoWall: ['#d8d0bc', '#8f8778', '#625b50', '#423d36'], startLine: [0x2b3230, 0xe1d9c6, '#e1d9c6'],

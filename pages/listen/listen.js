@@ -11,7 +11,7 @@
   const raceCase = (o = {}) => Object.assign({ state: 'race', r: 0.85, sp: 68, rpm: 0.6, load: 1, gas: 1, spool: 0.6 }, o);
   const teeth = (x, p) => (x % p) / p; // 0→1 ramp that repeats
   const SC = {
-    menu: ['mus', 'Musique de menu', 'one calm track for every map', ['mus'], 0, () => ({ state: 'title' })],
+    menu: ['mus', 'Musique de menu', 'calm tracks shared by every map, one drawn at each opening', ['mus'], 0, () => ({ state: 'title' })],
     st0: ['mus', '', '', ['mus'], 0, () => music()], st1: ['mus', '', '', ['mus'], 0, () => music()], st2: ['mus', '', '', ['mus'], 0, () => music()], st3: ['mus', '', '', ['mus'], 0, () => music()],
     idleCase: ['motorFam', 'Idle', 'idle, no load', ['motorFam'], 24, () => raceCase({ r: 0, sp: 0, rpm: 0.12, load: 0, gas: 0 })],
     mi: ['motorFam', 'Half speed under load', '4 500 tr/min, plein gaz', ['motorFam'], 11, () => raceCase({ rpm: 0.55 })],
@@ -131,7 +131,7 @@
   const retain = () => { try { localStorage.setItem('vpr.avis', JSON.stringify(AV)); } catch (e) { } };
   const ONLY = new URLSearchParams(location.search).get('maps'); // ?maps=a,b: only these maps in the opinions table and the report
   const EVERY = [...MAPS, ...(window.DRAFTS || [])], LISTED = ONLY ? EVERY.filter(c => ONLY.split(',').includes(c.id)) : MAPS; // drafts are heard only when asked by name
-  const tracks = () => LISTED.flatMap(c => [...c.radio.map((r, i) => ({ k: c.id + ':' + i, c, i, label: r.name + ' ' + r.fq, genre: r.genre.toLowerCase() + ' · ' + r.bpm + ' bpm' })), { k: c.id + ':m', c, i: -1, label: 'Musique de menu', genre: 'city pop' }]);
+  const tracks = () => LISTED.flatMap(c => [...c.radio.map((r, i) => ({ k: c.id + ':' + i, c, i, label: r.name + ' ' + r.fq, genre: r.genre.toLowerCase() + ' · ' + r.bpm + ' bpm' })), { k: c.id + ':m', c, i: -1, label: 'Musique de menu', genre: 'calm' }]);
   let listening = null;
   function opinions() {
     let h = '<table>', mapDef = null;

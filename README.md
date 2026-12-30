@@ -30,7 +30,7 @@ Two to four players share one screen (two gamepads, two Joy-Cons, or the keyboar
 - **Game modes**: time attack against the ghost of the next medal, drift, race against three AI rivals, elimination, WRECK (damage and takedowns), and a full-night **Tour** with points and a trophy.
 - **Up to 4 players** on one screen, or **online** races, peer-to-peer over WebRTC: no server of our own, no account.
 - **Driving model** inspired by a real Japanese GT: automatic or manual gearbox, drag starts (hold the revs in the green until GO), handbrake slides, nitro (keep filling a full gauge to charge a mega boost), slipstream, scenery and walls that break. In races, damage slows the car a little; in WRECK mode it can put you out.
-- **Adaptive soundtrack**: three or four radio stations per track (city pop, trance, darksynth, g-funk, rumba…), that react to how you drive.
+- **Adaptive soundtrack**: three radio stations per track (eurobeat, trance, house, drum and bass, darksynth…), that react to how you drive.
 - **Challenge links**: send a lap as a URL and your friend races your ghost.
 - **Responsive circuit selection**: local scenery previews and track cards; a new circuit is prepared only after Start.
 - Pixel-art 3D with [three.js](https://threejs.org); a static site with no build step.
