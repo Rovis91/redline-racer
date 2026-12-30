@@ -1,8 +1,8 @@
 // The steamroller the cars of "london" (Black Smoke) are drawn as (M.car.look.team = 'london'), in place of the simple model "steamloco" of shapes-cars.js, which the physics and the damage keep: rolling drum and wheels, flywheel, chimney smoke.
 // Built with the kit of shapes-london-kit.js. Same contract as src/maps/steam/loco-steam.js: TEAMS.london.box, and TEAMS.london(K) returning { crack(group), frame(dt) }. Read from the way the model moves on screen; visual only.
-// Metres, in the car's frame: x forward, y up, z to the right.
+// Metres, in the car's frame: x forward, y up, z to the right. Modelled at full size, drawn SIZE times smaller: at full size it hid the road.
 (function (G) {
-  const { shape } = LONDON_KIT, TAU = 2 * Math.PI, SPIN = 26; // fastest turn of the wheels shown (rad/s): at the true rate they would seem to stand still
+  const { shape } = LONDON_KIT, TAU = 2 * Math.PI, SPIN = 26, SIZE = 0.74; // fastest turn of the wheels shown (rad/s): at the true rate they would seem to stand still
   const DRUM = [1.62, 0.6], WHEEL = [-1.05, 0.82], FLY = [-0.15, 1.72, 0.42], CHIMNEY = [1.42, 2.95, 0]; // [x, radius] of the drum and of the rear wheels; [x, y, radius] of the flywheel
   const disc = (r, x = 0, y = r, n = 16) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r]), centred = (g, r) => { for (const q of Object.values(g)) q.translate(0, -r, 0); return g; };
   const spokes = (K, r, z, n, c) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; K.beam(c, [0, r, z], [Math.cos(a) * r * 0.86, r + Math.sin(a) * r * 0.86, z], 0.09); } K.prism('gold', 'z', disc(r * 0.2, 0, r, 8), z - 0.07, z + 0.07); };
@@ -26,16 +26,16 @@
   });
   (G.TEAMS = G.TEAMS || {}).london = Object.assign(({ models, mat, softPuffs }) => {
     const skin = models[0][0].parent.userData.skin, m = SKIN_LONDON.mat({ mat }), P = new THREE.Vector3(), jit = a => (Math.random() - 0.5) * a, solid = (label, paint) => SKIN_LONDON.solid(SHAPES[label](), skin, paint), parts = [[solid('rollerDrumLondon'), DRUM[0], DRUM[1], DRUM[1]], [solid('rollerWheelLondon'), WHEEL[0], WHEEL[1], WHEEL[1]], [solid('rollerFlyLondon'), FLY[0], FLY[1], -0.5]]; // [shape, x, y, metres rolled per radian]
-    const smoke = softPuffs(420, [0.26, 0.25, 0.24], 0.3, 1.1, 1.1, 0.6, 3), sparks = softPuffs(120, [1, 0.6, 0.16], 1, 0.5, 0.4, 0.1);
+    const smoke = softPuffs(420, [0.26, 0.25, 0.24], 0.22, 0.9, 1.1, 0.42, 3), sparks = softPuffs(120, [1, 0.6, 0.16], 1, 0.5, 0.4, 0.1);
     const all = models.map(([g, c], i) => { for (const o of g.children[0].children) o.layers.mask = 0; for (const o of g.children) if (o.isInstancedMesh) o.count = 0; // the simple body and its wheels stay for the damage, never drawn
-      const paint = new THREE.Color(c), add = o => { o.castShadow = true; o.userData.dyn = 1; g.add(o); return o; }; if (i) paint.lerp(new THREE.Color(0x30302c), 0.3); add(new THREE.Mesh(solid('rollerLondon', { bottle: paint }), m));
-      const turning = parts.map(([geo, x, y, r]) => { const o = add(new THREE.Mesh(geo, m)); o.position.set(x, y, 0); return [o, r]; }); return { g, turning, x: NaN, z: 0, vx: 0, vz: 0, boost: 0, due: 0 }; });
+      const paint = new THREE.Color(c), add = o => { o.scale.setScalar(SIZE); o.castShadow = true; o.userData.dyn = 1; g.add(o); return o; }; if (i) paint.lerp(new THREE.Color(0x30302c), 0.3); add(new THREE.Mesh(solid('rollerLondon', { bottle: paint }), m));
+      const turning = parts.map(([geo, x, y, r]) => { const o = add(new THREE.Mesh(geo, m)); o.position.set(x * SIZE, y * SIZE, 0); return [o, r * SIZE]; }); return { g, turning, x: NaN, z: 0, vx: 0, vz: 0, boost: 0, due: 0 }; });
     return { crack: g => { const t = all.find(t => t.g === g); if (t) t.boost = 1; },
       frame(dt) { if (!(dt > 0)) return;
         for (const t of all) { if (!t.g.visible) { t.x = NaN; continue; } const p = t.g.position, vx = (p.x - t.x) / dt, vz = (p.z - t.z) / dt; t.x = p.x; t.z = p.z; if (Math.hypot(vx, vz) < 160) { const k = Math.min(1, dt * 10); t.vx += (vx - t.vx) * k; t.vz += (vz - t.vz) * k; } // (a car put back on the track jumps: ignored)
           const v = Math.hypot(t.vx, t.vz), th = -t.g.rotation.y, fwd = t.vx * Math.cos(th) + t.vz * Math.sin(th) < 0 ? -1 : 1; for (const [o, r] of t.turning) o.rotation.z = (o.rotation.z - Math.sign(r) * fwd * SPIN * Math.tanh(v / Math.abs(r) / SPIN) * dt) % TAU; t.boost = Math.max(0, t.boost - dt * 0.9); t.g.updateMatrix();
-          for (t.due += dt * (7 + Math.min(1, v / 25) * 22 + t.boost * 40); t.due > 1; t.due--) { P.set(...CHIMNEY).applyMatrix4(t.g.matrix); const k = 0.72 + Math.random() * 0.1, b = Math.random() * dt; smoke.emit(P.x - t.vx * b, P.y, P.z - t.vz * b, t.vx * k + jit(1.2), 4.4 + Math.random() * 2, t.vz * k + jit(1.2)); // a puff keeps part of the engine's speed
+          for (t.due += dt * (7 + Math.min(1, v / 25) * 22 + t.boost * 40); t.due > 1; t.due--) { P.set(...CHIMNEY).multiplyScalar(SIZE).applyMatrix4(t.g.matrix); const k = 0.72 + Math.random() * 0.1, b = Math.random() * dt; smoke.emit(P.x - t.vx * b, P.y, P.z - t.vz * b, t.vx * k + jit(1.2), 4.4 + Math.random() * 2, t.vz * k + jit(1.2)); // a puff keeps part of the engine's speed
             if (t.boost > 0.3) sparks.emit(P.x, P.y, P.z, t.vx * 0.85 + jit(5), 4 + Math.random() * 5, t.vz * 0.85 + jit(5)); } }
         smoke.step(dt); sparks.step(dt); } };
-  }, { box: new THREE.Box3(new THREE.Vector3(-2.42, 0.02, -1), new THREE.Vector3(2.24, 2.95, 1)) });
+  }, { box: new THREE.Box3(new THREE.Vector3(-2.42, 0.02, -1).multiplyScalar(SIZE), new THREE.Vector3(2.24, 2.95, 1).multiplyScalar(SIZE)) });
 })(window);

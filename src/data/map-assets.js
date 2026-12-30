@@ -299,6 +299,7 @@
         "src/maps/london/shapes-london-kit.js",
         "src/maps/london/shapes-london.js",
         "src/maps/london/shapes-london-landmarks.js",
+        "src/maps/london/shapes-london-street.js",
         "src/maps/london/roller-london.js",
         "src/maps/london/scenery-london.js",
         "src/maps/london/scenery-london-life.js"
@@ -368,6 +369,9 @@
         "src/maps/perse/shapes-perse.js",
         "src/maps/plage/textures-plage.js",
         "src/maps/plage/shapes-plage.js"
+      ],
+      "london": [
+        "src/maps/paris/shapes-paris.js"
       ],
       "autoroute": [
         "src/maps/paris/shapes-paris.js",
