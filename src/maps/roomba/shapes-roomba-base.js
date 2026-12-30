@@ -4,7 +4,7 @@
 (function () {
   const K = 20, PI = Math.PI, lim = v => Math.max(0, Math.min(1, v));
   const C = { orange: 0xe96a19, burnt: 0xc4481a, green: 0x78852e, avocado: 0x8a9440, olive: 0x565c22, mustard: 0xd8a523, walnut: 0x7a4a2c, dark: 0x4a2a1a, black: 0x1e1612, cream: 0xf3e9d1, ivory: 0xfbf4e2, burgundy: 0x792d3c, terracotta: 0xb8562e, amber: 0xc8782a, brass: 0xd0a048, white: 0xffffff, warm: 0xffe2a8, leaf: 0x5c7a30, leafB: 0x7c9a3c, steel: 0xb8b4ac };
-  const TILE = { matter: 16, wood: 12, cloth: 5, carpet: 9, stone: 16, parquet: 12, lino: 16, mosaic: 10, leaf: 6, grass: 40, grille: 2, ceiling: 24, paperSalon: 26, paperTable: 18, paperTiles: 16, paperSuite: 28 }; // metres of the game one drawing covers
+  const TILE = { matter: 16, wood: 12, cloth: 5, carpet: 9, stone: 16, parquet: 12, lino: 16, mosaic: 10, leaf: 6, grass: 40, grille: 2, ceiling: 24, paperSalon: 26, paperTable: 18, paperTiles: 16, paperSuite: 28, paperHall: 14 }; // metres of the game one drawing covers
   // outline of a rectangle w x d with rounded corners, n steps a corner; r up to half the short side: an oval end
   const rrect = (w, d, r, n = 3) => { r = Math.max(0.001, Math.min(r, w / 2, d / 2)); const P = []; [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([sx, sz, q]) => { for (let i = 0; i <= n; i++) { const a = (q + i / n) * PI / 2; P.push([sx * (w / 2 - r) + Math.cos(a) * r, sz * (d / 2 - r) + Math.sin(a) * r]); } }); return P; };
   // superellipse: between the oval and the rectangle, the outline of the tables of the time

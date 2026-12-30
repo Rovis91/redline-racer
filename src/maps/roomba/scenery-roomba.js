@@ -15,7 +15,7 @@
       const level = (z, c, y, x0, z0, x1, z1, down) => down ? flat.quad(z, c, [x0, y, -z0], [x0, y, -z1], [x1, y, -z1], [x1, y, -z0]) : flat.quad(z, c, [x0, y, -z0], [x1, y, -z0], [x1, y, -z1], [x0, y, -z1]);
       for (const [y, x0, z0, x1, z1, zone, c] of FLOORS) { level(zone, c, y - SINK, x0, z0, x1, z1); if (y > 0) { level('ceiling', C.white, UP - SLAB, x0, z0, x1, z1, 1); flat.box('wood', C.walnut, x1 - x0, SLAB - 0.03, z1 - z0, (x0 + x1) / 2, UP - SLAB + 0.01, -(z0 + z1) / 2); } }
       flat.box('matter', C.orange, 15.2, 0.05, 0.03, 11, UP - 0.12, -8.985); // the edge of the gallery
-      const [px0, pz0, px1, pz1, py] = PIT; for (const [a, b, c, d] of [[px0, pz0, px0, pz1], [px0, pz1, px1, pz1], [px1, pz1, px1, pz0], [px1, pz0, px0, pz0]]) flat.quad('carpet', 0xb85a24, [a, py, -b], [c, py, -d], [c, -SINK, -d], [a, -SINK, -b]);
+      const [px0, pz0, px1, pz1, py] = PIT; for (const [a, b, c, d] of [[px0, pz0, px0, pz1], [px0, pz1, px1, pz1], [px1, pz1, px1, pz0], [px1, pz0, px0, pz0]]) flat.quad('carpet', 0xb85a24, [a, py - SINK, -b], [c, py - SINK, -d], [c, -SINK, -d], [a, -SINK, -b]);
       level('wood', 0xb07a4c, ROOF, 0, 0, 22, 16, 1); for (let x = 1.375; x < 22; x += 1.375) flat.box('wood', C.walnut, 0.12, 0.2, 16, x, ROOF - 0.2, -8); // the roof only faces down and casts no shadow: the sun of the afternoon still reaches the rooms
 
       // ---------- walls: each face takes the paper of the room it looks into, a skirting board, a moulding ----------
@@ -28,6 +28,7 @@
           for (const [r, lo, hi, k, f] of [...(g && y < 2 ? [[g, 0, u ? Math.min(top, UP - SLAB) : top, low, 0]] : []), ...(u && top > 3 ? [[u, Math.max(y, UP), top, up, UP]] : [])]) { const [zone, c] = [r[7], r[8]]; if (hi - lo < 0.1) continue;
             face(k, zone, c, along, a, b, at, sd, lo - f, Math.min(lo + 0.35, hi) - f); face(k, zone, c, along, a, b, at, sd, Math.min(lo + 0.35, hi) - f, hi - f);
             for (const [h0, h1, o, q] of [[0, 0.13, 0.02, C.dark], [hi - lo - 0.07, hi - lo, 0.02, C.walnut]]) { face(k, 'wood', q, along, a, b, at, sd, lo - f + h0, lo - f + h1, o); const e = [at, at + sd * o].sort((p, q) => p - q); if (h0 === 0) along ? k.quad('wood', q, [a, h1, -e[0]], [b, h1, -e[0]], [b, h1, -e[1]], [a, h1, -e[1]]) : k.quad('wood', q, [e[0], h1, -a], [e[1], h1, -a], [e[1], h1, -b], [e[0], h1, -b]); } } }
+        if (y < 2 && top < UP) { const e = t / 2 + 0.02, [ax, bx, az, bz] = along ? [A, B, mid - e, mid + e] : [mid - e, mid + e, A, B]; low.quad('wood', C.walnut, [ax, top, -az], [bx, top, -az], [bx, top, -bz], [ax, top, -bz]); } // the top of a wall of the ground floor shows from the stairs, beside the slab
         if (t < 0.15) { const k = y ? up : low; for (const e of [A, B]) k.box('wood', C.walnut, along ? 0.09 : t + 0.05, ht, along ? t + 0.05 : 0.09, along ? e : mid, 0, -(along ? mid : e)); } } // jambs
 
       // ---------- the bay window, the balustrades, the stairs for people ----------
@@ -40,7 +41,7 @@
 
       // ---------- the painted bands of the two stairwells: they climb along the wall with the road ----------
       for (const [wall, sd] of [[22 - 0.09, -1], [0.09, 1]]) { const run = S.filter(s => Math.abs(s.x / K - wall) < 1.7 && -s.z / K > 1 && -s.z / K < 15.8).sort((a, b) => b.z - a.z); run.unshift({ y: run[0].y, z: -0.2 * K }); run.push({ y: run[run.length - 1].y, z: -15.9 * K });
-        for (let i = 0; i < run.length - 1; i++) { const [p, q] = [run[i], run[i + 1]]; [[0.5, C.burnt], [0.72, C.orange], [0.94, C.mustard]].forEach(([o, c]) => { const P = (s, d) => [wall + sd * 0.006, s.y / K + o + d, s.z / K], f = [P(p, 0), P(q, 0), P(q, 0.17), P(p, 0.17)]; flat.quad('matter', c, ...(sd > 0 ? f : [f[1], f[0], f[3], f[2]])); }); } }
+        for (let i = 0; i < run.length - 1; i++) { const [p, q] = [run[i], run[i + 1]]; [[0.5, C.burnt], [0.72, C.orange], [0.94, C.mustard]].forEach(([o, c]) => { const P = (s, d) => [wall + sd * 0.02, s.y / K + o + d, s.z / K], f = [P(p, 0), P(q, 0), P(q, 0.17), P(p, 0.17)]; flat.quad('matter', c, ...(sd > 0 ? f : [f[1], f[0], f[3], f[2]])); }); } }
 
       // ---------- the garden: a terrace, a pool, the lawn ----------
       flat.box('stone', 0xd8c8a4, 26, 0.1, 4.5, 11, -0.5, 2.3); level('grass', C.white, -0.45, -160, -160, 180, -4.5); flat.plate('stone', C.ivory, ROOMBA.oval(9.4, 3.9, 30, 2.6).map(([x, z]) => [x, z]), 0.05, -0.45); lay(flat.done(), 0, 0, 0, 0, '', 0); lay(low.done(), 0, 0, 0, 0, '', 0); lay(up.done(), 0, UP, 0, 0, '', 0); lay(bay.done(), 0, 0, 0); // the walls cast no shadow: only the furniture and the frame of the bay draw on the floor
@@ -51,26 +52,40 @@
       for (const [shape, x0, z0, x1, z1, y, d, ht, ...a] of VILLA_ROOMBA.EDGES) put(shape, (x0 + x1) / 2, (z0 + z1) / 2, y, Math.atan2(z1 - z0, x1 - x0) / (Math.PI / 2), Math.hypot(x1 - x0, z1 - z0), ht, d, ...a);
       for (const [shape, x, z, y, turn, ...a] of ON) put(shape, x, z, y, turn, ...a);
 
-      // ---------- what one drives on: the floor itself, and three things laid on it ----------
-      // No road on the flat: the cars drive on the carpet, the parquet, the bed. Only the slopes are laid: a stair-runner between two skirting boards on the two long ones, a slope of carpet down into the lounge, and, over the sofa, the bed and the bench, pine boards that somebody laid on piles of books
-      const { lies, SLOPE_IN, GATES } = VILLA_ROOMBA, L = S.map(lies), wide = (s, sd) => sd * roadEdge(s, sd), Y = s => s.y / K, inPit = s => s.x / K > px0 && s.x / K < px1 && -s.z / K > pz0 && -s.z / K < pz1, floorOf = s => Y(s) > UP - 0.02 ? UP : inPit(s) ? py : 0;
-      const wood = h.mat('woodRoomba', { c: C.walnut, side: THREE.DoubleSide }), runner = h.mat('runnerRoomba', { side: THREE.DoubleSide }, ...h.TH.road), skirting = h.mat('skirtingRoomba', { side: THREE.DoubleSide }), boards = h.mat('boardsRoomba', { side: THREE.DoubleSide }), edge = h.mat('woodRoomba', { c: 0xd8a868, side: THREE.DoubleSide }), books = [], pile = h.mat('carpetRoomba', { c: 0xe07a34, side: THREE.DoubleSide });
+      // ---------- what one drives on: the floor itself ----------
+      // No road on the flat: the cars drive on the carpet, the parquet, the bed. The changes of level belong to the house (LEVELS of the plan); only the two long ramps have something laid on them, a stair-runner between two skirting boards
+      const { lies, GATES, LEVELS, heightOf, levelAt } = VILLA_ROOMBA, L = S.map(lies), Y = s => s.y / K;
+      const wood = h.mat('woodRoomba', { c: C.walnut, side: THREE.DoubleSide }), runner = h.mat('runnerRoomba', { side: THREE.DoubleSide }, ...h.TH.road), skirting = h.mat('skirtingRoomba', { side: THREE.DoubleSide });
       const slopes = []; for (let i = 0; i < N; i++) if (L[i].y === null && L[(i - 1 + N) % N].y !== null) { let n = 0; while (L[(i + n) % N].y === null) n++; slopes.push([i, n]); }
-      for (const [i, n] of slopes) { const l = Array.from({ length: n }, (_, k) => S[(i + k) % N]), long = Math.max(...l.map(Y)) - Math.min(...l.map(Y)) > 2, i0 = (i - 3 + N) % N, c = n + 6; // three samples of flat at each end
-        if (l.some(SLOPE_IN.on)) { h.ribbon(i - 1, n + 2, s => -roadEdge(s, -1), 0, s => roadEdge(s, 1), 0, pile, 9); for (const sd of [-1, 1]) h.ribbon(i - 1, n + 2, s => wide(s, sd), 0, s => wide(s, sd), s => Math.min(-0.1, py * K - s.y), pile, 9); continue; }
-        // closed down to the floor on both sides, like the string of a staircase
-        const down = s => Math.min(-0.1, floorOf(s) * K - s.y); h.ribbon(i0, c, s => -s.a, 0.02, s => s.a, 0.02, long ? runner : boards, long ? 32 : 24); h.ribbon(i0, c, s => -s.a, long ? down : -0.8, s => s.a, long ? down : -0.8, wood);
-        for (const sd of [-1, 1]) { const o = d => s => sd * (s.a + d); if (long) { const low = s => Math.max(-2, down(s)); h.ribbon(i0, c, o(0), 1.1, o(0), low, skirting); h.ribbon(i0, c, o(0), low, o(0), down, wood, 12); continue; } for (const [a, b, e, f] of [[-0.45, 0.02, -0.45, 0.7], [-0.45, 0.7, 0.1, 0.7], [0.1, 0.7, 0.1, -0.8]]) h.ribbon(i0, c, o(a), b, o(e), f, edge, 12); } // a batten along each side
-        if (!long) for (let k = 4; k < n - 1; k += 6) for (const sd of [-0.62, 0.62]) { const s = l[k], x = (s.x - s.tz * sd * s.a) / K, z = -(s.z + s.tx * sd * s.a) / K, f = floorOf(s), top = Math.min(...l.slice(Math.max(0, k - 3), k + 4).map(Y)) - 0.05 - f; // the piles of books under the boards, wherever no furniture carries them
-          if (top < 0.05 || VILLA_ROOMBA.FURNITURE.some(([, fx, fz, fy, w, d]) => Math.abs(fy - f) < 0.5 && Math.abs(x - fx) < w / 2 + 0.2 && Math.abs(z - fz) < d / 2 + 0.2)) continue; const m = Math.max(1, Math.round(top / 0.05)); for (let b = 0; b < m; b++) { const q = books.length; books.push([x, f + b * top / m, -z, { ry: Math.atan2(-s.tz, s.tx) + Math.sin(q * 5.3) * 0.22, s: [1 - (q * 7 % 5) * 0.03, top / m / 0.05, 1], c1: [C.burgundy, C.green, C.mustard, C.orange, C.olive, C.terracotta, C.cream][(q * 3 + k) % 7] }]); } }
-        if (long) { const rods = kit({ k: 1, foot: 0.01 }); l.forEach((s, k) => { if (k % 3) return; const p = d => [s.x - s.tz * d, s.y + 0.1, s.z + s.tx * d]; rods.tube('chrome', C.brass, [p(-s.a + 0.4), p(s.a - 0.4)], 0.14, 5); }); for (const [z, g] of Object.entries(rods.done())) h.scene.add(new THREE.Mesh(g, SKIN[z])); } } // brass stair-rods
-      lay(sculpt(add => books.forEach(b => add('book', ...b))), 0, 0, 0);
+      for (const [i, n] of slopes) { const l = Array.from({ length: n }, (_, k) => S[(i + k) % N]), i0 = (i - 3 + N) % N, c = n + 6, down = s => Math.min(-0.1, (Y(s) > UP - 0.02 ? UP : 0) * K - s.y); // three samples of flat at each end; closed down to the floor on both sides, like the string of a staircase
+        h.ribbon(i0, c, s => -s.a, 0.02, s => s.a, 0.02, runner, 32); h.ribbon(i0, c, s => -s.a, down, s => s.a, down, wood);
+        for (const sd of [-1, 1]) { const o = s => sd * s.a, low = s => Math.max(-2, down(s)); h.ribbon(i0, c, o, 1.1, o, low, skirting); h.ribbon(i0, c, o, low, o, down, wood, 12); }
+        const rods = kit({ k: 1, foot: 0.01 }); l.forEach((s, k) => { if (k % 3) return; const p = d => [s.x - s.tz * d, s.y + 0.1, s.z + s.tx * d]; rods.tube('chrome', C.brass, [p(-s.a + 0.4), p(s.a - 0.4)], 0.14, 5); }); for (const [z, g] of Object.entries(rods.done())) h.scene.add(new THREE.Mesh(g, SKIN[z])); } // brass stair-rods
 
-      // ---------- the limits of the open floor: walls and furniture (EDGES of the plan). Skittles and a woollen yarn only at GATES; on the rim of the bed, a bolster ----------
+      // ---------- the levels: a floor in strips that follows the road over it, walnut sides, a skirting board where a wall stands ----------
+      { const k = kit({ dim: 1 }), STRIP = 0.1, cuts = (a, b, step) => { const n = Math.max(1, Math.ceil((b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
+        for (const l of LEVELS) { const [x0, z0, x1, z1, foot, zone, c, ...runs] = l, on = S.filter(s => { const x = s.x / K, z = -s.z / K; return (s.y > 50) === foot > 1 && x >= x0 && x <= x1 && z >= z0 && z <= z1; });
+          const road = runs.map(r => { const t = s => r[0] === 'x' ? s.x / K : -s.z / K, lo = Math.min(r[1], r[3]), hi = Math.max(r[1], r[3]); return on.filter(s => t(s) >= lo && t(s) <= hi && Math.abs(heightOf([...l.slice(0, 7), r], s.x / K, -s.z / K) - Y(s)) < 0.05).map(s => [t(s), Y(s) - heightOf([...l.slice(0, 7), r], s.x / K, -s.z / K)]).sort((a, b) => a[0] - b[0]); });
+          const H = (x, z) => { let v = heightOf(l, x, z); runs.forEach((r, q) => { const t = r[0] === 'x' ? x : z, R = road[q], i = R.findIndex(p => p[0] >= t); if (i > 0 && Math.abs(heightOf([...l.slice(0, 7), r], x, z) - v) < 1e-6) v += R[i - 1][1] + (R[i][1] - R[i - 1][1]) * (t - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); }); return v - SINK - (runs.length ? 0 : SINK); };
+          const axis = a => runs.some(r => r[0] === a), X = cuts(x0, x1, axis('x') ? STRIP : 9), Z = cuts(z0, z1, axis('z') ? STRIP : 9), P = (x, z, y = H(x, z)) => [x, y, -z];
+          for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) k.quad(zone, c, P(X[i], Z[j]), P(X[i + 1], Z[j]), P(X[i + 1], Z[j + 1]), P(X[i], Z[j + 1]));
+          const rim = (ax, az, bx, bz, ox, oz) => { const mx = (ax + bx) / 2, mz = (az + bz) / 2, wall = foot > 1 && WALLS.some(([p, q, u, v, y, ht, , door]) => !door && y + ht > 3 && mx + ox * 0.07 > Math.min(p, u) - 0.12 && mx + ox * 0.07 < Math.max(p, u) + 0.12 && mz + oz * 0.07 > Math.min(q, v) - 0.12 && mz + oz * 0.07 < Math.max(q, v) + 0.12), lo = wall ? 0 : foot - H(mx, mz);
+            if (!wall) { if (!levelAt(mx + ox * 0.05, mz + oz * 0.05, foot > 1)) k.quad('wood', C.walnut, P(ax, az, foot - SINK), P(bx, bz, foot - SINK), P(bx, bz), P(ax, az)); return; }
+            const e = 0.03, A = [ax - ox * e, az - oz * e], B = [bx - ox * e, bz - oz * e], up = 0.13; k.quad('wood', C.dark, P(...B, H(bx, bz)), P(...A, H(ax, az)), P(...A, H(ax, az) + up), P(...B, H(bx, bz) + up)); k.quad('wood', C.dark, P(...B, H(bx, bz) + up), P(...A, H(ax, az) + up), P(ax, az, H(ax, az) + up), P(bx, bz, H(bx, bz) + up)); };
+          for (let i = 0; i < X.length - 1; i++) for (const p of cuts(X[i], X[i + 1], 0.5).slice(1).map((b, n, a) => [n ? a[n - 1] : X[i], b])) { rim(p[0], z0, p[1], z0, 0, -1); rim(p[1], z1, p[0], z1, 0, 1); }
+          for (let j = 0; j < Z.length - 1; j++) for (const p of cuts(Z[j], Z[j + 1], 0.5).slice(1).map((b, n, a) => [n ? a[n - 1] : Z[j], b])) { rim(x0, p[1], x0, p[0], -1, 0); rim(x1, p[0], x1, p[1], 1, 0); } }
+        lay(k.done(), 0, 0, 0, 0, '', 0); }
+
+      // ---------- thresholds: a bar of walnut wherever two different floors meet ----------
+      { const k = kit({ dim: 1 }), T = 0.03; FLOORS.forEach((a, i) => FLOORS.slice(i + 1).forEach(b => { if (a[0] !== b[0] || a[5] === b[5] && a[6] === b[6]) return; for (const [u, v] of [[a, b], [b, a]]) {
+          if (u[3] === v[1]) { const z0 = Math.max(u[2], v[2]), z1 = Math.min(u[4], v[4]); if (z1 > z0) k.box('wood', C.walnut, 2 * T, 0.006, z1 - z0, u[3], a[0] - SINK, -(z0 + z1) / 2); }
+          if (u[4] === v[2]) { const x0 = Math.max(u[1], v[1]), x1 = Math.min(u[3], v[3]); if (x1 > x0) k.box('wood', C.walnut, x1 - x0, 0.006, 2 * T, (x0 + x1) / 2, a[0] - SINK, -u[4]); } } })); lay(k.done(), 0, 0, 0, 0, '', 0); }
+
+      // ---------- the limits of the open floor: walls and furniture (EDGES of the plan). Skittles and a woollen yarn only at GATES; along the drop of the dance floor, a bolster ----------
       const pins = kit({ k: 1, foot: 0.8 });
       const stood = [], skittle = (x, y, z) => stood.push([x / K, y / K, z / K]);
       const fence = P => { let last = null; P.forEach((p, i) => { const d = last ? Math.hypot(p[0] - last[0], p[2] - last[2]) : 1e9; if (d < 4.5 && i < P.length - 1) return; if (d < 1) return; skittle(...p); if (last) for (const y of [0.55, 1.2]) { const m = [(p[0] + last[0]) / 2, (p[1] + last[1]) / 2 + y - 0.13, (p[2] + last[2]) / 2]; pins.tube('cloth', C.burnt, [[last[0], last[1] + y, last[2]], m, [p[0], p[1] + y, p[2]]], 0.07, 4); } last = p; }); };
-      for (const sd of [-1, 1]) { let roll = []; for (let i = 0; i <= N; i++) { const s = S[i % N], e = roadEdge(s, sd) - 0.1; if (i < N && L[i].top) { roll.push([s.x - s.tz * sd * e, s.y + 0.3, s.z + s.tx * sd * e]); continue; } if (roll.length > 1) pins.tube('cloth', C.mustard, roll, 0.42, 7); roll = []; } }
+      for (const roll of [[[6.94, 12.8], [6.94, 13.24], [4.79, 13.24], [4.79, 14.2]]]) pins.tube('cloth', C.burgundy, roll.map(([x, z]) => [x * K, (UP + VILLA_ROOMBA.LIFT) * K + 0.4, -z * K]), 0.6, 8);
       for (const [y, x0, z0, x1, z1] of GATES) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) * K / 4.5); fence(Array.from({ length: n + 1 }, (_, i) => [(x0 + (x1 - x0) * i / n) * K, (y - SINK) * K, -(z0 + (z1 - z0) * i / n) * K])); }
       for (const [z, g] of [pins.done(), sculpt(add => stood.forEach(p => add('skittle', ...p)))].flatMap(Object.entries)) { const m = new THREE.Mesh(g, SKIN[z]); m.userData.keep = 1; m.receiveShadow = true; h.scene.add(m); }
 
