@@ -1,4 +1,4 @@
-// What hangs over the streets of "london" (Black Smoke) and fills its yards: garlands, washing, flags, gangways, the retort house and the pipes of the gasworks, the goods station, the balloon. Built with the kit of shapes-london-kit.js.
+// What hangs over the streets of "london" (Black Smoke) and fills its yards: garlands, flags, gangways, the retort house and the pipes of the gasworks, the goods station, the balloon. Built with the kit of shapes-london-kit.js.
 // Metres, Y up. Lines and bridges: X across the street, origin in the middle, at the height of their ends for the lines and at the ground for the bridges.
 (function () {
   const { shape, hash, FOOT } = LONDON_KIT, { cos, sin, PI, max, round } = Math, TAU = 2 * PI;
@@ -9,8 +9,6 @@
   Object.assign(window.SHAPES, {
     // a string of pennants, L m from house to house
     guirlandeLondon: (L = 26) => shape(4, K => line(K, L, 1.8, round(L / 1.5), (a, b, i) => both(K, ['maroon', 'white', 'blue', 'gold'][i % 4], [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.15, 0]]))),
-    // washing over a lane
-    lessiveLondon: (L = 15, k = 0) => shape(4, K => line(K, L, 0.7, 7, (a, b, i) => { const q = hash(i, k), h = 0.7 + q * 0.7; if (q < 0.15) return; both(K, ['white', 'white', 'dressGrey', 'blue', 'clay'][Math.floor(hash(k, i) * 5)], [a, b, [b[0], b[1] - h, 0], [a[0], a[1] - h, 0]]); })),
     // a flag on its staff, slanting out of a facade towards +Z
     drapeauLondon: () => shape(4, K => { K.beam('woodDark', [0, 0, 0], [0, 2.4, 2.2], 0.1); const at = (u, v, x) => [x, 2.3 - 0.75 * u - v, 2.1 - 0.7 * u], quad = (zone, u0, u1, v0, v1, e) => { for (const s of [-1, 1]) both(K, zone, [at(u0, v0, s * e), at(u1, v0, s * e), at(u1, v1, s * e), at(u0, v1, s * e)]); }; quad('blue', 0, 2.4, 0, 2.6, 0.01); quad('white', 0.85, 1.55, 0, 2.6, 0.02); quad('white', 0, 2.4, 0.95, 1.65, 0.02); quad('maroon', 1, 1.4, 0, 2.6, 0.03); quad('maroon', 0, 2.4, 1.12, 1.48, 0.03); }),
     // a bridge over the street, L m from wall to wall: k = 0 boarded gangway of the docks, 1 iron footbridge of the railway, 2 the pipes of the gasworks on their towers

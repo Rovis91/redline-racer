@@ -18,7 +18,7 @@
   let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
   const vol = { mus: 1, motorFam: 1, tire: 1, wind: 1, amb: 1, impact: 1, ui: 1, rainFx: 1 }, V = {}; // volume per family (listening bench) and their nodes
-  const MIX = { berlin: { amb: 0.45, impact: 0.6, tire: 0.65, motorFam: 0.75, wind: 0.6 } }, famLevel = k => vol[k] * ((MIX[M.id] || 0)[k] || 1); // a map where a war goes on around the car: everything but the music steps back
+  const MIX = { berlin: { amb: 0.45, impact: 0.6, tire: 0.65, motorFam: 0.75, wind: 0.6 }, london: { motorFam: 0.45, tire: 0.45, impact: 0.55 } }, famLevel = k => vol[k] * ((MIX[M.id] || 0)[k] || 1); // a map where a war goes on around the car: everything but the music steps back; or whose vehicle would tire the ear
   // musical state driven by the race: mix = hot sector, inten = speed, driftL = skid, drums = drums, fin = last sector
   const MX = { b: 1, d: 1.6, c: 2, g: 2, a: 2, l: 1.6 }; // level of each slice: the mids and highs must not disappear under the bass
   let tens = 0, glisse = false, acquired = false, acqSaid = false, boostL = false; // skid: tension (0..1), in progress, boost earned, plateau already played, boost in progress

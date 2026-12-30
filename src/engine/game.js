@@ -894,10 +894,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   };
   reflects(carMat);
   // car footprint: the dynamic light's shadow box (BOX) and the ghost take its footprint
-  const ENC = new THREE.Box3().setFromObject(carG); if (L.team) ENC.union(TEAMS[L.team].box); const ENCt = ENC.getSize(new V3()), ENCc = ENC.getCenter(new V3());
+  // FIT (TEAMS.<team>.fit, optional): where a vehicle drawn by its map really has its wheels and lamps, when they are not those of the model of the physics: { rear: [x, z], front: [x, z], tail: [x, y, z], fire: [x, y] of its nitro fire, mark: its ground mark, as in TR }. Its box then counts alone
+  const FIT = L.team && TEAMS[L.team].fit, ENC = FIT ? TEAMS[L.team].box.clone() : new THREE.Box3().setFromObject(carG); if (L.team) ENC.union(TEAMS[L.team].box); const ENCt = ENC.getSize(new V3()), ENCc = ENC.getCenter(new V3());
 
   // light trails from the tail lights: two ribbons drawn over the last positions of the lights. TAIL: middle [x, y, z] of the lights on the right side of this model
-  const TAIL = (a => { const b = new THREE.Box3(), v = new V3(); for (let i = 0; i < a.length; i += 3) if (a[i + 2] > 0) b.expandByPoint(v.fromArray(a, i)); return b.getCenter(v).setX(b.min.x); })(VO.zones.fire.attributes.position.array);
+  const TAIL = FIT ? new V3(...FIT.tail) : (a => { const b = new THREE.Box3(), v = new V3(); for (let i = 0; i < a.length; i += 3) if (a[i + 2] > 0) b.expandByPoint(v.fromArray(a, i)); return b.getCenter(v).setX(b.min.x); })(VO.zones.fire.attributes.position.array);
   // brakeParts: on the wheel, the disc and the caliper (their exact tints in the texture of textures-cars.js) glow red when they heat up; on the ground, behind the car, an additive red glow while the brake lights are on
   wheelMat.emissiveMap = tex(64, 64, g => { const src = wheelMat.map.image, d = (g.drawImage(src, 0, 0), g.getImageData(0, 0, 64, 64)), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const on = [[38, 38, 44], [106, 32, 36]].some(([r, v, b]) => Math.abs(p[i] - r) + Math.abs(p[i + 1] - v) + Math.abs(p[i + 2] - b) < 8); p[i] = p[i + 1] = p[i + 2] = on ? 255 : 0; }
@@ -1038,26 +1039,26 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     for (let l = 0; l < 2; l++) for (let k = 0; k < TN; k++) {
       const h = hist[Math.min(k, hist.length - 1)], p = h[l], o = h[1 - l], q = Math.min(1, Math.hypot(p.x - lit[l].x, p.z - lit[l].z) / back) / 2, x = p.x + (o.x - p.x) * q, z = p.z + (o.z - p.z) * q, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (1 - 2 * q) * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
       P.set([x, p.y + 0.1, z, x, p.y - 0.1, z], a); // the two ribbons close in as they come toward the camera: parallel, perspective spread them wider than the car
-      C.set(bst ? [f * 0.2, f * 0.8, f, f * 0.2, f * 0.8, f] : [f, f * 0.08, f * 0.16, f, f * 0.08, f * 0.16], a);
+      C.set(bst && !FIT ? [f * 0.2, f * 0.8, f, f * 0.2, f * 0.8, f] : [f, f * 0.08, f * 0.16, f, f * 0.08, f * 0.16], a);
     }
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
     // emissions
-    if (land > 3 && !GRAIN) for (let i = 0; i < Math.min(14, land * 1.5); i++) { const sd = i & 1 ? 1 : -1, av = i & 2 ? 1.4 : -1.4; // landing: a puff of dust blown from each wheel, outward
-      groundDust(car, car.x + fx * av - fz * sd * 0.9, carY + 0.15, car.z + fz * av + fx * sd * 0.9, car.vx * 0.6 - fz * sd * (3 + Math.random() * 5), 0.5 + Math.random() * 2, car.vz * 0.6 + fx * sd * (3 + Math.random() * 5)); }
-    if (((car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air || (state === 'count' || goT > 0) && vu.rev > LAUNCH.hi && Math.random() < 0.08) && !GRAIN && !BOAT) for (const sd of [-0.9, 0.9]) SMOKE.emit(car.x - fx * 1.4 + rx * sd + jit(0.4), carY + 0.25, car.z - fz * 1.4 + rz * sd + jit(0.4), car.vx * 0.65 + rx * sd * 2 + jit(3), 0.6 + Math.random(), car.vz * 0.65 + rz * sd * 2 + jit(3)); // tyre smoke: a cloud that swells and rises, blown outward; it keeps part of the speed, otherwise it passes behind the camera before it has swelled. Wheels slipping on the grid: a few puffs, the camera goes through them
+    if (land > 3 && !GRAIN) for (let i = 0; i < Math.min(14, land * 1.5); i++) { const sd = i & 1 ? 1 : -1, [av, az] = FIT ? i & 2 ? FIT.front : FIT.rear : [i & 2 ? 1.4 : -1.4, 0.9]; // landing: a puff of dust blown from each wheel, outward
+      groundDust(car, car.x + fx * av - fz * sd * az, carY + 0.15, car.z + fz * av + fx * sd * az, car.vx * 0.6 - fz * sd * (3 + Math.random() * 5), 0.5 + Math.random() * 2, car.vz * 0.6 + fx * sd * (3 + Math.random() * 5)); }
+    if (((car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air || (state === 'count' || goT > 0) && vu.rev > LAUNCH.hi && Math.random() < 0.08) && !GRAIN && !BOAT && !(TEAM && TEAM.drive)) for (const sd of [-0.9, 0.9]) SMOKE.emit(car.x - fx * 1.4 + rx * sd + jit(0.4), carY + 0.25, car.z - fz * 1.4 + rz * sd + jit(0.4), car.vx * 0.65 + rx * sd * 2 + jit(3), 0.6 + Math.random(), car.vz * 0.65 + rz * sd * 2 + jit(3)); // tyre smoke: a cloud that swells and rises, blown outward; it keeps part of the speed, otherwise it passes behind the camera before it has swelled. Wheels slipping on the grid: a few puffs, the camera goes through them
     if (inSnow(car) && (hit > 3 || car.rub && sp > 8)) { const s = S[car.idx], sg = Math.sign(car.d), v = hit > 3 ? 1 : 0.4; for (let i = 0; i < (hit > 3 ? 24 : 3); i++) damage.car.dust(car.x - s.tz * sg + jit(1.5), carY + 0.3 + Math.random() * 0.6, car.z + s.tx * sg + jit(1.5), car.vx * 0.6 + jit(9 * v), 1 + Math.random() * 5 * v, car.vz * 0.6 + jit(9 * v), SNOWBANK); }
     else if (hit > 3) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 16; i++) emit(car.x - s.tz * sg, carY + 0.5, car.z + s.tx * sg, car.vx * 0.5 + jit(14), 2 + Math.random() * 7, car.vz * 0.5 + jit(14), 0.5, 1, 0.75, 0.25, 22); }
     else if (car.rub && sp > 8) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 3; i++) emit(car.x - s.tz * sg, carY + 0.4, car.z + s.tx * sg, car.vx * 0.6 + jit(5), 1 + Math.random() * 4, car.vz * 0.6 + jit(5), 0.35, 1, 0.75, 0.25, 22); } // continuous friction: finer spray than the impact
     if (TEAM && car.boost > 0 && !(hu.bo > 0)) TEAM.crack(hu.g);
     if (BOAT && car.boost > 0) for (let i = hu.bo > 0 ? +(Math.random() < dt * 40) : 14; i--;) { const x = car.x + fx * PIPES[0] + rx * PIPES[2], z = car.z + fz * PIPES[0] + rz * PIPES[2], u = 0.6 + Math.random() * 0.3; strokeLn(x, carY + PIPES[1], z, car.vx * u + jit(4), 1.5 + Math.random() * 3.5, car.vz * u + jit(4), 0.35 + Math.random() * 0.3, 9, 0.02, [1, 0.5, 0.12], carY + 0.03); } // embers: a burst when it lights, then a few
     hu.bo = car.boost; for (const fl of hu.fl) { fl.visible = car.boost > 0 && (!TEAM || TEAM.flames); fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? BOAT ? 1.5 : 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
-    const gl = car.dd && sp > 10 && !car.air;
-    if (gl && car.driftT > 0.6 && !BOAT) for (const sd of [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * xr + rx * sd, carY + 0.08, car.z + fz * xr + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
+    const gl = car.dd && sp > 10 && !car.air, [mx, mz] = FIT ? FIT.rear : [xr, zr]; if (TEAM && TEAM.drive) TEAM.drive(hu.g, car.boost > 0 ? car.punch > 0 ? 2 : 1 : 0, (car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air); // drive: its own nitro and slide instead of the flames and the tyre smoke
+    if (gl && car.driftT > 0.6 && !BOAT) for (const sd of FIT ? [-mz, mz] : [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * mx + rx * sd, carY + 0.08, car.z + fz * mx + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
-    const st = trGround(T.verge && car.ground || T.surf[car.idx]); hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
+    const on0 = trGround(T.verge && car.ground || T.surf[car.idx]), st = on0 === TR.sec && FIT && FIT.mark || on0; hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
     const k = Math.max(gl ? 1 : 0, (inp.brake || 0) > 0.6 && sp > 6 ? 1 : 0, hu.launcher > 0 && hu.launcher < 1.4 ? 1 - sp / 12 : 0), ga = st && !car.air && sp > 1 ? st.rolling + (st.a - st.rolling) * k : 0, on = ga > 0.04;
     // shortcut: placed at the car's height, without pitch; on a steep slope the tip may sink or float by a few centimeters
-    for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? zr : -zr, p = { x: car.x + fx * xr + rx * sd, y: carY + 0.04, z: car.z + fz * xr + rz * sd, rx, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 };
+    for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? mz : -mz, p = { x: car.x + fx * mx + rx * sd, y: carY + 0.04, z: car.z + fz * mx + rz * sd, rx, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 };
       if (on) { if (!hu.gOn[l]) R.unshift({ ...p, a: 0 }); hu.gOn[l] = 1; if (!R[0].a || Math.hypot(p.x - R[1].x, p.z - R[1].z) > GD) R.unshift(p); else Object.assign(R[0], p); }
       else if (hu.gOn[l]) { R.unshift({ ...R[0], a: 0 }); hu.gOn[l] = 0; }
       while (R.length > GN) R.pop();
@@ -1069,7 +1070,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   function fxFrame(dt, now) {
     const { lm, self: car } = VIEWS[0]; // the thunder is player 1's (a single sound, like SOUND.frame)
     if (WAKE) WAKE(race ? race.cars : [car]);
-    else if (TH.dust) { for (const c of race ? race.cars : [car]) { const q = T.surf[c.idx], v = Math.hypot(c.vx, c.vz), sd = Math.random() < 0.5 ? -0.8 : 0.8, x = c.x - Math.cos(c.th) * 1.6 - Math.sin(c.th) * sd, z = c.z - Math.sin(c.th) * 1.6 + Math.cos(c.th) * sd; // each car kicks up a plume behind it; in the ford, a spray of water. The dust leaves at the car's speed, then slows down: the plume stays in the chase camera's view
+    else if (TH.dust) { for (const c of race ? race.cars : [car]) { const q = T.surf[c.idx], v = Math.hypot(c.vx, c.vz), sd = (Math.random() < 0.5 ? -1 : 1) * (FIT ? FIT.rear[1] : 0.8), back = FIT ? -FIT.rear[0] : 1.6, x = c.x - Math.cos(c.th) * back - Math.sin(c.th) * sd, z = c.z - Math.sin(c.th) * back + Math.cos(c.th) * sd; // each car kicks up a plume behind it; in the ford, a spray of water. The dust leaves at the car's speed, then slows down: the plume stays in the chase camera's view
         if (c.air) c.waterT = 0; // in the air, we are no longer in the water: landing a jump in a flooded zone repeats the bow hit (chapada thresholds)
         if (GRAIN) { const O = TH.dustBallistic, gr = T.grav * (O.grav || 0.4), up = O.up || 3.5, me = VIEWS.some(u => u.car === c), nb = f => (f | 0) + (Math.random() < f % 1); // th.dustBallistic: grains on parabolas instead of the plume; none on the clean floors
           const on = !c.out && regolith(c.idx), landed = c.grAir > 0.25 && !c.air; c.grAir = c.air ? (c.grAir || 0) + dt : 0;
@@ -2123,7 +2124,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     vu.ec = inSnow(car) ? 0 : Math.max((vu.ec || 0) - dt * 5, vu.hit > 3 ? 1.5 : car.rub && sp > 8 ? 0.8 + 0.4 * Math.random() : 0);
     if (vu.ec > 0) { const s = S[car.idx], sg = Math.sign(car.d); const o = ENCt.z / 2 + 0.1; put(car.x - s.tz * sg * o, carY + 1.6, car.z + s.tx * sg * o, ETIN, 12, vu.ec * 4 * (0.5 + nightV)); }
     // car lights (rear, neon, nitro): without the shadow box. Low and very close to it, they projected it as crisp rectangles onto the road and the walls around (especially the nitro while drifting, the box sideways)
-    if (car.boost > 0) put(car.x - fx * 3.2, carY + (BOAT ? 1.4 : 0.45), car.z - fz * 3.2, BOAT ? ETIN : BLUE, -10, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
+    if (car.boost > 0 && FIT) put(car.x + fx * FIT.fire[0], carY + FIT.fire[1], car.z + fz * FIT.fire[0], ETIN, 12, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
+    else if (car.boost > 0) put(car.x - fx * 3.2, carY + (BOAT ? 1.4 : 0.45), car.z - fz * 3.2, BOAT ? ETIN : BLUE, -10, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
     if (fl) put(car.x + 30, carY + 70, car.z - 20, FLASH, 140, 2.2 * fl);
     // the two nearest vehicles (opponents, or traffic trucks): a headlight beam in front, red lights behind
     const d2 = c => (c.x - car.x) ** 2 + (c.z - car.z) ** 2;
