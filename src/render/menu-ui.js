@@ -164,16 +164,17 @@
       else { let y = wrap(md.lines[0], x + 8, y0, IV, w - 14); y = wrap(md.lines[1], x + 8, y + 3, DIM, w - 14); wrap(m.foot, x + 8, y + 3, AM, w - 14); }
       playOnly([id], pick ? [1, n - 1].map(d => L[(m.row + d) % n].id) : []);
     }
-    let cupRow = -1, cupT = 0;
-    function drawCups(m) { // the cups on the left; on the right the five races of the one chosen, each in turn: its video, its place among the five pictures, its track
+    let cupRow = -1, cupT = 0, race = 0; // race: the one shown
+    function drawCups(m) { // the cups on the left; on the right the five races of the one chosen, each in turn until the player picks one (m.race): its video, its place among the five pictures, its track
       quiet(); if (m.row !== cupRow || stepT > cupT) { cupRow = m.row; cupT = t; }
       for (const r of m.rows) for (const q of r.maps) still(q.id);
       m.rows.forEach((r, i) => { const on = i === m.row, x = Math.round(14 + (on ? 10 : 0) - slide(i, stepT) * 220), y = 14 + i * 49, w = r.tier ? 96 : 112; pointed(x, y, 164, 43, on); hit(x, y, 164, 43, i);
         icon(r.id, x + 11, y + 9, 2, on ? '#ffffff' : CUPS[r.id][0]); tx(r.label, x + 43, y + (r.state ? 7 : 15), 'T', on ? HOT : IV, { max: w }); if (r.state) tx(r.state, x + 43, y + 27, 's', on ? '#ffffff' : AM, { max: w }); if (r.tier) icon('tourAll', x + 146, y + 15, 1, METAL[TIER[r.tier - 1]][3]); });
-      const L = m.rows[m.row].maps, j = ((t - cupT) / 3 | 0) % L.length, c = L[j], x = Math.round(204 + slide(1) * 300), w = W - 218, tw = (w - 16) / 5; frame(x, 16, w, 128); show(c.id, x, 16, w, 128);
-      L.forEach((q, i) => { const a = Math.round(x + i * (tw + 4)), b = Math.round(tw), on = i === j; R(on ? RED : K0, a - 2, 155, b + 4, 40); show(q.id, a, 157, b, 36, true); if (!on) R('rgba(17,0,0,.45)', a, 157, b, 36); });
+      const L = m.rows[m.row].maps, j = race = m.race >= 0 ? m.race : ((t - cupT) / 3 | 0) % L.length, c = L[j], x = Math.round(204 + slide(1) * 300), w = W - 218, tw = (w - 16) / 5; frame(x, 16, w, 128); show(c.id, x, 16, w, 128);
+      for (const s of [0, 1]) { const a = s ? x + w - 11 : x + 11, d = s ? 1 : -1; for (const [q, o] of [[K0, 2], [IV, 0]]) poly(q, a + d * (6 + o), 80, a - d * (4 + o), 70 - o * 1.5, a - d * (4 + o), 90 + o * 1.5); hit(s ? x + w - 34 : x, 44, 34, 100, 20 + s); }
+      L.forEach((q, i) => { const a = Math.round(x + i * (tw + 4)), b = Math.round(tw), on = i === j; R(on ? RED : K0, a - 2, 155, b + 4, 40); show(q.id, a, 157, b, 36, true); if (!on) R('rgba(17,0,0,.45)', a, 157, b, 36); hit(a - 2, 155, b + 4, 40, 10 + i); });
       card(x - 5, 202, w + 10, 58); const mw = Math.min(100, w * .4); tx(c.label, x + 8, m.note ? 209 : 216, 'L', GOLD, { max: w - mw - 14 }); if (m.note) wrap(m.note, x + 8, 231, '#ffffff', w - mw - 14); minimap(c.id, x + w - mw, 205, mw, 52);
-      playOnly([c.id], [L[(j + 1) % L.length].id]);
+      playOnly([c.id], [1, L.length - 1].map(d => L[(j + d) % L.length].id));
     }
     function drawRules(m) { // the kind of game as a reminder, its rules and the button that goes on
       const x = 14 - Math.round(slide(0, stepT) * 220); plate(x, 14, 184, 26, false); icon(m.kind.key, x + 13, 21, 1, AM); label(m.kind.name, x + 32, 20, 142, false);
@@ -249,7 +250,7 @@
     cv.addEventListener('pointerup', e => { const h = at(e), d = DOWN[e.pointerId]; delete DOWN[e.pointerId]; if (!h || !d || h[4] !== d[4] || !model) return; if (h[4] < 0) model.back(); else if (model.click) model.click(h[4]); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (model && model.back) model.back(); });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (model && model.scroll) model.scroll(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-    return { draw, hide, get shown() { return !cv.hidden; } };
+    return { draw, hide, get shown() { return !cv.hidden; }, get race() { return race; } };
   };
   G.MENU_LAND = LAND; G.MENU_SURFACE = SURFACE;
 })(typeof window !== 'undefined' ? window : globalThis);

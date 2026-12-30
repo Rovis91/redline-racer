@@ -32,4 +32,6 @@ UI.hide(); assert(!UI.shown);
 clicks.length = 0; const now = performance.now.bind(performance); let later = 0; performance.now = () => now() + later; // the rows have finished sliding in
 for (const m of models.filter(m => m.screen === 'maps')) { UI.draw({ ...base, ...m }); later += 1000; UI.draw({ ...base, ...m }); const seen = new Set(); for (let y = 1; y < 540; y += 4) { tap('pointerdown', 100, y); tap('pointerup', 100, y); } for (const i of clicks.splice(0)) seen.add(i);
   assert.strictEqual(seen.size, m.rows.length + (m.step === 'opts'), m.step + ': every row can be tapped'); }
+{ const m = maps({ step: 'cup', rows: cups, race: 3 }), seen = new Set(); UI.draw({ ...base, ...m }); later += 1000; UI.draw({ ...base, ...m }); assert.strictEqual(UI.race, 3, 'the race picked stays shown');
+  for (let y = 80; y < 400; y += 8) for (let x = 400; x < 960; x += 8) { tap('pointerdown', x, y); tap('pointerup', x, y); } for (const i of clicks.splice(0)) seen.add(i); for (const i of [10, 11, 12, 13, 14, 20, 21]) assert(seen.has(i), 'cup: no box for ' + i); }
 UI.hide(); console.log('OK  menus: ' + models.length + ' screens drawn in French and English, taps');
