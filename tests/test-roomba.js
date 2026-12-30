@@ -1,7 +1,7 @@
 // The draft "roomba" (Roomba Rush): a closed lap on two floors of a villa. node tests/test-roomba.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis; globalThis.SCENERY = {}; globalThis.PLACERS = {};
 require('../src/data/maps.js'); require('../src/engine/sim.js'); require('../src/maps/roomba/plan-roomba.js');
-const M = DRAFTS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, { K, FURNITURE, WALLS, FLOORS } = VILLA_ROOMBA;
+const M = MAPS.find(m => m.id === 'roomba'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, { K, FURNITURE, WALLS, FLOORS } = VILLA_ROOMBA;
 
 // a clean lap: no wall touched, the car never changes floor where the road passes over itself
 { const c = newCar(T); let t = 0, hits = 0, last = c.idx; while (c.dist < n && t < 200) { step(c, autopilot(c, T), T, H); t += H; hits += c.hit > 0; const j = Math.abs((c.idx - last + n + n / 2) % n - n / 2); assert(j < 4, `jump of ${j} samples at ${last}`); last = c.idx; }

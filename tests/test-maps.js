@@ -3,7 +3,7 @@
 const assert = require('assert'), THREE = require('../vendor/three/three.module.js');
 require('../src/data/maps.js'); require('../src/data/gold-laps.js'); require('../src/engine/sim.js');
 // inventory: a map is assembled from its data, its lazy-loaded scenery catalogue, its gold trace and its English title.
-globalThis.window = globalThis; require('../src/render/scenery.js'); require('../src/render/crowd.js'); for (const M of MAPS) require('../src/maps/' + M.th.scenery + '/scenery-' + M.th.scenery + '.js'); require('../src/engine/lang.js');
+globalThis.window = globalThis; require('../src/render/scenery.js'); require('../src/render/crowd.js'); require('../src/maps/roomba/plan-roomba.js'); for (const M of MAPS) require('../src/maps/' + M.th.scenery + '/scenery-' + M.th.scenery + '.js'); require('../src/engine/lang.js');
 require('../src/data/map-assets.js');
 { const EN = HEADING_EN;
   for (const M of MAPS) {
@@ -25,7 +25,8 @@ const H = 1 / 120, deg = r => r * 180 / Math.PI; let surfTxt = '', surfMap = '',
 // Maps still in blockout whose layout breaks, on purpose or for now, what the full run below takes for granted. They get the race with styles, then the short run: two autopilot laps on the road, and a gold trace under its threshold.
 // Remove a map from this list once its layout is settled: the full run then says what is left to fix.
 const BLOCKOUT = { lune: 'a crater-rim jump with a hard landing, a track that passes 22 m from itself, a drivable crater (place) without the arch of Paris',
-  autoroute: 'a minimum radius of 14 m, a track that passes 2 m from itself, a hard landing' };
+  autoroute: 'a minimum radius of 14 m, a track that passes 2 m from itself, a hard landing',
+  roomba: 'two floors, one road above the other, hard landings at the foot of the steps', dante: 'two free falls that end in a hard landing', london: 'a drivable circus (place) without the arch of Paris' };
 // back on track, all along every map (jumps, plazas, solid boxes, parked truck, traffic): never forward, never inside a wall, an obstacle or another vehicle, and it can drive on
 const backEverywhere = (T, M) => {
   const { S, n } = T, held = { steer: 0, gas: 0, brake: 0, hand: false, back: true }, none = { ...held, back: false }; let far = 0;
@@ -286,10 +287,10 @@ console.log('OK  radio   tuning checked (themes, basses, chords) · ' + MAPS.map
     const lapRun = lvl => { const c = newCar(T); let t = 0; while (c.dist < T.n && t < 300) { step(c, autopilot(c, T, lvl), T, H); t += H; } return t; };
     const p = lapRun(0.95) / lapRun(1) - 1; assert(p > 0.025, `${id} : a rival at level 0.95 loses only ${(p * 100).toFixed(1)} % per lap`); losses.push(id + ' ' + (p * 100).toFixed(1) + ' %'); }
   console.log('OK  rival level at 0.95: ' + losses.join(', ')); }
-// solid boxes (M.obst, sim.js): a map without them has none; with one set on the autopilot's path of the widest map, the path passes 2 m clear of it, a lap on autopilot never touches it,
+// solid boxes (M.obst, sim.js; those of roomba are the walls and furniture of its rooms, meant to stop a car): a map without them has none; with one set on the autopilot's path of the widest map, the path passes 2 m clear of it, a lap on autopilot never touches it,
 // and a car sent straight at it with the wheel centred is stopped by it and never enters it
 { const M0 = MAPS.reduce((a, b) => b.W > a.W && !b.obst && !b.place ? b : a, MAPS.find(M => !M.obst && !M.place)), T0 = buildTrack(THREE, M0), i = 80, s = T0.S[i], bx = s.x - s.tz * s.dl, bz = s.z + s.tx * s.dl;
-  assert(T0.obst === null && MAPS.every(M => !M.obst || M.prow), 'obst : a map puts solid boxes on its road without M.prow: their ends stop a car dead');
+  assert(T0.obst === null && MAPS.every(M => !M.obst || M.prow || M.id === 'roomba'), 'obst : a map puts solid boxes on its road without M.prow: their ends stop a car dead');
   const T1 = buildTrack(THREE, { ...M0, obst: [[bx / M0.sc, bz / M0.sc, 1, 2, Math.atan2(s.tx, s.tz)]] }), away = Math.abs(T1.S[i].dl - s.dl);
   assert(T1.obst[i].length === 1 && away >= 3, `obst : the autopilot's path passes ${away.toFixed(2)} m from the axis of a box 1 m wide (3 m at least)`);
   let c = newCar(T1), t = 0, hit = 0; while (c.dist < T1.n && t < 400) { step(c, autopilot(c, T1), T1, H); t += H; if (c.rub && (c.idx - i + T1.n) % T1.n < 12) hit++; } assert(c.dist >= T1.n && !hit, 'obst : the autopilot touches the box');

@@ -1763,6 +1763,8 @@
           orb: { dir: [-0.6, 0.42, 0.5], col: '#ffe2ac', shadows: '#ffe0b0', imgSize: 160 }, hemi: [0xbccfe4, 0x94785a, 0.88], sun: [0xffc880, 1.05], headlights: 0, bloom: 0.02, scan: 0.05, dust: [0.6, 0.55, 0.46],
           chev: 1, chevK: 0.0095, withoutCones: 1, nObjects: 0, wallH: 0.95, road: ['#564c43', '#5f554b', '#5f554b', '#5f554b', '#564c43', '#564c43', false], wall: ['parapetSteam'], intoWall: ['#d8cba8', '#9c917d', '#6b6252', '#4a4438'], startLine: [0x304c3d, 0xe1d9c6, '#e1d9c6'],
           hud: { y: '#f2e4c0', c: '#d8a858', r: '#e8482e', backdrop: 'rgba(28,36,30,.9)', gauge: 'basalt', split: 0, jp: null, over: [null, 'HIMALAYA · 1898'], heading: ['INDIAN', 'STEAM'] } } },
+    ];
+    G.MAPS.push(
       // ROOMBA RUSH: a robot vacuum let loose in a villa of 1973, one closed lap on two floors, blown up 20 times (the villa is 22 x 16 m). Scenery: src/maps/roomba/. x = east, z = -north; the fourth number is the half-width.
       // The axis is the plan's, corners smoothed; the short ramps start earlier than on the plan, so that the road is above the sofa, the bed and the bench when it reaches them. segs: its seven sectors, [point, name]
       { id: 'roomba', label: 'ROOMBA RUSH', W: 11, camH: 3.6, dial: [105, 205], grip: 21, laps: 3, sc: 1, tun: null, hotList: [86, 128], sect: [84, 160], amb: [], lookAhead: 1,
@@ -1786,7 +1788,7 @@
           hud: { y: '#f0e4c8', c: '#d89a50', r: '#e8482e', backdrop: 'rgba(24,18,16,.92)', edge: { frame: '#8a5a34', bolt: '#c8a070' }, gauge: 'circles', split: 0, jp: null, over: [null, 'IX CERCLES'], heading: ["DANTE'S", 'DESCENT'] } } },
       // BLACK SMOKE: steamrollers let loose in the industrial London of 1895, one closed lap that borrows the streets of a city drawn before it (LONDON, above): boulevards, circuses, lanes, quays. Scenery: src/maps/london/.
       // the last two numbers of a point are the fronts of the houses: the pavement can be driven on. segs: the six sectors, in metres
-      { id: 'london', label: 'BLACK SMOKE', W: 8, laps: 2, camH: 3.6, dial: [100, 250], grip: 21, prow: 0.35, sc: 1, tun: null, hotList: [LONDON.idx(LONDON.leg(15)), LONDON.idx(LONDON.leg(17))], sect: [LONDON.idx(LONDON.leg(7)), LONDON.idx(LONDON.leg(15))], amb: [], lookAhead: 1, surf: { backdrop: 'cobbles', zones: [] },
+      { id: 'london', label: 'BLACK SMOKE', W: 8, laps: 2, camH: 3.6, dial: [100, 261], grip: 21, prow: 0.35, sc: 1, tun: null, hotList: [LONDON.idx(LONDON.leg(15)), LONDON.idx(LONDON.leg(17))], sect: [LONDON.idx(LONDON.leg(7)), LONDON.idx(LONDON.leg(15))], amb: [], lookAhead: 1, surf: { backdrop: 'cobbles', zones: [] },
         segs: [[0, 'S01 SMITHFIELD MARKET'], [LONDON.leg(7), 'S02 RAILWAY VIADUCT'], [LONDON.leg(10), 'S03 THE GASWORKS'], [LONDON.leg(13), 'S04 LONDON DOCKS'], [LONDON.leg(15), 'S05 THAMES WATERFRONT'], [LONDON.leg(17), 'S06 THE EAST END']],
         pts: LONDON.pts, obst: LONDON.obst, place: LONDON.place, streets: LONDON.streets, circus: LONDON.circus, barrage: LONDON.barrage, legs: LONDON.legs,
         car: car({ label: 'STEAMROLLER GT', ratios: [3.2, 2.05, 1.4, 0.92], final: 2.45, wheel: 0.31, mass: 2100, idle: 700, red: 5200, cd: 0.65, area: 2.8, tq: [0, 966, 1187, 1325, 1352, 1297, 1132, 856, 331], trac: 12, rwd: 0, grip: 1, lock: 1.1, sound: 0.8, engine: 'steam', chuff: 0.35, look: { type: 'steamloco', team: 'london', col: 0x2c5a3e } }),
@@ -1794,8 +1796,8 @@
         th: { small: [], scenery: 'london', bevel: 1, gloss: 0.06, shadows: { soft: 1 }, fog: 0xb09a78, fogD: [130, 1250], isFar: 3000, sky: [[0, '#4a4c4e'], [0.2, '#66635c'], [0.36, '#8a7c66'], [0.45, '#b8986a'], [0.5, '#b09a78'], [1, '#b09a78']], stars: 0,
           orb: { dir: [-0.6, 0.4, 0.5], col: '#ffd9a0', shadows: '#ffd9a0', imgSize: 170 }, hemi: [0xb4b4b0, 0x8c7a60, 0.95], sun: [0xffd49a, 0.85], headlights: 0, bloom: 0.05, scan: 0.05, dust: [0.5, 0.46, 0.4],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, roadTex: 'chausseeLondon', road: ['#55534f', '#7d7a72', '#4b4c4b', '#4b4c4b', '#4b4c4b', '#4b4c4b', false], intoWall: ['#d8d0bc', '#8f8778', '#625b50', '#423d36'], startLine: [0x2b3230, 0xe1d9c6, '#e1d9c6'],
-          hud: { y: '#f0e2c0', c: '#c89a58', r: '#e0482e', backdrop: 'rgba(30,31,30,.9)', edge: { top: 'spikes' }, gauge: 'chimneys', lit: '#e88a38', split: 0, jp: null, over: [null, 'LONDRES · 1895'], heading: ['BLACK', 'SMOKE'] } } },
-    ];
+          hud: { y: '#f0e2c0', c: '#c89a58', r: '#e0482e', backdrop: 'rgba(30,31,30,.9)', edge: { top: 'spikes' }, gauge: 'chimneys', lit: '#e88a38', split: 0, jp: null, over: [null, 'LONDRES · 1895'], heading: ['BLACK', 'SMOKE'] } } }
+    );
     // steam: what stands on the road, [what, metres from the line, offset from the axis, turn in radians]. The left track stays clear, the trains of the traffic run on it. LONG: half-width and half-length of each; from here, the solid boxes and the list the scenery draws (M.things, same order)
     { const M = G.DRAFTS.find(m => m.id === 'steam'), P = M.pts, n = P.length, LEN = 5118.17, LONG = { engine: [1.2, 3], coach: [1.3, 4.6], van: [1.1, 3], coal: [1, 2.5], cart: [0.75, 1.4], chests: [0.5, 1.2], boiler: [1, 2.5] };
       const train = (m, d, ...w) => w.map(k => { const l = LONG[k][1], at = m + l; m += 2 * l + 0.7; return [k, at, d]; });
@@ -1809,7 +1811,7 @@
     // Its bends were too gentle for the speed: SHARP pushes each point away from the mean of its neighbours, and BENDS adds swerves, [middle on the plan, length on the plan, metres to the side, right > 0].
     // WIDE: [plan metre, distance from the axis to the wall on the left, on the right], straight from one line to the next, then uneven like rock (see wave). One long cave with a few necks: it opens and closes slowly, never on both sides at once, and the car goes wall to wall, round what stands there (THINGS). The half-width of the path of the rivals follows from it.
     // FALLS: [plan metre of the lip, drop just past it, length of the pit, of its exit, altitudes below the lip every STEP plan metres]. The ground goes on under the flight, no road is drawn there: a slow car lands early and hard, a fast one far down the landing slope.
-    { const M = G.DRAFTS.find(m => m.id === 'dante'), K = 1.7, STEP = 10, r = v => Math.round(v * 100) / 100, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LAST = 6180, OUT = 18, LEAD = 8;
+    { const M = G.MAPS.find(m => m.id === 'dante'), K = 1.7, STEP = 10, r = v => Math.round(v * 100) / 100, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LAST = 6180, OUT = 18, LEAD = 8;
       const FALLS = [[5400, 20, 250, 230, [0.3, 0.9, 2.9, 6.7, 12.2, 19.2, 26.9, 34.7, 42.5, 50.2, 57.7, 64.9, 71.8, 78.1, 83.8, 89.5, 94.8, 99.4, 103.1, 106, 108.1, 109.5]], [5960, 9, 190, 175, [0.4, 2.1, 5.6, 10.8, 16.8, 22.8, 28.9, 34.8, 40.6, 46.1, 51.1, 55.9, 60.3, 63.9, 66.7, 68.6]]];
       const SHARP = 0.9, BENDS = [[235, 110, 34], [485, 130, -30], [725, 120, 32], [930, 110, -32], [1215, 130, 34], [1455, 120, -26], [1760, 110, 34], [1930, 120, -32], [2130, 110, 34], [2370, 120, -34], [2720, 110, 34], [2940, 130, 30], [3475, 120, 28], [3745, 110, -32], [4200, 110, 34], [4900, 120, 34], [5215, 90, 24]];
       const WIDE = [[-80, 13, 13], [70, 13, 13], [140, 27, 34], [215, 36, 26], [290, 27, 31], [360, 20, 19], [430, 32, 24], [510, 24, 37], [590, 32, 32], [650, 25, 28], [740, 29, 25], [825, 25, 29], [900, 23, 33], [1000, 26, 30], [1075, 34, 29], [1160, 23, 29], [1260, 29, 22], [1345, 29, 28], [1435, 13, 14], [1490, 14, 12], [1570, 27, 36], [1640, 32, 26], [1690, 20, 21], [1765, 37, 42], [1850, 33, 28], [1930, 22, 20], [2010, 25, 32], [2100, 42, 33], [2210, 33, 42],
@@ -1847,10 +1849,10 @@
       for (const c of [4, 5]) { const e = M.pts.map(p => p[c]); M.pts.forEach((p, i) => { const q = [-2, -1, 0, 1, 2].map(j => e[(i + j + e.length) % e.length]); p[c] = Math.max(p[3], Math.min(e[i], (q[0] + q[1] + q[2] + q[3] + q[4]) / 5)); }); }
       M.pts = M.pts.map(p => p.map(r)); M.sprint = [n - 1, n - 1 + OUT]; M.step = STEP; M.scale = K; M.zones = [0, 522, 1072, 1617, 2184, 2737, 3643, 4305, 5140]; M.jumps = FALLS.map(([p, drop, len, exit]) => [p / STEP, 0, 0, len, drop, exit]);
       M.prow = 0.35; M.things = THINGS; M.obst = THINGS.map(([m, at, hx, hz]) => { const i = Math.floor(m / STEP), f = m / STEP - i, [p, q] = [M.pts[i], M.pts[i + 1]], u = [0, 1, 2, 3, 4, 5].map(c => p[c] + (q[c] - p[c]) * f), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), d = Math.abs(at) === 1 ? at * (u[at < 0 ? 4 : 5] - hx) : at; return [r(u[0] - dz / l * d), r(u[1] + dx / l * d), hx, hz, r(Math.atan2(dx, dz)), r(u[2])]; }); }
-    G.MAP_DEF = G.DRAFTS.find(m => m.id === id) || G.MAP_DEF;
+    G.MAP_DEF = [...G.DRAFTS, ...G.MAPS].find(m => m.id === id) || G.MAP_DEF; // MAPS again: the last ones have just joined it
   }
   // La Tournée runs one day round, from the afternoon to the next noon: its heats in clock order, not menu order. hour: what the clock shows at the heat (demo mode follows the same order)
-  G.EVENING = [['egee', '14:30'], ['rome', '16:00'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['mekong', '05:40'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
+  G.EVENING = [['egee', '14:30'], ['roomba', '15:15'], ['rome', '16:00'], ['london', '16:45'], ['autoroute', '17:30'], ['volcan', '18:10'], ['terre', '18:40'], ['perse', '19:15'], ['canal', '19:50'], ['area51', '20:30'], ['stade', '22:00'], ['ville', '00:00'], ['touge', '02:00'], ['dante', '02:45'], ['wangan', '03:30'], ['lune', '04:20'], ['givre', '05:00'], ['paris', '05:30'], ['mekong', '05:40'], ['barrage', '06:10'], ['piliers', '06:35'], ['chapada', '07:00'], ['plage', '11:45']]
     .map(([id, hour]) => Object.assign(G.MAPS.find(m => m.id === id), { hour }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {

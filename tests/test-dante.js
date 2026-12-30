@@ -1,7 +1,7 @@
 // The draft "dante" (Dante's Descent): a road from A to B with two free falls (M.jumps with an exit, buildTrack in sim.js). node tests/test-dante.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
-const M = DRAFTS.find(m => m.id === 'dante'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
+const M = MAPS.find(m => m.id === 'dante'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
 const near = p => S.reduce((b, s, i) => Math.hypot(s.x - p[0], s.z - p[1]) < Math.hypot(S[b].x - p[0], S[b].z - p[1]) ? i : b, 0), lips = M.jumps.map(([p]) => near(M.pts[p]));
 assert(M.pts[60][1] > 0, 'the map is mirrored: it first goes to the right'); assert(Math.max(...S.slice(0, T.fin).map(s => Math.abs(s.k))) < 1 / 38, 'a bend is too tight');
 

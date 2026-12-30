@@ -1,7 +1,7 @@
 // The draft "london" (Black Smoke): a closed lap laid over the streets of a city, raced over two laps. node tests/test-london.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js');
-const M = DRAFTS.find(m => m.id === 'london'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
+const M = MAPS.find(m => m.id === 'london'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
 
 // one loop, clockwise, near the 5 km of the plan, every bend drivable, the sectors in order
 assert(T.len > 4600 && T.len < 5300, `length ${T.len}`); assert(Math.max(...S.map(s => Math.abs(s.k))) < 1 / 30, 'a bend is too tight');
