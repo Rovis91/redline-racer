@@ -1,11 +1,11 @@
-// The modelling kit of "london" (Black Smoke), shared by its shapes-*.js and roller-london.js: LONDON_KIT.shape(height, K => ...) returns { zone: geometry }. It defines no shape itself.
+// The assembly kit of "london" (Black Smoke), shared by its shapes-*.js and roller-london.js: LONDON_KIT.shape(height, K => ...) returns { zone: geometry }. It defines no shape itself: K.model lays what Blender made, the rest draws the flat panels, the painted boards and what depends on a length.
 // A file of its own, first in the alphabet: the tests load the shape files in that order.
 (function () {
   const FOOT = -3, { cos, sin, PI, hypot, min, max, round, floor } = Math, COARSE = new Set('terminus foundry palace stock red sooty stucco stuccoGrey works worksDark dock poor poorDark brick brickRed brickDark stone stoneDark slate glassRoof iron ironDark ironRed ironGreen gasGreen hull hullRed wood woodDark plank coal lattice latticeRed'.split(' '));
   const FRONTS = new Set('stock red sooty stucco stuccoGrey works worksDark dock poor poorDark'.split(' ')), PLAIN = [1, 1, 1];
   const hash = (...k) => { let s = 0.5; for (const v of k) { s = sin((v + s) * 78.233 + 12.9898) * 43758.5453; s -= floor(s); } return s; };
   // kit(H): convex faces gathered by zone. Flat normals, texture in metres (u level, v up the slope) unless given, vertex colours darker at the foot and under what overhangs. H: height of the shape
-  const kit = H => {
+  const kit = (H, far = 0) => { let light = 0;
     const Z = {}, low = min(H * 0.5, 3); let M = [0, 0, 0, 1, 0], dim = 1, wash = null;
     const put = ([x, y, z]) => [M[0] + x * M[3] + z * M[4], M[1] + y, M[2] - x * M[4] + z * M[3]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const face = (zone, pts, from, UV) => { let P = pts.map(put), W = UV && UV.slice(), n = [0, 0, 0]; // from: a point inside the volume, which turns the face outwards
@@ -16,7 +16,15 @@
       for (let i = 1; i < P.length - 1; i++) { const K = [0, i, i + 1], e = P[i].map((x, k) => x - P[0][k]), f = P[i + 1].map((x, k) => x - P[0][k]); if (hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) < 1e-6) continue;
         for (const j of K) { const p = P[j], c = dim * (0.66 + 0.34 * max(0, min(1, p[1] / low)) + 0.08 * max(0, p[1] / H)) * (n[1] < -0.5 ? 0.6 : 1); q.p.push(...p); q.n.push(...n); if (W) q.u.push(...W[j]); else q.u.push(dot(p, u) / t, dot(p, v) / t); q.c.push(c * tone[0], c * tone[1], c * tone[2]); } } };
     const loft = (zone, A, B, caps = 3) => { const all = [...A, ...B], c = [0, 1, 2].map(k => all.reduce((s, p) => s + p[k], 0) / all.length); A.forEach((a, i) => { const j = (i + 1) % A.length; face(zone, [a, A[j], B[j], B[i]], c); }); if (caps & 1) face(zone, A, c); if (caps & 2) face(zone, B, c); };
-    const K = { face, loft,
+    // a model made in Blender (tools/blender/london-*.py) laid in the frame of at: s = its scale; to = { its zone: the one that dresses it here }; uv = { its zone: [su, du, sv, dv] } lays a drawing on it, u = x su + du, v = y sv + dv, instead of the texture in metres
+    const model = (m, { x = 0, y = 0, z = 0, s = [1, 1, 1], to = {}, uv = {} } = {}) => { const [mx, my, mz, c, r] = M, U = m.u, turned = s[0] * s[1] * s[2] < 0 ? [0, 2, 1] : [0, 1, 2], X = [0, 0, 0], Y = [0, 0, 0], W = [0, 0, 0]; // a negative scale mirrors: the corners are then read the other way round
+      for (const zn in m.z) { const { v, s: shade, f } = m.z[zn], zone = to[zn] || zn, q = Z[zone] = Z[zone] || { p: [], n: [], u: [], c: [] }, t = COARSE.has(zone) ? 4 : 2, L = uv[zn], tone = wash && FRONTS.has(zone) ? wash(zone) : PLAIN;
+        for (let i = 0; i < f.length; i += 3) { for (let k = 0; k < 3; k++) { const j = f[i + turned[k]] * 3, a = x + v[j] / U * s[0], b = z + v[j + 2] / U * s[2]; X[k] = mx + a * c + b * r; Y[k] = my + y + v[j + 1] / U * s[1]; W[k] = mz - a * r + b * c; }
+          const ax = X[1] - X[0], ay = Y[1] - Y[0], az = W[1] - W[0], bx = X[2] - X[0], by = Y[2] - Y[0], bz = W[2] - W[0]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = hypot(nx, ny, nz); if (l < 1e-6) continue; nx /= l; ny /= l; nz /= l; const g = hypot(nx, nz), flat = g < 0.05, ux = flat ? 1 : nz / g, uz = flat ? 0 : -nx / g;
+          for (let k = 0; k < 3; k++) { const j = f[i + turned[k]], e = dim * shade[j] / 100 * (0.84 + 0.16 * max(0, min(1, Y[k] / low))); q.p.push(X[k], Y[k], W[k]); q.n.push(nx, ny, nz); if (L) q.u.push(v[j * 3] / U * L[0] + L[1], v[j * 3 + 1] / U * L[2] + L[3]); else q.u.push((X[k] * ux + W[k] * uz) / t, flat ? W[k] / t : (X[k] * ny * uz + Y[k] * (nz * ux - nx * uz) - W[k] * ny * ux) / t); q.c.push(e * tone[0], e * tone[1], e * tone[2]); } } } };
+    const K = { face, loft, model, twin: () => light,
+      part: (M, n, o) => { const f = M[n + 'Far']; if (f) light = 1; model(far && f || M[n], o); }, // a part by its name, in its light version if there is one and this is the shape seen from afar
+     
       at: (x, y, z, ry, fn) => { const o = M, [a, b, c] = put([x, y, z]), k = cos(ry), s = sin(ry); M = [a, b, c, o[3] * k - o[4] * s, o[4] * k + o[3] * s]; fn(); M = o; }, // inside a frame moved then turned: +Z goes to (sin ry, cos ry)
       dim: (k, fn) => { const o = dim; dim *= k; fn(); dim = o; },
       wash: fn => { wash = fn; }, // fn(zone) = [r, g, b] laid over the facades that follow, in the vertices: a street of many colours at no draw call
@@ -31,6 +39,8 @@
       done: () => Object.fromEntries(Object.entries(Z).map(([zone, q]) => { const T = window.THREE || THREE, g = new T.BufferGeometry(); for (const [name, a, s] of [['position', q.p, 3], ['normal', q.n, 3], ['uv', q.u, 2], ['color', q.c, 3]]) g.setAttribute(name, new T.Float32BufferAttribute(a, s)); g.userData.shadows = 1; return [zone, g]; })) };
     return K;
   };
-  const shape = (H, fn) => { const K = kit(H); fn(K); return K.done(); };
-  window.LONDON_KIT = { kit, shape, hash, FOOT };
+  // o seen from afar as `far`: CELLS (src/render/cells.js) makes its light versions from it, zone by zone
+  const afar = (o, far) => { const none = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) none.setAttribute(k, new THREE.Float32BufferAttribute([], n)); for (const zone in o) o[zone].userData.far = far[zone] || none; return o; };
+  const shape = (H, fn, far) => { const K = kit(H, far); fn(K); const o = K.done(); if (far !== undefined || !K.twin()) return o; const F = kit(H, 1); fn(F); return afar(o, F.done()); };
+  window.LONDON_KIT = { shape, afar, hash, FOOT };
 })();

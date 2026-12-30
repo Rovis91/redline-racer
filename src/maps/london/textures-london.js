@@ -1,5 +1,5 @@
 // Textures specific to "london" (Black Smoke): completes the textures.js catalogue (same conventions: about 8 px per metre, a base tone, grain, joints, wear; `rand` only).
-// Facades: 4 bays x 4 storeys per tile, laid bay by bay by the houses of shapes-london.js. The same drawing with glow = 1 is black but for the lit panes: it is the emissive map (skin-london.js), so LIT is a fixed list, not a draw.
+// Facades: 4 bays x 4 storeys per tile, laid bay by bay by the houses of shapes-london-houses.js. The same drawing with glow = 1 is black but for the lit panes: it is the emissive map (skin-london.js), so LIT is a fixed list, not a draw.
 (() => {
   const grain = (g, { R, rand, veil }, n, a = 0.16, W = 32, H = W) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, i % 3 ? '#000' : '#fff', rand() * W | 0, rand() * H | 0, 1 + (rand() * 2 | 0), 1); });
   const soot = (g, { R, rand, veil }, n, W, H, a = 0.14) => veil(g, a, () => { for (let i = 0; i < n; i++) R(g, '#0c0a08', rand() * W | 0, rand() * H * 0.7 | 0, 1 + (rand() * 3 | 0), 5 + rand() * H * 0.25 | 0); });
