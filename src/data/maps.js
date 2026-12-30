@@ -1777,15 +1777,14 @@
         [2262, -1, 7, 9, 18, 'ENTREPOT'], [2292, 4, 2.5, 2.5, 23, 'EPEE'], [2330, -1, 5, 10, 18, 'ENTREPOT'], [2362, -5, 4, 7, 14, 'EPAVE'], [2425, 1, 11, 9, 24, 'TOUR'], [2462, -4, 4, 7, 14, 'EPAVE'],
         [2646, 5, 4.5, 4.5, 23, 'GRUE'], [2672, -1, 11, 10, 18, 'ENTREPOT'], [2745, 1, 12, 10, 18, 'ENTREPOT'], [2790, 5, 4, 7, 14, 'EPAVE'], [2816, 1, 9, 10, 26, 'TOUR'],
         [2940, 2, 2.5, 2.5, 46, 'PILE DE LA NEF'],
-        [3064, 5, 3, 3, 24, 'OBELISQUE'], [3086, -1, 12, 12, 18, 'MAUSOLEE'], [3108, 1, 9, 12, 18, 'MAUSOLEE'], [3148, 11, 4, 8, 9, 'TOMBEAU'], [3165, -1, 13, 12, 18, 'MAUSOLEE'], [3195, 1, 16, 12, 18, 'MAUSOLEE'], [3220, 5, 5, 8, 9, 'TOMBEAU'], [3245, -1, 13, 12, 18, 'MAUSOLEE'], [3270, 1, 13, 12, 18, 'MAUSOLEE'], [3305, 6, 5, 8, 9, 'TOMBEAU'], [3334, -1, 9, 11, 18, 'MAUSOLEE'],
+        [3086, -1, 6, 12, 18, 'MAUSOLEE'], [3108, 1, 5, 12, 18, 'MAUSOLEE'], [3148, 11, 4, 8, 9, 'TOMBEAU'], [3195, 1, 7, 12, 18, 'MAUSOLEE'], [3245, -1, 7, 12, 18, 'MAUSOLEE'], [3305, 6, 5, 8, 9, 'TOMBEAU'], [3334, -1, 5, 11, 18, 'MAUSOLEE'],
         [3576, 1, 8, 9, 20, 'BASALTE'], [3628, 2.5, 3, 5, 16, 'AUTEL'], [3652, -1, 9, 9, 22, 'BASALTE'], [3702, 1, 11, 10, 22, 'BASALTE'], [3755, -3.5, 3, 4, 20, 'STALAGMITE'], [3782, 1, 11, 10, 22, 'BASALTE'],
         [3899, -5.5, 2.5, 2.5, 24, 'OBELISQUE'], [4020, -4, 2.5, 2.5, 24, 'OBELISQUE'],
         [4094, -1, 10, 10, 22, 'BASALTE'], [4142, 1, 13, 10, 22, 'BASALTE'], [4166, -6, 3, 3, 28, 'ARBRE PETRIFIE'], [4190, 1, 10, 10, 24, 'BASALTE'], [4214, -1, 13, 13, 22, 'CRANE'], [4278, -1, 13, 10, 24, 'BASALTE'], [4304, 1, 12, 10, 24, 'BASALTE'], [4345, 5.5, 4, 6, 30, 'ARBRE PETRIFIE'], [4372, -1, 6, 10, 22, 'BASALTE'],
         [4628, 1, 8, 9, 30, 'TOUR'], [4652, -4, 3, 6, 14, 'STELE'], [4676, 1, 12, 10, 34, 'TOUR'], [4735, 1, 11, 10, 40, 'TOUR'],
         [4820, 3, 2.5, 2.5, 40, 'PILE'], [4895, 3, 2.5, 2.5, 40, 'PILE'], [4985, 3, 2.5, 2.5, 40, 'PILE'],
         [5040, 1, 10, 10, 34, 'TOUR'], [5118, 1, 11, 10, 38, 'TOUR'], [5144, -4, 3, 3, 24, 'OBELISQUE'], [5226, -4, 3, 3, 44, 'COLONNE DE GLACE'],
-        [5600, 1, 11, 10, 22, 'SERAC'], [5628, -5, 4.5, 4.5, 15, 'OMBRE GELEE'], [5656, -1, 14, 11, 24, 'SERAC'], [5732, -1, 11, 11, 26, 'SERAC'], [5758, 3, 4.5, 4.5, 15, 'OMBRE GELEE'], [5780, -1, 12, 11, 26, 'SERAC'], [5806, 1, 14, 12, 26, 'SERAC'], [5852, 9, 3, 3, 44, 'COLONNE DE GLACE'], [5872, -1, 12, 11, 24, 'SERAC'],
-        [6180, -14, 4.5, 4.5, 15, 'OMBRE GELEE'], [6260, 13, 3, 3, 44, 'COLONNE DE GLACE'], [6340, -12, 3, 3, 44, 'COLONNE DE GLACE']];
+        [5600, 1, 11, 10, 22, 'SERAC'], [5628, -5, 4.5, 4.5, 15, 'OMBRE GELEE'], [5656, -1, 14, 11, 24, 'SERAC'], [5732, -1, 11, 11, 26, 'SERAC'], [5758, 3, 4.5, 4.5, 15, 'OMBRE GELEE'], [5780, -1, 12, 11, 26, 'SERAC'], [5806, 1, 14, 12, 26, 'SERAC'], [5852, 9, 3, 3, 44, 'COLONNE DE GLACE'], [5872, -1, 12, 11, 24, 'SERAC']]; // nothing on the lake: the figure in the ice is all there is to see
       while (AXIS.length <= LAST / 20) { const [x, z, y] = AXIS[AXIS.length - 1]; AXIS.push([x - 20, z, y]); } // the last straight, flat over the lake, up to the figure in the ice
       const read = (L, m) => { let q = 1; while (q < L.length - 1 && L[q][0] < m) q++; const a = L[q - 1], b = L[q], f = clamp((m - a[0]) / (b[0] - a[0]), 0, 1); return a.map((v, e) => v + (b[e] - v) * f); };
       const n = LAST / STEP + 1, axis = Array.from({ length: n }, (_, i) => { const j = i >> 1, p = e => AXIS[clamp(j + e, 0, AXIS.length - 1)]; return i % 2 ? [0, 1, 2].map(c => (9 * (p(0)[c] + p(1)[c]) - p(-1)[c] - p(2)[c]) / 16) : p(0); });

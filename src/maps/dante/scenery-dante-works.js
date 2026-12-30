@@ -32,6 +32,8 @@
   const WINDOWS = /^(house|palace|crypt|store|hut|mausoleum)/, LIT = [0.7, 0.5, 0.5, 0.66, 0.4, 0.72, 0.4, 0.5, 0.4], WARM = [[1, 1, 1], [1, 0.8, 0.55], [1, 0.62, 0.34], [1, 1.02, 0.85]];
   const HOPPERS = [2040, 2194]; // the bridges of OVER the misers pour their gold from
   const MARKED = /^(barge|ruin$|storer?$|tomb|graves|noria|mask|skull|vat|hopper|torch)/; // what burns, turns or looks: scenery-dante-events.js
+  // what lies about on the floor, circle by circle: small objects that fly when a car drives through them, and never slow it down (damage-scenery.js)
+  const LITTER = [['stone', 'stones', 'stone', 'crate', 'logs'], ['stone', 'stones', 'bones'], ['stone', 'toadstool', 'stones', 'toadstool'], ['coinpile', 'stone', 'jar', 'coinpile', 'stones'], ['stone', 'bones', 'stones', 'crate'], ['stoneBurnt', 'bones', 'stonesBurnt', 'jar'], ['stoneBurnt', 'stonesBurnt', 'bones'], ['stone', 'stones', 'bones'], ['iceChip', 'iceChips', 'iceChip', 'iceChips', 'iceChip']];
   const UNIT = /^(rock|stone_)/; // models of 1 x 1 x 1
   const HOUSES = /^(palace|crypt|store|hut|mausoleum|tower|ruin|house)/; // what has a front to hang a torch on
 
@@ -84,6 +86,11 @@
 
     // ---------- torches on the walls, one side then the other; never on the ground, never over a void, none in the ice ----------
     for (let j = 14, sd = 1; j < at(M.zones[8]); j += 13) { const s = S[j]; sd = -sd; const sg = voidAt(j, sd > 0 ? 1 : 0) ? -sd : sd; if (voidAt(j, sg > 0 ? 1 : 0)) continue; const [x, z] = edgePt(s, sg, roadEdge(s, sg) + 0.5); torch(j, x, s.y + 5.5 + hsh(j, 5), z, travel(s) + sg * Q); }
+
+    // ---------- on the ground, in loose handfuls from wall to wall ----------
+    h.TH.objectsEn = []; for (let j = 40, k = 0; j < T.fin + 100; j += 8, k++) { const u = hsh(k, 71) * 2 - 1, across = u * Math.sqrt(Math.abs(u)) * 0.9 /* more of them where the cars drive */, L = LITTER[zoneAt(metre[j])]; if (Math.abs(j - T.fin) < 8) continue;
+      for (let e = 0; e < 1.5 + hsh(k, 73) * 3; e++) { const i = j + Math.floor(hsh(k, 75 + e) * 5), s = S[i], o = across * (across > 0 ? s.wr : s.wl) + (hsh(e + 3, k + 77) - 0.5) * 7; if (o > s.wr - 1.2 || o < 1.2 - s.wl || falls.some(f => i > f.lip - 12 && i < f.land + 40)) continue;
+        const x = s.x - s.tz * o, z = s.z + s.tx * o; if (M.obst.some(([a, b, hx, hz]) => Math.hypot(x - a, z - b) < Math.hypot(hx, hz) + 1)) continue; h.TH.objectsEn.push([i, o, L[Math.floor(hsh(k + e * 7, 79) * L.length)], hsh(e, k) * 6.28]); } }
 
     // the finish: a checkered band across the ice, two rows of lamps that lead to it
     h.ribbon(T.fin, 3, s => -s.wl, 0.05, s => s.wr, 0.05, h.mat('checkerStripe', { side: THREE.DoubleSide, c: 0xcfe4f4, rep: [16, 1], emis: 0.3 }, '#ffffff', 1), 6); for (let k = 0; k < 7; k++) for (const sg of [-1, 1]) { const s = S[T.fin - k * 7], [x, z] = edgePt(s, sg, roadEdge(s, sg) - 1); put('icelamp', 8, x, s.y, z, k, 1.7); }
