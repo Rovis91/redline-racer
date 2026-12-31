@@ -551,7 +551,7 @@
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
-  const CR = 1.1; // how far from the middle of a car a blow is placed (impacts). Its size is car.hull: a box against what stands (step), three circles in a row against what moves, which slides off a rounded nose (collide, hitTraffic)
+  const CR = 1.1, CO = 1.2; // CR: how far from the middle of a car a blow is placed (impacts). The size of a car is car.hull: a box against what stands (step), three circles in a row against another car, which slides off a rounded nose (collide). Against a truck (hitTraffic): 2 circles of radius CR, at ±CO m along its axis
 
   // Drag start: nobody leaves the line at a standstill. The revs held at GO (rev, 0 to 1: built up during the countdown, game.js) give the speed of the launch, in m/s:
   // min to mid below the green zone, max inside it (lo to hi), spin above (the wheels slip). late = s after GO during which revs that come in later (online) still count; c.go = the launch already given
@@ -773,12 +773,12 @@
           continue; }
         if (c.hop && c.y > k.y + 2) continue;
       }
-      const e = k.half - 1.3, [HL, HR] = c.hull, HO = HL - HR, R = 1.3 + HR; for (const i of [-e, -e / 2, 0, e / 2, e]) for (const j of [-HO, 0, HO]) { // truck = 5 circles of 1.3 m
+      const e = Math.min(4, k.half - 1.4); for (const i of [-e, 0, e]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
-        if (d >= R || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
+        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
-        c.x += nx * (R - d); c.z += nz * (R - d);
+        c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
         if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro *= SPILL; c.truckT = 0.4; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
