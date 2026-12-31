@@ -196,8 +196,8 @@
       m.seats.forEach(([view, dev, col], i) => { const x = x0 + (i % 2) * (w + 10), y = 68 + (i >> 1) * (h + 6), c = col; bevel(x, y, w, h, dev ? K2 : K1, dev ? c : K4); R(c, x + 3, y + 3, 4, h - 6); tx('JOUEUR ' + (i + 1), x + 14, y + 7, 'T', c, { max: w - 90 }); tx(view, x + w - 8, y + 10, 's', DIM, { al: 2, max: 76 }); if (dev) tx(dev, x + 14, y + h - 21, 'T', IV, { max: w - 22 }); else if (t % 0.8 < 0.55) tx('APPUIE', x + 14, y + h - 21, 'T', AM); });
       bevel(x0, 180, w * 2 + 10, 41, K0); m.help.forEach((l, i) => tx(l, W / 2, 186 + i * 11, 's', DIM, { al: 1, max: w * 2 })); if (m.go) button(m.go, W / 2 - 90, 228, 180, 28, true, 0); else { bevel(x0, 228, w * 2 + 10, 20, K0); tx(m.need, W / 2, 235, 's', RL, { al: 1, max: w * 2 }); } playOnly([]);
     }
-    function drawPause(m) {
-      veil(); const n = m.items.length, p = Math.min(30, (H - 70) / n | 0), h = 62 + n * p, x = (W - 232) >> 1, y = (H - h) >> 1; bevel(x, y, 232, h, K1); R(RED, x + 4, y + 4, 224, 2); tx('PAUSE', W / 2, y + 11, 'X', HOT, { al: 1, ol: K0, sh: RD, max: 200 }); tx(m.sub, W / 2, y + 44, 's', AM, { al: 1, max: 216 });
+    function drawPause(m) { // m.title, m.map: a question asked over a menu, not over a race
+      if (m.map) backdrop(m.map); else veil(); const n = m.items.length, p = Math.min(30, (H - 70) / n | 0), h = 62 + n * p, x = (W - 232) >> 1, y = (H - h) >> 1; bevel(x, y, 232, h, K1); R(RED, x + 4, y + 4, 224, 2); tx(m.title || 'PAUSE', W / 2, y + 11, 'X', HOT, { al: 1, ol: K0, sh: RD, max: 200 }); tx(m.sub, W / 2, y + 44, 's', AM, { al: 1, max: 216 });
       m.items.forEach((l, i) => button(l, x + 20, y + 57 + i * p, 192, p - 5, m.sel === i, i)); playOnly([]);
     }
     const heading = (m, x, w) => { bevel(x - 4, 8, w + 8, 37, K0); tx(m.title, x, 14, 'L', HOT, { max: w, ol: K0, sh: RD }); tx(m.sub, x, 34, 's', AM, { max: w, ol: K0 }); };
@@ -238,7 +238,7 @@
       model = m; fit(); cv.hidden = false; t = performance.now() / 1000;
       if (m.screen !== last) { last = m.screen; t0 = stepT = t; lastStep = m.step; }
       if (m.step !== lastStep) { stepT = t; lastStep = m.step; }
-      const over = m.screen === 'pause' || m.screen === 'end' || m.screen === 'round' || m.paused; cv.style.boxShadow = '0 0 0 100vmax ' + (over ? VEIL : K0); // beside the notches, or above and below on a squarer window: not the bare race
+      const over = m.screen === 'pause' && !m.map || m.screen === 'end' || m.screen === 'round' || m.paused; cv.style.boxShadow = '0 0 0 100vmax ' + (over ? VEIL : K0); // beside the notches, or above and below on a squarer window: not the bare race
       g = low.getContext('2d'); g.imageSmoothingEnabled = false; if (over) g.clearRect(0, 0, W, H); hits = []; SCREENS[m.screen](m);
       if (m.touch && m.back && !over && m.screen !== 'trophy') button('RETOUR', W - 92, 8, 80, 28, true, -1); // no Esc nor right click under a finger; the pause has its own line
       out.imageSmoothingEnabled = false; out.globalCompositeOperation = 'copy'; out.drawImage(low, 0, 0, cv.width, cv.height); out.globalCompositeOperation = 'source-over'; if (LINES && !over) { out.fillStyle = LINES; out.fillRect(0, 0, cv.width, cv.height); }

@@ -304,9 +304,13 @@
   }
 
   // the page's own: PeerJS (downloaded at the first room, not at game start: 26 kB and its evaluation skipped for anyone playing alone), a timer that also runs in a hidden tab
+  // RELAY: carries the messages when two players cannot reach each other directly (PeerJS's own relays are gone). host: 'name:port'; empty: direct links only.
+  // shortcut: a static site cannot hide this password, so anyone could spend the quota; short-lived ones need a server, if that ever happens
+  const RELAY = { host: '', username: '', credential: '' };
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...(RELAY.host ? [{ urls: ['turn:' + RELAY.host, 'turn:' + RELAY.host + '?transport=tcp'], username: RELAY.username, credential: RELAY.credential }] : [])] };
   let pjs = null, timer = 0;
   const env = {
-    now: () => performance.now() / 1000, hidden: () => document.hidden, peer: id => id ? new Peer(id) : new Peer(),
+    now: () => performance.now() / 1000, hidden: () => document.hidden, peer: id => new Peer(id, { config: ICE }),
     load: (ok, fail) => (pjs || (pjs = new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = yes; s.onerror = no; document.head.appendChild(s); }))).then(ok, () => { pjs = null; fail(); }),
     wake: () => { timer = timer || setInterval(() => { if (!G.NET.tick()) { clearInterval(timer); timer = 0; } }, 100); },
   };

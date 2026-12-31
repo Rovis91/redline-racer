@@ -1370,14 +1370,17 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const waiting = () => { choice = true; csel = 2; enl = { sel: 1, typing: NET.code, waiting: true }; };
   // address of the map shown. The number of players follows the preference; forced by the address (?players=), it stays from one map to the next. The room: reloading the page mid-race leads back to it
   const address = c => { try { history.replaceState(null, '', location.pathname + '?map=' + c.id + (Q.has('players') ? '&players=' + VIEWS.length : '') + (online() ? '&room=' + NET.code : '')); } catch (e) { } };
-  const quitsLounge = () => { NET.closeBrowser(); address(HOME); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
+  let leaving = -1; // "leave the room?": the row chosen (0 stay, 1 leave), -1 when it is not asked. A race goes on behind it
+  const asksLeave = () => { if (NET.self < 0) { quitsLounge(); enl = null; } else leaving = 0; }; // not in a room yet: nothing to confirm
+  const answers = i => { leaving = -1; if (!i) return; const inRoom = !!enl; quitsLounge(); if (inRoom) enl = null; };
+  const quitsLounge = () => { leaving = -1; NET.closeBrowser(); address(HOME); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
   const onNet = m => {
     if (m.t === 'errorMsg') { const joining = enl && enl.waiting; padSaid(m.msg); quitsLounge(); if (joining) enl = { sel: 1, typing: NET.code, err: m.msg }; } // the code stays typed: Enter tries again
     else if (m.t === 'left') padSaid('JOUEUR ' + (m.i + 1) + ' PARTI'); else if (m.t === 'away') padSaid('JOUEUR ' + (m.i + 1) + ' DÉCONNECTÉ'); else if (m.t === 'back') padSaid('JOUEUR ' + (m.i + 1) + ' DE RETOUR');
     else if (m.t === 'found') padSaid('CONNEXION RÉTABLIE'); else if (m.t === 'host') padSaid("VOUS ÊTES MAINTENANT L'HÔTE"); else if (m.t === 'guest') { if (state === 'title') waiting(); }
     else if (m.t === 'stop' && state !== 'title') toMenu(); // the host went back to the menu: the guest waits for the next race
     else if (m.t === 'go') { const c = MAPS.find(c => c.id === m.mapDef); if (!c) { padSaid('CHARGEMENT IMPOSSIBLE'); quitsLounge(); return; } // for the host too, from its own NET.go
-      if (c !== M && state !== 'title') toMenu(true); enl = null; choice = false; outTarget = c === M ? null : c; address(c); const busy = GAME_LOADER.raceLoading;
+      if (c !== M && state !== 'title') toMenu(true); leaving = -1; enl = null; choice = false; outTarget = c === M ? null : c; address(c); const busy = GAME_LOADER.raceLoading;
       if (outTarget && (AUTO || ST || busy)) { netgo(); return; }
       if (busy) { window.__wanted = M.id; preparingRace = false; try { sessionStorage.removeItem('vpr.netgo'); } catch (e) { } } // the host changed its mind while another map was being built here: it will not be shown
       start(true); if (busy) GAME_LOADER.hide(); }
@@ -1385,8 +1388,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const netgo = () => { try { sessionStorage.setItem('vpr.netgo', 1); } catch (e) { } changeMap(); }; // other map: it loads, the race starts on arrival (end of file)
   const joins = code => { players(1); NET.joinLounge(code, onNet); enl = { sel: 1, typing: NET.code, waiting: true }; };
   const loungeAct = (code, key) => {
-    if (code === 'Escape') { quitsLounge(); enl = null; return; }
-    if (NET.role === 'hostRole') { if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(code)) enl.leave = !enl.leave; else if (code === 'Enter' || code === 'Space') { if (enl.leave) { quitsLounge(); enl = null; return; } if (NET.n < 2) { padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } enl = null; choice = false; mgo = 'opts'; mode = 'raceCase'; SOUND.beep(660); } return; } // in the main menu: the host picks the map, DEMARRER starts
+    if (code === 'Escape') { asksLeave(); return; }
+    if (NET.role === 'hostRole') { if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(code)) enl.leave = !enl.leave; else if (code === 'Enter' || code === 'Space') { if (enl.leave) { asksLeave(); return; } if (NET.n < 2) { padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } enl = null; choice = false; mgo = 'opts'; mode = 'raceCase'; SOUND.beep(660); } return; } // in the main menu: the host picks the map, DEMARRER starts
     if (enl.waiting) return;
     enl.err = '';
     if (enl.sel) { // code entry: the typed letter (e.key), not the key's position
@@ -1500,7 +1503,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     ['RADIO : ' + labelRadio(), zap], ['QUITTER', () => toMenu()]]; // QUITTER: back to the maps
   function toMenu(keepsRace) { if (!keepsRace && NET.role === 'hostRole') NET.stop(); if (guest()) waiting(); ses.toMenu(); state = 'title'; ins = false; race = null; tTraffic = 0; const c = newCar(T); for (const vu of VIEWS) follows(vu, c); mgo = ''; }
   // touch: where a finger drives (null: it taps, as in the menus). Nothing accelerates in portrait, where the page asks to turn the screen
-  const touchZones = () => two() || AUTO || demo || ses.raceEnd || (state !== 'race' && state !== 'count') || innerHeight > innerWidth ? null : VIEWS[0].finished ? TZP : TZ;
+  const touchZones = () => two() || AUTO || demo || leaving >= 0 || ses.raceEnd || (state !== 'race' && state !== 'count') || innerHeight > innerWidth ? null : VIEWS[0].finished ? TZP : TZ;
   // the throttle being automatic, the race would go on alone in portrait or as soon as the page is shown again: it pauses (online there is no pause)
   const touchPause = () => { if (PER.touch && !two() && !online() && !ses.raceEnd && (state === 'race' || state === 'count') && (document.hidden || innerHeight > innerWidth)) { prev = state; state = 'pause'; psel = 0; } };
   document.addEventListener('visibilitychange', () => { if (active) touchPause(); }, { signal: halt.signal });
@@ -1539,6 +1542,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (preparingRace) return;
     wakeSound(); inactive = 0; if (demo) { if (!outTarget) demoEnd(); return; }
     if (home) { homeAct(/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code) ? 'v' : /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code) ? 'h' : e.code === 'Enter' || e.code === 'Space' ? 'ok' : ''); return; }
+    if (leaving >= 0) { if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code)) leaving = 1 - leaving; else if (e.code === 'Enter') answers(leaving); else if (e.code === 'Escape') answers(0); return; } // (not Space: it is the handbrake of the race behind)
     if (choice) { choiceAct(e.code, e.key); return; }
     const key = (e.key || '').toLowerCase(); // actually typed letter, for commands named by a letter (the driving, itself, stays on physical positions)
     if (ins) { // sign-up: seats are taken by presses (see inscription); here the keyboard only: Esc frees the last seat held by a keyboard, or closes the screen; Enter goes when both seats are taken
@@ -1554,8 +1558,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       else if (e.code === 'Enter' || e.code === 'Space') pauseItems()[psel][1]();
       return;
     }
-    if (e.periph === 'touch' && online() && performance.now() - quitT > 3000) { quitT = performance.now(); padSaid('TOUCHE ENCORE POUR QUITTER'); return; } // a thumb astray must not close the race for everyone
-    if (e.code === 'Escape' && online() && state !== 'title') { if (guest()) quitsLounge(); else toMenu(); return; } // online, no pause: the guest leaves the lobby, the host goes back to the menu (the guests wait)
+    if (e.periph === 'touch' && online() && !guest() && performance.now() - quitT > 3000) { quitT = performance.now(); padSaid('TOUCHE ENCORE POUR QUITTER'); return; } // a thumb astray must not close the race for everyone
+    if (e.code === 'Escape' && online() && state !== 'title') { if (guest()) asksLeave(); else toMenu(); return; } // online, no pause: the guest leaves the lobby, the host goes back to the menu (the guests wait)
     if (endUI()) { // the finish screens: Enter only counts 1.5 s after the finish (a race is not left by crossing the line)
       const L = endItems(); if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) fsel = (fsel + 1) % L.length; else if (e.code === 'Enter' || e.code === 'Space') { if (!guest()) endOk(L[fsel][1]); } else if (e.code === 'Escape') { const leave = L[ses.tnEnd ? L.length - 1 : 0][1]; if (ses.tnEnd && ses.tnEnd.finished) endOk(leave); else leave(); } /* (a double Esc must not skip the trophy) */ else if (key === 'r' && !two() && !ses.tnEnd) start();
       return;
@@ -1679,10 +1683,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const showCup = () => { cup = true; fsel = 0; tEnd = performance.now(); SOUND.stinger(ses.tnEnd.tier <= 3); };
   const endItems = () => cup ? [['CONTINUER', () => toMenu()]] : ses.tnEnd ? ses.tnEnd.finished ? [[ses.tnEnd.tier > 3 ? 'CLASSEMENT FINAL' : 'REMISE DU TROPHÉE', showCup]] : [['COURSE SUIVANTE', () => start()], ['QUITTER', () => toMenu()]] // (its progress is kept)
    
-    : guest() ? [['QUITTER LE SALON', quitsLounge]] : online() ? [['REJOUER', () => start()], ['CARTES', () => toMenu()]] : [['NOUVELLE CARTE', () => toMenu()], ['MENU PRINCIPAL', mainMenu]];
+    : guest() ? [['QUITTER LE SALON', asksLeave]] : online() ? [['REJOUER', () => start()], ['CARTES', () => toMenu()]] : [['NOUVELLE CARTE', () => toMenu()], ['MENU PRINCIPAL', mainMenu]];
   const hostPicks = () => "L'HÔTE CHOISIT LA CARTE ET LANCE" + (PER.touch ? '' : '   ÉCHAP : QUITTER LE SALON'); // a guest's rows are never on: Enter must not leave the room
   const endOk = act => { if (performance.now() - tEnd > 1500) { SOUND.beep(660); act(); } };
-  const uiNow = () => AUTO || ST || preparingRace ? '' : ins ? 'seats' : state === 'title' ? home ? 'title' : enl ? 'lobby' : choice ? 'main' : 'maps' : state === 'pause' ? 'pause' : endUI() ? cup ? 'trophy' : ses.tnEnd ? 'round' : 'end' : '';
+  const uiNow = () => AUTO || ST || preparingRace ? '' : leaving >= 0 ? 'leave' : ins ? 'seats' : state === 'title' ? home ? 'title' : enl ? 'lobby' : choice ? 'main' : 'maps' : state === 'pause' ? 'pause' : endUI() ? cup ? 'trophy' : ses.tnEnd ? 'round' : 'end' : '';
   const uiSel = (cur, i, set, ok) => { if (cur === i) ok(); else set(i); }; // a click picks the row, a second click confirms it
   function uiModel(s) {
     const modeName = mode === 'tourAll' ? CUPS[mcup].label : modeUI(mode).name, ord = n => n + (n === 1 ? 'ER' : 'E');
@@ -1708,6 +1712,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       return { screen: s, paused: pa, sub: pa ? 'PÉRIPHÉRIQUE DÉCONNECTÉ : COURSE EN PAUSE' : 'CHACUN APPUIE SUR SON PÉRIPHÉRIQUE', seats: PLACES.map((p, i) => [V[i], p ? labelP(p) : '', i ? OPP[2 + i][1] : '#ffd23a']),
         help: ['ZQSD OU FLÈCHES : UNE TOUCHE DE SON CÔTÉ', 'MANETTE : UN BOUTON   J : JOY-CON, UN À LA FOIS', 'ÉCHAP / + : LIBÉRER SA PLACE   ENTRÉE / B : PARTIR'], go: PLACES.every(p => p) ? pa ? 'CONTINUER' : 'PARTIR' : '',
         need: q ? 'IL FAUT TOUTES LES PLACES POUR PARTIR' : 'IL FAUT LES DEUX PLACES POUR PARTIR', click: enrolledEnd, back: () => command({ code: 'Escape', key: '' }) }; }
+    if (s === 'leave') return { screen: 'pause', title: 'QUITTER LE SALON ?', map: state === 'title' ? target().id : '', sel: leaving, items: ['RESTER', 'QUITTER LE SALON'], sub: 'SALON ' + NET.code, click: answers, back: () => answers(0), scroll: () => { leaving = 1 - leaving; } };
     if (s === 'pause') { const P = pauseItems(); return { screen: s, sel: psel, items: P.map(p => p[0]), sub: M.label + ' · ' + modeName,
       click: i => uiSel(psel, i, j => { psel = j; }, () => P[i][1]()), back: () => { state = prev; }, scroll: d => { psel = (psel + (d > 0 ? 1 : P.length - 1)) % P.length; } }; }
     const me = VIEWS[0].self, ways = endItems(), f = ses.tnEnd, nm = j => j || two() ? pierBuf(race.cars[j])[0] : 'VOUS', human = j => j < race.h, best = 'MEILLEUR TOUR ' + fmt(me.bl), fin = { screen: s, sel: guest() ? -1 : fsel, items: ways.map(w => w[0]), click: i => uiSel(fsel, i, j => { fsel = j; }, () => endOk(ways[i][1])), scroll: () => { fsel = (fsel + 1) % ways.length; } };
@@ -1956,7 +1961,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (goT > 0) goT -= dt;
     if (demo) { if (!outTarget && (demo.t += dt) > DEMO_DUR) demoNext(); } else if (demoPossible() && (inactive += dt) > DEMO_WAITING) demoLaunch(); else if (state !== 'title') inactive = 0;
     LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
-    for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || ses.raceEnd, home, two: two(), zones: touchZones() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
+    for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || leaving >= 0 || ses.raceEnd, home, two: two(), zones: touchZones() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
       const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.back || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
       vu.inp = state === 'race' ? (AUTO || demo || ses.raceEnd || vu.finished ? autopilot(vu.car, T, 1, race ? [] : trucks()) : k) : { steer: 0, gas: 0, brake: 0, hand: false };
@@ -2260,7 +2265,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const resumes = () => {
     const av = window.__g; if (av && av !== api) (av.wakeup || av.ending)();
     active = true; preparingRace = false; window.__g = api; window.__menuTr = tr; window.MAP_DEF = M; PER.seek(); // Joy-Con allowed since this map was built (home screen window, opened by another instance): without this, it would never see it
-    if (state !== 'title') toMenu(true); home = true; aMenu = false; choice = false; mgo = 'kind'; outTarget = null; demo = null; enl = null; ins = false; inactive = 0; // like a brand-new map
+    if (state !== 'title') toMenu(true); home = true; aMenu = false; choice = false; mgo = 'kind'; outTarget = null; demo = null; enl = null; leaving = -1; ins = false; inactive = 0; // like a brand-new map
     language = pref('vpr.langue', 'en') === 'fr' ? 'fr' : 'en'; applyLanguage(); manual = pref('vpr.boite', 'a') === 'm'; VIEWS[0].self.manual = manual; ideal = pref('vpr.trajectoire', 'n') === 'o'; // the settings may have changed on another map
     { const n = +(Q.get('players') || pref('vpr7.joueurs', '1')); players(n > 1 && !CHALLENGE_DEF && !NET.role ? n : 1); }
     arrival(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
