@@ -339,6 +339,22 @@
     if (inp.gas) c.rpm += (CARD.red * (soft ? 0.5 : 1) - c.rpm) * Math.min(1, dt * 6);
   }
 
+  // The footprint of a car: hull = [half-length, half-width, radius of its corners] (car() in maps.js). Does it meet the solid box centred on (bx, bz), of half-sides hx along (ux, uz) and hz across?
+  // HIT, reused: the unit normal towards the box and how deep they overlap. Both are looked at in the frame of the box: car centre (cx, cz), nose (p, -q), right side (q, p)
+  const HIT = { x: 0, z: 0, o: 0 };
+  function meets(c, [HL, HW, HR], bx, bz, ux, uz, hx, hz) {
+    const X = HL - HR, W = HW - HR, fx = Math.cos(c.th), fz = Math.sin(c.th), p = fx * ux + fz * uz, q = fx * uz - fz * ux, P = Math.abs(p), Q = Math.abs(q), dx = c.x - bx, dz = c.z - bz, cx = dx * ux + dz * uz, cz = dz * ux - dx * uz;
+    const u = cx * p - cz * q, v = cx * q + cz * p, over = [hx + X * P + W * Q - Math.abs(cx), hz + X * Q + W * P - Math.abs(cz), X + hx * P + hz * Q - Math.abs(u), W + hx * Q + hz * P - Math.abs(v)], m = Math.min(...over); if (m <= -HR) return false;
+    let nx, nz, o = m + HR; const sg = t => t > 0 ? -1 : 1;
+    if (m > 0) { const k = over.indexOf(m); [nx, nz] = k === 0 ? [sg(cx), 0] : k === 1 ? [0, sg(cz)] : k === 2 ? [p * sg(u), -q * sg(u)] : [q * sg(v), p * sg(v)]; } // out by the shortest way
+    else { let best = HR; // apart by less than the rounding: the two nearest points, one of which is a corner
+      const see = (x, z) => { const l = Math.hypot(x, z); if (l < best) { best = l; nx = x / (l || 1); nz = z / (l || 1); } };
+      for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = cx + a * X * p + b * W * q, z = cz - a * X * q + b * W * p; see(clamp(x, -hx, hx) - x, clamp(z, -hz, hz) - z);
+        const gx = a * hx - cx, gz = b * hz - cz, A = gx * p - gz * q, B = gx * q + gz * p, ra = A - clamp(A, -X, X), rb = B - clamp(B, -W, W); see(ra * p + rb * q, rb * p - ra * q); }
+      if (best >= HR || !best) return false; o = HR - best; }
+    HIT.x = nx * ux - nz * uz; HIT.z = nx * uz + nz * ux; HIT.o = o; return true;
+  }
+
   function step(c, inp, T, dt) {
     const S = T.S, n = T.n;
     c.shield = Math.max(0, c.shield - dt);
@@ -354,53 +370,44 @@
     if (c.idx < T.fin && b >= T.fin && b <= T.seam) { // the finish line of a road from A to B (M.sprint)
       c.dist += n - b; if (!(c.dist >= c.goal)) return void Object.assign(c, placed(T, c, 0, LAUNCH.mid), { hit: 0, rub: 0 }); }
     c.idx = b;
-    const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), [HR, HO] = T.car.hull || [CR, CO], L = e - HR / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
-    c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
-    const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
-    const tube = o > 0 && inTube(T, c, s.y);
-    if (o > 0 && (pr > 0 || tube)) { // off the road and off the plaza: the nearest wall
-      // P.gap: the circle is only a wall beyond gap m from the road, where the scenery draws it; closer, the road wall continues straight (a gap between the two, at the join)
-      if (!tube && pr < o && o > (P.gap || 0)) { const dx = (c.x - P.c[0]) / (pr + P.r - 1.1), dz = (c.z - P.c[1]) / (pr + P.r - 1.1), t = c.vx * -dz + c.vz * dx > 0 ? 1 : -1; intoWall(c, dx, dz, pr, -dz * t, dx * t, -t, 1 / P.r, dt); }
-      else { const sg = Math.sign(c.d); c.d = sg * L; intoWall(c, nx * sg, nz * sg, o, s.tx, s.tz, sg, -s.k * sg, dt); }
-      c.edge = 1; // the last wall touched is the edge of the road, not something solid standing on it (see impacts)
-    }
-    if (!c.rub && !c.dd && c.wallT > 0.2) { const rel = wrap(c.th - c.off); if (rel * c.offS > 0 && Math.abs(rel) < 1.5) c.th -= rel * Math.min(1, 12 * dt); } // just off a wall: the nose finishes turning towards the road, or it would come back to rub. Not in a drift, which this straightened: it bounced from wall to wall
-    if (T.racingLine && !c.rub && o > -1 && Math.hypot(c.vx, c.vz) > 15 && (b - T.racingLine[0] + n) % n < (T.racingLine[1] - T.racingLine[0] + n) % n) gains(c, NI.racingLine * dt); // the inside line grazing the wall, without touching it (M.racingLine)
-    // the piers of a monument placed on the plaza (triumphal arch): boxes in the monument's frame, two circles per car as for car-to-car impacts
-    if (P && P.piers) { const cs = Math.cos(P.a), sn = Math.sin(P.a);
-      for (const j of [-CO, CO]) for (const [px, pz, hx, hz] of P.piers) {
-        const qx = c.x + Math.cos(c.th) * j - P.c[0], qz = c.z + Math.sin(c.th) * j - P.c[1], lx = qx * cs - qz * sn, lz = qx * sn + qz * cs;
-        const ex = lx - clamp(lx, px - hx, px + hx), ez = lz - clamp(lz, pz - hz, pz + hz), d = Math.hypot(ex, ez);
-        if (d >= CR || d < 1e-6) continue;
-        const ax = -ex / d, az = -ez / d, Nx = ax * cs + az * sn, Nz = -ax * sn + az * cs, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1; // normal towards the pier, in world frame
-        intoWall(c, Nx, Nz, CR - d, -Nz * t, Nx * t, -t, 0, dt);
+    const s = S[b], nx = -s.tz, nz = s.tx, HULL = T.car.hull, [HL, HW, HR] = HULL, across = () => (c.x - s.x) * nx + (c.z - s.z) * nz, lean = 1 / Math.hypot(1, slope(s, roadEdge(s, c.d = across()))); // at the top of a rollable wall the car leans: its width counts along the slope, it climbs to the very edge
+    c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
+    // off the road and off the plaza: the four corners and the middle of the two flanks, each against the road beside it; the wall pushes back the one that goes farthest through it; then once more, only to move the car, which the wall has turned
+    const P = T.mapDef.place, tube = !!P && inTube(T, c, s.y); let near = -Infinity;
+    for (let pass = 0, o = 1; pass < 2 && o > 0; pass++) { const fx = Math.cos(c.th), fz = Math.sin(c.th), d0 = across(); let wx = 0, wz = 0, w = null, sd = 0; o = 0;
+      for (const u of [HL - HR, 0, HR - HL]) for (const v of [HW - HR, HR - HW]) {
+        const x = c.x + fx * u - fz * v, z = c.z + fz * u + fx * v, far = q => (q.x - x) ** 2 + (q.z - z) ** 2, dir = u * (fx * s.tx + fz * s.tz) < 0 ? n - 1 : 1; let i = b, q = s; for (let m = 0, a; m < 4 && far(a = S[(i + dir) % n]) < far(q); m++) { i = (i + dir) % n; q = a; }
+        const al = (x - q.x) * q.tx + (z - q.z) * q.tz, r = S[(i + (al < 0 ? n - 1 : 1)) % n], d = d0 + ((z - q.z) * q.tx - (x - q.x) * q.tz - d0) * lean, p = Math.abs(d) + HR * lean - lerp(roadEdge(q, d), roadEdge(r, d), Math.min(1, Math.abs(al) / 2)), l = P ? Math.hypot(x - P.c[0], z - P.c[1]) : 0, pr = P && !tube ? l + HR - P.r : Infinity; near = Math.max(near, Math.min(p, pr)); // p, pr: how far past the edge of the road, past the plaza circle
+        if (Math.min(p, pr) <= o) continue;
+        // P.gap: the circle is only a wall beyond gap m from the road, where the scenery draws it; closer, the road wall continues straight (a gap between the two, at the join)
+        if (pr < p && p > (P.gap || 0)) { o = pr; w = null; wx = (x - P.c[0]) / l; wz = (z - P.c[1]) / l; } else { o = p; w = q; sd = Math.sign(d); wx = -q.tz * sd; wz = q.tx * sd; }
+      }
+      if (pass) { c.x -= wx * o; c.z -= wz * o; } else if (o > 0) {
+        if (w) intoWall(c, wx, wz, o, w.tx, w.tz, sd, -w.k * sd, dt); else { const t = c.vx * -wz + c.vz * wx > 0 ? 1 : -1; intoWall(c, wx, wz, o, -wz * t, wx * t, -t, 1 / P.r, dt); }
+        c.edge = 1; // the last wall touched is the edge of the road, not something solid standing on it (see impacts)
       }
     }
-    // the monument's central reservation: a ring of chained bollards of radius island[0], open over island[1] m on each side of the axis of the great arch; a thin wall, rubbed on both sides
-    if (P && P.island) { const qx = c.x - P.c[0], qz = c.z - P.c[1], r = Math.hypot(qx, qz), e = r - P.island[0];
-      if (Math.abs(e) < CR && Math.abs(qx * Math.cos(P.a) - qz * Math.sin(P.a)) > P.island[1]) { const sg = e < 0 ? 1 : -1, Nx = sg * qx / r, Nz = sg * qz / r, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
-        intoWall(c, Nx, Nz, CR - Math.abs(e), -Nz * t, Nx * t, -t, sg / P.island[0], dt); } }
+    c.d = across(); const fx = Math.cos(c.th), fz = Math.sin(c.th);
+    if (!c.rub && !c.dd && c.wallT > 0.2) { const rel = wrap(c.th - c.off); if (rel * c.offS > 0 && Math.abs(rel) < 1.5) c.th -= rel * Math.min(1, 12 * dt); } // just off a wall: the nose finishes turning towards the road, or it would come back to rub. Not in a drift, which this straightened: it bounced from wall to wall
+    if (!c.rub && near > -0.01 && Math.hypot(c.vx, c.vz) > 15) gains(c, NI.intoWall * dt); // a finger away is still grazing: the wall straightens the car, which takes its corner off at once
+    if (T.racingLine && !c.rub && near > -1 && Math.hypot(c.vx, c.vz) > 15 && (b - T.racingLine[0] + n) % n < (T.racingLine[1] - T.racingLine[0] + n) % n) gains(c, NI.racingLine * dt); // the inside line grazing the wall, without touching it (M.racingLine)
+    const solid = (Nx, Nz, o, kw = 0) => { const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1; intoWall(c, Nx, Nz, o, -Nz * t, Nx * t, -t, kw, dt); };
+    // the piers of a monument placed on the plaza (triumphal arch): boxes in the monument's frame
+    if (P && P.piers) { const cs = Math.cos(P.a), sn = Math.sin(P.a); for (const [px, pz, hx, hz] of P.piers) if (meets(c, HULL, P.c[0] + px * cs + pz * sn, P.c[1] - px * sn + pz * cs, cs, -sn, hx, hz)) solid(HIT.x, HIT.z, HIT.o); }
+    // the monument's central reservation: a ring of chained bollards of radius island[0], open over island[1] m on each side of the axis of the great arch; a thin wall, rubbed on both sides: the outline stays on the side of its middle
+    if (P && P.island) { const X = c.x - P.c[0], Z = c.z - P.c[1], sd = Math.hypot(X, Z) < P.island[0] ? 1 : -1; let o = 0, wx = 0, wz = 0;
+      for (const u of [HL - HR, 0, HR - HL]) for (const v of [HW - HR, HR - HW]) { const x = X + fx * u - fz * v, z = Z + fz * u + fx * v, l = Math.hypot(x, z), p = (l - P.island[0]) * sd + HR; if (p > o && Math.abs(x * Math.cos(P.a) - z * Math.sin(P.a)) > P.island[1]) { o = p; wx = sd * x / l; wz = sd * z / l; } }
+      if (o) solid(wx, wz, o, sd / P.island[0]); }
     // the double-file truck (T.cam): a 9 × 2.5 m box in the road's frame, on the side given by this car's lap
-    if (T.cam) { const o = lorry(T, c), s0 = S[o.idx], ox = s0.x - s0.tz * o.d, oz = s0.z + s0.tx * o.d;
-      for (const j of [-CO, CO]) {
-        const qx = c.x + Math.cos(c.th) * j - ox, qz = c.z + Math.sin(c.th) * j - oz, lx = qx * s0.tx + qz * s0.tz, lz = -qx * s0.tz + qz * s0.tx; // along, across
-        const ex = lx - clamp(lx, -4.5, 4.5), ez = lz - clamp(lz, -1.25, 1.25), d = Math.hypot(ex, ez);
-        if (d >= CR || d < 1e-6) continue;
-        const ax = -ex / d, az = -ez / d, Nx = ax * s0.tx - az * s0.tz, Nz = ax * s0.tz + az * s0.tx, t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
-        intoWall(c, Nx, Nz, CR - d, -Nz * t, Nx * t, -t, 0, dt);
-      } }
-    // the solid boxes of the map (M.obst): two circles per car as for the piers; a circle whose centre is already inside a box (a thin post, at speed) leaves by its nearest face
-    if (T.obst) for (const o of T.obst[b]) for (const j of [-HO, HO]) {
+    if (T.cam) { const o = lorry(T, c), q = S[o.idx]; if (meets(c, HULL, q.x - q.tz * o.d, q.z + q.tx * o.d, q.tx, q.tz, 4.5, 1.25)) solid(HIT.x, HIT.z, HIT.o); }
+    // the solid boxes of the map (M.obst)
+    if (T.obst) for (const o of T.obst[b]) {
       const side = o.rx === null ? 0 : (c.x - o.rx) * nx + (c.z - o.rz) * nz > 0 ? 1 : -1; if (side && side * ((o.x - o.rx) * nx + (o.z - o.rz) * nz) < 0) continue; // half of a point set in the middle of the road (rx, rz: on its axis): it only pushes the cars on its own side
-      const qx = c.x + Math.cos(c.th) * j - o.x, qz = c.z + Math.sin(c.th) * j - o.z, lx = qx * o.c - qz * o.s, lz = qx * o.s + qz * o.c;
-      let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = HR - d;
-      if (d >= HR) continue;
-      if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + HR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + HR; } d = 1; }
-      const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
+      if (!meets(c, HULL, o.x, o.z, o.c, -o.s, o.hx, o.hz)) continue;
+      let Nx = HIT.x, Nz = HIT.z, p = HIT.o; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
-      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
-      const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
-      intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : (c.x - o.x) * nx + (c.z - o.z) * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      solid(Nx, Nz, p);
     }
     // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)
     const g = ground(T, c);
@@ -544,7 +551,7 @@
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
   // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
   const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
-  const CR = 1.1, CO = 1.2; // a car = 2 circles of radius CR, at ±CO m along its axis (4.6 m × 2.2 m); a car of another shape says so (car.hull = [radius, offset]): against the walls, the solid boxes (M.obst) and its rivals
+  const CR = 1.1; // how far from the middle of a car a blow is placed (impacts). Its size is car.hull: a box against what stands (step), three circles in a row against what moves, which slides off a rounded nose (collide, hitTraffic)
 
   // Drag start: nobody leaves the line at a standstill. The revs held at GO (rev, 0 to 1: built up during the countdown, game.js) give the speed of the launch, in m/s:
   // min to mid below the green zone, max inside it (lo to hi), spin above (the wheels slip). late = s after GO during which revs that come in later (online) still count; c.go = the launch already given
@@ -607,7 +614,7 @@
   function collide(a, b) {
     if (Math.abs(a.y - b.y) > 1.5) return; // one passes over the other
     const through = a.shield > 0 || b.shield > 0; // one of them has just been put back on the track: they go through each other
-    const [HR, HO] = a.hull || [CR, CO]; for (const i of [-HO, HO]) for (const j of [-HO, HO]) {
+    const [HL, HR] = a.hull, HO = HL - HR; for (const i of [-HO, 0, HO]) for (const j of [-HO, 0, HO]) {
       const dx = b.x + Math.cos(b.th) * j - a.x - Math.cos(a.th) * i, dz = b.z + Math.sin(b.th) * j - a.z - Math.sin(a.th) * i, d = Math.hypot(dx, dz);
       if (d >= 2 * HR) continue;
       if (through) { if (a.shield > 0) a.shield = Math.max(a.shield, 0.1); if (b.shield > 0) b.shield = Math.max(b.shield, 0.1); return; } // the protection lasts until they are apart
@@ -766,12 +773,12 @@
           continue; }
         if (c.hop && c.y > k.y + 2) continue;
       }
-      const e = Math.min(4, k.half - 1.4); for (const i of [-e, 0, e]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
+      const e = k.half - 1.3, [HL, HR] = c.hull, HO = HL - HR, R = 1.3 + HR; for (const i of [-e, -e / 2, 0, e / 2, e]) for (const j of [-HO, 0, HO]) { // truck = 5 circles of 1.3 m
         const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
-        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
+        if (d >= R || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
         if (c.truckT > 0) c.truckT = 0.4; // still the same contact
         const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
-        c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
+        c.x += nx * (R - d); c.z += nz * (R - d);
         if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro *= SPILL; c.truckT = 0.4; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
       }
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
