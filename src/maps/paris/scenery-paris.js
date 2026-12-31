@@ -90,7 +90,8 @@
         } else if (!tun && type[i] !== 'place') for (const sd of [-1, 1]) {
           const within = s => !outsidePlace(...edgePt(s, sd, s.w + gb)); // within the square's circle: no pavement, one drives on it
           ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => within(s) ? sd * (s.w + gb) : sd * (s.w + t.setback + 0.5), 0.22, slab); ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => sd * (s.w + gb), s => within(s) ? 0.22 : -0.6, curb);
-          const step = s => outsidePlace(...edgePt(s, sd, s.w)) ? 0.2 : -0.6; if (gb) ribbonFn(i, j - i, s => sd * s.w, 0.01, s => sd * (s.w + gb), 0.01, asphalt), ribbonFn(i, j - i, s => sd * s.w, step, s => sd * (s.w + 0.35), step, curb), ribbonFn(i, j - i, s => sd * s.w, step, s => sd * s.w, -0.6, curb), ribbonFn(i, j - i, s => sd * (s.w + 0.35), step, s => sd * (s.w + 0.35), 0, curb); // the parked cars stand in a service lane, behind a granite edging
+          if (gb) ribbonFn(i, j - i, s => sd * s.w, 0.01, s => sd * (s.w + gb), 0.01, asphalt);
+          const step = s => outsidePlace(...edgePt(s, sd, s.w)) ? 0.2 : -0.6; if (gb) ribbonFn(i, j - i, s => sd * s.w, step, s => sd * (s.w + 0.35), step, curb), ribbonFn(i, j - i, s => sd * s.w, step, s => sd * s.w, -0.6, curb), ribbonFn(i, j - i, s => sd * (s.w + 0.35), step, s => sd * (s.w + 0.35), 0, curb); // the parked cars stand in a service lane, behind a granite edging
         }
         i = j;
       }
