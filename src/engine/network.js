@@ -198,8 +198,8 @@
       p.on('error', e => { if (mine() && e.type === 'unavailable-id') { L.rival = now(); L.tTry = -99; } });
     }
     function lostTick(t) {
-      const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen;
-      if (t - L.t0 > (L.join ? 7 : BACK)) { fails(a ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RÉSEAU' : !L.online ? 'RÉSEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
+      const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen; L.met = L.met || a; // met: the host has answered at least once; a direct link can then take a while
+      if (t - L.t0 > (L.join ? L.met ? 15 : 7 : BACK)) { fails((L.join ? L.met : a) ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RÉSEAU' : !L.online ? 'RÉSEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
       if (L.join) { if (t - L.tTry > 0.5 && L.calls.some(c => c.gone)) tries(); return; } // turned away: the host has not yet noticed that this player had left
       if (L.claim && L.tOpen) { if (a) { L.alive = t; tries(); } else if (L.dead || wait > 1.2) takesOver(); } // having obtained the address proves this player is online: if the old host does not answer, it is the one that is gone
       else if (a ? t - L.tTry > 10 : t - L.tTry > 4 || claims(L, t) && !L.claim || L.tOpen && t - L.tTry > 0.5 && L.calls.every(c => c.gone)) tries();

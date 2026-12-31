@@ -1364,7 +1364,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // ---------- En ligne (network.js) ----------
   // Lobby by 4-letter code, or by the ?room=CODE link. The host picks the map in the main menu and starts: everyone races in Race (3 laps), each on their own screen, their car as J1.
   // NET.step advances the race, host or guest alike, and the host may change mid-race. No pause online: Esc quits.
-  // enl = the lobby screen: { sel: 0 create / 1 join, typing: typed code, waiting: guest connected, leave: the host is on QUITTER LE SALON }; null elsewhere. NET.role says whether we are in a lobby (it survives a map change, not this file).
+  // enl = the lobby screen: { sel: 0 create / 1 join, typing: typed code, waiting: guest connected, err: why the room was not joined, leave: the host is on QUITTER LE SALON }; null elsewhere. NET.role says whether we are in a lobby (it survives a map change, not this file).
   let enl = null;
   const online = () => !!NET.role, guest = () => NET.role === 'guest';
   const waiting = () => { choice = true; csel = 2; enl = { sel: 1, typing: NET.code, waiting: true }; };
@@ -1372,7 +1372,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const address = c => { try { history.replaceState(null, '', location.pathname + '?map=' + c.id + (Q.has('players') ? '&players=' + VIEWS.length : '') + (online() ? '&room=' + NET.code : '')); } catch (e) { } };
   const quitsLounge = () => { NET.closeBrowser(); address(HOME); if (state !== 'title') toMenu(); choice = true; csel = 2; enl = { sel: 0, typing: '' }; };
   const onNet = m => {
-    if (m.t === 'errorMsg') { padSaid(m.msg); quitsLounge(); }
+    if (m.t === 'errorMsg') { const joining = enl && enl.waiting; padSaid(m.msg); quitsLounge(); if (joining) enl = { sel: 1, typing: NET.code, err: m.msg }; } // the code stays typed: Enter tries again
     else if (m.t === 'left') padSaid('JOUEUR ' + (m.i + 1) + ' PARTI'); else if (m.t === 'away') padSaid('JOUEUR ' + (m.i + 1) + ' DÉCONNECTÉ'); else if (m.t === 'back') padSaid('JOUEUR ' + (m.i + 1) + ' DE RETOUR');
     else if (m.t === 'found') padSaid('CONNEXION RÉTABLIE'); else if (m.t === 'host') padSaid("VOUS ÊTES MAINTENANT L'HÔTE"); else if (m.t === 'guest') { if (state === 'title') waiting(); }
     else if (m.t === 'stop' && state !== 'title') toMenu(); // the host went back to the menu: the guest waits for the next race
@@ -1386,8 +1386,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const joins = code => { players(1); NET.joinLounge(code, onNet); enl = { sel: 1, typing: NET.code, waiting: true }; };
   const loungeAct = (code, key) => {
     if (code === 'Escape') { quitsLounge(); enl = null; return; }
-    if (NET.role === 'hostRole') { if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(code)) enl.leave = !enl.leave; else if (code === 'Enter' || code === 'Space') { if (enl.leave) { quitsLounge(); enl = null; return; } enl = null; choice = false; mgo = 'opts'; mode = 'raceCase'; SOUND.beep(660); } return; } // in the main menu: the host picks the map, DEMARRER starts
+    if (NET.role === 'hostRole') { if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(code)) enl.leave = !enl.leave; else if (code === 'Enter' || code === 'Space') { if (enl.leave) { quitsLounge(); enl = null; return; } if (NET.n < 2) { padSaid("EN ATTENTE D'UN AUTRE JOUEUR"); return; } enl = null; choice = false; mgo = 'opts'; mode = 'raceCase'; SOUND.beep(660); } return; } // in the main menu: the host picks the map, DEMARRER starts
     if (enl.waiting) return;
+    enl.err = '';
     if (enl.sel) { // code entry: the typed letter (e.key), not the key's position
       if (code === 'Backspace') enl.typing = enl.typing.slice(0, -1);
       else if (/^[a-z]$/i.test(key || '') && enl.typing.length < 4) enl.typing += key.toUpperCase();
@@ -1700,9 +1701,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (s === 'lobby') { const h = NET.role === 'hostRole', key = c => () => loungeAct(c), m = { screen: s, map: (outTarget || HOME).id, back: key('Escape'), scroll: () => loungeAct('ArrowDown') };
       if (h || enl.waiting) { const inside = h || NET.self >= 0 && !NET.lost, acts = h ? ['CHOISIR LA CARTE', 'QUITTER LE SALON'] : ['QUITTER LE SALON'];
         return { ...m, phase: 'room', host: h, code: NET.code, n: inside ? NET.n : 0, max: NET.MAXJ, self: h || !inside ? '' : 'VOUS ÊTES J' + (NET.self + 1), items: acts, sel: h ? +!!enl.leave : -1, // the guest leaves by Esc or a tap: Enter, just pressed for the code, must not close the room
-          help: h ? 'DONNE CE CODE AUX AUTRES, PUIS CHOISIS LA CARTE.' : hostPicks(), click: i => { enl.leave = h && i > 0; loungeAct(h ? 'Enter' : 'Escape'); } }; }
+          help: h ? NET.n < 2 ? "EN ATTENTE D'UN AUTRE JOUEUR" : 'DONNE CE CODE AUX AUTRES, PUIS CHOISIS LA CARTE.' : hostPicks(), click: i => { enl.leave = h && i > 0; loungeAct(h ? 'Enter' : 'Escape'); } }; }
       const keys = [...NET.LETTERS, '<', 'OK']; return { ...m, phase: 'pick', sel: enl.sel, typing: enl.typing, keys: PER.touch ? keys : null, items: [['CRÉER UN SALON', 'UN CODE À DONNER AUX AUTRES'], ['REJOINDRE UN SALON', "AVEC LE CODE DE L'HÔTE"]],
-        help: enl.sel ? 'TAPE LE CODE, PUIS ENTRÉE' : 'TU REÇOIS UN CODE ET UN LIEN À ENVOYER À TES AMIS.', click: i => { if (i > 9) { const l = keys[i - 10]; loungeAct(l === '<' ? 'Backspace' : l === 'OK' ? 'Enter' : '', l); } else uiSel(enl.sel, i, j => { enl.sel = j; }, () => loungeAct('Enter')); } }; }
+        help: enl.err || (enl.sel ? 'TAPE LE CODE, PUIS ENTRÉE' : 'TU REÇOIS UN CODE ET UN LIEN À ENVOYER À TES AMIS.'), click: i => { if (i > 9) { const l = keys[i - 10]; loungeAct(l === '<' ? 'Backspace' : l === 'OK' ? 'Enter' : '', l); } else uiSel(enl.sel, i, j => { enl.sel = j; }, () => loungeAct('Enter')); } }; }
     if (s === 'seats') { const pa = state !== 'title', q = PLACES.length > 2, V = q ? ['HAUT GAUCHE', 'HAUT DROITE', 'BAS GAUCHE', 'BAS DROITE'] : ['VUE DU HAUT', 'VUE DU BAS']; // with 3 or 4: in 2 × 2, like the views
       return { screen: s, paused: pa, sub: pa ? 'PÉRIPHÉRIQUE DÉCONNECTÉ : COURSE EN PAUSE' : 'CHACUN APPUIE SUR SON PÉRIPHÉRIQUE', seats: PLACES.map((p, i) => [V[i], p ? labelP(p) : '', i ? OPP[2 + i][1] : '#ffd23a']),
         help: ['ZQSD OU FLÈCHES : UNE TOUCHE DE SON CÔTÉ', 'MANETTE : UN BOUTON   J : JOY-CON, UN À LA FOIS', 'ÉCHAP / + : LIBÉRER SA PLACE   ENTRÉE / B : PARTIR'], go: PLACES.every(p => p) ? pa ? 'CONTINUER' : 'PARTIR' : '',
