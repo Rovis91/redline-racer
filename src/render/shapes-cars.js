@@ -254,6 +254,12 @@
       pieces: (B, B2, R2, E2) => [['carBody', SHAPES.shellRome(), 0, 0, 0], B('blackM', 0.09, 0.09, 1.5, -1.34, 0.44, 0), B('blackM', 0.1, 0.08, 1.1, -1.96, 0.5, 0), // the shell sculpted in Blender, the axle, the sill
         B2('headlight', 0.05, 0.12, 0.12, -0.56, 0.98, 0.42), B2('fire', 0.05, 0.1, 0.1, -1.95, 0.62, 0.52)] // oil lamps
     },
+    // skier (Whiteout): only what the physics and the wear need, inside the man drawn over it (src/maps/whiteout/shapes-whiteout-vehicle.js); wheels as narrow as his skis, for the tracks in the snow
+    skier: {
+      above: [[0.5, 0.3], [0.5, 0.8], [-0.5, 0.8], [-0.5, 0.3]], low: 0.3, w: 0.5, arches: [],
+      cab: [[0.35, 0.8], [0.25, 1.5], [-0.25, 1.5], [-0.35, 0.8]], wc: 0.4, wheels: [-0.7, 0.7, 0.1, 0.08, 0.01, 0.01], doors: [-1, -1.5], plate: 0.6,
+      pieces: (B, B2, R2, E2) => [R2('headlight', 0.04, 0.5, 0.6, 0.15), B2('fire', 0.04, 0.05, 0.08, -0.5, 0.6, 0.15), B('blackM', 0.3, 0.2, 0.3, 0, 0.4, 0)]
+    },
     // tank engine (Indian Steam), simple shape until the layout is accepted: tanks and cab as the body, boiler, chimney, dome, six wheels, at the width of the other cars. The wheels the physics needs are hidden behind them
     steamloco: {
       above: [[2.2, 0.45], [2.25, 0.85], [1.1, 0.9], [0.95, 1.35], [-2.2, 1.35], [-2.3, 1.2], [-2.3, 0.45]], low: 0.45, w: 1.6, arches: [],

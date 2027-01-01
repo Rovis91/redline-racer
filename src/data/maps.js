@@ -20,6 +20,7 @@
 //   plates [[x, z, r inside, r outside, turn], …]: floors of the road that turn under the cars, rings or discs, in rad/s, + = clockwise seen from above (sim.js floorAt); the road is level there and the scenery draws them, turned by the race clock; a ring goes round the centre of a bend and carries along the road only · clear: metres the rivals' line leaves beside the boxes of obst (2.1 by default)
 //   twice: 1, a road that passes several times over the same ground (its points are then found by their length along it) · jams [[x, z, half-width, half-length, ry, y], …] boxes that break at the first touch and open the way behind them, until the next start (sim.js step(), c.smash); with obst
 //   rounds [metre, …]: a run from A to B shown as laps, the next one from each of these metres on · camBack: metres the camera comes closer (+) or stands further back (-) · th.after { from, to, sky, fog, fogD, hemi, sun }: a second light, mixed in between two metres of the run, as seen by each player
+//   slides [[point, length, offset at the start, at the end, height], …]: edges to ride on, and with them the whole freestyle: tricks in the air, STYLE, speed kept in flight (sim.js) · kicks [[point, offset, length, width, height, roller], …]: ramps and rolls laid on the ground · climb [up, down]: price of the height on a rollable wall · lip 1: the speed across the top of a half-pipe goes up · trough with a fifth value (-1 left, 1 right): a bank on that side only
 //   grav, evenJump, loft, dents, bowls: gravity, jumps and craters (sim.js) · fallCam: the camera follows a long fall (game.js) · softLand: a landing keeps all the speed, and the view surges forward (sim.js, game.js)
 // The base of a theme (sky, fog, fogD, hemi, sun, orb, road, startLine, hud, scenery…) is expected on every map; the rest is optional, off by default and explained where it is read (search th.<name> or TH.<name>), except:
 //   th.chev: 1 signs on the outside of the bends, chevTex their texture, chevK the curvature from which a bend has them · th.skySeg facets of the sky, more of them when the colours change fast near the horizon
@@ -1363,6 +1364,40 @@
         const [x, z, ry] = place(c.s0 + 1, c.side * (c.o(c.s0) + 1.5)); jams[c.k] = [x, z, c.lane + 1, 1.4, ry, R2(hgt(c.s0))]; }
       return { pts, sprint: [nf, nf + no], obst, jams, cuts, length: L, place, point: s => Math.round(s / L * nf) };
     })();
+    // WHITEOUT: the oldest run of a Swiss resort, from the larch refuge to the stadium on the lake shore, on skis. Circles as above; x = east, z = south (downhill), in metres; heights and half-widths along the way. Scenery: src/maps/whiteout/
+    const WHITEOUT = (() => {
+      const LEAD = 60, OUT = 230, STEP = 10, C = [[0, 0, 0, 11],
+        [-30, 150, 90, 11, 'B01 first trees right'], [52, 300, -72, 11, 'B02 stream left'], [-20, 470, 76, 12, 'B03 sawmill right'], [62, 645, -70, 11, 'B04 lift left'], [50, 800, 84, 11, 'B05 last trees right'],
+        [150, 955, -56, 9, 'B06 gate of the gorge left'], [255, 1085, 50, 10, 'B07 icefall right'], [262, 1235, -48, 10, 'B08 penstock left'], [262, 1385, 52, 10, 'B09 arch right'], [335, 1530, -84, 13, 'B10 mouth left'],
+        [490, 1730, 115, 17, 'B11 great bank right'], [450, 2030, -95, 16, 'B12 wind drift left'], [520, 2260, 85, 16, 'B13 moraine right'], [400, 2440, -75, 16, 'B14 park gate left'],
+        [500, 2920, 76, 16, 'B15 quarter right'], [460, 3090, -64, 15, 'B16 shapers left'], [390, 3245, 66, 14, 'B17 last trees of the park right'],
+        [270, 3400, -54, 12, 'B18 first chalets left'], [250, 3545, 50, 12, 'B19 main street right'], [180, 3690, -52, 14, 'B20 church square left'], [225, 3840, 56, 12, 'B21 station right'], [268, 4030, -84, 14, 'B22 arena left'], [120, 4200, 110, 17, 'B23 stadium right'], [185, 4590, 0, 18]];
+      const ALT = [[-60, 966], [0, 960], [120, 940], [480, 872], [690, 842], [1030, 800], [1120, 782], [1560, 668], [1860, 608], [2150, 566], [2500, 490], [2700, 462], [3040, 420], [3400, 372], [3560, 342], [4010, 270], [4250, 246], [4620, 196], [4740, 182], [5170, 124], [5390, 98], [5640, 66], [5900, 20], [6140, -22], [6400, -44]];
+      const P = [], bends = [], on = (c, h) => [c[0] + c[2] * Math.sin(h), c[1] - c[2] * Math.cos(h)], line = (a, b, w0, w1) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), m = Math.round(l); for (let k = 0; k < m; k++) P.push([a[0] + dx * k / l, a[1] + dz * k / l, w0 + (w1 - w0) * k / l]); };
+      const head = C.slice(1).map((b, i) => { const a = C[i], dx = b[0] - a[0], dz = b[1] - a[1]; return Math.atan2(dz, dx) - Math.asin((b[2] - a[2]) / Math.hypot(dx, dz)); });
+      line([-LEAD * Math.cos(head[0]), -LEAD * Math.sin(head[0])], [0, 0], 11, 11);
+      head.forEach((h, i) => { const a = C[i], c = C[i + 1], sg = Math.sign(c[2]); line(on(a, h), on(c, h), a[3], c[3]); if (!sg) return;
+        let turn = (head[i + 1] - h) * sg % (2 * Math.PI); if (turn < 0) turn += 2 * Math.PI; const m = Math.round(turn * c[2] * sg); bends.push([c[4], P.length - LEAD, P.length - LEAD + m, c[2]]); // where it starts and ends, in metres
+        for (let k = 0; k < m; k++) P.push([...on(c, h + sg * turn * k / m), c[3]]); });
+      const len = P.length - LEAD, end = C.at(-1), h1 = head.at(-1); line(end, [end[0] + OUT * Math.cos(h1), end[1] + OUT * Math.sin(h1)], 18, 18);
+      // heights: a curve that never overshoots its points
+      const D = ALT.slice(1).map((b, i) => (b[1] - ALT[i][1]) / (b[0] - ALT[i][0])), G1 = ALT.map((_, i) => !i ? D[0] : i === D.length ? D[i - 1] : 2 * D[i - 1] * D[i] / (D[i - 1] + D[i]));
+      const height = s => { const z = ALT.at(-1); if (s > z[0]) return z[1] + G1.at(-1) * (s - z[0]); const i = Math.max(0, ALT.findLastIndex(a => a[0] <= s)), w = ALT[i + 1][0] - ALT[i][0], t = (s - ALT[i][0]) / w, u = t * t, v = u * t; return (2 * v - 3 * u + 1) * ALT[i][1] + (v - 2 * u + t) * w * G1[i] + (3 * u - 2 * v) * ALT[i + 1][1] + (v - u) * w * G1[i + 1]; };
+      const PIPE = [bends[13][2] + 30, bends[14][1] - 30, 9, 9, 12], ease = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); }, R2 = v => Math.round(v * 100) / 100; // the half-pipe: from, to, half-width of its floor, width and radius of its walls
+      const half = j => { let v = 0; for (let k = -20; k <= 20; k += 4) v += P[Math.max(0, Math.min(P.length - 1, j + k))][2] / 11; const s = j - LEAD; return v + (PIPE[2] - v) * ease(Math.min((s - PIPE[0] + 50) / 50, (PIPE[1] + 30 - s) / 50)); };
+      const at = s => { const j = Math.min(P.length - 1, Math.max(0, Math.round(LEAD + s))); return [P[j][0], P[j][1], height(s), half(j)].map(R2); };
+      const nf = Math.round(len / STEP), no = Math.floor(OUT / STEP) - 1, pts = []; for (let k = 0; k <= nf; k++) pts.push(at(k * len / nf)); for (let k = 1; k <= no; k++) pts.push(at(len + k * STEP)); for (let k = LEAD / STEP; k > 0; k--) pts.push(at(-k * STEP));
+      const point = s => s / len * nf, whole = s => Math.round(point(s));
+      // the edges one may ride: [metre of the start, length, offset from the axis at the start and at the end (+ = right), height, what it is]
+      const EDGES = [[394, 52, -7, -4, 0.9, 'log'], [590, 60, 6.5, 4.5, 1.1, 'log'], [1204, 80, -5, -4.5, 1.1, 'pipe'], [1440, 72, 5.5, 2.5, 1.1, 'pipe'], [1620, 72, -5.5, -2.5, 1.1, 'pipe'], [2520, 84, -7, -4, 1, 'ice'], [3286, 60, 8.5, 5.5, 1, 'rail'], [3292, 56, -1, -4.5, 0.8, 'box'],
+        [4378, 72, -9, -3.5, 1.1, 'rail'], [4604, 66, 8, 5, 1.6, 'roof'], [4864, 60, -7, -4, 1, 'wall'], [5056, 74, 7, 2.5, 1.1, 'wall'], [5292, 64, -8, -4, 0.9, 'log'], [5494, 84, 5.5, 2, 1, 'wall'], [5905, 84, 6, 5, 1.2, 'rail']];
+      // snow shapes: [metre of the lip (ramp) or of the middle (roll), offset, length, width, height, roll]
+      const SHAPES = [[996, 6, 14, 6, 1.1], [2112, 0, 36, 30, 1.3, 1], [2560, 8, 18, 9, 1.9], [2925, 0, 34, 28, 1.1, 1], [2978, 0, 34, 28, 1.3, 1], [4640, -1.5, 16, 8, 1.6], [5742, 0, 32, 28, 1.2, 1], [5985, -10, 30, 12, 4.2]];
+      // the outside of four bends rises in a bank
+      const banks = [10, 12, 14, 19].map(i => { const [, a, b, r] = bends[i]; return [whole(a), whole(b + 10), 6, 9, -Math.sign(r)]; });
+      const shut = (j, h) => [P[j][0], P[j][1], 1.5, 24, -h, , , , , , true]; // both ends of the run: the doors of the start house, the snow bank after the finish
+      return { pts, bends, len, solid: [shut(4, head[0]), shut(LEAD + len + 214, h1)], pipe: PIPE, edges: EDGES, shapes: SHAPES, sprint: [nf, nf + no], point: whole, slides: EDGES.map(([s, ...q]) => [point(s), ...q.slice(0, 4)]), kicks: SHAPES.map(([s, ...q]) => [point(s), ...q]), trough: [[whole(PIPE[0] - 50), whole(PIPE[1] + 30), PIPE[3], PIPE[4]], ...banks] };
+    })();
     // Maps in the making: opened with ?map=<id>, or from the menu once in a cup
     G.DRAFTS = [
       { id: 'extravaganza', label: 'THE LAST EXTRAVAGANZA', W: 12, laps: 1, sprint: EXTRAVAGANZA.sprint, camH: 5, prow: 0.35, clear: 4, dial: [94, 231], grip: 21, sc: 1, tun: null, hotList: [5290, 6145].map(EXTRAVAGANZA.point), sect: [2700, 5290].map(EXTRAVAGANZA.point), amb: [], lookAhead: 1,
@@ -1386,6 +1421,17 @@
           orb: { dir: [0.73, 0.62, 0.3], col: '#fff0c8', shadows: '#ffe8b8', imgSize: 130 }, hemi: [0xc4d4e0, 0x8e7c58, 0.9], sun: [0xffe2b0, 0.95], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.6, 0.52, 0.4],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#a98a5e', '#b39a70', '#c4b083', '#c4b083', '#a98a5e', '#a98a5e', false], intoWall: ['#a98a5e', '#8a6e4a', '#5f4c36', '#3a3026'], startLine: [0x8a6a44, 0xe8dcc0, '#f2e6c8', 'startExtinction'],
           hud: { y: '#f2e6c8', c: '#a9b97e', r: '#e0562c', backdrop: 'rgba(38,38,37,.9)', style: 'rally', split: 0, jp: null, gears: ['PAS', 'TROT', 'FOULÉE', 'CHARGE'], over: [null, 'HELL CREEK · LE DERNIER JOUR'], heading: ['EXTINCTION', "'66"] } } },
+      { id: 'whiteout', label: 'WHITEOUT', W: 9, laps: 1, sprint: WHITEOUT.sprint, camH: 2.5, camBack: 1.2, dial: [100, 157], grip: 21, sc: 1, tun: null, hotList: [3585, 4021].map(WHITEOUT.point), sect: [2000, 4700].map(WHITEOUT.point), amb: [], lookAhead: 1,
+        segs: [[0, 'S01 LARCH FOREST'], [1030, 'S02 ICE GORGE'], [2000, 'S03 WHITE CIRQUE'], [3270, 'S04 FREESTYLE PARK'], [4700, 'S05 VALBRUNE'], [5640, 'S06 STADIUM']],
+        pts: WHITEOUT.pts, len: WHITEOUT.len, bends: WHITEOUT.bends, pipe: WHITEOUT.pipe, edges: WHITEOUT.edges, shapes: WHITEOUT.shapes, obst: WHITEOUT.solid, jumps: [], grav: 15, loft: [1, 1], softLand: 1, fallCam: 1, slides: WHITEOUT.slides, kicks: WHITEOUT.kicks, trough: WHITEOUT.trough, climb: [1, 6], lip: 1, surf: { backdrop: 'snowSurf' }, shoulder: [4, 'snowDeep'],
+        // a skier, as the engine sees a car: one gear, a small push, and the slope does the rest
+        car: car({ label: 'DOUBLE SPATULE', ratios: [1], final: 6, wheel: 0.33, mass: 600, idle: 300, red: 10500, up: 99999, down: 10, cd: 0.4, area: 2.67, tq: [200, 200, 200, 200, 180, 93, 53, 33, 27], trac: 9, rwd: 0, grip: 0.95, lock: 1.1, hull: [0.6, 0.5], sound: 0.05, engine: 'l4', look: { type: 'skier', team: 'skierWhiteout', col: 0xff6a1c } }),
+        radio: [RADIO.ville[1], RADIO.piliers[1], RADIO.givre[2]], /* shortcut: borrowed stations, until the map has its own */ rivals: ['NILS', 'SÉRAINA', 'TIMÉO'], rivalInks: ['#a4dc28', '#3cb4f0', '#d8243c'],
+        notices: [[15, 120, 'LA VALLÉE DES PINS'], [330, 392, 'VISE LE TREMPLIN VERT'], [1190, 1300, 'LA GORGE DE GLACE'], [2030, 2170, 'LE CIRQUE BLANC'], [3280, 3400, 'LE SNOWPARK'], [4850, 4940, 'LE VILLAGE'], [5670, 5790, 'LE STADE']],
+        th: { small: [], scenery: 'whiteout', bevel: 1, gloss: 0.05, fog: 0xc6d5e6, fogD: [350, 5200], isFar: 9500, sky: [[0, '#3f70ae'], [0.28, '#5f94c8'], [0.42, '#a8c4dc'], [0.47, '#f3cfa6'], [0.495, '#ffd7a0'], [0.5, '#c6d5e6'], [1, '#c6d5e6']], stars: 0,
+          orb: { dir: [-0.72, 0.33, 0.61], col: '#fff0c8', shadows: '#ffe0a0', imgSize: 130 }, hemi: [0x9cc0ec, 0xdce6f4, 0.8], sun: [0xffdcae, 0.85], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.94, 0.96, 1],
+          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#a9bfd8', '#b8cce2', '#c8d8ea', '#c8d8ea', '#a9bfd8', '#a9bfd8', false], intoWall: ['#e6eef6', '#f4f8ff', '#c4d0e4', '#a9bfd8'], startLine: [0xff632c, 0x264563, '#f4f1ea', 'startLineWhiteout'],
+          hud: { y: '#ffffff', c: '#88c3e5', r: '#ff632c', backdrop: 'rgba(24,33,43,.9)', edge: { top: 'snow', frame: '#88c3e5', round: 1 }, gauge: 'aurora', split: 0, jp: null, over: [null, 'VALBRUNE · 1912 M'], heading: ['WHITE', 'OUT'] } } },
     ];
     G.MAPS.push(
       { id: 'berlin', label: 'ROAD TO BERLIN', W: 22, camH: 3.9, prow: 0.35, sprint: [END, END + OUT], laps: 1, dial: [117, 211], grip: 21, sc: 1, hotList: [525, 687], sect: [295, 525], amb: [[1, 686]], lookAhead: 1, pts, segs, obst, surf: { zones: [[5, 48, 'terre', 0.7]] },
