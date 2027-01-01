@@ -1,6 +1,6 @@
 // Scenery placement for "paris": adds its function to SCENERY. The shared placers come from scenery.js.
 (function () {
-  const { inst, near, pt, indexed, insts, pigeons, GLOW, boxMesh, edgePt, marker, weld, terrain } = PLACERS;
+  const { inst, near, pt, indexed, insts, pigeons, GLOW, boxMesh, edgePt, marker, weld, terrain, limits, fence } = PLACERS;
 
   // the shops: [trade, sign (invented), woodwork, lettering]
   const GENRES = [['cafe', 'CAFE DU PONT', '#1e3a2a', '#e8c860'], ['bakery', 'AU FOURNIL DORE', '#5a2a1a', '#f0d890'], ['bookshop', 'LIVRES ANCIENS', '#1a2a4a', '#e8e0c8'],
@@ -94,9 +94,11 @@
             from = s => { let o = s.w + gb; while (o < s.w + t.setback + 0.5) { const [a, b] = edgePt(s, sd, o); if ((a - C[0]) ** 2 + (b - C[1]) ** 2 > (RT + 7) ** 2) break; o += 0.1; } return Math.min(o, s.w + t.setback + 0.5); }; // the pavement starts where the square's own paving stops, otherwise the ground stayed bare at the foot of the corner buildings
           ribbonFn(i, j - i, s => sd * from(s), 0.22, s => sd * (s.w + t.setback + 0.5), 0.22, slab); ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => sd * (s.w + gb), s => within(s) ? 0.22 : -0.6, curb);
           if (gb) ribbonFn(i, j - i, s => sd * s.w, 0.01, s => sd * (s.w + gb), 0.01, asphalt);
+          const step = s => outsidePlace(...edgePt(s, sd, s.w)) ? 0.2 : -0.6; if (gb) ribbonFn(i, j - i, s => sd * s.w, step, s => sd * (s.w + 0.35), step, curb), ribbonFn(i, j - i, s => sd * s.w, step, s => sd * s.w, -0.6, curb), ribbonFn(i, j - i, s => sd * (s.w + 0.35), step, s => sd * (s.w + 0.35), 0, curb); // the parked cars stand in a service lane, behind a granite edging
         }
         i = j;
       }
+      fence(h, limits(h, i => h.zone(i, 1) <= 0.5), 1.05, SKIN.fer, 2.1); // the railing of the pavements and of the square, on the very line where the cars stop: without it they hit nothing, in front of an open pavement
       // ---- the square: a large paved circle where one drives everywhere, the Arc de Triomphe in the middle: you go around it in a slide or drive under it
       const wide = S.map((s, i) => i).filter(i => S[i].w > W + 0.05), cobbles = h.mat('cobbles', { side: THREE.DoubleSide });
       ribbonFn(wide[0], wide[wide.length - 1] - wide[0], s => -s.w, 0.02, s => s.w, 0.02, cobbles);

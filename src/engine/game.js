@@ -652,12 +652,13 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const LIGHTS = []; // the three gantry lights, one per countdown digit
   { // start line and gantry
     const s = S[0], g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = across(s); scene.add(g);
+    const half = T.fit ? s.a : WS, out = Math.max(roadEdge(s, 1), roadEdge(s, -1)); // a start wider than the road has its legs at the wall, not in the way; on an open field (more than 10 m further) they stay by the road
     const css = n => '#' + n.toString(16).padStart(6, '0'), acc = css(TH.startLine[0]), framework = css(TH.startLine[1]);
     pose(TH.startLine[3] || 'startLine', { // th.startLine[3]: other gantry shape, same zones (chapada: bamboo); without it, the steel gantry
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
       label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), light0: LIGHTS[0] = mat('paint', { emis: 1 }), light1: LIGHTS[1] = mat('paint', { emis: 1 }), light2: LIGHTS[2] = mat('paint', { emis: 1 }), lampObj: mat('lampObj', { emis: 1 }),
-    }, g, [0, 0, 0], T.fit ? s.a : WS);
+    }, g, [0, 0, 0], TH.startLine[3] || out > half + 10 ? half : Math.max(half, out));
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)

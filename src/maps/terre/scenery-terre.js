@@ -94,7 +94,7 @@
       for (let i = 0, sd = 1; i < N; i += 26) if (free(i) && !taken(i) && !cut(i)) GR.push([i, sd = -sd, 1]);
 
       // ---- the banks: one ribbon per side, from the edge of the drivable road (s.w, where sim.js stops the car) to the garrigue. A bank of earth that hides the wall of the engine, uneven, with dry grass on its crest; behind it the verge rises, higher where the public stands
-      const HT = h.TH.wallH + 0.08, stream = i => between(i, iG - 4, 8), street = i => between(i, iB, nB), OFF = [-0.45, 0.03, 0.5, 1.3, 3.2, 6, 10, 15, 21];
+      const HT = h.TH.wallH + 0.08, stream = i => between(i, iG - 4, 8), street = i => between(i, iB, nB), OFF = [-0.1, 0.03, 0.5, 1.3, 3.2, 6, 10, 15, 21];
       const rise = (i, sd) => { if (stream(i)) return -0.35; const q = Math.min(...[[iG - 14, 28], [iB - 70, nB + 118], [-50, 130]].map(([a, n]) => { const k = (i - a + 2 * N) % N; return k <= n ? 0 : Math.min(k - n, N - k); })), e = ss(0, 14, q), n = 0.5 + 0.5 * Math.sin(i * 0.11 + sd * 2) * Math.cos(i * 0.047 + sd); let b = 0.25 + 1.5 * n * n;
         for (const [c, s2, k] of GR) if (s2 === sd) { const d = Math.abs(((i - c + N * 1.5) % N) - N / 2); b = Math.max(b, 2.3 * (1 - ss(k * 4 + 1, k * 4 + 9, d))); } return b * e; };
       const RISE = { '-1': Array.from({ length: N }, (_, i) => rise(i, -1)), 1: Array.from({ length: N }, (_, i) => rise(i, 1)) };

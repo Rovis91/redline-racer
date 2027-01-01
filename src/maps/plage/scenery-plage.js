@@ -101,7 +101,7 @@
       for (const sg of [-1, 1]) ribbonFn(P(22), P(25) + 20 - P(22), s => sg * (s.w + 0.4), -0.03, s => sg * (s.w + 0.6 + 2.6 * Math.max(0, s.y)), s => -s.y - 0.07, mGround, i => S[i].y > 0.08, 12);
 
       // ---------- pier: a single deck, 2.5 m above the water; wooden handrails at each end ----------
-      const EDGE = line(P(4) + 1, P(10) - 1, s => -(s.w + 0.45), 3);   // the outer edge of the two lanes is the deck's edge: a single kerb
+      const EDGE = line(P(4) + 1, P(10) - 1, s => -(s.w + 0.1), 3);   // the outer edge of the two lanes is the deck's edge: a single kerb
       sheet(EDGE, 2.46, mBoards, 8); intoWall([...EDGE, EDGE[0]], 1.9, 2.46, mWood);
       for (const [a, b] of [[2, 4], [10, 12]]) { const [i0, n] = tr(a, b); for (const sg of [-1, 1]) ribbonFn(i0, n, s => sg * s.w, 0, s => sg * s.w, s => -s.y - 0.1, mWood, i => S[i].y > 0.05 && S[i].z > -32); }
       h.ribbon(...tr(3, 11, 6, 6), s => -s.w, 0.02, s => s.w, 0.02, h.mat('boardsQuay', OFF), 8);
@@ -397,8 +397,8 @@
         { const mPl = h.mat('boardsQuay', { side: D, c: 0xa88862, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), a = tT + 1, n = t1 - tT - 2, POT = [], glassMat = [];
           h.ribbon(a, n, s => -(s.w + 0.9), 0.035, s => s.w + 0.9, 0.035, mPl, 8);
           for (const sg of [-1, 1]) { h.ribbon(iA - 1, iB - iA + 2, s => sg * (s.w + 0.9), 0.035, s => sg * (s.w + 0.9), -0.55, mWood, 6);
-            for (const y of [1.05, 0.58]) h.ribbon(a, n, s => sg * (s.w + 0.5), y, s => sg * (s.w + 0.5), y - 0.09, mWood, 6);   /* thin rails: the pool shows through */
-            for (let i = a; i <= a + n; i += 2) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1, 1.2, 1]); if (hall(i) && i % 6 === 0) { const [px, pz] = off(i, sg * (s.w + 0.6)); POT.push([px, WATER - 2, pz, 0, 2.6, s.y - WATER + 2, 2.6]); } } }
+            for (const y of [1.05, 0.58]) h.ribbon(a, n, s => sg * (s.w + 0.1), y, s => sg * (s.w + 0.1), y - 0.09, mWood, 6);   /* thin rails: the pool shows through */
+            for (let i = a; i <= a + n; i += 2) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.1)); POT.push([x, s.y - 0.1, z, 0, 1, 1.2, 1]); if (hall(i) && i % 6 === 0) { const [px, pz] = off(i, sg * (s.w + 0.6)); POT.push([px, WATER - 2, pz, 0, 2.6, s.y - WATER + 2, 2.6]); } } }
           for (let i = tT + 5; i < t1 - 3; i += 9) for (const sg of hall(i) ? [-1] : [-1, 1]) { const s = S[i], [x, z] = off(i, sg * (s.w + 0.5)); POT.push([x, s.y - 0.1, z, 0, 1.9, 3.7, 1.9]); glassMat.push([x, s.y + 3.9, z, face(s, sg), 0.5, 0.62, 0.5]); cube(x, s.y + 4.3, z, face(s, sg), 0.78, 0.14, 0.78, 0x2a2622); cube(x, s.y + 3.56, z, face(s, sg), 0.6, 0.1, 0.6, 0x2a2622); h.emis(i, x - sg * s.tz * -0.8, s.y + 3.6, z + sg * s.tx * -0.8, 0xff9a3c, 17, 2); }
           inst(h, h.geo('boxMesh', 1, 1, 1), col(0xffc266, { emis: 1 }), glassMat).castShadow = false; POT.forEach(p => L.poles.push(p)); }
 
@@ -425,13 +425,15 @@
 
       // ---------- the beach (X-6): palapas and deckchairs on the hotels' terraces, rope-tied posts on the sea side, procession boats offshore, ferry, Cozumel ----------
       each(plageT, 7, (s, i) => { if (s.k > 0.011) return; const [x, z] = off(i, s.w + 9.4); L.palapas.push([x, z, 2.3, 2.3]); for (const e of [-1.6, 1.6]) L.deckchairs.push([x + e, 0.12, z + 0.4, face(s, 1) + 1.5708, 1, 1, 1, PARTY[i % 3]]); });
-      each(tr(43, 3, -4, -2), 4, (s, i) => { const [x, z] = off(i, -(s.w + 0.7)); if (dPlace(x, z) > 2 && z > -40) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); });
+      each(tr(43, 3, -4, -2), 4, (s, i) => { const [x, z] = off(i, -(s.w + 0.1)); if (dPlace(x, z) > 2 && z > -40) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); });
       // the roadway limit shows: yellow rope between the posts on the sea side, and rope on posts around the sand square where it overhangs the track
       { const [i0, n] = tr(43, 3, -4, -2), mRope = col(YELLOW, { side: D }), rope = (a, b) => { garland([a, b], 0.25, mRope, 2).geometry.userData.shape = 'ropePlage'; }; // one length per pair of posts: it falls with either
-        for (let k = 0, a = null; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = off((i0 + k) % N, -(s.w + 0.7)), b = dPlace(x, z) > 2 && z > -40 ? [x, s.y + 1.15, z] : null; if (a && b) rope(a, b); a = b; }
+        for (let k = 0, a = null; k < n; k += 4) { const s = S[(i0 + k) % N], [x, z] = off((i0 + k) % N, -(s.w + 0.1)), b = dPlace(x, z) > 2 && z > -40 ? [x, s.y + 1.15, z] : null; if (a && b) rope(a, b); a = b; }
         const dB = (x, z) => { let b = 1e9; for (let i = 0; i < N; i += 2) { const s = S[i], d = Math.hypot(s.x - x, s.z - z) - s.w; if (d < b) b = d; } return b; }, arc = [];
-        for (let a = 0; a <= 360; a += 3) { const x = PX + Math.cos(a / 57.3) * (PL.r + 0.5), z = PZ + Math.sin(a / 57.3) * (PL.r + 0.5); if (dB(x, z) > 1.5) { arc.push([x, 1.15, z]); if (a % 6 === 0) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); } else { arc.length = 0; }
+        for (let a = 0; a <= 360; a += 3) { const x = PX + Math.cos(a / 57.3) * (PL.r + 0.1), z = PZ + Math.sin(a / 57.3) * (PL.r + 0.1); if (dB(x, z) > 1.5) { arc.push([x, 1.15, z]); if (a % 6 === 0) L.poles.push([x, -0.3, z, 0, 1.1, 1.7, 1.1]); } else { arc.length = 0; }
           if (arc.length > 2 && a % 6 === 0) rope(arc.at(-3), arc.at(-1)); }
+        for (const [sg, a, b] of [[-1, P(3) - 5, P(4) + 3], [1, P(3) - 5, P(3) + 9], [-1, P(10) - 3, i11 - 6], [-1, i20 + 16, tT - 1], [1, i20 + 16, tT - 1], [-1, ix, ix + 14], [1, ix, ix + 14], [-1, P(42) - 4, P(43) + 12], [1, P(42) - 4, P(43) + 28]]) for (let k = a, q = null; k <= b; k += 4) { const s = S[k % N], [x, z] = off(k, sg * (s.w + 0.1)), p = [x, s.y + 1.15, z]; L.poles.push([x, s.y - 0.3, z, 0, 1.1, 1.7, 1.1]); if (q) rope(q, p); q = p; } // the same rope at the ends of the pier, along the 307 and the hotels, whose verge is open
+        const mEdge = h.mat('noiseFine', { side: D }, '#efe3c8', ['#e2d3b2', '#f8f0dc']); for (const sg of [-1, 1]) { const a = i11 - 6, n = i20 + 16 - a, e = (o, y, o2, y2) => h.ribbon(a, n, s => sg * (s.w + o), y, s => sg * (s.w + o2), y2, mEdge, 6); e(0.02, 0.55, 0.02, 0); e(0.02, 0.55, 0.4, 0.55); e(0.4, 0.55, 0.4, 0); } // through the town, a low whitewashed wall in front of the stalls
  }
       for (let k = 0; k < 7; k++) L.boats.push([250 + k * 22, -0.45, -96 - (k % 2) * 7, Math.PI, 1, 1, 1, PARTY[k % 3]]);
       pose('ferry', 80, -0.3, -380, 0.2); cube(300, 6, -1700, 0, 1900, 14, 80, 0x4e7a70);
