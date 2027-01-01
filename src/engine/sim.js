@@ -94,9 +94,24 @@
   //   M.slides = [[point, length, offset at the start, at the end, height], …]: edges a car rides on (rail, trunk, wall). It gets on over the first GET metres, within SIDE of the edge and NOSE of its direction, from the ground or falling;
   //     the edge then leads it, GLIDE m/s² faster than the ground below (what the detour costs). It leaves at the end, or by holding the wheel OFF s to one side. Taken askew, the car hops over it without losing speed
   //   M.kicks = [[point, offset, length, width, height, roller], …]: shapes laid on the ground (T.dent): a ramp that ends cleanly at the point, or a round roll centred on it
-  //   In the air and on an edge the speed is the one the ground below would give, wheel straight and no brake. M.lip: at the top of a half-pipe the speed across goes up, and the car comes back down in the pipe
+  //   In the air and on an edge the speed is the one the ground below would give, wheel straight and no brake. M.lip: the lip of a half-pipe throws the car up and gives it back to the same wall (LIP, below)
+  // The half-pipe (M.lip), on walls of M.trough on both sides. Going up is made easy (pull: share of the gravity that holds a car back there). At the lip its speed across, v, goes into height: up × (1 - e^(-v / soft)) m/s, no more than the wall left ahead allows
+  //   (high: m, a wall that still takes him), and all its speed down the road. In flight it weighs g × M.grav, follows the lip and sinks along it (drop, m/s, towards the floor), nose turning to face down the wall (nose, rad). Landed: acc m/s² down the pipe for push[0] s, push[1] after a trick
+  const LIP = { pull: 0.35, up: 18.6, soft: 4.5, g: 1.35, high: 1.5, least: 3, drop: 0.6, nose: 0.5, turn: 2.4, acc: 5, push: [0.35, 0.8] };
+  function throws(T, c, s, L) {
+    const { S, n } = T, sg = Math.sign(c.d), v = (c.vz * s.tx - c.vx * s.tz) * sg, k = Math.abs(c.d) - L + 0.05, V = Math.hypot(c.vx, c.vz), G = T.grav * LIP.g, back = () => { c.x += s.tz * sg * k; c.z -= s.tx * sg * k; c.d -= sg * k; }; if (c.hang) return back(); if (v <= 0 || c.vx * s.tx + c.vz * s.tz < 0) return;
+    let j = 0; for (let q = s; j < 60 && q.rc && !q.rs && wallFace(q, roadEdge(q, sg)) > LIP.high; q = S[(c.idx + ++j) % n]); // samples of wall ahead
+    const up = Math.min(LIP.up * (1 - Math.exp(-v / LIP.soft)), G * j / Math.max(V, 1));
+    back(); c.vx = s.tx * V + s.tz * sg * LIP.drop; c.vz = s.tz * V - s.tx * sg * LIP.drop;
+    if (up < LIP.least) { c.th -= wrap(c.th - Math.atan2(c.vz, c.vx)) * 0.2; return; } // too slow, or no wall left: it runs along the lip
+    c.hang = sg; c.air = true; c.airT = 1e-3; c.gk = LIP.g; c.dd = 0; c.sa = 0; c.y = ground(T, c) + DROOP; c.vy = s.sl * V + up;
+  }
+  function hangs(T, c, dt) { // above the lip: the way it flies
+    const s = T.S[c.idx], sg = c.hang, V = Math.hypot(c.vx, c.vz), w = clamp((roadEdge(s, sg) - (T.car.hull || [CR])[0] - 0.3 - LIP.drop * c.airT - c.d * sg) * 12, -8, 3) * sg, a = Math.sqrt(Math.max(0, V * V - w * w));
+    c.vx = s.tx * a - s.tz * w; c.vz = s.tz * a + s.tx * w; c.th += wrap(Math.atan2(s.tz, s.tx) - sg * LIP.nose - c.th) * Math.min(1, dt * LIP.turn);
+  }
   const SLIDE_ON = { get: 14, lead: 6, side: 1.8, nose: 0.26, glide: 1.6, off: 0.35, away: 3, near: 0.9, over: 0.3 };
-  const FREE = { on: 0, onT: 0, rise: 0, held: 0, spin: 0, spinV: 0, flip: 0, flipV: 0, grab: 0, wob: 0, tS: 0, tF: 0, tG: 0, tE: 0, fly: 0, sty: 0, styO: 0, styM: 1, styT: 9, styW: 0 }; // on: number of the edge under the car, from 1; rise: how high it stands on it; held: pedals still held since the flight; the rest is the style, below
+  const FREE = { on: 0, onT: 0, rise: 0, held: 0, spin: 0, spinV: 0, flip: 0, flipV: 0, grab: 0, wob: 0, tS: 0, tF: 0, tG: 0, tE: 0, fly: 0, sty: 0, styO: 0, styM: 1, styT: 9, styW: 0, hang: 0, kick: 0 }; // on: number of the edge under the car, from 1; hang: the side of the lip it flies over (-1, 1), kick: s of push left (LIP); rise: how high it stands on it; held: pedals still held since the flight; the rest is the style, below
   // STYLE: reads the car and the pedals, never writes speed or place. In the air: wheel = spin, drift button = back flip, brake = grab. Back on the ground the body ends its turn by the shortest way (c.spin, c.flip: the attitude drawn).
   //   half, flip, grab, edge = points per half turn, per flip, per second of grab and of edge. styO: in progress, styM: chain, styW: won by the last trick, tS tF tG tE: what it was made of. Landed in the middle of a flip: a wobble, and nothing counts
   const STY = { spin: 6, flip: 7.5, ease: 8, half: 100, flips: 300, grab: 100, edge: 150, pause: 3, max: 5, miss: 1.3 };
@@ -113,7 +128,7 @@
     if (c.fly && (!up || hit)) { c.fly = 0; c.styT = 0;
       if (hit || Math.abs(c.flip - c.tF * 2 * PI) > STY.miss) { c.wob = 1; c.styM = 1; c.styW = 0; }
       else if (c.styW = Math.round(c.styO * c.styM)) { c.sty += c.styW; c.score += c.styW; c.styM = Math.min(STY.max, c.styM + 1); } // c.score: the Drift mode counts it with the drifts
-      c.styO = 0; }
+      c.styO = 0; if (c.hang) { c.hang = 0; c.kick = LIP.push[c.styW ? 1 : 0]; } }
     else if (!up && c.styT > STY.pause) c.styM = 1;
   }
   // the pedals as the car feels them: on an edge none but the throttle; after a flight, those held for a trick count again once released, or a grab would end in an emergency stop
@@ -506,14 +521,14 @@
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
     const inp0 = inp; if (T.slides) { style(c, inp, dt); inp = freed(c, inp); }
     const fl = c.air ? null : floorAt(T, c.x, c.z); if (fl && fl[3]) { const s = S[c.idx], v = fl[0] * s.tx + fl[1] * s.tz; fl[0] = s.tx * v; fl[1] = s.tz * v; fl[2] = v * s.k / (1 - s.k * c.d); } // a ring carries a car along the road and turns it as the road turns: exactly its own motion in the bend it goes round. Before and after, where the road is straight, its true motion pulled the car across into the inner wall
-    if (c.air) { T.slides ? glides(c, inp, T, dt) : flies(c, inp, T.car, dt, T.softLand); if (T.stunts) c.load = 0; }
+    if (c.air) { if (c.hang) hangs(T, c, dt); T.slides ? glides(c, inp, T, dt) : flies(c, inp, T.car, dt, T.softLand); if (T.stunts) c.load = 0; }
     else if (fl) { // on a floor that turns (M.plates): the tyres work against it, and it carries and turns the car. Its edge needs no blending: the tyres bring the car to the new speed in a few tenths
       const s = S[c.idx], sg = Math.sign(c.d), p = (fl[1] * s.tx - fl[0] * s.tz) * sg; if (c.wallT > 0 && p > 0) { fl[0] += s.tz * sg * p; fl[1] -= s.tx * sg * p; } // (a disc) held by the edge of the road, the car lets slip what the floor gives towards it: the tyres would turn that into speed along the nose, without end
       c.vx -= fl[0]; c.vz -= fl[1];
       if (!inp.brake && c.vx * Math.cos(c.th) + c.vz * Math.sin(c.th) < 0) { const k = Math.max(0, 1 - 10 * dt / Math.hypot(c.vx, c.vz)); c.vx *= k; c.vz *= k; } // slipping back on the floor: the tyres hold, and the floor takes the car along
       rolling(c, inp, T, dt); c.vx += fl[0]; c.vz += fl[1]; c.x += fl[0] * dt; c.z += fl[1] * dt; c.th += fl[2] * dt;
       const fx = Math.cos(c.th), fz = Math.sin(c.th); c.vf = c.vx * fx + c.vz * fz; c.vl = c.vz * fx - c.vx * fz; } // the speed over the ground again
-    else { rolling(c, inp, T, dt); if (c.on) { c.vx += Math.cos(c.th) * SLIDE_ON.glide * dt; c.vz += Math.sin(c.th) * SLIDE_ON.glide * dt; } if (T.real) onSurface(c, T, dt); }
+    else { rolling(c, inp, T, dt); if (c.on) { c.vx += Math.cos(c.th) * SLIDE_ON.glide * dt; c.vz += Math.sin(c.th) * SLIDE_ON.glide * dt; } if (c.kick > 0) { c.kick -= dt; c.vx += Math.cos(c.th) * LIP.acc * dt; c.vz += Math.sin(c.th) * LIP.acc * dt; } if (T.real) onSurface(c, T, dt); }
     // position on the track + walls (impossible to cut: a completed lap is always valid)
     let b = c.idx, bd = 1e9;
     // on the plaza you cut where you like: we search for the nearest sample well further ahead
@@ -524,7 +539,7 @@
     c.idx = b;
     const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), [HR, HO] = T.car.hull || [CR, CO], L = e - HR / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; if (T.slides) onEdges(T, c, inp0, s, dt); c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
-    if (T.lip && s.rc && !s.rs && !c.air && Math.abs(c.d) > L - 0.05) { const sg = Math.sign(c.d), v = (c.vx * nx + c.vz * nz) * sg; if (v > 2) { c.vy += Math.min(9, v); c.airT = dt; const k = Math.abs(c.d) - L + 0.05; c.x -= nx * sg * k; c.z -= nz * sg * k; c.d -= sg * k; c.vx -= nx * sg * (v + 0.6); c.vz -= nz * sg * (v + 0.6); c.th -= wrap(c.th - Math.atan2(c.vz, c.vx)); } } // over the lip of the half-pipe
+    if (T.lip && Math.abs(c.d) > L - 0.05 && (c.hang || s.rc && !s.rs && !c.air)) throws(T, c, s, L);
     const Z = T.real && T.real[b]; if (Z && Z.closed && Math.abs(c.d) > s.w) { const g = -2 * s.w * Math.sign(c.d); c.d += g; c.x += nx * g; c.z += nz * g; } // all the way round: the same place, a girth across the plan
     const o = Z && Z.closed ? -9 : Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
@@ -593,7 +608,7 @@
       if (dh) { const v2 = c.vx * c.vx + c.vz * c.vz, k = Math.sqrt(Math.max(1, v2 - 2 * GRAV * (s.rs ? 1 : T.climb[dh > 0 ? 0 : 1]) * dh) / Math.max(1, v2)); c.vx *= k; c.vz *= k; } }
     // on a wall, gravity pulls down the slope: across the car it makes it turn (it's the banked turn that carries), along its axis it slows it going up and speeds it going down
     // and the tyres, squashed against the concrete, turn all the harder: the wheel's yaw gains the load factor 1 / cos(slope)
-    if (p) { const a = -GRAV * p; c.vx += nx * a * dt; c.vz += nz * a * dt; c.th += ((nz * Math.cos(c.th) - nx * Math.sin(c.th)) * a / Math.max(4, Math.hypot(c.vx, c.vz)) + c.yaw * (Math.sqrt(1 + p * p) - 1)) * dt; }
+    if (p) { const a = -GRAV * p * (T.lip && !s.rs && (c.vx * nx + c.vz * nz) * p > 0 ? LIP.pull : 1); c.vx += nx * a * dt; c.vz += nz * a * dt; c.th += ((nz * Math.cos(c.th) - nx * Math.sin(c.th)) * a / Math.max(4, Math.hypot(c.vx, c.vz)) + c.yaw * (Math.sqrt(1 + p * p) - 1)) * dt; }
   }
 
   // Back on track: inp.back held for BACK.hold s puts the car back behind where it was, at the centre of the road, nose along it, at low speed. Called before the step, by stepRace for the humans, by game.js outside a race.
@@ -655,6 +670,12 @@
   const CAM = { idx: 0, d: 0, vx: 0, vz: 0 }, lorry = (T, c) => Object.assign(CAM, { idx: T.cam.i, d: (Math.floor(c.dist / T.n) & 1 ? 1 : -1) * T.cam.d });
   // P = what a rival's style asks (see plan()); without it, the plain driver: reference laps, ghosts, humans on autopilot, CASSE.
   const ahead = (c, o, n) => ((o.idx - c.idx + n + n / 2) % n) - n / 2; // how far o is ahead of c along the track, in 2 m samples (< 0: behind)
+  // a rival in a half-pipe (M.lip), side = the wall it goes up first: from wall to wall, a back flip at each, as long as there is room for another flight; otherwise null
+  function pipes(c, T, side) {
+    const s = T.S[c.idx], far = T.S[(c.idx + 60) % T.n]; if (c.hang && c.air) return { steer: 0, gas: 1, brake: 0, hand: c.airT < 0.1 || c.airT < 1.2 && c.flip < 5.2, tgt: c.d, nitro: false };
+    if (!s.rc || s.rs || !far.rc || far.rs) return null; const on = Math.abs(c.d) > s.pl, out = -c.vx * s.tz + c.vz * s.tx; if (on || Math.abs(out) > 6) side = Math.sign(out);
+    return { steer: clamp(wrap(Math.atan2(s.tz, s.tx) + side * 0.5 - c.th) * 3, -1, 1), gas: 1, brake: 0, hand: false, tgt: c.d, nitro: false };
+  }
   function autopilot(c, T, lvl = 1, others = [], P = null) {
     const S = T.S, n = T.n, sp = Math.hypot(c.vx, c.vz), look = 3 + Math.floor(sp * 0.1);
     // pinned against a box or another car (gas held under 2 m/s for 1.5 s, counted by step()): back up for 1.2 s, nose swinging toward the road
@@ -663,6 +684,7 @@
       const s = S[c.idx], x = s.x - s.tz * s.dl, z = s.z + s.tx * s.dl;
       if (P && c.jams > 2 && others.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 5)) { c.jams = c.rev = c.vx = c.vz = 0; c.x = x; c.z = z; c.th = Math.atan2(s.tz, s.tx); } }
     if (c.rev > 0) { const la = S[(c.idx + 6) % n]; return { steer: -clamp(wrap(Math.atan2(la.z - c.z, la.x - c.x) - c.th) * 3, -1, 1), gas: 0, brake: 1, hand: false }; }
+    const ride = P && P.lip && (c.air || others.every(o => { const g = ahead(c, o, n); return o === c || o.air || g < -2 || g > 8 || Math.abs(o.d - c.d) > 8; })) && pipes(c, T, P.lip); if (ride) return ride; // (never across the way of a car beside it)
     const li = (c.idx + look) % n, line = P ? nearD(T, li, P.line, c.d) : T.real ? nearD(T, li, S[li].dl, c.d) : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; const lim = T.real ? roomy(T, c.idx) - 1.8 : T.mapDef.truck && T.mapDef.truck.cars > 1 ? S[c.idx].pl - 1.8 : 5.5; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
     for (const o of T.cam ? [...others, lorry(T, c)] : others) {
       if (o === c) continue;
@@ -720,8 +742,8 @@
   // late = braking the attacker counts on (4 x m/s², see vAllowed: 40 for everybody else, 72 is all the car has).
   const DIFF = [{ label: 'DÉTENTE', go: 0.3, k: 0.9, el: 0.05, room: 3.8, door: null, late: 40 }, { label: 'NORMAL', go: 0.6, k: 1, el: 0.03, room: 3.4, door: 1.2, late: 52 }, { label: 'CHAUD', go: 0.8, k: 1.04, el: 0.015, room: 2.7, door: 0, late: 60 }], LVL_MAX = 1.04;
   const AI_LVL = [0.99, 0.97, 0.95]; // level of each opponent: the only pace setting (1 = the autopilot's clean lap)
-  // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
-  const STYLES = [{ cover: true, nerve: 7 }, { hunt: true, nerve: 4 }, { nerve: 14 }];
+  // Style of each opponent, same order: the defender covers the inside, the attacker hunts the car ahead, the steady one does neither. lip = the wall of a half-pipe (M.lip) it goes up first. nerve = seconds with a car close behind before it takes a bend wide (a mistake never comes from chance).
+  const STYLES = [{ cover: true, nerve: 7, lip: 1 }, { hunt: true, nerve: 4 }, { nerve: 14, lip: -1 }];
   const CR = 1.1, CO = 1.2; // a car = 2 circles of radius CR, at ±CO m along its axis (4.6 m × 2.2 m); a car of another shape says so (car.hull = [radius, offset]): against the walls, the solid boxes (M.obst) and its rivals
 
   // Drag start: nobody leaves the line at a standstill. The revs held at GO (rev, 0 to 1: built up during the countdown, game.js) give the speed of the launch, in m/s:
@@ -741,7 +763,7 @@
     if (T.fin) for (const c of cars) c.goal = (opt.elim ? N : laps) * T.n; // past it, a car is not sent back to the start
     const mo = T.rainFx.some(p => p) ? new Float32Array(T.n * MO.nbr).fill(1) : null; cars.forEach(c => { c.mo = mo; }); // race wetness (see MO), shared by its cars
     if (opt.broken) cars.forEach(c => { c.ca = brokenFresh(); }); else if (opt.light) cars.forEach(c => { c.limp = c.pull = 0; c.light = { z: [0, 0, 0, 0], z0: [0, 0, 0, 0], lap: 1, t: -1 }; });
-    if (opt.diff && !opt.broken) cars.slice(h).forEach(c => { c.sty = { press: 0, wide: 0, out: 0, cover: 0, within: false }; }); // (CASSE has its own temperament, see seek)
+    if (opt.diff && !opt.broken) cars.slice(h).forEach(c => { c.temper = { press: 0, wide: 0, out: 0, cover: 0, within: false }; }); // (CASSE has its own temperament, see seek)
     return { T, cars, mo, laps: opt.elim ? cars.length : laps, el, diff: opt.diff, elim: !!opt.elim, broken: !!opt.broken, launch: !!opt.launch, light: !!opt.light && !opt.broken, td: [], h, timedOut: opt.timedOut || 0, headEl: 0, t: 0, done: false };
   }
 
@@ -796,11 +818,11 @@
   }
 
   // What a rival's style asks of the autopilot at this step: line = offset to aim for, slow = eases off, brk = braking it counts on, gauge = nitro it waits for before a burst (the attacker saves it for the car it hunts), room = see DIFF.
-  // Its memory is c.sty: press = seconds under pressure, wide = seconds left of a mistake, out = side it runs to, cover = side of the bend it defends (0: none), within = that bend has begun.
+  // Its memory is c.temper: press = seconds under pressure, wide = seconds left of a mistake, out = side it runs to, cover = side of the bend it defends (0: none), within = that bend has begun.
   // From the strongest to the weakest: room for a car alongside, then avoiding a car (both in autopilot), solid objects (ideal line), a mistake, a covered bend, the ideal line.
   const BEND = 1 / 150; // curvature (1/m) from which a bend is worth defending, or going wide in
   function plan(c, T, circuit, st, D, dt) {
-    const { S, n } = T, y = c.sty, sp = Math.hypot(c.vx, c.vz), i = (c.idx + 3 + Math.floor(sp * 0.1)) % n, dl = S[i].dl, max = roomy(T, i) - 3.2, k0 = S[c.idx].k, bend = Math.abs(k0) > BEND;
+    const { S, n } = T, y = c.temper, sp = Math.hypot(c.vx, c.vz), i = (c.idx + 3 + Math.floor(sp * 0.1)) % n, dl = S[i].dl, max = roomy(T, i) - 3.2, k0 = S[c.idx].k, bend = Math.abs(k0) > BEND;
     let close = false, chased = false, beside = false, hunt = false, line = dl;
     if (c.dist > 150) for (const o of circuit) { if (o === c || o.ending) continue; const g = ahead(c, o, n); // (the first 300 m, everybody is close to everybody: see c.file)
       if (g < 0 && g >= -6) close = true; if (g < -3 && g >= -12) chased = true; if (Math.abs(g) <= 3) beside = true; if (st.hunt && g > 0 && g <= 15) hunt = true; }
@@ -811,7 +833,7 @@
     if (y.cover) { const x = Math.min(max - D.door, dl * y.cover + 6); y.within = y.within || bend; if (y.within && (!bend || dl * y.cover > x - 0.5)) y.cover = 0; else line = y.cover * Math.max(dl * y.cover, x); } // at most 6 m off the ideal line (a square is up to 70 m wide); held until that line comes back to it, or the bend ends
     if (y.wide) line = clamp(dl + y.out * 3, -max, max);
     if (T.obst && T.obst[i].length && !T.mapDef.clearRoad) line = dl; // solid objects on the road: only the ideal line is known to avoid them
-    return { line, slow: y.wide > 0, brk: hunt ? D.late : 40, gauge: !st.hunt ? 0.3 : hunt ? 0.1 : 0.8, room: D.room };
+    return { line, slow: y.wide > 0, brk: hunt ? D.late : 40, gauge: !st.hunt ? 0.3 : hunt ? 0.1 : 0.8, room: D.room, lip: T.lip && st.lip };
   }
 
   function stepRace(R, inp, dt) {
@@ -827,7 +849,7 @@
     const circuit = R.elim || R.broken ? cars.filter(c => !c.out) : cars; // the cars still racing: the only ones that touch, slipstream and avoid each other
     const others = trucks.length ? [...circuit, ...trucks] : circuit, around = trucks.length ? [...cars, ...trucks] : cars; // what the autopilot keeps clear of; what a car put back on the road keeps clear of
     const byTruck = c => R.broken && trucks.some(o => { const g = ahead(c, o, T.n); return g > -6 && g < 40; }); // CASSE: near a truck, a rival drives as in a race (no style) and seeks no contact: otherwise they pin each other against the truck and follow it for a lap
-    const ins = cars.map((c, i) => c.out || c.ending && T.fin ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c) * (c.dd ? SLIDE.lvl : 1), others, c.ending || i < R.h ? null : c.sty ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
+    const ins = cars.map((c, i) => c.out || c.ending && T.fin ? range(c, T) : ia[i] ? autopilot(c, T, c.ending ? 0.6 : i < R.h ? c.lvl : rub(c) * (c.dd ? SLIDE.lvl : 1), others, c.ending || i < R.h ? null : c.temper ? plan(c, T, circuit, STYLES[i - R.h], R.diff, dt) : byTruck(c) ? { line: T.S[(c.idx + 3 + Math.floor(Math.hypot(c.vx, c.vz) * 0.1)) % T.n].dl, slow: false, brk: 40, gauge: 0.3, room: 3.4 } : null) : inps[i]);
     ins.forEach((p, i) => { const c = cars[i]; if (i < R.h || c.out || c.ending) return;
       if (c.boost && !p.nitro) c.cool = R.t + 1; else if (!c.boost && R.t < c.cool) p.nitro = false; // a second between two bursts: held up by a car, it lit the nitro at every other step
       Object.assign(p, slides(c, T, p, SLIDE.start, SLIDE.hold, p.tgt, others.every(o => { const g = ahead(c, o, T.n); return o === c || g < -5 || g > (o.half ? 25 : 6); }))); }); // no drift started with a car alongside or a truck close ahead
