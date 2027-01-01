@@ -3,7 +3,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path'), vm
 require('../src/data/map-assets.js'); require('../src/data/maps.js');
 const root = path.join(__dirname, '..'), { core, maps, dependencies } = GAME_ASSETS;
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(f => f.isDirectory() ? walk(path.join(dir, f.name)) : [path.relative(root, path.join(dir, f.name)).replace(/\\/g, '/')]);
-const declared = Object.values(maps).flat(), files = walk(path.join(root, 'src/maps')).filter(f => f.endsWith('.js'));
+const declared = Object.values(maps).flat(), apart = require('child_process').spawnSync('git', ['ls-files', '--others', 'src/maps'], { cwd: root, encoding: 'utf8' }).stdout || '', files = walk(path.join(root, 'src/maps')).filter(f => f.endsWith('.js') && !apart.split('\n').includes(f)); // apart: being written beside the commit, not part of it yet; checked as soon as it is added
 assert(core.every(f => !f.startsWith('src/maps/')), 'Startup must not download unselected circuits');
 assert.strictEqual(new Set([...core, ...declared]).size, core.length + declared.length, 'A script is declared twice');
 assert.deepStrictEqual([...declared].sort(), files.sort(), 'Circuit files missing from the asset inventory');

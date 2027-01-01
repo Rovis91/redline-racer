@@ -45,7 +45,7 @@
     const C = cache.cells, cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE), k = cx * 4194304 + cz; let L = C.get(k);
     if (!L) { L = roadCandidates(S, cache.tree, (cx + 0.5) * CELL_SIZE, (cz + 0.5) * CELL_SIZE); C.set(k, L); }
     let b = 0, bd = 1e18; for (const i of L) { const s = S[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
-  const pt = (h, i) => near(h, h.M.pts[i][0] * h.M.sc, h.M.pts[i][1] * h.M.sc); // nearest track sample to control point i
+  const pt = (h, i) => h.M.twice ? h.T.at(i) : near(h, h.M.pts[i][0] * h.M.sc, h.M.pts[i][1] * h.M.sc); // nearest track sample to control point i
   // Index footprints once instead of scanning every placed object for each candidate plant. Bounds stay strict, as in the exhaustive check.
   const boxMask = (boxes, cell = 64) => {
     const cells = new Map(), key = (x, z) => Math.floor(x / cell) + ':' + Math.floor(z / cell);

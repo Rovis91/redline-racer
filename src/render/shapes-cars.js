@@ -268,6 +268,12 @@
       cab: [[0.5, 1.0], [0.4, 1.4], [-0.3, 1.4], [-0.4, 1.0]], wc: 0.7, wheels: [-1.4, 1.0, 0.18, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.5,
       pieces: (B, B2, R2, E2) => [R2('headlight', 0.07, 1.62, 0.98, 0.62), B2('fire', 0.04, 0.09, 0.13, -2.02, 0.98, 0.78)]
     },
+    // tyrannosaurus (Extinction '66): only what the physics and the wear need, inside the animal drawn over it (src/maps/extinction/shapes-extinction-vehicle.js)
+    rex: {
+      above: [[1.5, 1.8], [1.6, 2.4], [1.4, 2.9], [-1.4, 2.9], [-1.6, 2.4], [-1.5, 1.8]], low: 1.8, w: 1.1, arches: [],
+      cab: [[0.9, 2.9], [0.7, 3.2], [-0.7, 3.2], [-0.9, 2.9]], wc: 0.7, wheels: [-0.1, 0.6, 0.18, 0.09, 0, 0], doors: [-1, -1.5], plate: 2,
+      pieces: (B, B2, R2, E2) => [R2('headlight', 0.07, 1.55, 2.3, 0.3), B2('fire', 0.04, 0.09, 0.13, -1.6, 2.3, 0.3)]
+    },
     // robot vacuum cleaner (Roomba Rush), the shape the physics and the damage read; on the map, drawn with the detailed shell of src/maps/roomba/shapes-roomba-base.js (see painted)
     robovac: {
       above: [[1.5, 0.3], [1.56, 0.6], [1.35, 0.9], [-1.35, 0.9], [-1.56, 0.6], [-1.5, 0.3]], low: 0.3, w: 2.4, arches: [],
