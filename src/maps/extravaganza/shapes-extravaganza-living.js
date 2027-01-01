@@ -65,13 +65,20 @@
 
   // ---------- trees and gardens ----------
   const one = (name, n = 1) => n > 1 ? (k = 0, far) => shape([[name + (k % n)]], far) : far => shape([[name]], far);
+  // a tree on the horizon: each of its clumps an octahedron of the same size and shade, its trunk a post of three sides (userData.afar, src/render/cells.js)
+  const far3 = (g, trunk) => { const p = g.attributes.position.array, n = p.length / 3, up = Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map(), A = { position: [], normal: [], uv: [], color: [] }, face = (a, b, c, k) => { const q = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize(); for (const v of [a, b, c]) { A.position.push(v.x, v.y, v.z); A.normal.push(q.x, q.y, q.z); A.uv.push(0, 0); A.color.push(...k); } }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(j => Math.round(p[i * 3 + j] * 50)).join(); if (seen.has(k)) up[top(i)] = top(seen.get(k)); else seen.set(k, i); if (i % 3) up[top(i)] = top(i - 1); }
+    const B = new Map(); for (let i = 0; i < n; i++) { const r = trunk ? 0 : top(i), b = B.get(r) || B.set(r, { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: [0, 0, 0], n: 0 }).get(r); b.n++; for (let j = 0; j < 3; j++) { b.lo[j] = Math.min(b.lo[j], p[i * 3 + j]); b.hi[j] = Math.max(b.hi[j], p[i * 3 + j]); b.c[j] += g.attributes.color.array[i * 3 + j]; } }
+    for (const { lo, hi, c, n } of B.values()) { const k = c.map(v => v / n), [x, y, z] = lo.map((v, j) => (v + hi[j]) / 2), [a, b, d] = lo.map((v, j) => (hi[j] - v) / 2 * 1.12); if (trunk) { const at = (i, h, r) => V(Math.cos(i * 2.094) * r, h, Math.sin(i * 2.094) * r), h = lo[1] + (hi[1] - lo[1]) * 0.8; for (let i = 0; i < 3; i++) { face(at(i, lo[1], 0.42), at(i, h, 0.2), at(i + 1, h, 0.2), k); face(at(i, lo[1], 0.42), at(i + 1, h, 0.2), at(i + 1, lo[1], 0.42), k); } } else for (const u of SIDES) for (const v of SIDES) for (const w of SIDES) { const P = [V(x + u * a, y, z), V(x, y + v * b, z), V(x, y, z + w * d)]; if (u * v * w < 0) P.reverse(); face(...P, k); } }
+    const o = new THREE.BufferGeometry(); for (const k in A) o.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3)); return o; };
+  const tree = (name, n) => { const f = one(name, n); return (k = 0, far) => { const O = f(k, far); if (!far) for (const z in O) O[z].userData.afar = far3(O[z].userData.far, /bark/.test(z)); return O; }; };
   const bloomed = (name, ry = 0) => (c = 0, far) => shape([[name, 0, 0, 0, ry, 1, { bloom: BLOOM[c % BLOOM.length] }]], far), BLOOM = ['bloomWhite', 'bloomBurgundy', 'bloomRose', 'bloomBlue'];
   const canvas = name => (c = 0, far) => shape([[name, 0, 0, 0, 0, 1, { canvas: CANVAS[c % 3], deckcloth: CANVAS[c % 3], chaircloth: CANVAS[c % 3], paint: ['lacquer_burgundy', 'lacquer_green', 'lacquer_navy', 'lacquer_ivory'][c % 4] }]], far), CANVAS = ['canvas', 'canvasG', 'canvasN'];
   const FLAG = [{ flag: 'flagBurgundy', flagMid: 'flagGold' }, { flag: 'flagNavy', flagMid: 'flagIvory' }, { flag: 'flagGreen', flagMid: 'flagGold' }, { flag: 'flagIvory', flagMid: 'flagBurgundy' }];
   const lacquered = (c, rest = {}) => ({ lacquer: 'lacquer_' + ['green', 'burgundy', 'black', 'navy'][c % 4], ...rest });
   Object.assign(SHAPES, {
-    oakExtravaganza: one('oak', 2), chestnutExtravaganza: one('chestnut', 2), planeExtravaganza: one('plane', 4), // plane 2 and 3: street trees, narrower
-    cedarExtravaganza: one('cedar', 2), poplarExtravaganza: one('poplar', 2), pineExtravaganza: one('pine', 2), palmExtravaganza: one('palm', 2),
+    oakExtravaganza: tree('oak', 2), chestnutExtravaganza: tree('chestnut', 2), planeExtravaganza: tree('plane', 4), // plane 2 and 3: street trees, narrower
+    cedarExtravaganza: tree('cedar', 2), poplarExtravaganza: tree('poplar', 2), pineExtravaganza: tree('pine', 2), palmExtravaganza: one('palm', 2),
     yewExtravaganza: one('yew', 5), // clipped: cone, ball, tiers, column, spiral
     tubExtravaganza: (k = 0, c = 2, far) => shape([['tub' + k % 4, 0, 0, 0, 0, 1, lacquered(c, { bloom: BLOOM[c % 4] })]], far), // in a tub: bay ball, box cone, palm, flowers
     hedgeExtravaganza: (L = 4, H = 1.1, W = 0.8, far) => shape([['hedge', 0, 0, 0, 0, [L, H, W]]], far), // L m along X, its foot H m deep

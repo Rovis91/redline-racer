@@ -183,8 +183,9 @@
     if (vert) S.forEach((s, i) => { const b = S[(i + 1) % n]; s.sl = (b.y - s.y) / Math.hypot(b.x - s.x, b.z - s.z); });
     // M.obst = [[x, z, half-width, half-length, ry = 0, y], …]: solid boxes standing on the drivable ground (wrecks, rubble, piers, buildings), in map metres like pts; ry turns the box like a three.js rotation.y.
     // y (altitude of its foot): given where the track passes over or under itself, the box only counts for the samples within 4 m of that altitude. T.obst[i] = the boxes within reach of sample i
+    // An eleventh value, true: the box shuts the road from edge to edge, M.prow does not put a car aside there.
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
-    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
+    const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz, shut]) => ({ shut, x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
     const clear = M.clear || 2.1; // m: what the path leaves beside a box
     const rails = M.truck && M.truck.cars > 1 && M.truck.lanes, before = rails ? 26 : 6; // a map with trains: fast and wide, the path makes room for a box from further away (m along the road)
     const plates = M.plates ? M.plates.map(([x, z, a, b, w]) => [x * SC, z * SC, a * SC, b * SC, w]) : null;
@@ -415,7 +416,7 @@
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + HR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + HR; } d = 1; }
       const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
-      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      if (pw && !o.shut && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : qx * nx + qz * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
       const t = c.vx * -Nz + c.vz * Nx > 0 ? 1 : -1;
       intoWall(c, Nx, Nz, p, -Nz * t, Nx * t, -t, 0, dt);
     }

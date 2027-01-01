@@ -24,7 +24,7 @@
 
   // ---------- the pavement of the hotels ----------
   along(A, B, 7.6, [1], 2.2, q => q.k % 9 > 5 ? 0 : prop('carParked', [[0, 1, 4, 2, 3, 0][q.k % 6], (q.k * 5) % 8], q.x, q.z, 1.2, q.way + PI, { gap: -0.1 })); // in a file along the kerb, behind the wall
-  along(A + 5, B, 15, [1], 5.2, q => HOTEL(q.m) ? prop('palm', [q.k & 1], q.x, q.z, 0.9, rnd() * 6) : q.k % 4 === 3 ? prop('clock', [7 + q.k % 5, q.k * 7 % 60], q.x, q.z, 0.7, q.way) : tree(q.x, q.z, [2], 0.55) || prop('tub', [1, q.k % 4], q.x, q.z, 0.7));
+  along(A + 5, B, 15, [1], 5.2, q => HOTEL(q.m) ? prop('palm', [q.k & 1], q.x, q.z, 0.9, rnd() * 6) : q.k % 4 === 3 ? prop('clock', [11, 8], q.x, q.z, 0.7, q.way) : tree(q.x, q.z, [2], 0.55) || prop('tub', [1, q.k % 4], q.x, q.z, 0.7));
   along(A, B, 6.4, [1], k => 6.6 + k * 5 % 3, q => { const t = q.k % 8; t === 0 ? prop('supper', [n4(), 1], q.x, q.z, 1.7, rnd()) : t === 2 ? prop('tub', [q.k % 2 * 3, n4()], q.x, q.z, 0.7) : t === 4 ? prop('porter', [1], q.x, q.z, 1, q.way) : t === 5 ? prop('trunks', [q.k % 3], q.x, q.z, 1, q.way) : t === 6 ? prop('parkBench', [], q.x, q.z, 1, q.in) : folk(q.x, q.z, undefined, 0.3); });
   along(A + 30, B, 74, [1], 4.6, q => prop(q.k % 2 ? 'letterBox' : 'hydrant', q.k % 2 ? [0] : [], q.x, q.z, 0.5, q.in)); along(A + 50, B, 96, [1], 8.6, q => prop('flowerCart', [q.k % 4], q.x, q.z, 1.5, q.in));
   along(A + 40, B, 90, [1], 3.9, q => prop('banner', [q.k % 4], q.x, q.z, 0.4, q.way));

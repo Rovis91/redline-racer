@@ -3,6 +3,13 @@
 (window.EXTRAVAGANZA_ZONES = window.EXTRAVAGANZA_ZONES || []).push(c => {
   const { h, g, S, put, prop, along, scatter, tree, folk, pick, rnd, free, take, surface, skin, P, at, edgeAt, inFloor, THREE = h.THREE } = c, { PI, cos, sin, hypot, atan2, floor, max, round } = Math, BOTH = [-1, 1], END = 1440, n4 = () => floor(rnd() * 4);
 
+  // ---------- the water staircase, laid first so that nothing stands in its way: one stream from the fountain of the chateau down the terraces. At each road it goes into an arch on the uphill side, and comes out of another beyond the balustrade on the other side ----------
+  { const X = -836, side = z => { const s = S[c.near(h, X, z)], d = (z - s.z) * s.tx - (X - s.x) * s.tz; return Math.abs(d) < (d < 0 ? c.L(s) : c.R(s)) * (d < 0 ? -1 : 1) + 0.1 ? s : null; }, cuts = []; let on = null; for (let z = -400; z < -40; z += 0.25) { const s = side(z); if (!s !== !on) { if (s) cuts.push([z, s]); else cuts[cuts.length - 1].push(z, on); } on = s; }
+    const room = s => 2.6 + 2.9 * Math.abs(s.tz / s.tx), high = (z0, z1) => { let y = -1e9; for (let z = z0; z <= z1; z += 1) for (const u of [-3, 0, 3]) y = max(y, g.hAt(X + u, z)); return y; };
+    for (let k = 1; k < cuts.length; k++) { const from = cuts[k - 1][2] + room(cuts[k - 1][3]), to = cuts[k][0] - room(cuts[k][1]), z0 = from + 6, l = to - 6 - z0, n = round(l / 9), Z = q => z0 + l * q / n, Y = [max(high(to - 6, to) - 0.25, S[c.near(h, X, to)].y - 1.2) + 0.5]; for (let q = n - 1; q >= 0; q--) Y.unshift(max(Y[0] + 0.25, high(Z(q - 0.5), Z(q + 0.5)) + 0.35)); // from the foot up, always clear of the lawn
+      put('streamArchPlaceExtravaganza', [1], X, Y[0] - 0.5, from, 0); put('streamArchPlaceExtravaganza', [0], X, Y[n] - 0.5, to, PI); for (let z = from; z <= to; z += 4) take(X, z, 5);
+      for (let q = 0; q < n; q++) { put('cascadePlaceExtravaganza', [], X, Y[q], Z(q), 0, [0.8, (Y[q] - Y[q + 1]) / 4, l / n / 10]); put('streamBedPlaceExtravaganza', [l / n], X, Y[q + 1], Z(q), 0); for (const u of BOTH) { prop('yew', [3], X + u * 6, Z(q + 0.3), 0.7); if (q % 2) prop('lanternLow', [], X + u * 5.8, Z(q + 0.8), 0.4); } } } }
+
   // ---------- the avenue behind the gate: the guests are still arriving ----------
   for (let x = -1176; x > -1384; x -= 13) for (const q of BOTH) { tree(x, -561 + q * 14, [4], 1.15); if (x % 3) prop('hedge', [10, 1.1, 1], x - 6, -561 + q * 10.5, 2.5, 0); }
   for (let k = 0; k < 24; k++) { const x = -1174 - k * 8.4; if (k % 7 !== 3) prop('carParked', [k % 2, [0, 4, 3, 2, 7, 6][k % 6]], x, -561 - 6, 2.6, 0); if (k % 5 !== 2) prop('carParked', [(k + 1) % 4, [4, 1, 2, 5][k % 4]], x - 3, -561 + 6, 2.6, 0); if (k % 3 === 0) folk(x - 4, -561 + (k % 2 ? 2 : -2)); }
@@ -38,11 +45,6 @@
   scatter(-1230, -760, -620, 60, 1900, 'S01', 42, 420, (x, z, d) => tree(x, z, z < -600 || x < -1120 ? [5, 3, 0, 4] : hypot(x + 770, z + 588) < 130 ? [4, 3] : [0, 1, 0, 2, 3], 1 + Math.min(0.35, d / 500)));
   // strings of lights from pole to pole over the terraces
   for (const [x, z, n, a] of [[-918, -205, 5, 0], [-908, -108, 5, 0], [-960, -150, 4, 0.5], [-884, -300, 5, 0], [-840, -500, 4, 0.4]]) for (let k = 0; k < n; k++) { const X = x + (k - n / 2) * 8 * cos(a), Z = z - (k - n / 2) * 8 * sin(a), y = surface(X, Z) + 4.4; if (!free(X, Z, 0.3)) continue; put('paperLightsExtravaganza', [], X + 4 * cos(a), y, Z - 4 * sin(a), a); for (const e of [0, 8]) { const px = X + e * cos(a), pz = Z - e * sin(a); put('mastExtravaganza', [], px, surface(px, pz), pz, 0, [0.6, 0.56, 0.6]); } }
-
-  // ---------- the water staircase: three flights of the same stream, which goes under the road in between ----------
-  for (const [x0, z0, x1, z1] of [[-800, -364, -806, -292], [-832, -256, -838, -204], [-830, -166, -836, -98]]) { const l = hypot(x1 - x0, z1 - z0), n = round(l / 12), a = atan2(x1 - x0, z1 - z0), X = k => x0 + (x1 - x0) * k / n, Z = k => z0 + (z1 - z0) * k / n; let y = g.hAt(x0, z0) + 0.35;
-    for (let k = 0; k < n; k++) { if (!free(X(k + 0.5), Z(k + 0.5), 4.6)) { y = g.hAt(X(k + 1), Z(k + 1)) + 0.35; continue; } const next = Math.min(y - 0.3, g.hAt(X(k + 1), Z(k + 1)) + 0.35); put('cascadePlaceExtravaganza', [], X(k), y, Z(k), a, [0.9, (y - next) / 4, l / n / 10]); for (const q of BOTH) for (const f of [0.2, 0.7]) { const px = X(k + f) + cos(a) * q * 6, pz = Z(k + f) - sin(a) * q * 6; f < 0.5 ? prop('yew', [3], px, pz, 0.7) : prop('lanternLow', [], px, pz, 0.4); } y = next; }
-    for (let k = 0; k < n; k++) take(X(k + 0.5), Z(k + 0.5), 5.5); const [hx, hz] = [x0 - sin(a) * 3, z0 - cos(a) * 3]; put('culvertPlaceExtravaganza', [], hx, g.hAt(hx, hz) - 0.2, hz, a, [0.8, 0.62, 1]); } // the arch its water comes out of
 
   // ---------- the jets: low before the start, they rise one after the other ahead of the car ----------
   const F = P.VOLUMES.find(v => v[0] === 'S01_FOUNTAIN'), fy = S[c.near(h, F[1], F[2])].y - 0.05, jets = []; for (let k = 0; k < 30; k++) jets.push([19, k / 30 * 2 * PI, 6.5, 1.3]); for (let k = 0; k < 14; k++) jets.push([14, (k + 0.5) / 14 * 2 * PI, 10, 1.6]);

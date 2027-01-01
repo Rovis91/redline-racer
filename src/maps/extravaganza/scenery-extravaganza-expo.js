@@ -25,7 +25,7 @@
   // ---------- between the pavilions and behind them: lawns with trees, lamps, parties; woods up to the horizon ----------
   scatter(-460, -1040, 320, -340, 3000, 'S06', 13, 130, (x, z, d, k) => { const t = HALL(x, z) ? 99 : k % 14; t > 90 ? 0 : t < 7 ? tree(x, z, [[2], [1], [4], [3], [0], [2], [4]][t], 0.8) : t === 7 ? prop('parterre', [n4()], x, z, 3.1, rnd()) : t === 8 ? prop('lanternPost', [], x, z, 0.4) : t === 9 ? prop('pool', [], x, z, 6, rnd() * 3) : t === 10 ? prop('hydrangea', [n4()], x, z, 1.3, rnd() * 6) : t === 11 ? prop('statue', [k % 3, 0], x, z, 1, rnd() * 6) : t === 12 ? prop('marquee', [n4()], x, z, 5.4, rnd() * 6) : folk(x, z, undefined, 0.7); });
   scatter(-700, -1230, 420, -760, 1000, 'S06', 110, 420, (x, z) => tree(x, z, [0, 3, 5, 1], 1.35));
-  for (let k = 0; k < 1500; k++) { const x = -800 + rnd() * 1580, z = -470 + rnd() * 460; if (roadAway(x, z) > 45) tree(x, z, [0, 1, 5, 2, 3], 1.15); } // the north shore, among its hotels and down to the bay
+  for (let k = 0; k < 1500; k++) { const x = -800 + rnd() * 1580, z = -470 + rnd() * 460; if (roadAway(x, z) > 45) tree(x, z, x > 560 ? [2] : [0, 1, 5, 2, 3], x > 560 ? 0.8 : 1.15); } // the north shore, among its hotels and down to the bay
 
   // ---------- the Diamond Fountain: its jets, the garden on its island, the public round the last floor ----------
   const f = FLOORS[9], jets = []; for (let k = 0; k < 24; k++) jets.push([21.6, k / 24 * TAU, 5.5, 1.2]); for (let k = 0; k < 12; k++) jets.push([11.6, (k + 0.5) / 12 * TAU, 8, 1.5]);

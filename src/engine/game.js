@@ -386,6 +386,9 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     #ifdef USE_INSTANCING
       lw = instanceMatrix * lw;
     #endif
+    #ifdef USE_BATCHING
+      lw = batchingMatrix * lw;
+    #endif
     vLw = (modelMatrix * lw).xyz;
     if (uRes.x > 0.) gl_Position.xy = floor(gl_Position.xy / gl_Position.w * uRes + .5) / uRes * gl_Position.w;
     #ifdef USE_MAP
@@ -771,7 +774,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const waterBake = w => { const D = w.U.uQ.value.x, top = w.o.top ?? 1.5; let b = w.o.bounds; if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const q of S) { b[0] = Math.min(b[0], q.x - 500); b[1] = Math.min(b[1], q.z - 500); b[2] = Math.max(b[2], q.x + 500); b[3] = Math.max(b[3], q.z + 500); } } // o.bounds = [x0, z0, x1, z1]; by default the track and 500 m around it; beyond, deep water
     const [x0, z0, x1, z1] = b, px = Math.max(0.5, (x1 - x0) / 2048, (z1 - z0) / 2048), cam = new THREE.OrthographicCamera((x0 - x1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, (z0 - z1) / 2, 0, 1), hid = [], cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc);
     w.rt = new THREE.WebGLRenderTarget(Math.ceil((x1 - x0) / px), Math.ceil((z1 - z0) / px), { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    scene.traverse(q => { const mq = q.material; if (q.visible && mq && (!q.isMesh || Array.isArray(mq) || mq.isShaderMaterial || mq.fog === false || mq.transparent && !mq.depthWrite)) { hid.push(q); q.visible = false; } }); // neither sky, particles, glows nor the water itself
+    scene.traverse(q => { const mq = q.material; if (q.visible && mq && (!q.isMesh || q.isBatchedMesh || Array.isArray(mq) || mq.isShaderMaterial || mq.fog === false || mq.transparent && !mq.depthWrite)) { hid.push(q); q.visible = false; } }); // neither sky, particles, glows nor the water itself
     cam.rotation.x = -Math.PI / 2; cam.layers.mask = 1 | 1 << 2 | 1 << 3; BATHY.uniforms.uY.value.set(w.y, D, 2); scene.overrideMaterial = BATHY; renderer.setRenderTarget(w.rt); renderer.setClearColor(0, 1);
     for (const [hh, k] of [[3000, 1], [top, 0]]) { cam.position.set((x0 + x1) / 2, w.y + hh, (z0 + z1) / 2); cam.far = hh + D; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.autoClearColor = !!k; renderer.render(scene, cam); }
     renderer.autoClearColor = true; scene.overrideMaterial = null; renderer.setClearColor(cc, ca); for (const q of hid) q.visible = true;
