@@ -210,7 +210,7 @@
       for (const [A, m] of [[CLOTH, living.sheet], [BULBS, living.glow]]) { const Q = new Map(); for (let i = 0; i < A.pos.length; i += 9) { const k = floor(A.pos[i + 2] / 300); if (!Q.has(k)) Q.set(k, { pos: [], col: [], uv: [] }); const o = Q.get(k); o.pos.push(...A.pos.slice(i, i + 9)); o.col.push(...A.col.slice(i, i + 9)); o.uv.push(0, 0, 0, 0, 0, 0); } for (const { pos, ...o } of Q.values()) mesh(pos, o, m, 'garland'); }
       flush();
       h.scene.userData.skin = { ...living, ...skin }; // read by pages/gallery.html
-      pack({ plain: /paint|Whiteout/, glows: true, small: 1.2, remote: true, breaks: false, block: 340, rare: 120, skip: m => /land|piste|powder|wall of snow|bank|ranges|Dent|clouds|mist|lip|tarn|far wood|far villages|yard/.test(m.name) }); // src/render/cells.js
+      pack({ plain: /paint|Whiteout/, glows: true, small: 2.95, remote: true, breaks: false, block: 300, rare: 120, skip: m => /land|piste|powder|wall of snow|bank|ranges|Dent|clouds|mist|lip|tarn|far wood|far villages|yard/.test(m.name) }); // src/render/cells.js
 
       // the light belongs to the place (th.after): the ranges and the clouds, outside the fog, follow it here. The peaks stay pink
       const tick = (dt, now, car) => { lift.map.offset.y = (lift.map.offset.y - 1.2 * dt) % 1; const q = car.air && car.hang || 0; if (q && !up) lit = 1; up = q; lit = max(0, lit - dt * 2.5); lift.color.setScalar(1 + 2 * lit); for (const f of ticks) f(dt, now, car); };
