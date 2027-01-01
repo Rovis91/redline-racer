@@ -2101,6 +2101,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   function landed(vu, dt) {
     const c = vu.car;
     if (vu.land > 7) { if (!calm.matches) vu.push = Math.min(1, vu.land / 20); if (!GRAIN) for (let i = 0; i < 14; i++) { const s = i & 1 ? 1 : -1, a = c.th + s * (0.5 + Math.random()), v = 4 + Math.random() * 9; SMOKE.emit(c.x + Math.cos(a) * 1.4, c.y + 0.3, c.z + Math.sin(a) * 1.4, c.vx * 0.8 + Math.cos(a) * v, 0.8 + Math.random() * 2, c.vz * 0.8 + Math.sin(a) * v); } }
+    if (T.lip) for (const o of race ? race.cars : [c]) { const up = o.air ? o.hang : 0; if (up && !o.thrown) for (let i = 0, s = S[o.idx]; i < 16; i++) (POUS || SMOKE).emit(o.x + jit(1.5), o.y + 0.2, o.z + jit(1.5), o.vx * 0.7 - s.tz * up * 3 + jit(5), 3 + Math.random() * 7, o.vz * 0.7 + s.tx * up * 3 + jit(5)); o.thrown = up; } // the lip of a half-pipe throws snow after the one it throws
     vu.push *= Math.exp(-dt * 2.6); vu.surge += (vu.push - vu.surge) * Math.min(1, dt * 14);
   }
   function viewFrame(vu, dt, now) {
@@ -2110,7 +2111,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
     const ru = vu.ru += ((state === 'race' && !calm.matches && !(T.stunts && T.real[car.idx].stunt) ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up - (M.camBack || 0); // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
+    const hang = vu.hang = (vu.hang || 0) + ((car.hang && car.air ? 1 : 0) - (vu.hang || 0)) * Math.min(1, dt * 3); // above the lip of a half-pipe (M.lip): level, further, higher, looking down into it, eased over 0.3 s
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up - (M.camBack || 0) + 3 * hang; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz) && !s.closed) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
@@ -2122,11 +2124,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const ky = Math.min(1, dt * (car.air ? 2.5 : 10)), smoothNoise = (k, t) => (vu[k] = Math.abs(t - vu[k]) < 20 ? vu[k] + (t - vu[k]) * ky : t);
     const late = up * sp / 10; // climbing, those heights trail the road by the smoothing's 0.1 s: half a metre and more at speed, and the car hid the road (back: the camera leans back with the slope too)
     const yc = Math.max(smoothNoise('cy', yGround(-3) + late), yAt(car, -3) + 0.8 - (M.camH || 3.2)), yl = smoothNoise('ly', yGround(5) + late); // never under the road at the camera's position
-    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + (COM ? 0.5 : 0) + lookP - 1.1 * vu.surge) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
+    cam.position.set(px + vib() * shake + (Math.random() - 0.5) * impact, Math.max(pc, yc + (M.camH || 3.2) + (COM ? 0.5 : 0) + lookP - 1.1 * vu.surge + 1.8 * hang) + vib() * shake * 0.7 + (Math.random() - 0.5) * impact, pz);
     // M.fallCam (a map with a long fall: the Moon's crater jump): in flight the two smoothed heights get the car's vertical speed (views loop: at 30 m/s of fall their 0.4 s of lag left the car 12 m under the frame),
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
-    cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
+    cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive - 2 * hang, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll * (1 - hang)); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
     const mv = REAL && moveOf(car), at = mv ? vu.at = new V3(car.x, carY, car.z).applyMatrix4(mv) : car;
     if (mv) { // the same picture, turned with the road: over 0.15 s, so that a fast change of the surface is seen as one
       const q = new THREE.Quaternion().setFromRotationMatrix(mv), was = vu.mq; if (!was || was.c !== car || was.angleTo(q) > 1) vu.mq = q; else vu.mq = was.slerp(q, 1 - Math.exp(-dt / 0.15)); vu.mq.c = car;
