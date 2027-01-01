@@ -411,7 +411,7 @@
       if (!meets(c, HULL, o.x, o.z, o.c, -o.s, o.hx, o.hz)) continue;
       let Nx = HIT.x, Nz = HIT.z, p = HIT.o; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
-      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : (c.x - o.x) * nx + (c.z - o.z) * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; p = Math.min(p, 0.3); }
+      if (pw && al > pw && c.vx * s.tx + c.vz * s.tz > 0) { const od = (o.x - s.x) * nx + (o.z - s.z) * nz, sg = -side || (Math.abs(od) + o.hx > roadEdge(s, od) - 3 ? Math.sign(od) : (c.x - o.x) * nx + (c.z - o.z) * nz > 0 ? -1 : 1), q = Math.sqrt(1 - pw * pw) * sg; Nx = s.tx * pw + nx * q; Nz = s.tz * pw + nz * q; c.x -= HIT.x * p; c.z -= HIT.z * p; p = Math.min(p, 0.3); } // held at the face of the box while it is put aside: it used to go 1.5 m into it
       solid(Nx, Nz, p);
     }
     // relief: free fall, unless the ground is there (the ground of a crater lifts a car as a slope of 1.5 at most: over the sharp edge of its rim, the step was read as a speed and threw the car kilometres up)

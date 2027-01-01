@@ -111,13 +111,13 @@
         else if (is(/RUE AFFAISSEE/)) { set('eboulisAutoroute', x, z, { y: y - 0.6, ry, a: [w, 1.6, d, v] }); for (const t of [-0.3, 0.1, 0.34]) along('dalleAutoroute', t * L, { a: [L * 0.22, l * 0.9, (HH(v, t) - 0.5) * 0.7] }); }
         else if (is(/TRAM EN TRAVERS/)) { along('tramAutoroute', -L * 0.22, { a: [0], ry: ryL + 0.3 }); along('tramAutoroute', L * 0.22, { a: [2], ry: ryL - 0.22 }, l * 0.1); barriers(-l * 0.38); }
         // the tram line (M.obst). RAME: a section off its rails, leaning on the wall, its nose in what it brought down. EBOULEMENT VOUTE: a heap against the wall, slabs of the roof on it (the hole they left overhead, open to the sky: scenery-autoroute-vie.js)
-        else if (is(/^RAME/)) { set('tramAutoroute', x, z, { y: y - 0.04, ry: ryL, rz: 0.05, a: ['ABC'.indexOf(label.slice(-1))] }); const [a, b] = off(-L / 2 - 0.2); set('eboulisAutoroute', a, b, { y: y - 0.1, ry: ryL + 0.5, a: [3, 1, 2.6, v, 0] }); }
+        else if (is(/^RAME/)) { set('tramAutoroute', x, z, { y: y - 0.04, ry: ryL, rz: 0.05, a: ['ABC'.indexOf(label.slice(-1))] }); const [a, b] = off(-L / 2 + 0.9); set('eboulisAutoroute', a, b, { y: y - 0.1, ry: ryL + 0.5, a: [3, 1, 2.6, v, 0] }); }
         else if (is(/MAT TRAM/)) { slab('steel', x, y, z, 0.28, 7.4, 0.28); slab('concrete', x, y, z, 0.7, 0.4, 0.7); }
         else if (is(/TRAM [ABC]/)) set('tramAutoroute', x, z, { y: y + 0.02, ry, a: ['ABC'.indexOf(label.slice(-1))] });
         else if (is(/FLECHE CHANTIER/)) set('flecheChantierAutoroute', x, z, { y, ry }).scale.setScalar(1.4);                       // (a big one: it must be read from the top of the fallen span)
         else if (is(/BARRAGE MILITAIRE/)) { barriers(-l * 0.3); along('camionAutoroute', -L * 0.12, { a: [2], ry: ryL + 0.15 }, l * 0.15); along('sacsAutoroute', L * 0.28, { a: [Math.min(10, L * 0.3)] }, l * 0.1); }
         else if (is(/CONVOI MILITAIRE/)) { along('camionAutoroute', -L * 0.32, { a: [2] }); along('blindeAutoroute', -L * 0.05, { ry: ryL + 0.3 }); along('camionAutoroute', L * 0.24, { a: [2], ry: ryL - 0.1 }); barriers(-l * 0.4); }
-        else if (is(/CAMION MILITAIRE/)) along('camionAutoroute', 0, { a: [2] });
+        else if (is(/CAMION MILITAIRE/)) along('camionAutoroute', 0.64, { a: [2] }); // (its model is not centred)
         else if (is(/GUERITE/)) set('gueriteAutoroute', x, z, { y, ry });
         else if (is(/MIRADOR/)) set('miradorAutoroute', x, z, { y, ry });
         else if (is(/TENTE/)) along('tenteAutoroute', 0);
@@ -126,7 +126,7 @@
         else if (is(/BUS/)) { along('busAutoroute', 0, { a: [0xa84430] }); tree(...off(-1.2), y + 0.4, 7.5, 2.6, 4); vine(...(([a, b]) => [a, y + 3.1, b])(off(3.2, 1.3)), ryL + Math.PI / 2, 2, 3); } // (a tree has grown through its floor and out of its roof)
         else if (is(/BARRICADE/)) { cars(0); barriers(-l * 0.35); }
         else if (is(/EPAVES|CARAMBOLAGE|TAXIS/)) cars(is(/EMPILEES/));
-        else if (is(/VOITURE/)) { along('voitureAutoroute', 0, veh(Math.floor(HH(v, 1) * 3), v)); if (HH(v, 2) < 0.4 && y > 0.2) { bush(...off(-0.6), y + 0.55, 1.9, 1.3, 1.7, v); for (let i = 0; i < 4; i++) tuft(...off((HH(v, i + 3) - 0.5) * 5, i & 1 ? 1.1 : -1.1), y, v + i); } } // (two wrecks in five are overgrown, on dry ground)
+        else if (is(/VOITURE/)) { along('voitureAutoroute', 0, veh(Math.floor(HH(v, 1) * (L === 4.8 ? 2 : 3)), v)); /* L 4.8: in the lane, never the pickup, longer than its box */ if (HH(v, 2) < 0.4 && y > 0.2) { bush(...off(-0.6), y + 0.55, 1.9, 1.3, 1.7, v); for (let i = 0; i < 4; i++) tuft(...off((HH(v, i + 3) - 0.5) * 5, i & 1 ? 1.1 : -1.1), y, v + i); } } // (two wrecks in five are overgrown, on dry ground)
         else if (is(/CAMION CITERNE/)) along('camionAutoroute', 0, { ...veh(1, 1), ry: ryL + 0.12 });
         else if (is(/CAMION RENVERSE/)) along('camionAutoroute', 0, { ...veh(0, 2), y: y + 1.25, rz: Math.PI / 2 });
         else if (is(/CAMION/)) along('camionAutoroute', 0, veh(0, 2));
