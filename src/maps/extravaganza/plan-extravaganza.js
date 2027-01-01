@@ -1,7 +1,7 @@
 // The plan of "extravaganza" (The Last Extravaganza 1929): what stands in the town, the bay and the hills. Data only, read by the scenery files and by tests/test-extravaganza.js; the road and its floors are in src/data/maps.js.
 // Metres of the map: x = east, z = south, y up, water at 0. The name starts with the zone (S01 to S06).
 (function (G) {
-  // [name, x, z, direction of the length in degrees (0 = east, clockwise), length, width, height, flags]. Flags: w on the water, h in the middle of a turning floor, o open, the road goes through, r round, a in the air
+  // [name, x, z, direction of the length in degrees (0 = east, clockwise), length, width, height, flags]. Flags: w on the water, h in the middle of a round place, o open, the road goes through, r round, a in the air
   const VOLUMES = [
     ["S01_GATE",-1158,-561,90,34,8,14,"o"], ["S01_PORTICO",-1071,-561,90,30,6,13,"o"], ["S01_PALACE",-770,-588,24,150,62,38,""], ["S01_FOUNTAIN",-812,-442,0,48,48,16,"hr"], ["S01_STABLES",-1052,-505,0,62,26,10,""], ["S01_LODGE",-1075,-612,0,40,18,11,""],
     ["S01_PARTERRE",-884,-329,0,72,44,4,""], ["S01_TERRACE",-918,-233,0,78,38,5,""], ["S01_TERRACE2",-908,-136,0,70,38,5,""], ["S01_BELVEDERE",-765,-228,90,20,20,15,"r"], ["S01_ORANGERY",-968,-52,12,92,26,13,""], ["S01_HOTHOUSE",-1092,-150,90,54,20,10,""],

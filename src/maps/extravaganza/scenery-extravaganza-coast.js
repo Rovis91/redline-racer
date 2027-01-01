@@ -29,7 +29,7 @@
   along(A + 30, B, 74, [1], 4.6, q => prop(q.k % 2 ? 'letterBox' : 'hydrant', q.k % 2 ? [0] : [], q.x, q.z, 0.5, q.in)); along(A + 50, B, 96, [1], 8.6, q => prop('flowerCart', [q.k % 4], q.x, q.z, 1.5, q.in));
   along(A + 40, B, 90, [1], 3.9, q => prop('banner', [q.k % 4], q.x, q.z, 0.4, q.way));
 
-  // the tea dance round the bandstand, in the middle of the floor that turns
+  // the tea dance round the bandstand, in the middle of the bend
   const D = P.VOLUMES.find(v => v[0] === 'S02_PAVILION'); for (let k = 0; k < 26; k++) { const a = k / 26 * 2 * PI, at = (r, f) => f(D[1] + cos(a) * r, D[2] + sin(a) * r); at(18, (x, z) => k % 2 ? prop('supper', [k % 4, 1], x, z, 1.6, a) : folk(x, z, undefined, 0.5)); at(22.5, (x, z) => k % 3 ? prop('couple', [k % 6], x, z, 0.8, rnd() * 6) : prop('supper', [n4(), 1], x, z, 1.6, a)); at(27, (x, z) => [() => prop('tub', [k % 8 ? 3 : 2, n4()], x, z, 0.7), () => folk(x, z, undefined, 0.6), () => prop('parkBench', [], x, z, 1, -a + PI / 2), () => prop('flagMast', [n4()], x, z, 0.4)][k % 4]()); }
 
   // ---------- the streets behind, and the gardens between the houses of the hill ----------

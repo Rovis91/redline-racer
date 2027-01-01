@@ -27,7 +27,7 @@
   scatter(-700, -1230, 420, -760, 1000, 'S06', 110, 420, (x, z) => tree(x, z, [0, 3, 5, 1], 1.35));
   for (let k = 0; k < 1500; k++) { const x = -800 + rnd() * 1580, z = -470 + rnd() * 460; if (roadAway(x, z) > 45) tree(x, z, x > 560 ? [2] : [0, 1, 5, 2, 3], x > 560 ? 0.8 : 1.15); } // the north shore, among its hotels and down to the bay
 
-  // ---------- the Diamond Fountain: its jets, the garden on its island, the public round the last floor ----------
+  // ---------- the Diamond Fountain: its jets, the garden on its island, the public round it ----------
   const f = FLOORS[9], jets = []; for (let k = 0; k < 24; k++) jets.push([21.6, k / 24 * TAU, 5.5, 1.2]); for (let k = 0; k < 12; k++) jets.push([11.6, (k + 0.5) / 12 * TAU, 8, 1.5]);
   const jet = Object.values(h.zones('jetPlaceExtravaganza', skin))[0], J = new THREE.InstancedMesh(jet, skin.spray, jets.length), mt = new THREE.Matrix4(); J.userData.dyn = 1; J.name = 'jets'; J.renderOrder = 3; h.scene.add(J);
   const play = t => { jets.forEach(([r, a, ht, w], k) => { const e = ht * (0.76 + 0.24 * sin(t * 1.1 + (r > 15 ? a * 2 : -a * 3))); mt.makeScale(w, e, w).setPosition(f.x + cos(a) * r, f.y + (r > 15 ? 0.6 : 1.9), f.z + sin(a) * r); J.setMatrixAt(k, mt); }); J.instanceMatrix.needsUpdate = true; }; play(0); J.computeBoundingSphere();

@@ -15,9 +15,9 @@
   const shownRpm = (M, v, g) => Math.max(M.car.idle, M.car.red * dialKmh(M, v) * (g === M.car.ratios.length - 1 ? TOP_REV / Math.max(SHIFTS[g], M.dial[0]) : SHIFT_REV / SHIFTS[g]));
   const shownGear = (M, v, g) => { const d = dialKmh(M, v); while (g < M.car.ratios.length - 1 && d > SHIFTS[g]) g++; while (g > 0 && d < SHIFTS[g - 1] * 0.88) g--; return g; }; // g: the gear shown until now; it changes down later than up, so it does not hunt
   // Strength of the speed effect (tunnel, blur, vibration, camera: viewFrame in game.js), 0 to 1: it follows the reading of the dial, with no threshold. RUSH: it is born at the first reading (km/h),
-  // is plain to see at the second (RUSH_MID), then grows slowly to all of it at the third: a village road stays calm but for its nitro, a motorway keeps something in reserve.
+  // is plain to see at the second (RUSH_MID), then grows slowly to all of it at the third: a village road stays calm but for its nitro, a motorway keeps something in reserve. M.rush: a map's own three readings.
   const RUSH = [85, 125, 220], RUSH_MID = 0.6, unit = x => Math.max(0, Math.min(1, x));
-  const rush = (M, v) => { const d = dialKmh(M, v), x = unit((d - RUSH[0]) / (RUSH[1] - RUSH[0])); return x * x * (3 - 2 * x) * (RUSH_MID + (1 - RUSH_MID) * unit((d - RUSH[1]) / (RUSH[2] - RUSH[1]))); };
+  const rush = (M, v) => { const d = dialKmh(M, v), [born, plain, full] = M.rush || RUSH, x = unit((d - born) / (plain - born)); return x * x * (3 - 2 * x) * (RUSH_MID + (1 - RUSH_MID) * unit((d - plain) / (full - plain))); };
   const WALL_RUB = 0.05, WALL_SOFT = 0.2, WALL_LOSS = 1.2, WALL_HARD = 0.45, WALL_MU = 3, WALL_MAX = 0.1, WALL_OFF = 0.05, STUN = 0.35, SPILL = 0.75; // walls: friction braking (1/s); sine of the arrival angle under which it scrapes without loss; slope of the loss beyond it (solid impact); sine above which the engine cuts; friction of a corner's outer wall (braking in 1/s per rad/s of rotation the wall imposes on the car); cap of the impact loss; slope at which the wall sends the car back to the road (about 3°: it leaves instead of rubbing on); seconds of engine cut and share of the nitro kept after a hard hit. The rubbing and the impact loss are far below their first tuning (0.35, 7 / 0.7), at the author's request
   const torque = (CARD, rpm) => { const x = Math.max(0, Math.min(8, rpm / 1000)), i = Math.min(7, x | 0); return CARD.tq[i] + (CARD.tq[i + 1] - CARD.tq[i]) * (x - i); };
   // The driving (a single one, for all maps), go-kart style: the wheel directly commands a rotation rate that depends little on speed, so you turn hard even when fast.
@@ -124,7 +124,6 @@
   // M.plates = [[x, z, r inside, r outside, turn], …]: floors that turn under the wheels (rings, or discs with r inside 0), in map metres like pts; turn in rad/s, + = clockwise seen from above. The road is level on them. A ring is meant to go round the centre of a bend.
   // floorAt: [vx, vz, turn, ring or not] of the floor at a place, or null. A function of the place only: same inputs, same run, for ghosts and online play; the scenery turns the drawing by the race clock.
   const floorAt = (T, x, z) => { for (const [px, pz, a, b, w] of T.plates || []) { const dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > a * a && q < b * b) return [-w * dz, w * dx, w, a > 0]; } return null; };
-  const AGAINST = 4; // m: on a floor that turns against the bend, the ideal line stays this far outside the axis, off the floor
 
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
   function buildTrack(THREE, M) {
@@ -209,7 +208,6 @@
         let lo = LO[j], best = null; const gap = (a, b) => { if (b > a && (!best || Math.max(a, -b, 0) < Math.max(best[0], -best[1], 0))) best = [a, b]; };
         for (const [a, b] of I.sort((p, q) => p[0] - q[0])) { gap(lo, Math.min(a, HI[j])); lo = Math.max(lo, b); } gap(lo, HI[j]);
         if (best) { LO[j] = best[0]; HI[j] = best[1]; } else LO[j] = HI[j] = 0; }
-      for (const [x, z, , b, w] of plates || []) for (let j = 0; j < N; j++) { const s = S[j * m]; if (Math.abs(s.k) > 0.01 && s.k * w < 0 && Math.hypot(s.x - x, s.z - z) < b + s.pl) { if (s.k < 0) LO[j] = Math.max(LO[j], AGAINST); else HI[j] = Math.min(HI[j], -AGAINST); } }
       if (SP) for (let k = -2; k < 4; k++) { const j = (Math.floor(seam / m) + k) % N; LO[j] = HI[j] = 0; } // both ends of the road: on the axis, or the far side of the gap would pull the path
       for (let it = 0; it < 6000; it++) for (let j = 0; j < N; j++) {
         const a = (j - 1 + N) % N, b = (j + 1) % N, a2 = (j - 2 + N) % N, b2 = (j + 2) % N;

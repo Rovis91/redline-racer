@@ -1,4 +1,4 @@
-// Zone S05 of "extravaganza": Champagne Avenue at the hour of the last show. Three round theatres in the middle of their floors with their queues, the squares round them, the boulevard with its cafes, its cars that set people down and its crowd behind the planters, the terminus of the elevated railway, the back streets.
+// Zone S05 of "extravaganza": Champagne Avenue at the hour of the last show. Three round theatres in the middle of their squares with their queues, the squares round them, the boulevard with its cafes, its cars that set people down and its crowd behind the planters, the terminus of the elevated railway, the back streets.
 // c: the context made by scenery-extravaganza.js.
 (window.EXTRAVAGANZA_ZONES = window.EXTRAVAGANZA_ZONES || []).push(c => {
   const { h, S, P, put, prop, along, scatter, tree, folk, rnd, take, free, skin, surface, roadAway, FLOORS, THREE = h.THREE } = c, { PI, cos, sin, floor } = Math, BOTH = [-1, 1], TAU = 2 * PI, A = 5388, B = 6150, n4 = () => floor(rnd() * 4), V = id => P.VOLUMES.find(v => v[0] === id);
@@ -10,7 +10,7 @@
     for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; at(a, 21.8, (x, z, o) => k % 3 && prop('ropes', [1], x, z, 0.8, o)); at(a + 0.1, 23.2, (x, z, o) => folk(x, z, o + PI / 2, 0.5)); at(a, 24.8, (x, z, o) => k % 6 === 0 ? prop('posterColumn', [j], x, z, 0.95) : k % 6 === 3 ? prop('flagMast', [[0, 0, 1][j]], x, z, 0.4) : k % 2 ? folk(x, z, undefined, 0.35) : 0); } });
   { const f = FLOORS[7]; for (let k = 0; k < 12; k++) { const a = (k + 0.3) / 12 * TAU, x = f.x + cos(a) * 15.6, z = f.z + sin(a) * 15.6, y = f.y + 5.97; put(k % 3 === 2 ? 'coupleExtravaganza' : 'musicianExtravaganza', [k % 4], x, y, z, -a, 1, 1); } } // (its floor is 6 m up)
 
-  // ---------- round the floors: the public at the balustrade, the cabs, the trees of the three squares ----------
+  // ---------- round the road: the public at the balustrade, the cabs, the trees of the three squares ----------
   for (const j of SHOW) { const f = FLOORS[5 + j]; for (const [r, n] of [[4, 40], [8.4, 30], [13.5, 26], [19, 24]]) for (let k = 0; k < n; k++) { const a = (k + r % 1) / n * TAU, x = f.x + cos(a) * (f.b + r), z = f.z + sin(a) * (f.b + r), t = (k * 3 + floor(r)) % 8, o = -PI / 2 - a; // o: turned to the theatre
     r < 5 ? t < 6 ? folk(x, z, PI - a, 0.4) : prop(t === 6 ? 'parkBench' : 'tub', t === 6 ? [] : [2, 1], x, z, 0.9, o) : t < 2 ? prop('carParked', [[0, 4, 1][k % 3], [4, 2, 6, 1, 0][k % 5]], x, z, 2.6, PI / 2 - a) : t === 2 ? tree(x, z, [2], 0.62) : t === 3 ? prop('supper', [n4(), 1], x, z, 1.7, rnd()) : t === 4 ? prop('tub', [3, n4()], x, z, 0.8) : t === 5 ? prop(r > 12 ? 'newsstand' : 'flowerCart', [n4()], x, z, 1.6, o) : t === 6 ? prop('lanternPost', [], x, z, 0.4) : folk(x, z, undefined, 0.5); } }
 
