@@ -6,7 +6,7 @@
 window.DESTRUCTION.car = K => {
   const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
   const { zones, parts: PARTS, cage, weight, pose, limit } = DESTRUCTION.breakable(THREE, VO), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V3(0, 1, 0);
-  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco)$/.test(plan.K); // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
+  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco|skier)$/.test(plan.K); // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
 
   // ---------- the shader: grafted onto the materials of each car ----------
   // uPq, uPp: rotation and position of each part; uPp.w: 0 hidden, 1 closed, 2 open (what is behind and its inner face show). uPane: [how far the cracks have spread, 1 = broken; the point they start from; draw of chance]

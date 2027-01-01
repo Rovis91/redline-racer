@@ -334,7 +334,8 @@
       ],
       "whiteout": [
         "src/maps/whiteout/textures-whiteout.js",
-        "src/maps/whiteout/skier-whiteout.js",
+        "src/maps/whiteout/shapes-whiteout-vehicle-blender.js",
+        "src/maps/whiteout/shapes-whiteout-vehicle.js",
         "src/maps/whiteout/plan-whiteout.js",
         "src/maps/whiteout/scenery-whiteout.js"
       ],
