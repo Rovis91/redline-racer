@@ -159,30 +159,58 @@
   }
   // The rigid move that carries what stands round c from the plan to the real road: a column-major matrix (THREE.Matrix4.fromArray). Everything drawn near a car is worked out in the plan, as on any map, then carried by it: nothing where the two are the same
   function realCarry(T, c, out = []) {
-    const q = realAt(T, c), sn = Math.sin(q.k * q.d), cs = Math.cos(q.k * q.d), P = realPoint(q, q.d), l = Math.hypot(1, q.ps), y = ground(T, c);
-    const A = [[q.ptx / l, q.ps / l, q.ptz / l], [-q.ptx * q.ps / l, 1 / l, -q.ptz * q.ps / l], [-q.ptz, 0, q.ptx]], B = [q.t, [0, 1, 2].map(j => q.n[j] * cs - q.r[j] * sn), [0, 1, 2].map(j => q.r[j] * cs + q.n[j] * sn)];
+    const q = realAt(T, c), sn = Math.sin(q.k * q.d), cs = Math.cos(q.k * q.d), l = Math.hypot(1, q.ps), y = ground(T, c), F = c.fall > 0 ? falling(T, c) : null, P = F ? F.p : realPoint(q, q.d);
+    const A = [[q.ptx / l, q.ps / l, q.ptz / l], [-q.ptx * q.ps / l, 1 / l, -q.ptz * q.ps / l], [-q.ptz, 0, q.ptx]], B = F ? F.b : [q.t, [0, 1, 2].map(j => q.n[j] * cs - q.r[j] * sn), [0, 1, 2].map(j => q.r[j] * cs + q.n[j] * sn)];
     for (let j = 0; j < 3; j++) { for (let i = 0; i < 3; i++) out[i * 4 + j] = B[0][j] * A[0][i] + B[1][j] * A[1][i] + B[2][j] * A[2][i]; out[12 + j] = P[j] - out[j] * c.x - out[4 + j] * y - out[8 + j] * c.z; out[j * 4 + 3] = 0; }
     out[15] = 1; return out;
   }
+  // ---------- The weight (M.stunts, on a road with M.real and M.pull) ----------
+  // M.stunts = [[from, to], …], in metres from the start: the loops and rolls. With it the car has a weight, c.load, in g along the normal under it: 1 on the flat, more in a hollow, less over a crest, 0 in the air. It sets how hard the wheel turns (yawOf)
+  // and what a held drift pays in nitro (pays). In a stunt, WEIGHT.off seconds with no load, or climbing at less than WEIGHT.slow, and the car comes off: for c.fall seconds it falls, with no control and touching nobody, and lands on the way out, half of its nitro gone.
+  // The fall is numbers of the car's state only (fallA, fallD: sample and arc it left; fallB: the sample it lands on; fallT: seconds in all): the same online and for any player. The edges of a stunt guide (lip), and nobody is put back on the track inside one.
+  // M.belts = [[from, to, km/h], …], in metres: rollers in the road, which push a slower car up to that speed along the axis and do nothing to a faster one
+  const WEIGHT = { heavy: 0.22, top: 1.5, light: 0.25, line: 0.6, max: 2.4, min: 0.3, off: 0.1, slow: 7, steep: 0.35, back: 27, belt: 16 }; // yaw gained per g over one, and its ceiling; least yaw with no weight; least the autopilot counts on; bounds of pays; s; m/s; rise per metre; m/s at the landing; m/s2
+  const yawOf = (g, least = WEIGHT.light) => g < 1 ? Math.max(least, g) : Math.min(WEIGHT.top, 1 + WEIGHT.heavy * (g - 1)), pays = g => clamp(g, WEIGHT.min, WEIGHT.max), loadOf = (q, v, sn, cs, m) => clamp(v * v * (q.kn * cs - q.kg * sn) / m / 9.81 + q.n[1] * cs - q.r[1] * sn, -2, 6);
+  // one step of what is above; true: the car is in the air of a fall, nothing else moves it
+  function weighs(c, T, dt) {
+    const { S, n } = T, s = S[c.idx], v = c.vx * s.tx + c.vz * s.tz;
+    if (c.fall > 0) { const f = 1 - Math.max(0, c.fall - dt) / c.fallT, i = (c.fallA + Math.round((c.fallB - c.fallA + n) % n * f)) % n, q = S[i], V = WEIGHT.back;
+      Object.assign(c, { fall: Math.max(0, c.fall - dt), dist: c.dist + (i - c.idx + n) % n, idx: i, d: 0, x: q.x, y: q.y, z: q.z, th: Math.atan2(q.tz, q.tx), vx: q.tx * V, vz: q.tz * V, vf: V, vl: 0, vy: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, boost: 0, punch: 0, hit: 0, rub: 0, land: 0, load: 0, back: 0 });
+      if (!c.fall) { c.stun = STUN; c.land = 9; } return true; }
+    if (T.belts && !c.air) for (const [a, b, top] of T.belts) if (c.idx >= a && c.idx < b && v < top) { const g = Math.min(top - v, WEIGHT.belt * dt); c.vx += s.tx * g; c.vz += s.tz * g; }
+    const q = T.real[c.idx]; c.offT = q.stunt && !c.air && (c.load < 0 && q.n[1] < 0.7 || q.t[1] > WEIGHT.steep && v < WEIGHT.slow) ? (c.offT || 0) + dt : 0; if (c.offT <= WEIGHT.off) return false;
+    c.offT = 0; c.fallA = c.idx; c.fallD = c.d; c.fallB = q.stunt; c.fall = c.fallT = clamp(1.15 * Math.sqrt(2 * Math.max(4, q.p[1] - s.y) / 9.81), 1, 4); c.nitro /= 2; c.nFall = (c.nFall || 0) + 1; return true;
+  }
+  // where a falling car is, and how it is turned (forward, up, right): thrown from its place on the ring to the way out, and turning by the shortest way to land on its wheels
+  const quat = ([a, b, c]) => { const q = [[1 + a[0] + b[1] + c[2], b[2] - c[1], c[0] - a[2], a[1] - b[0]], [b[2] - c[1], 1 + a[0] - b[1] - c[2], a[1] + b[0], a[2] + c[0]], [c[0] - a[2], a[1] + b[0], 1 - a[0] + b[1] - c[2], b[2] + c[1]], [a[1] - b[0], a[2] + c[0], b[2] + c[1], 1 - a[0] - b[1] + c[2]]].reduce((m, v) => Math.hypot(...v) > Math.hypot(...m) ? v : m), l = Math.hypot(...q); return q.map(v => v / l); };
+  function falling(T, c) {
+    const at = (i, a) => { const q = T.real[i], sn = Math.sin(q.k * a), cs = Math.cos(q.k * a); return { p: realPoint(q, a), q: quat([q.t, [0, 1, 2].map(j => q.n[j] * cs - q.r[j] * sn), [0, 1, 2].map(j => q.r[j] * cs + q.n[j] * sn)]) }; }, A = at(c.fallA, c.fallD), B = at(c.fallB, 0), f = 1 - c.fall / c.fallT;
+    const cos = A.q.reduce((s, v, i) => s + v * B.q[i], 0), g = Math.acos(Math.min(1, Math.abs(cos))), [u, w] = g < 1e-3 ? [1 - f, f] : [Math.sin((1 - f) * g) / Math.sin(g), Math.sin(f * g) / Math.sin(g)], [e, x, y, z] = unit4(A.q.map((v, i) => v * u + B.q[i] * w * (cos < 0 ? -1 : 1)));
+    return { p: [0, 1, 2].map(j => lerp(A.p[j], B.p[j], f) + (j === 1 ? 9.81 / 2 * c.fallT ** 2 * f * (1 - f) : 0)), b: [[1 - 2 * (y * y + z * z), 2 * (x * y + e * z), 2 * (x * z - e * y)], [2 * (x * y - e * z), 1 - 2 * (x * x + z * z), 2 * (y * z + e * x)], [2 * (x * z + e * y), 2 * (y * z - e * x), 1 - 2 * (x * x + y * y)]] };
+  }
+  const unit4 = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
   // What the real shape adds to a car that has just driven dt on the plan: the metres it covers along the road, the turn of the road under it, and the weight across. A metre of axis is m metres of surface where it stands, mv on the plan
   function onSurface(c, T, dt) {
     const s = T.S[c.idx], q = T.real[c.idx], a = c.d, k = q.k, sn = Math.sin(k * a), cs = Math.cos(k * a), X = k ? sn / k : a, Y = k ? (1 - cs) / k : 0;
     const m = Math.max(0.4, 1 - q.kg * X - q.kn * Y), mv = Math.max(0.3, 1 - q.pk * a), v = c.vx * s.tx + c.vz * s.tz, e = v * (mv / m - 1) * dt, side = -9.81 * (T.mapDef.pull || 0) * (q.r[1] * cs + q.n[1] * sn);
     const w = (v / m * (q.pk - q.kg * cs - q.kn * sn) + side * Math.sign(v) / Math.max(6, Math.hypot(c.vx, c.vz))) * dt, cw = Math.cos(w), sw = Math.sin(w), vx = c.vx;
     c.x += s.tx * e; c.z += s.tz * e; c.th += w; c.twist = (c.twist || 0) + w; c.vx = vx * cw - c.vz * sw; c.vz = vx * sw + c.vz * cw; // c.twist: all it was turned by, for the camera
+    if (T.stunts) c.load = loadOf(q, v, sn, cs, m);
   }
   // On a closed section the same place comes back every girth: arc a of sample i, brought to the side of d. roomy: the half-width the autopilot has there (no end where there is no edge)
   const nearD = (T, i, a, d) => { const g = T.real && T.real[i].closed ? 2 * T.S[i].w : 0; return g ? a + g * Math.round((d - a) / g) : a; }, roomy = (T, i) => T.real && T.real[i].closed ? 1e3 : T.S[i].pl;
   // what two cars do to each other, f: b is brought to the side of a for it, and nothing happens where only the unrolled plan crosses itself
-  function meet(T, a, b, f) { if (Math.abs(ahead(a, b, T.n)) > 20) return; const s = T.S[b.idx], g = nearD(T, b.idx, b.d, a.d) - b.d; b.x -= s.tz * g; b.z += s.tx * g; f(); b.x += s.tz * g; b.z -= s.tx * g; }
+  function meet(T, a, b, f) { if (a.fall > 0 || b.fall > 0 || Math.abs(ahead(a, b, T.n)) > 20) return; const s = T.S[b.idx], g = nearD(T, b.idx, b.d, a.d) - b.d; b.x -= s.tz * g; b.z += s.tx * g; f(); b.x += s.tz * g; b.z -= s.tx * g; }
   // the line of the autopilot on the real road: the rails, then what the wheel has to do (kl) once the shape and the weight (at a common speed, 46 m/s) have done their part
   function lineOn(S, M, real) {
     const n = S.length, on = new Uint8Array(n), D = S.map(s => s.dl), ds = real[n - 1].s / (n - 1);
     for (const r of M.rail || []) real.forEach((q, i) => { if (q.s < r[0][0] || q.s > r[r.length - 1][0]) return; let j = 0; while (r[j + 1][0] < q.s) j++; D[i] = lerp(r[j][1], r[j + 1][1], (q.s - r[j][0]) / (r[j + 1][0] - r[j][0])); on[i] = 1; });
     if (M.rail) for (let p = 0; p < 30; p++) { const e = D.slice(); for (let i = 0; i < n; i++) { const a = e[(i - 1 + n) % n], b = e[(i + 1) % n]; if (Math.abs(a - b) < 12) D[i] = (a + 2 * e[i] + b) / 4; } } // (12 m in two samples: the line goes on a girth away)
     const met = [], psi = S.map((s, i) => { const q = real[i], a = D[i], k = q.k; let da = (D[(i + 1) % n] - D[(i - 1 + n) % n]) / 2 / ds; if (Math.abs(da) > 3) da = 0; met.push(Math.max(0.4, 1 - q.kg * (k ? Math.sin(k * a) / k : a) - q.kn * (k ? (1 - Math.cos(k * a)) / k : 0))); return Math.atan2(da, met[i]); });
+    const calm = i => (M.stunts || []).reduce((f, [a, b]) => Math.min(f, Math.max(0, a - real[i].s, real[i].s - b) / 110), 1); // in a stunt, the middle; its own line joins it over 110 m
+    if (M.stunts) { S.forEach((s, i) => { D[i] *= calm(i); }); }
     S.forEach((s, i) => { const q = real[i], a = s.dl = D[i], sn = Math.sin(q.k * a), cs = Math.cos(q.k * a), kg = (q.kg * cs + q.kn * sn) / met[i];
-      s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : s.kl - s.k + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; });
+      s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : (s.kl - s.k) * (M.stunts ? calm(i) : 1) + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; if (M.stunts) q.yaw = yawOf(loadOf(q, 46, sn, cs, met[i]), WEIGHT.line); });
   }
 
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
@@ -282,6 +310,8 @@
         s.kl = 2 * (ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(c[0] - a[0], c[1] - a[1])); });
     }
     if (real) lineOn(S, M, real);
+    const metre = m => Math.max(0, real.findIndex(q => q.s >= m)), stunts = real && M.stunts ? M.stunts.map(([a, b]) => [metre(a), metre(b)]) : null; // T.real[i].stunt: the sample where who comes off here lands
+    for (const [a, b] of stunts || []) for (let i = a - 30; i <= b + 10; i++) { const q = real[(i + n) % n]; q.lip = 1; if (i >= a && i < b) q.stunt = (b + 3) % n; }
     if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; s.turn = s.carry * s.k / (1 - s.k * s.dl); } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend; and how fast it turns the car (rad/s)
     const t0 = at(TUN[0]), t1 = at(TUN[1]);
     // rain (th.rainFx): 1 = everywhere, or zones [point a, point b, strength] blended over 60 samples (120 m). T.rainFx = strength per sample (the image); T.surf = the road (see SURF)
@@ -298,7 +328,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, real, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, real, stunts, belts: real && M.stunts && M.belts ? M.belts.map(([a, b, v]) => [metre(a), metre(b), v / 3.6]) : null, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -348,10 +378,10 @@
     const traction = (1 - Q.gripCoef) * (CARD.grip || 1) * (ca ? ca.grip : 1); // grip = ground × car (so that the speed follows the nose)
     if (!c.dd && inp.hand && sp > 12 * (1 - Q.gl) && Math.abs(inp.steer) > 0.3 * (1 - Q.gl)) { c.dd = Math.sign(inp.steer); c.nDrift++; }
     if (c.dd && (!inp.hand || sp < 10 * (1 - Q.gl))) { c.dd = 0; c.driftT = 0; }
-    if (c.dd) gains(c, NI.gl * Math.min(1, c.driftT / 0.6) * Math.min(1, sp / TOP) * dt); // held drift fills the gauge, all the more the longer and faster it goes
+    if (c.dd) gains(c, NI.gl * (T.stunts ? pays(c.load ?? 1) : 1) * Math.min(1, c.driftT / 0.6) * Math.min(1, sp / TOP) * dt); // held drift fills the gauge, all the more the longer and faster it goes
     c.frA = !!(inp.hand && !c.dd && sp > 8); // drift button without wheel: rear brake
     c.aq = Q.aq ? clamp((sp - Q.vaq) / 4, 0, 1) : 0; // route glissante : moins de lacet, encore moins en aquaplaning
-    const ks = (1 - Q.corner) * (1 - Q.aq * c.aq) * (ca ? ca.grip : 1), om = omega(sp, KT) * ks, sd = c.steer * (c.dd || 0), a = Math.min(1, traction); // ks: ground grip for turning (the car is in w0, w1)
+    const ks = (T.stunts ? yawOf(c.load ?? 1) : 1) * (1 - Q.corner) * (1 - Q.aq * c.aq) * (ca ? ca.grip : 1), om = omega(sp, KT) * ks, sd = c.steer * (c.dd || 0), a = Math.min(1, traction); // ks: ground grip for turning (the car is in w0, w1)
     const outTarget = (c.dd || 0) * KT.angMax * (sd >= 0 ? lerp(KT.aN, KT.aIn, sd) : lerp(KT.aN, KT.aOut, -sd)) * (1.5 - 0.5 * a);
     const dsa = (outTarget - c.sa) * Math.min(1, dt * (c.dd ? KT.sar * (1.5 - 0.5 * a) : KT.sarOut));
     const w = c.dd ? c.dd * om * (sd >= 0 ? lerp(KT.kN, yawIn(c, KT), sd) : lerp(KT.kN, KT.kOut, -sd)) : c.steer * om * (inp.gas && !inp.brake ? 1 : KT.lift);
@@ -415,9 +445,10 @@
     c.shield = Math.max(0, c.shield - dt);
     { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
+    if (T.stunts && weighs(c, T, dt)) return;
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
     const fl = c.air ? null : floorAt(T, c.x, c.z); if (fl && fl[3]) { const s = S[c.idx], v = fl[0] * s.tx + fl[1] * s.tz; fl[0] = s.tx * v; fl[1] = s.tz * v; fl[2] = v * s.k / (1 - s.k * c.d); } // a ring carries a car along the road and turns it as the road turns: exactly its own motion in the bend it goes round. Before and after, where the road is straight, its true motion pulled the car across into the inner wall
-    if (c.air) flies(c, inp, T.car, dt, T.softLand);
+    if (c.air) { flies(c, inp, T.car, dt, T.softLand); if (T.stunts) c.load = 0; }
     else if (fl) { // on a floor that turns (M.plates): the tyres work against it, and it carries and turns the car. Its edge needs no blending: the tyres bring the car to the new speed in a few tenths
       const s = S[c.idx], sg = Math.sign(c.d), p = (fl[1] * s.tx - fl[0] * s.tz) * sg; if (c.wallT > 0 && p > 0) { fl[0] += s.tz * sg * p; fl[1] -= s.tx * sg * p; } // (a disc) held by the edge of the road, the car lets slip what the floor gives towards it: the tyres would turn that into speed along the nose, without end
       c.vx -= fl[0]; c.vz -= fl[1];
@@ -510,10 +541,10 @@
     steer: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, boost: 0, punch: 0, gear: 0, lastGear: 0, shiftT: 0, wallT: 0, truckT: 0, slow: 0, wrongT: 0 }; p.y = ground(T, p); return p; }
   const BACK = { hold: 0.5, v: 5, shield: 2, clear: 8 }; // s, m/s, s, m
   function backOnTrack(c, inp, T, others, dt) {
-    const was = c.back; c.back = inp.back ? was + dt : 0; if (was >= BACK.hold || c.back < BACK.hold) return; // once per press
+    if (c.fall > 0) return; const was = c.back; c.back = inp.back ? was + dt : 0; if (was >= BACK.hold || c.back < BACK.hold) return; // once per press
     const roll = { steer: 0, gas: 0, brake: 0, hand: false };
     for (let k = 1; k < T.n; k++) {
-      const i = (c.idx - k + T.n) % T.n, s = T.S[i];
+      const i = (c.idx - k + T.n) % T.n, s = T.S[i]; if (T.stunts && T.stunts.some(([a, b]) => i > a - 25 && i < b)) continue; // (never in a stunt: 50 m before its foot)
       if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
       const p = Object.assign(placed(T, c, i, BACK.v), { dist: c.dist - k, ongoing: 0, glD: 0, mult: 1, nitro: c.nitro / 2, stun: 0.8, hit: 0, shield: BACK.shield, helped: true });
       const q = { ...p }; let free = true;
@@ -536,7 +567,7 @@
     if (va < 0) {
       va = 1e9; let fr = 0; // fr: what braking can recover by then, surface by surface (an ice patch ahead is braked for first)
       for (let j = 0; j < 200; j++) {
-        const i = (idx + j) % n, Q = surf(T, i), k = Math.abs(S[i].kl) + 1e-4, g = 1.2 * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)), vq = Q.vaq;
+        const i = (idx + j) % n, Q = surf(T, i), k = Math.abs(S[i].kl) + 1e-4, g = 1.2 * (T.stunts ? T.real[i].yaw : 1) * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)), vq = Q.vaq;
         let v = vturn(g, k, T.kt); if (Q.aq && v > vq) v = Math.max(vq, vturn(g * (1 - Q.aq), k, T.kt)); // beyond the aquaplaning threshold, with some margin: the car fishtails there
         if (T.plates) v = Math.max(0, v + S[i].carry);
         va = Math.min(va, Math.sqrt(v ** 2 + fr)); fr += brk * (1 - Q.brakes);
@@ -550,7 +581,7 @@
   // (The old rule, any bend under 90 m radius above 108 km/h, rang up to ten times per lap; the next one only said the side, not when.)
   function alertCorner(T, idx, sp, f = 0.65) {
     if (sp < 15) return 0;
-    const S = T.S, n = T.n, D = Math.round(sp * 0.6), greenhouse = i => { const Q = surf(T, i), g = 1.2 * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)); return vturn(g, Math.abs(S[i].kl) + 1e-4, T.kt) + (S[i].carry || 0) < sp * f; };
+    const S = T.S, n = T.n, D = Math.round(sp * 0.6), greenhouse = i => { const Q = surf(T, i), g = 1.2 * (T.stunts ? T.real[i].yaw : 1) * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)); return vturn(g, Math.abs(S[i].kl) + 1e-4, T.kt) + (S[i].carry || 0) < sp * f; };
     if (greenhouse(idx)) return 0; // already inside
     for (let j = 1; j < 3 * D; j++) { const i = (idx + j) % n; if (greenhouse(i)) return (Math.sign(S[i].k) || 1) * j * 2; } // 2 m per sample
     return 0;
@@ -671,7 +702,7 @@
   // SLIDE, for the rivals: lvl = level in a drift, start, hold = entr, holdFrac above, room = metres kept from the inner edge, which a drift closes on, aim = how hard it comes back to its line.
   const SLIDE = { lvl: 1.05, start: 0.9, hold: 0.3, room: 7, aim: 3 };
   function slides(c, T, a, entr, holdFrac, tgt, may = true) {
-    const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), li = (c.idx + 3 + Math.floor(sp * 0.1)) % n, la = S[li], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, roomy(T, li) - SLIDE.room) : nearD(T, li, la.dl, c.d);
+    const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), li = (c.idx + 3 + Math.floor(sp * 0.1)) % n, la = S[li], ks = (T.stunts ? yawOf(c.load ?? 1) : 1) * (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, roomy(T, li) - SLIDE.room) : nearD(T, li, la.dl, c.d);
     const need = s => s.kl * sp - (s.turn || 0), dmd = s => need(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
     const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
     if (!retain) return null;

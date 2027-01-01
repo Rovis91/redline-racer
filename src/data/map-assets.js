@@ -332,6 +332,10 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "speedland": [
+        "src/maps/speedland/plan-speedland.js",
+        "src/maps/speedland/scenery-speedland.js"
+      ],
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",

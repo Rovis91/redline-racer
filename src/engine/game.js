@@ -85,7 +85,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   }
   // halftone: four inks from darkest to lightest, and one signal ink (lights, red neons), per map
   const PAL = { ville: [0x0a0614, 0x3a1a6a, 0xff3a8a, 0xfff0c8, 0xff2a3a], touge: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], wangan: [0x060a16, 0x1a3a6a, 0xf0a040, 0xfff4d8, 0xff3030],
-    extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
+    speedland: [0x263a48, 0x236e99, 0xe96b27, 0xeee3ca, 0xb73a35], extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
     dante: [0x100c0e, 0x4a3430, 0xc87a40, 0xf0e4c8, 0x90d0f0],
     roomba: [0x2a160e, 0x613b28, 0xe96a19, 0xf3e9d1, 0xe8482e], steam: [0x14181a, 0x36533c, 0xb48b50, 0xf2e4c0, 0xe8482e], mekong: [0x10201e, 0x3a5a52, 0xc89a5a, 0xfff0cc, 0xe0482e], berlin: [0x14160f, 0x4a4c3a, 0xa9a088, 0xf2ecd8, 0xe0482e], paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
 
@@ -1067,7 +1067,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     if (TEAM && car.boost > 0 && !(hu.bo > 0)) TEAM.crack(hu.g);
     if (BOAT && car.boost > 0) for (let i = hu.bo > 0 ? +(Math.random() < dt * 40) : 14; i--;) { const x = car.x + fx * PIPES[0] + rx * PIPES[2], z = car.z + fz * PIPES[0] + rz * PIPES[2], u = 0.6 + Math.random() * 0.3; strokeLn(x, carY + PIPES[1], z, car.vx * u + jit(4), 1.5 + Math.random() * 3.5, car.vz * u + jit(4), 0.35 + Math.random() * 0.3, 9, 0.02, [1, 0.5, 0.12], carY + 0.03); } // embers: a burst when it lights, then a few
     hu.bo = car.boost; for (const fl of hu.fl) { fl.visible = car.boost > 0 && (!TEAM || TEAM.flames); fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? BOAT ? 1.5 : 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
-    const gl = car.dd && sp > 10 && !car.air, [mx, mz] = FIT ? FIT.rear : [xr, zr]; if (TEAM && TEAM.drive) TEAM.drive(hu.g, car.boost > 0 ? car.punch > 0 ? 2 : 1 : 0, (car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air); // drive: its own nitro and slide instead of the flames and the tyre smoke
+    const gl = car.dd && sp > 10 && !car.air, [mx, mz] = FIT ? FIT.rear : [xr, zr]; if (TEAM && TEAM.drive) TEAM.drive(hu.g, car.boost > 0 ? car.punch > 0 ? 2 : 1 : 0, (car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air, car.load); // drive: its own nitro and slide instead of the flames and the tyre smoke
     if (gl && car.driftT > 0.6 && !BOAT) for (const sd of FIT ? [-mz, mz] : [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * mx + rx * sd, carY + 0.08, car.z + fz * mx + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
     // marks: each rear wheel draws its ribbon while it leaves a mark (slide, locked braking, wheelspin at the start; earth and snow leave marks even when rolling); a zero-alpha point opens and closes each mark
     const on0 = trGround(T.verge && car.ground || T.surf[car.idx]), st = on0 === TR.sec && FIT && FIT.mark || on0; hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
@@ -1824,6 +1824,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (M.notices && state === 'race' && !finished) for (const [a, b, s] of M.notices) { const m = car.idx * T.len / N; if (m >= a && m < b) tag(s, cx, 28, Y); }
+    if (car.fall > 0 && !finished) tag('PAS ASSEZ VITE', cx, 28, HU.r);
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
     const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
@@ -2093,7 +2094,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
-    const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
+    const ru = vu.ru += ((state === 'race' && !calm.matches && !(T.stunts && T.real[car.idx].stunt) ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
     const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
@@ -2115,7 +2116,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const mv = REAL && moveOf(car), at = mv ? vu.at = new V3(car.x, carY, car.z).applyMatrix4(mv) : car;
     if (mv) { // the same picture, turned with the road: over 0.15 s, so that a fast change of the surface is seen as one
       const q = new THREE.Quaternion().setFromRotationMatrix(mv), was = vu.mq; if (!was || was.c !== car || was.angleTo(q) > 1) vu.mq = q; else vu.mq = was.slerp(q, 1 - Math.exp(-dt / 0.15)); vu.mq.c = car;
-      cam.position.sub(tmp.set(car.x, carY, car.z)).applyQuaternion(vu.mq).add(at); cam.quaternion.premultiply(vu.mq); }
+      cam.position.sub(tmp.set(car.x, carY, car.z)).applyQuaternion(vu.mq).add(at); cam.quaternion.premultiply(vu.mq);
+      const fw = vu.fw = (vu.fw || 0) + ((car.fall > 0 ? 1 : 0) - (vu.fw || 0)) * Math.min(1, dt * 6); // a car that falls off a stunt (M.stunts) is watched from behind, upright, 12 m away
+      if (fw > 0.01 && T.stunts && car.fallB) { const t = T.real[car.fallB].t, q0 = cam.quaternion.clone(); cam.position.lerp(tmp.set(at.x - t[0] * 12, at.y + 4, at.z - t[2] * 12), fw); cam.lookAt(at); cam.quaternion.slerp(q0, 1 - fw); } }
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
     cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide + 3 * nitE + 12 * vu.mg + 14 * vu.surge; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted

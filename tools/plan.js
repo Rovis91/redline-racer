@@ -43,7 +43,7 @@ const PAGE = `(() => {
     // pose la voiture 30 échantillons (60 m) avant i, lancée dans l'axe, et laisse le pilote automatique arriver à i
     va(i, view, fileName, burstN, stepSec) {
       const c = g.car, i0 = ((i - 30) % n + n) % n, s = T.S[i0]; g.view = view || null;
-      Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * 22, vz: s.tz * 22, idx: i0, dist: i0, d: 0, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, stun: 0 });
+      Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), vx: s.tx * 22, vz: s.tz * 22, idx: i0, dist: i0, d: 0, yaw: 0, steer: 0, vy: 0, air: false, drift: false, slide: 0, hit: 0, stun: 0, fall: 0 });
       for (let k = 0; k < 300 && c.idx !== i && (i - c.idx + n) % n < 60; k++) g.frame(t += 100);
       for (let k = 0; k < (burstN || 1); k++) { for (let j = 1; k && j < (stepSec || 1); j++) g.frame(t += 33); grab(burstN ? fileName + ' +' + k : fileName); }
       return { idx: c.idx, kmh: Math.round(Math.hypot(c.vx, c.vz) * 3.6) };
