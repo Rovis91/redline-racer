@@ -10,10 +10,11 @@ const until = async u => { for (let i = 0; i < 60; i++) { try { return await get
 
 // in the page
 function inPage(TAIL) {
-  const SR = 48000; SOUND.audition.score = true;
+  const SR = 48000, ALL = [...MAPS, ...DRAFTS]; SOUND.audition.score = true;
+  for (const id in MUS.RADIO) if (!ALL.some(m => m.id === id)) ALL.push({ ...MAPS[0], id, radio: MUS.RADIO[id] }); // stations written ahead of their map
   window.__render = async (id, i, secs) => { // i: the station; returns a 16-bit WAV in base64, cut on the first beat
     const head = 0.5, ctx = new OfflineAudioContext(2, Math.ceil((head + secs + TAIL) * SR), SR); let start = head;
-    SOUND.mapDef([...MAPS, ...DRAFTS].find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
+    SOUND.mapDef(ALL.find(m => m.id === id), i); SOUND.init(ctx); await SOUND.readyMs; for (const k in SOUND.vol) SOUND.volume(k, k === 'mus' ? 1 : 0);
     SOUND.out.disconnect(); SOUND.out.connect(ctx.destination); // the music alone, before the compressor of the whole mix
     const e = { state: 'count', T: { n: 1000, h0: 500, h1: 700 }, car: { idx: 100, dist: 1, vl: 0 }, hot: 0, lapRun: 1, lapCount: 3, r: 1, sp: 60, rpm: 0.6, load: 1, gas: 1, spool: 0.5 };
     const frames = () => { for (let k = 0; k < 3; k++) SOUND.frame(1 / 30, e); };
@@ -25,7 +26,7 @@ function inPage(TAIL) {
     text(0, 'RIFF'); w.setUint32(4, 36 + len, true); text(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 2, true); w.setUint32(24, SR, true); w.setUint32(28, SR * 4, true); w.setUint16(32, 4, true); w.setUint16(34, 16, true); text(36, 'data'); w.setUint32(40, len, true);
     for (let k = 0; k < ch[0].length; k++) for (const c of [0, 1]) w.setInt16(44 + k * 4 + c * 2, ch[c][k] / peak * 32000, true);
     const u = new Uint8Array(w.buffer); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode.apply(null, u.subarray(k, k + 32768)); return btoa(s); };
-  return [...MAPS, ...DRAFTS].flatMap(m => m.radio.map((s, i) => s.form && { file: s.file, id: m.id, i, secs: s.bars * 240 / s.bpm })).filter(Boolean);
+  return ALL.flatMap(m => m.radio.map((s, i) => s.form && { file: s.file, id: m.id, i, secs: s.bars * 240 / s.bpm })).filter(Boolean);
 }
 
 (async () => {

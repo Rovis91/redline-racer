@@ -666,6 +666,15 @@
       track('fog-170', 'FOG 170', '102.7', 'GOTHIC JUNGLE', 170, 52),
     ],
     extravaganza: [
+      // clockwork eurobeat: the Tower of Time. Two clicks answer each other all along (tick clave, tock metal), the quarters struck by the bell arpeggio, a galloping octave bass.
+      // The bell is the tune of the verses; it steps back under the theme (sectionMix)
+      raceTheme({ name: 'PENDULE 152', drumset: { sS: 'clap2', cS: 'clap2', hS: 'hhcp', hOo: 'hho' }, mx: { k: 1.7, s: 1.6, h: 4, p: 0.5, b: 1.9, c: 1.2, d: 0.8, a: 0.8, l: 1.3 }, fq: '92.9', vol: 0.56, genre: 'CLOCKWORK EUROBEAT', bpm: 152, scl: 'mineur', key: 60, borrows: 'G', kit: 'k909', eq: [1, 2600, 1, 3], rev: 0.13, echo: [3, 0.2], pump: 0.32, cO: -12,
+        prog: ['Cm Ab Bb Gm Cm Ab Fm G', 'Ab Bb Cm Cm'], k: ['x...x...x...x...'], s: ['....c.......c...', '....c.......c.cc'], h: ['..o...o...o...o.', 'x.o.x.o.x.o.x.oo'], p: ['v...k...v...k...', 'v.v.k...v.v.k.k.'],
+        b: ['bFM', '0 - 12 - 0 - 12 - 0 - 12 - 0 - 12 -', '0 - 12 0 - 0 12 - 0 - 12 0 7 - 12 -'], d: ['strings', 0], c: ['stabM7', 'x..x..x...x..x..', 'x.......x.......'], a: ['bell', '0...2...4...2...', '0.2.4.2.5.4.2.0.'],
+        l: ['ldEuro', '12 . 12 . 19 - - - 15 - 14 - 12 - - - | 12 . 12 . 20 - - - 19 - 15 - 12 - - - | 14 . 14 . 22 - - - 20 - 17 - 14 - - - | 19 - - - 17 - 14 - 10 - - - 14 - 17 - | 12 . 12 . 19 - - - 24 - 22 - 19 - - - | 20 - - - 19 - 15 - 12 - - - 15 - 19 - | 17 . 17 . 20 - - - 24 - 20 - 17 - - - | 19 - - - 23 - - - 26 - - - 23 - 19 -',
+          '15 - - - 20 - - - 24 - - - 20 - - - | 17 - - - 22 - - - 26 - - - 22 - - - | 27 - - - 26 - 24 - 19 - - - 15 - - - | 24 - - - - - - - 19 . 19 . 24 . 24 .'],
+        sec: { i: 'k0 s0 h0 p1 b0 a0 l0', a: 'k0 s0 h1 p0 b0 c0 a1', b: 'k0 s0 h1 p0 b1 c0 a0 d', c: 'k0 s1 h1 p0 b0 c1 a1 l0', x: 'k0 s0 h0 p1 b0 a1 l1 d P1', u: 'k0 s0 h1 p1 b1 c0 a1 roll P1', e: 'k0 s1 h1 p0 b1 c1 d l1 P1' }, form: 'iabcxuceabcc',
+        sectionMix: { a: { a: 1.6 }, b: { a: 1.8 }, c: { a: 0.8 }, x: { a: 0.9 }, u: { a: 1.5 } } }),
       track('bandoneon-140', 'BANDONEON 140', '98.3', 'TANGO TRANCE', 140, 44),
       track('champagne-128', 'CHAMPAGNE 128', '104.3', 'ART DECO HOUSE', 128, 40),
     ],
