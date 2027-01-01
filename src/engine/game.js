@@ -1282,7 +1282,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const o0 = l[0], m = new THREE.Mesh(G, o0.material); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.frustumCulled = o0.frustumCulled; m.renderOrder = o0.renderOrder; m.layers.mask = o0.layers.mask;
       m.matrixAutoUpdate = false; m.userData.minor = l.some(o => o.userData.minor); scene.add(m); shadows.push([G, null, m]);
       { let base = 0; l.forEach((o, i) => { if (o.loose) damage.scenery.place(o, m, base, src[i].attributes.position.count); if (o.wall || o.leg) damage.walls.claim(m, base, src[i], o); base += src[i].attributes.position.count; }); }
-      if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count]; }); // tools/profile.js: where the merged parts come from
+      if (window.__origins) m.userData.src = l.map(o => { let p = o.virt || o.realMesh || o; while (p && !p.userData.originName) p = p.parent; return [p ? p.userData.originName : '?', (o.geometry.index || o.geometry.attributes.position).count, o.geometry.userData]; }); // tools/profile.js, tools/audit.js: where the merged parts come from
       for (const o of l) (o.realMesh || o).userData.fade = 1;
     }
     // the shadow of the fixed scenery (see shadows) only reads depth: everything that carries it, merged or single, is drawn there into one position mesh per patch and per shadow face, on the SHDF layer that only the shadow camera sees,

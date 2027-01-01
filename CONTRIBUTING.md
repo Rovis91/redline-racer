@@ -10,6 +10,7 @@ No build step, nothing to install except Node 22.12+ and Python 3 (local server)
 | `sh tools/check.sh` | all the tests |
 | `git config core.hooksPath tools/hooks` | once per clone: the tests run before each commit of code |
 | `node tools/plan.js <map> <shot>` | a picture of one place on a map, before and after a change |
+| `node tools/audit.js <map>` | what pictures do not show well: things on the road, in the air or buried, faces that flicker, and how empty each side of the lap is, next to four maps to match |
 | `node tools/bench-quick.js --points [map]` | cost of a frame, against the budget |
 | `node tools/live.js <map>` | the game as the player gets it: smoothness and sound |
 | `node tools/render-music.js <ffmpeg> [file…]` | records the scores of the stations into the MP3s the game plays: run it after changing one |

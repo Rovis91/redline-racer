@@ -107,8 +107,9 @@ const PAGE = `(() => {
   return n;
 })()`;
 
-(async () => {
-  if (!ids.includes(mapDef) || !requested.length) ending(2, 'usage: node tools/plan.js <map> <shot…|lapRun|@sample|name> [--before] [--blind] [--view=a,d,h] [--burst=n] [--step=n] [--style=game] [--hud] [--size=LxH] [--name=x]\nmaps: ' + ids.join(', ') + (labels[mapDef] ? '\nnamed shots from ' + mapDef + ' : ' + Object.keys(labels[mapDef]).join(', ') : ''));
+const [lw, lh] = (val('size') || '960x540').split('x').map(Number), TWO = opt('players=2'), IMPACTS = requested[0] === 'impacts', style = val('style') || (TWO ? 'game' : 'net');
+// a tab of the kept Chrome and its functions; opens(map) loads the map and starts the race; prelude: a script that runs before those of the page. Also the way in of tools/audit.js
+async function connect(prelude) {
   const serve = async () => { if (!(await responds(BASE + 'index.html'))) { spawn('python', [path.join('tools', 'capture.py'), String(PORT)], { cwd: REPO_ROOT, stdio: 'ignore', detached: true }).unref(); if (!(await waitFor(BASE + 'index.html', 40))) ending(2, 'FAIL: the server does not start on port ' + PORT); } };
   await serve();
   // The port derived from the path can collide with another worktree's (90 ports), and tools/plan.js is the same file in every copy: a copy is recognised by its maps too.
@@ -134,8 +135,7 @@ const PAGE = `(() => {
   const evalExpr = async (expr, ms = 120000) => { const r = await Promise.race([cmd('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }), asleep(ms).then(() => ({ timedOut: 1 }))]);
     if (r.timedOut) throw new Error('timeout'); const x = r.result; if (x.exceptionDetails) throw new Error((x.exceptionDetails.exception || {}).description || x.exceptionDetails.text); return x.result.value; };
   const closes = async code => { ws.close(); await req('http://127.0.0.1:' + DBG + '/json/close/' + tab.id).catch(() => { }); process.exit(code); };
-  await cmd('Runtime.enable'); await cmd('Page.enable');
-  const [lw, lh] = (val('size') || '960x540').split('x').map(Number), TWO = opt('players=2'), IMPACTS = requested[0] === 'impacts', style = val('style') || (TWO ? 'game' : 'net');
+  await cmd('Runtime.enable'); await cmd('Page.enable'); if (prelude) await cmd('Page.addScriptToEvaluateOnNewDocument', { source: prelude });
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('vpr.modeChosen', '1'); localStorage.setItem('vpr7.mode', '"${IMPACTS ? 'raceCase' : 'solo'}"'); localStorage.setItem('vpr7.mode2', '"raceCase"'); } catch (e) { }` }); // the impacts need rivals; a place is looked at without them
   await cmd('Emulation.setDeviceMetricsOverride', { width: lw, height: lh, deviceScaleFactor: 1, mobile: false });
   // loads the map and starts the race; a second attempt if a script was lost (the small local server sometimes drops one)
@@ -146,6 +146,13 @@ const PAGE = `(() => {
     }
     throw new Error('the map does not load: ' + (errors[0] || 'délai'));
   };
+  return { evalExpr, closes, opens, errors };
+}
+
+module.exports = { connect, ids };
+if (require.main === module) (async () => {
+  if (!ids.includes(mapDef) || !requested.length) ending(2, 'usage: node tools/plan.js <map> <shot…|lapRun|@sample|name> [--before] [--blind] [--view=a,d,h] [--burst=n] [--step=n] [--style=game] [--hud] [--size=LxH] [--name=x]\nmaps: ' + ids.join(', ') + (labels[mapDef] ? '\nnamed shots from ' + mapDef + ' : ' + Object.keys(labels[mapDef]).join(', ') : ''));
+  const { evalExpr, closes, opens, errors } = await connect();
   try {
     const t0 = Date.now(), n = await opens(mapDef), view = val('view') ? val('view').split(',').map(Number) : null, burstN = +val('burst') || 0, lapRun = requested[0] === 'lapRun', impacts = requested[0] === 'impacts', objects = requested[0] === 'objects';
     if (objects) { const r = await evalExpr('__plan.objects(' + (+val('most') || 12) + ')', 300000); console.log(r.out.join('\n')); if (r.left) console.log('FAIL: ' + r.left + ' pieces still broken after a restart'); }

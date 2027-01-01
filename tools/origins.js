@@ -12,7 +12,7 @@
     let help = ''; // the generic placers of scenery.js (inst, insts, boxMesh, marker) and those of a map recognized by their name (puts, scenery-wangan.js): we go up to the line that calls them, and note it in parentheses
     for (const s of l) {
       const m = SRC.exec(s), f = label(s);
-      if (m) { const here = m[1] + ':' + m[2]; if (/^decors/.test(m[1]) && (HELPERS.test(f) || helperLines.has(here) || m[1] === 'scenery.js' && +m[2] <= PRELUDE)) { help = help || (HELPERS.test(f) ? f : helperLines.get(here) || here); continue; } return m[1] + ':' + m[2] + (f && !/^(Array|Object|eval|Map|forEach|map)/.test(f) ? ' ' + f : '') + (help ? ' (' + help + ')' : ''); }
+      if (m) { const here = m[1] + ':' + m[2]; if (/^scenery/.test(m[1]) && (HELPERS.test(f) || helperLines.has(here) || m[1] === 'scenery.js' && +m[2] <= PRELUDE)) { help = help || (HELPERS.test(f) ? f : helperLines.get(here) || here); continue; } return m[1] + ':' + m[2] + (f && !/^(Array|Object|eval|Map|forEach|map)/.test(f) ? ' ' + f : '') + (help ? ' (' + help + ')' : ''); }
       if (!game) { const j = GAME.exec(s); if (j) game = 'moteur ' + j[1] + ':' + j[2]; }
     }
     return game || '?';
