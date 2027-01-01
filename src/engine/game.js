@@ -22,7 +22,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const span = (a0, a1, on) => (i, ramp) => { if (!on) return 0; const a = (i - a0 + N) % N, L = a1 - a0; return a < L ? 1 : Math.max(0, 1 - (a - L) / ramp, 1 - (N - a) / ramp); };
   const zone = span(T.t0, T.t1, T.tun), hot = span(T.h0, T.h1, true); // zone = tunnel (light, scenery); hot = hot sector (music)
   // ambient sound zones (amb field of the map, between two points of the track): 0 outside, 1 inside, 120 m fade at entry and exit
-  const nearS = p => { let b = 0, bd = 1e18; for (let i = 0; i < N; i++) { const d = (S[i].x - p[0] * M.sc) ** 2 + (S[i].z - p[1] * M.sc) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
+  const nearS = p => { if (M.twice) return T.at(M.pts.indexOf(p)); let b = 0, bd = 1e18; for (let i = 0; i < N; i++) { const d = (S[i].x - p[0] * M.sc) ** 2 + (S[i].z - p[1] * M.sc) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
   const ambZ = (M.amb || []).map(([a, b]) => span(nearS(M.pts[a]), nearS(M.pts[b]), true)), ambAt = i => Math.max(0, ...ambZ.map(z => z(i, 60)));
   // th.seaSpray: [[point a, point b, strength], …]: between these track points, droplets land on the lens as in rain (spray from a fall, a river); absent: nothing
   const embZ = (TH.seaSpray || []).map(([a, b, k]) => [span(nearS(M.pts[a]), nearS(M.pts[b]), true), k]), embAt = i => Math.max(0, ...embZ.map(([z, k]) => k * z(i, 30)));
@@ -85,7 +85,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   }
   // halftone: four inks from darkest to lightest, and one signal ink (lights, red neons), per map
   const PAL = { ville: [0x0a0614, 0x3a1a6a, 0xff3a8a, 0xfff0c8, 0xff2a3a], touge: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], wangan: [0x060a16, 0x1a3a6a, 0xf0a040, 0xfff4d8, 0xff3030],
-    extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
+    extinction: [0x262625, 0x5a4a38, 0xa9b97e, 0xf2e6c8, 0xe0562c], extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
     dante: [0x100c0e, 0x4a3430, 0xc87a40, 0xf0e4c8, 0x90d0f0],
     roomba: [0x2a160e, 0x613b28, 0xe96a19, 0xf3e9d1, 0xe8482e], steam: [0x14181a, 0x36533c, 0xb48b50, 0xf2e4c0, 0xe8482e], mekong: [0x10201e, 0x3a5a52, 0xc89a5a, 0xfff0cc, 0xe0482e], berlin: [0x14160f, 0x4a4c3a, 0xa9a088, 0xf2ecd8, 0xe0482e], paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
 
@@ -100,7 +100,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const FOG_OUT = new THREE.Color(TH.fog), FOG_IN = new THREE.Color(TH.tun ? TH.tun.fog : TH.fog), WHITE = new THREE.Color(0xffffff);
   scene.fog = new THREE.Fog(TH.fog, TH.fogD[0] * FAR, TH.fogD[1] * FAR);
   // th.haze = [[point a, point b, k], …]: between these control points, the fog range is multiplied by k (120 m fade); without it, nothing changes
-  const HAZE = (TH.haze || []).some(z => z.length === 3) && (() => { const pi = k => { const [x, z] = M.pts[k]; let b = 0, bd = 1e18; S.forEach((q, i) => { const d = (q.x - x * M.sc) ** 2 + (q.z - z * M.sc) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+  const HAZE = (TH.haze || []).some(z => z.length === 3) && (() => { const pi = k => { if (M.twice) return T.at(k); const [x, z] = M.pts[k]; let b = 0, bd = 1e18; S.forEach((q, i) => { const d = (q.x - x * M.sc) ** 2 + (q.z - z * M.sc) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
     const Z = TH.haze.filter(z => z.length === 3).map(([a, b, k]) => [pi(a), (pi(b) - pi(a) + N) % N, k]); return Float32Array.from({ length: N }, (_, i) => Z.reduce((f, [a, L, k]) => { const d = (i - a + N) % N, w = d < L ? 1 : Math.max(0, 1 - (d - L) / 60, 1 - (N - d) / 60); return Math.min(f, 1 - (1 - k) * w); }, 1)); })();
   // One "view" per player (just one in solo): everything specific to a camera. The scene, the renderer and the final-pass shader stay shared.
   // Each frame, the simulation advances once; then, for each view, viewFrame() sets the camera, light, fog and rain, draws its HUD, the scene into its target, and runs its final pass.
@@ -374,6 +374,11 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const NIGHT_COL = TH.headlights / 2.6; // strength of car lights: full at night, weak at dawn and dusk
   let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; th.headlightsTunnel: the same under the tunnel; without them, headlightsV = TH.headlights and nightV = NIGHT_COL
   const SUNC = new THREE.Color(TH.sun[0]).multiplyScalar(TH.sun[1]);
+  // th.after = { from, to, sky, fog, fogD, hemi, sun }: a second light that takes over between two metres of the run, read from the car of each view (extinction: the sky after the impact); afterLight(car) returns its share and sets the lights. Without it nothing changes
+  const AF = TH.after, LIT = AF && [[FOG_OUT, AF.fog], [hemi.color, AF.hemi[0]], [hemi.groundColor, AF.hemi[1]], [sun.color, AF.sun[0]], [SUNC, new THREE.Color(AF.sun[0]).multiplyScalar(AF.sun[1])]].map(([c, b]) => [c, c.clone(), new THREE.Color(b)]);
+  const skyAfter = AF && new THREE.Mesh(sky.geometry, new THREE.MeshBasicMaterial({ map: mat('skyDef', { emis: 1, side: THREE.BackSide, fog: false }, AF.sky, 0).map, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false })); if (AF) { skyAfter.scale.setScalar(0.99); skyAfter.renderOrder = -1; sky.add(skyAfter); }
+  const afterLight = car => { if (!AF) return 0; const m = car.idx > T.seam ? 0 : car.idx * T.len / N, f = clamp((m - AF.from) / (AF.to - AF.from), 0, 1), k = f * f * (3 - 2 * f); for (const [c, a, b] of LIT) c.copy(a).lerp(b, k);
+    sun.intensity = Math.PI * lerp(TH.sun[1], AF.sun[1], k); skyAfter.visible = k > 0; skyAfter.material.opacity = k; sunDisc.material.opacity = 1 - k; return k; };
   let FARL = null; // th.farLights: the lights beyond the pool, laid once and for all on a top-down image (see there)
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
@@ -1756,7 +1761,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     hg.setTransform(1, 0, 0, 1, ox, 0);
     // chrono
     const gl = mode === 'glisse'; // Glisse mode: lap on 2, time to hold, then the score, the multiplier and the points of the current slide
-    panel(6, 6, 132, 50); txt(race ? 'TOUR ' + car.lap + '/' + race.laps : gl ? 'TOUR ' + clamp(Math.floor(car.dist / N) + 1, 1, 2) + '/2' : 'TOUR ' + ses.lapN, 12, 11, 8, C); if (HU.jp) local(HU.jp, 132, 6);
+    panel(6, 6, 132, 50); txt(M.rounds && !gl ? 'TOUR ' + (1 + (car.idx > T.seam ? 0 : M.rounds.filter(m => car.idx * T.len / N >= m).length)) + '/' + (M.rounds.length + 1) : race ? 'TOUR ' + car.lap + '/' + race.laps : gl ? 'TOUR ' + clamp(Math.floor(car.dist / N) + 1, 1, 2) + '/2' : 'TOUR ' + ses.lapN, 12, 11, 8, C); if (HU.jp) local(HU.jp, 132, 6);
     const hold = (H, v, ms, now = performance.now()) => { if (H.v === undefined || v === H.v) { H.v = H.w = v; } else if (v !== H.w) { H.w = v; H.t = now; } else if (now - H.t > ms) H.v = v; return H.v; }; // shows a new value only once it has held for ms: side by side, two cars swapped places every few frames
     txt(fmt(race ? car.ending || car.out || race.t : ses.tRace), 12, 24, 16, Y, 'left', 1); if (race && !gl) { if (!vu.posH || vu.posH.r !== race) vu.posH = { r: race }; const pos = car.ending || car.out ? car.pos : hold(vu.posH, car.pos, 900); // the place shown: 0.9 s steady before it changes; exact once finished
       const nv = Math.max(pos, alive().length), dev = raceOrder(race)[car.pos - 2], pc = pos === 1 ? Y : pos === nv ? RD : '#e8e8e4'; // the position in large next to the timer; below it, the gap in seconds to the car in front (distance / speed: approximate)
@@ -2080,7 +2085,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
     const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up - (M.camBack || 0); // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
@@ -2103,9 +2108,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
     cam.updateProjectionMatrix();
-    const stepL = sunFollow(car);
+    const stepL = sunFollow(car), kAft = afterLight(car), fogR = i => AF ? lerp(TH.fogD[i], AF.fogD[i], kAft) : TH.fogD[i];
     // fog and sky: neon night ↔ tunnel; lightning: double flash on the sky and the lighting (the thunder starts from fxFrame)
-    scene.fog.color.copy(FOG_OUT).lerp(FOG_IN, lm); scene.fog.near = TH.fogD[0] * FAR; scene.fog.far = TH.fogD[1] * FAR * (HAZE ? HAZE[car.idx] : 1);
+    scene.fog.color.copy(FOG_OUT).lerp(FOG_IN, lm); scene.fog.near = fogR(0) * FAR; scene.fog.far = fogR(1) * FAR * (HAZE ? HAZE[car.idx] : 1);
     let kBr = 0; for (const [z, n0, n1] of hazeZ) { const k = z(car.idx, 90); if (k > 0) { scene.fog.near = lerp(scene.fog.near, n0, k); scene.fog.far = lerp(scene.fog.far, n1, k); kBr = Math.max(kBr, k); } }
     const farOut = scene.fog.far; LUX.uFogOC.value.copy(FOG_OUT); LUX.uFogOR.value.set(scene.fog.near, farOut); scene.fog.near = lerp(scene.fog.near, 15, lm); scene.fog.far = lerp(farOut, 320, lm); // the outdoor fog, kept for what is outdoors (indoor mask); the camera's own slides to the tunnel's
     { const far = Math.min(3000, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
@@ -2115,7 +2120,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (veilHaze) { veilHaze.visible = kBr > 0.01; veilHaze.position.copy(cam.position); veilHaze.material.opacity = Math.min(1, kBr * 1.6); veilHaze.material.color.copy(scene.fog.color); } // th.haze: a bank of fog over part of the track layout
     skyMat.color.copy(WHITE); // the sky keeps its colour under the tunnel: daylight is seen through the mouth and the openings
     const fl = flashT > 0 && lm < 0.5 ? ((flashT * 14 | 0) & 1 ? 1 : 0.3) : 0;
-    hemi.intensity = Math.PI * (TH.hemi[2] + 3 * fl); // sun and sky no longer fade with the camera: the indoor mask darkens what is under the tunnel, pixel by pixel (th.tun.day: share kept there) // × π: three r155+ no longer has "inherited" intensities // in a tunnel, sky and orb fade: only the fixtures remain skyMat.color.multiplyScalar(1 + 2.5 * fl); scene.fog.color.lerp(FLASH, 0.45 * fl);
+    hemi.intensity = Math.PI * ((AF ? lerp(TH.hemi[2], AF.hemi[2], kAft) : TH.hemi[2]) + 3 * fl); // sun and sky no longer fade with the camera: the indoor mask darkens what is under the tunnel, pixel by pixel (th.tun.day: share kept there) // × π: three r155+ no longer has "inherited" intensities // in a tunnel, sky and orb fade: only the fixtures remain skyMat.color.multiplyScalar(1 + 2.5 * fl); scene.fog.color.lerp(FLASH, 0.45 * fl);
     beams.forEach((b, i) => b.rotation.set(0, Math.atan2(cam.position.x - b.position.x, cam.position.z - b.position.z), Math.sin(now * 0.0004 * (i % 3 + 1) + i) * 0.5)); // the spotlight beams face the camera
     // dynamic light: headlights, the car's shadow box, reflections, then the list of fixtures
     const cp = Math.cos(pitch);
@@ -2123,7 +2128,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     LUX.uCam.value = cam.position; LUX.uHP.value.set(car.x + fx * 1.9 - fz * hs, carY + 0.62, car.z + fz * 1.9 + fx * hs); LUX.uHD.value.set(fx * cp, Math.sin(pitch), fz * cp); LUX.uHC.value.copy(HCB).multiplyScalar(headlightsV * (1 - (dmgP.ph[0] + dmgP.ph[1]) / 2));
     if (cones) { cones.visible = kBr > 0.02; cones.material.opacity = 0.14 * kBr * (1 - (dmgP.ph[0] + dmgP.ph[1]) / 2); cones.position.copy(LUX.uHP.value); cones.rotation.set(0, Math.atan2(fx, fz), 0); }
     G.updateMatrixWorld(); boxM.copy(G.matrixWorld).multiply(BOX).invert().toArray(LUX.uBox.value, 0); let nb = 1, no = 0; // G: the view's car model, first shadow box; the two nearest cars follow (below)
-    LUX.uSunC.value.copy(SUNC); LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
+    LUX.uSunC.value.copy(SUNC); LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) * (1 - kAft) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
     LUX.uSky.value.copy(scene.fog.color); LUX.uRes.value.set(TRB ? vu.rw / 2 / TRB : 0, RH / 2 / TRB);
     let nl = 0; const hung = (g, k) => { const a = LAMP.at(g, tmp); g.localToWorld(tmp); put(tmp.x, tmp.y, tmp.z, LAMP.c, -LAMP.range, LAMP.k * k); return a; }; // the lamp of a vehicle: where it is this very frame
     const LP = LUX.uLP.value, LC = LUX.uLC.value, put = (x, y, z, c, r, k) => { if (nl < NL) { const m = k * BRIGHT_GAIN; const o = nl * 4; LP[o] = x; LP[o + 1] = y; LP[o + 2] = z; LP[o + 3] = r; LC[nl * 3] = c.r * m; LC[nl * 3 + 1] = c.g * m; LC[nl * 3 + 2] = c.b * m; nl++; } };

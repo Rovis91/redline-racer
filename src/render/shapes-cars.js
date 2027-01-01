@@ -268,6 +268,14 @@
       cab: [[0.5, 1.0], [0.4, 1.4], [-0.3, 1.4], [-0.4, 1.0]], wc: 0.7, wheels: [-1.4, 1.0, 0.18, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 0.5,
       pieces: (B, B2, R2, E2) => [R2('headlight', 0.07, 1.62, 0.98, 0.62), B2('fire', 0.04, 0.09, 0.13, -2.02, 0.98, 0.78)]
     },
+    // tyrannosaurus (Extinction '66), simple shape until its model is there: 9.6 m from snout to tail, the hip at 2.6 m, run as one piece; the wheels the physics needs are a speck between the legs
+    rex: {
+      above: [[1.5, 1.7], [2.2, 2.3], [2.5, 3.1], [1.9, 3.5], [0.9, 3.15], [-0.6, 3.1], [-2, 2.85], [-2, 2.1], [-1, 1.5]], low: 2.05, w: 1.4, arches: [],
+      cab: [[2.1, 2.9], [2.3, 3.95], [3.1, 3.95], [3.2, 2.9]].reverse(), cabCh: 0.05, wc: 0.9, wheels: [-1.4, 1.4, 0.3, 0.09, 0.2, 0.2], doors: [-1, -1.5], plate: 2,
+      wheel: () => new THREE.BoxGeometry(0.02, 0.02, 0.02),
+      pieces: (B, B2) => [B('carBody', 1.5, 0.5, 0.72, 3.7, 3.55, 0, 1), B('blackM', 1.3, 0.2, 0.6, 3.6, 3.05, 0), B('carBody', 1.4, 0.62, 1, -2.6, 2.5, 0, 1), B('carBody', 1.2, 0.46, 0.66, -3.8, 2.46, 0, 1), B('carBody', 0.9, 0.3, 0.34, -4.75, 2.42, 0, 1), B2('carBody', 1, 1.5, 0.5, -0.5, 2.1, 0.72, 1), B2('carBody', 0.45, 1.2, 0.34, -0.75, 0.95, 0.72, 1), B2('blackM', 1, 0.24, 0.5, -0.45, 0.14, 0.72), // muzzle, jaw, thighs, shins, feet
+        B2('carBody', 0.5, 0.16, 0.14, 2, 2.1, 0.6, 1), B2('headlight', 0.12, 0.1, 0.05, 3.15, 3.75, 0.47), B2('fire', 0.06, 0.16, 0.16, -3.35, 2.5, 0.42)] // tail in three pieces, arms, eyes, and the two marks that redden when it brakes
+    },
     // robot vacuum cleaner (Roomba Rush), the shape the physics and the damage read; on the map, drawn with the detailed shell of src/maps/roomba/shapes-roomba-base.js (see painted)
     robovac: {
       above: [[1.5, 0.3], [1.56, 0.6], [1.35, 0.9], [-1.35, 0.9], [-1.56, 0.6], [-1.5, 0.3]], low: 0.3, w: 2.4, arches: [],
