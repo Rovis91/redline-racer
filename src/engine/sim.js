@@ -203,6 +203,7 @@
       const k = lerp(b[6] || 0, c[6] || 0, f), closed = b[7] && c[7] && k ? 1 : 0, p = [v(0), v(1), v(2)], A = at(S, i - 1), B = at(S, i + 1), l = Math.hypot(B.x - A.x, B.z - A.z);
       s.closed = closed; if (closed) s.w = s.a = s.pl = Math.PI / Math.abs(k); if (M.jumps && Math.hypot(p[0] - s.x, p[2] - s.z) < 1 && Math.abs(k) < 1e-6 && v(4) > 0.9) p[1] = s.y; // on a plain road the profile of the jumps is that of the plan, to the sample
       return { p, n: [v(3), v(4), v(5)], k, closed, lip: 0, s: cum[i], ptx: (B.x - A.x) / l, ptz: (B.z - A.z) / l, ps: (B.y - A.y) / l }; });
+    for (const [a, , edge] of M.launchers || []) Q.forEach((q, i) => { if (q.s > a && q.s < edge + 4) { q.p[1] = S[i].y; q.n = [0, 1, 0]; } }); // a launcher, its flight and the edge of its deck: the plan itself, however steep
     Q.forEach((q, i) => { q.t = unit3(add(at(Q, i + 1).p, at(Q, i - 1).p, -1)); q.n = unit3(add(q.n, q.t, -dot(q.n, q.t))); q.r = cross(q.t, q.n); });
     const bend = Q.map((q, i) => { const a = at(Q, i - 2), b = at(Q, i + 2), l = Math.hypot(...add(b.p, a.p, -1)), d = add(b.t, a.t, -1); return [dot(d, q.r) / l, dot(d, q.n) / l]; });
     Q.forEach((q, i) => { q.kg = q.kn = 0; for (let j = -2; j <= 2; j++) { q.kg += at(bend, i + j)[0] / 5; q.kn += at(bend, i + j)[1] / 5; } q.pk = S[i].k; });
@@ -231,17 +232,31 @@
   // and what a held drift pays in nitro (pays). In a stunt, WEIGHT.off seconds with no load, or climbing at less than WEIGHT.slow, and the car comes off: for c.fall seconds it falls, with no control and touching nobody, and lands on the way out, half of its nitro gone.
   // The fall is numbers of the car's state only (fallA, fallD: sample and arc it left; fallB: the sample it lands on; fallT: seconds in all): the same online and for any player. The edges of a stunt guide (lip), and nobody is put back on the track inside one.
   // M.belts = [[from, to, km/h], …], in metres: rollers in the road, which push a slower car up to that speed along the axis and do nothing to a faster one
-  const WEIGHT = { heavy: 0.22, top: 1.5, light: 0.25, line: 0.6, max: 2.4, min: 0.3, off: 0.1, slow: 7, steep: 0.35, back: 27, belt: 16 }; // yaw gained per g over one, and its ceiling; least yaw with no weight; least the autopilot counts on; bounds of pays; s; m/s; rise per metre; m/s at the landing; m/s2
+  // M.strips = [[from, to, km/h], …], in metres: boost strips. They push any car, hard, up to that speed, with the flame, the sound and the view of the mega boost, which they do not spend; not a car that brakes
+  const WEIGHT = { heavy: 0.22, top: 1.5, light: 0.25, line: 0.6, max: 2.4, min: 0.3, off: 0.1, slow: 7, steep: 0.35, back: 27, belt: 16, strip: 42, glow: 0.2 }; // yaw gained per g over one, and its ceiling; least yaw with no weight; least the autopilot counts on; bounds of pays; s; m/s; rise per metre; m/s at the landing; m/s2; m/s2; s the effects of a strip outlast it
   const yawOf = (g, least = WEIGHT.light) => g < 1 ? Math.max(least, g) : Math.min(WEIGHT.top, 1 + WEIGHT.heavy * (g - 1)), pays = g => clamp(g, WEIGHT.min, WEIGHT.max), loadOf = (q, v, sn, cs, m) => clamp(v * v * (q.kn * cs - q.kg * sn) / m / 9.81 + q.n[1] * cs - q.r[1] * sn, -2, 6);
   // one step of what is above; true: the car is in the air of a fall, nothing else moves it
-  function weighs(c, T, dt) {
+  function weighs(c, inp, T, dt) {
     const { S, n } = T, s = S[c.idx], v = c.vx * s.tx + c.vz * s.tz;
     if (c.fall > 0) { const f = 1 - Math.max(0, c.fall - dt) / c.fallT, i = (c.fallA + Math.round((c.fallB - c.fallA + n) % n * f)) % n, q = S[i], V = WEIGHT.back;
       Object.assign(c, { fall: Math.max(0, c.fall - dt), dist: c.dist + (i - c.idx + n) % n, idx: i, d: 0, x: q.x, y: q.y, z: q.z, th: Math.atan2(q.tz, q.tx), vx: q.tx * V, vz: q.tz * V, vf: V, vl: 0, vy: 0, yaw: 0, sa: 0, dd: 0, drift: false, slide: 0, driftT: 0, boost: 0, punch: 0, hit: 0, rub: 0, land: 0, load: 0, back: 0 });
       if (!c.fall) { c.stun = STUN; c.land = 9; } return true; }
     if (T.belts && !c.air) for (const [a, b, top] of T.belts) if (c.idx >= a && c.idx < b && v < top) { const g = Math.min(top - v, WEIGHT.belt * dt); c.vx += s.tx * g; c.vz += s.tz * g; }
+    if (T.strips && !c.air && !inp.brake) for (const [a, b, top] of T.strips) if (c.idx >= a && c.idx < b) { const g = clamp(top - v, 0, WEIGHT.strip * dt); c.vx += s.tx * g; c.vz += s.tz * g; c.shot = WEIGHT.glow; c.punch = Math.max(c.punch, c.shot); }
     const q = T.real[c.idx]; c.offT = q.stunt && !c.air && (c.load < 0 && q.n[1] < 0.7 || q.t[1] > WEIGHT.steep && v < WEIGHT.slow) ? (c.offT || 0) + dt : 0; if (c.offT <= WEIGHT.off) return false;
     c.offT = 0; c.fallA = c.idx; c.fallD = c.d; c.fallB = q.stunt; c.fall = c.fallT = clamp(1.15 * Math.sqrt(2 * Math.max(4, q.p[1] - s.y) / 9.81), 1, 4); c.nitro /= 2; c.nFall = (c.nFall || 0) + 1; return true;
+  }
+  // ---------- The launcher (M.launchers) ----------
+  // M.launchers = [[from, lip, edge, landing, km/h, rise, floor], …], in metres, on a straight: a ramp from `from` to its lip, `rise` m higher, a gap down to the height `floor`, and a deck from its edge on. Everyone who drives in is fired: the bed brings any car
+  // to the middle, straight ahead, and to that one speed at the lip, so that one flight is enough for all: gravity is what lands it at `landing`. In the air the wheel moves the car HURL.side m/s across, HURL.wide m from the axis at most. c.cast: 1 on the bed and in flight.
+  const HURL = { side: 3.5, wide: 5, hold: 4, turn: 10 }; // m/s, m, per s (how fast the bed centres a car, and straightens it)
+  function hurled(c, inp, T, dt) {
+    for (const { a, lip, edge, end, x, z, tx, tz, th, v, g, slope, y } of T.launchers) {
+      const on = c.idx >= a && c.idx < edge, u = (c.x - x) * tx + (c.z - z) * tz, d = (c.z - z) * tx - (c.x - x) * tz; if (!on && !(c.cast && c.air && c.idx < end)) { if (c.idx > a - 30 && c.idx < end + 30) { c.cast = 0; const w = c.vx * tx + c.vz * tz; if (c.idx >= edge && c.idx < edge + 3 && w < 0) { c.vx -= tx * w; c.vz -= tz * w; } } continue; } // (nobody drives back off the deck)
+      const bed = u < 0, v0 = Math.max(4, c.vx * tx + c.vz * tz), w = bed ? v0 + (v * v - v0 * v0) / 2 / Math.max(1, -u) * dt : v, side = bed ? -d * HURL.hold : clamp(inp.steer * HURL.side, (-HURL.wide - d) * HURL.hold, (HURL.wide - d) * HURL.hold);
+      c.cast = 1; c.vx = tx * w - tz * side; c.vz = tz * w + tx * side; c.vf = w; c.vl = 0; c.th += wrap(th + (bed ? 0 : side / v) - c.th) * Math.min(1, HURL.turn * dt); c.dd = c.sa = 0;
+      if (bed) { c.shot = WEIGHT.glow; c.punch = Math.max(c.punch, c.shot); } else { const t = u / v; c.air = true; c.gk = g / T.grav; c.y = y + (slope * v - g * t / 2) * t; c.vy = slope * v - g * t; }
+    }
   }
   // where a falling car is, and how it is turned (forward, up, right): thrown from its place on the ring to the way out, and turning by the shortest way to land on its wheels
   const quat = ([a, b, c]) => { const q = [[1 + a[0] + b[1] + c[2], b[2] - c[1], c[0] - a[2], a[1] - b[0]], [b[2] - c[1], 1 + a[0] - b[1] - c[2], a[1] + b[0], a[2] + c[0]], [c[0] - a[2], a[1] + b[0], 1 - a[0] + b[1] - c[2], b[2] + c[1]], [a[1] - b[0], a[2] + c[0], b[2] + c[1], 1 - a[0] - b[1] + c[2]]].reduce((m, v) => Math.hypot(...v) > Math.hypot(...m) ? v : m), l = Math.hypot(...q); return q.map(v => v / l); };
@@ -271,7 +286,7 @@
     const own = D.slice(), rail = on.slice(); for (let i = 0; i < n; i++) if (rail[i]) for (const d of [-1, 1]) if (!rail[(i + d + n) % n]) for (let j = 1; j < JOIN; j++) { const q = (i + d * j + n) % n; if (rail[q]) break; const g = nearD({ S, n, real }, i, own[i], 0), f = j / JOIN, w = on[q] ? 0.5 : 1; D[q] += (lerp(g, own[q], f * f * (3 - 2 * f)) - own[q]) * w; on[q] = 2; } // its own line leaves a rail, and comes to it, without a kink
     if (M.rail) for (let p = 0; p < 30; p++) { const e = D.slice(); for (let i = 0; i < n; i++) { const a = e[(i - 1 + n) % n], b = e[(i + 1) % n]; if (Math.abs(a - b) < 12) D[i] = (a + 2 * e[i] + b) / 4; } } // (12 m in two samples: the line goes on a girth away)
     const met = [], psi = S.map((s, i) => { const q = real[i], a = D[i], k = q.k; let da = (D[(i + 1) % n] - D[(i - 1 + n) % n]) / 2 / ds; if (Math.abs(da) > 3) da = 0; met.push(Math.max(0.4, 1 - q.kg * (k ? Math.sin(k * a) / k : a) - q.kn * (k ? (1 - Math.cos(k * a)) / k : 0))); return Math.atan2(da, met[i]); });
-    const calm = i => (M.stunts || []).reduce((f, [a, b]) => Math.min(f, Math.max(0, a - real[i].s, real[i].s - b) / 110), 1); // in a stunt, the middle; its own line joins it over 110 m
+    const calm = i => (M.stunts || []).reduce((f, [a, b]) => Math.min(f, Math.max(0, a - real[i].s, real[i].s - b) / 160), 1); // in a stunt, the middle; its own line joins it over 160 m
     if (M.stunts) { S.forEach((s, i) => { D[i] *= calm(i); }); }
     S.forEach((s, i) => { const q = real[i], a = s.dl = D[i], sn = Math.sin(q.k * a), cs = Math.cos(q.k * a), kg = (q.kg * cs + q.kn * sn) / met[i];
       s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : (s.kl - s.k) * (M.stunts ? calm(i) : 1) + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; if (M.stunts) q.yaw = yawOf(loadOf(q, 46, sn, cs, met[i]), WEIGHT.line); if (M.live && on[i] === 1) s.live = a; });
@@ -320,6 +335,7 @@
     // a fifth and a sixth number in pts: the distance from the axis to the edge on the left and on the right: open ground beyond the road (s.a), of the same surface. The autopilot stays on the road (s.pl); the player goes where he likes
     if (M.pts[0].length > 5) S.forEach((s, i) => { const u = curve.getUtoTmapping((SP ? (i + n - 1 - seam) % n : i) / n) * (SP ? m0 - 1 : m0), j = Math.floor(u), a = M.pts[ord[j]], b = M.pts[ord[(j + 1) % m0]]; s.wl = lerp(a[4], b[4], u - j); s.wr = lerp(a[5], b[5], u - j); s.w = Math.max(s.wl, s.wr); });
     // jumps: M.jumps = [[point, length, height, pit, depth, exit], …]: a ramp that rises in a parabola and ends cleanly at the point; behind it, an optional pit left by a 16 m ramp: a missed jump costs time, never blocks. With `exit`, the pit comes back to the road over that many metres, eased: a landing slope at any speed
+    for (const [a, lip, edge, , , rise, floor] of M.real && M.launchers || []) { const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(S[i].x - S[i - 1].x, S[i].z - S[i - 1].z)); S.forEach((s, i) => { const m = cum[i]; if (m >= a && m <= lip) s.y += rise * ((m - a) / (lip - a)) ** 2; else if (m > lip && m < edge) s.y = floor; }); } // (see hurled)
     for (const [p, L, h, F = 0, P = 0, E] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2), out = k => { const f = Math.min(1, (nf - k) / (E / 2 || 8)); return E ? f * f * (3 - 2 * f) : f; };
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
       for (let k = 1; k <= nf; k++) S[(i0 + k) % n].y -= P * out(k); }
@@ -386,6 +402,8 @@
     if (real) lineOn(S, M, real);
     const metre = m => Math.max(0, real.findIndex(q => q.s >= m)), stunts = real && M.stunts ? M.stunts.map(([a, b]) => [metre(a), metre(b)]) : null; // T.real[i].stunt: the sample where who comes off here lands
     for (const [a, b] of stunts || []) for (let i = a - 30; i <= b + 10; i++) { const q = real[(i + n) % n]; q.lip = 1; if (i >= a && i < b) q.stunt = (b + 3) % n; }
+    const launchers = real && M.stunts && M.launchers ? M.launchers.map(([a, l, e, d, kmh]) => { const lip = metre(l), end = metre(d), s = S[lip - 1], o = S[end], v = kmh / 3.6, t = Math.hypot(o.x - s.x, o.z - s.z) / v, slope = (s.y - S[lip - 2].y) / 2; return { a: metre(a), lip, edge: metre(e), end: end + 20, x: s.x, z: s.z, y: s.y, tx: s.tx, tz: s.tz, th: Math.atan2(s.tz, s.tx), v, slope, g: 2 * (slope * v * t - o.y + s.y) / t / t }; }) : null; // g: the gravity that brings the car down on the deck at `landing`
+    for (const { a, end } of launchers || []) for (let i = a - 10; i <= end; i++) real[i].lip = 1;
     if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; s.turn = s.carry * s.k / (1 - s.k * s.dl); } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend; and how fast it turns the car (rad/s)
     const t0 = at(TUN[0]), t1 = at(TUN[1]);
     // rain (th.rainFx): 1 = everywhere, or zones [point a, point b, strength] blended over 60 samples (120 m). T.rainFx = strength per sample (the image); T.surf = the road (see SURF)
@@ -402,7 +420,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, real, stunts, belts: real && M.stunts && M.belts ? M.belts.map(([a, b, v]) => [metre(a), metre(b), v / 3.6]) : null, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, climb: M.climb || [CLIMB, CLIMB], lip: !!M.lip, slides, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, at, car: CARD, kt: KT,
+    return { S, n, real, stunts, ...['belts', 'strips'].reduce((o, k) => ({ ...o, [k]: real && M.stunts && M[k] ? M[k].map(([a, b, v]) => [metre(a), metre(b), v / 3.6]) : null }), {}), launchers, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, climb: M.climb || [CLIMB, CLIMB], lip: !!M.lip, slides, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, at, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -478,7 +496,7 @@
     const spacer = inp.nitro && inp.gas && c.nitro > 0 && !c.sec ? 1 : 0; if (spacer && !c.boost) { c.nBoost++; if (c.mega >= 1) { c.mega = 0; c.punch = NI.punch; } }
     let acc = 0, rup = false;
     if (c.shiftT > 0) c.shiftT -= dt;
-    else if (wr > CARD.red * (c.gear === CARD.ratios.length - 1 ? 1 - (c.limp || 0) : 1) && !(spacer && c.gear === CARD.ratios.length - 1)) { acc = -6 * Math.sign(vf); rup = true; } // over-rev: rev limiter and heavy engine braking
+    else if (wr > CARD.red * (c.gear === CARD.ratios.length - 1 ? 1 - (c.limp || 0) : 1) && !((spacer || c.shot > 0) && c.gear === CARD.ratios.length - 1)) { acc = -6 * Math.sign(vf); rup = true; } // over-rev: rev limiter and heavy engine braking
     else {
       const tqe = inp.gas * torque(CARD, er) - (1 - inp.gas) * (20 + 0.01 * er) * Math.sign(vf); // engine torque, or engine braking off-throttle
       acc = Math.min(CARD.trac * (1 - Q.trac), tqe * ratio * CARD.final * CARD.eff / CARD.wheel / CARD.mass); // capped by grip (~1.1 g in 4WD, less in rear-wheel drive)
@@ -486,7 +504,7 @@
     if (ca && acc > 0) acc *= ca.p; // damaged engine: less thrust
     c.boost = spacer || c.punch > 0 ? 1 : 0; // (on the last gear nitro goes past the limiter: it also pushes a car at the end of a straight; on the others the limiter holds, otherwise a 1st gear held in a manual gearbox would keep all its torque beyond max rpm)
     if (spacer) { c.nitro = Math.max(0, c.nitro - dt / NI.dur); acc += NI.acc * (rup ? 1 : 1 + NI.rep * Math.max(0, 1 - av / TOP)); } // at the limiter, the base thrust only: it always holds
-    if (c.punch > 0) { c.punch -= dt; acc += NI.hit; }
+    if (c.punch > 0) { c.punch -= dt; if (c.shot > 0) c.shot -= dt; else acc += NI.hit; } // (c.shot: on a boost strip, which pushes by itself: only the effects)
     if (c.nitro <= 0) c.sec = 1; else if (c.nitro >= NI.sec) c.sec = 0; // dry gauge: nitro waits for a segment (NI.sec); otherwise drift, slipstream or the wall would make it push endlessly on a net, with the gauge shown empty
     if (c.stun > 0) { c.stun -= dt; if (acc > 0) acc *= 0.2; }
     vf += acc * dt;
@@ -519,7 +537,7 @@
     c.shield = Math.max(0, c.shield - dt);
     { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
-    if (T.stunts && weighs(c, T, dt)) return;
+    if (T.stunts && weighs(c, inp, T, dt)) return; if (T.launchers) hurled(c, inp, T, dt);
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
     const inp0 = inp; if (T.slides) { style(c, inp, dt); inp = freed(c, inp); }
     const fl = c.air ? null : floorAt(T, c.x, c.z); if (fl && fl[3]) { const s = S[c.idx], v = fl[0] * s.tx + fl[1] * s.tz; fl[0] = s.tx * v; fl[1] = s.tz * v; fl[2] = v * s.k / (1 - s.k * c.d); } // a ring carries a car along the road and turns it as the road turns: exactly its own motion in the bend it goes round. Before and after, where the road is straight, its true motion pulled the car across into the inner wall
@@ -625,7 +643,7 @@
     if (c.fall > 0) return; const was = c.back; c.back = inp.back ? was + dt : 0; if (was >= BACK.hold || c.back < BACK.hold) return; // once per press
     const roll = { steer: 0, gas: 0, brake: 0, hand: false };
     for (let k = 1; k < T.n; k++) {
-      const i = (c.idx - k + T.n) % T.n, s = T.S[i]; if (T.stunts && T.stunts.some(([a, b]) => i > a - 25 && i < b)) continue; // (never in a stunt: 50 m before its foot)
+      const i = (c.idx - k + T.n) % T.n, s = T.S[i]; if (T.stunts && T.stunts.some(([a, b]) => i > a - 25 && i < b) || T.launchers && T.launchers.some(q => i > q.a - 25 && i < q.end)) continue; // (never in a stunt: 50 m before its foot)
       if (others.some(o => o !== c && Math.abs(o.y - s.y) < 4 && Math.hypot(o.x - s.x, o.z - s.z) < BACK.clear)) continue;
       const p = Object.assign(placed(T, c, i, BACK.v), { dist: c.dist - k, ongoing: 0, glD: 0, mult: 1, nitro: c.nitro / 2, stun: 0.8, hit: 0, shield: BACK.shield, helped: true, ...(T.slides && { sty: c.sty }) });
       const q = { ...p }; let free = true;
