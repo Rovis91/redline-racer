@@ -16,6 +16,7 @@
 //     entries 8 and 9, rx, rz: a point on the axis of a pair of boxes, each then only pushes the cars on its own side · prow k: a box puts a car aside instead of stopping it dead · decor: what stands behind the line of boxes, same entries plus a name and a height; the simulation ignores it, the tests check that none of it reaches into the lane
 //   shoulder [width, surface = 'verge'] or [[[a, b, left, right], …], surface]: drivable ground between the asphalt and the walls, which move back (sim.js), on the whole lap or by zone and by side (m); the reference lap and the rivals stay on the asphalt.
 //     A scenery that draws the road must lay it at s.a, not s.w, and place what follows a wall at roadEdge(s, side); h.W includes the shoulder of a whole lap, not that of the zones
+//   plates [[x, z, r inside, r outside, turn], …]: floors of the road that turn under the cars, rings or discs, in rad/s, + = clockwise seen from above (sim.js floorAt); the road is level there and the scenery draws them, turned by the race clock
 //   grav, evenJump, loft, dents, bowls: gravity, jumps and craters (sim.js) · fallCam: the camera follows a long fall (game.js) · softLand: a landing keeps all the speed, and the view surges forward (sim.js, game.js)
 // The base of a theme (sky, fog, fogD, hemi, sun, orb, road, startLine, hud, scenery…) is expected on every map; the rest is optional, off by default and explained where it is read (search th.<name> or TH.<name>), except:
 //   th.chev: 1 signs on the outside of the bends, chevTex their texture, chevK the curvature from which a bend has them · th.skySeg facets of the sky, more of them when the colours change fast near the horizon
@@ -1283,7 +1284,49 @@
       const obst = CIRCUS.flatMap(([x, z, , e]) => [0, Math.PI / 4].map(a => [x, z, e, e, a])).concat(BARRAGE.map(([a, b, c, d]) => [(a + c) / 2, (b + d) / 2, Math.hypot(c - a, d - b) / 2, 0.3, Math.atan2(b - d, c - a)])); // an octagon, then the barrage
       return { pts, idx, leg, obst, streets: SIDE, circus: CIRCUS, barrage: BARRAGE, legs: RACE.map((_, i) => [leg(i), i]).sort((a, b) => a[0] - b[0]), place: { c: [CIRCUS[0][0], CIRCUS[0][1]], r: CIRCUS[0][2], a: 0 } };
     })();
-    G.DRAFTS = [];
+    // THE LAST EXTRAVAGANZA: the roads that link the houses of a magnate round a bay, one night of 1929. Circles [x, z, radius (+ right, - left), half-width, name] joined by their common tangents, in metres: x = east, z = south.
+    // Some of them turn round a building on a floor that turns too (TURNING, by the index of the circle). Scenery: src/maps/extravaganza/
+    const EXTRAVAGANZA = (() => {
+      const LEAD = 80, OUT = 240, STEP = 10, START = [-1071, -561], END = [-100, -552];
+      const C = [[-1003, -503, 58, 11, 'court right'], [-892, -541, -48, 11, 'court left'], [-812, -442, 46, 13, 'fountain court'], [-965, -328, -42, 12, 'garden hairpin'], [-838, -232, 40, 12, 'terrace hairpin'], [-985, -138, -42, 12, 'orangery hairpin'], [-850, 42, 105, 12, 'gate of the bay'],
+        [-590, 170, -130, 13, 'Grand Hotel'], [-660, 440, 90, 13, 'villas'], [-470, 500, -95, 13, 'yacht club'], [-215, 560, 46, 13, 'bandstand'], [-105, 700, -48, 14, 'cab rank'], [56, 754, 58, 12, 'sheds'], [215, 765, -58, 12, 'customs house'], [745, 370, 56, 12, 'bridgehead'],
+        [965, 245, -42, 12, 'bank'], [985, 60, 60, 12, 'under the elevated railway'], [950, -110, -46, 14, 'exchange'], [880, -262, 46, 13, 'tower of time'], [955, -415, -52, 11, 'insurance'], [878, -612, -40, 12, 'Solstice'], [766, -622, 40, 12, 'Cabaret Rouge'], [654, -612, -40, 12, 'Moonlight'],
+        [532, -630, 48, 11, 'midnight right'], [398, -602, -52, 11, 'midnight left'], [222, -668, 52, 12, 'gatehouse'], [45, -787, -54, 13, 'palace'], [-175, -787, -54, 13, 'gallery left'], [-270, -712, 46, 12, 'gallery right'], [-235, -600, -48, 13, 'Diamond Fountain']];
+      const HALL = [-64, -841, 45, 24], TURN = 0.28; // the palace: centre, half-length, half-width of its floor. TURN: rad/s, 40 to 48 km/h under the wheels
+      // [circle, r inside, r outside, sense]: with the bend, but for the cab rank and the exchange, where the floor covers the inner half of the road only and runs against it
+      const TURNING = [[2, 32, 60, 1], [10, 32, 60, 1], [11, 24, 46, 1], [17, 26, 48, 1], [18, 34, 62, 1], [20, 27, 53, -1], [21, 27, 53, 1], [22, 27, 53, -1], null, [29, 34, 62, -1]], plates = TURNING.map(t => t ? [C[t[0]][0], C[t[0]][1], t[1], t[2], t[3] * TURN] : [HALL[0], HALL[1], 0, 32, TURN]);
+      // [metre, height]: level through every floor
+      const ALT = [[0, 60], [200, 54], [480, 54], [700, 44], [960, 33], [1230, 20], [1450, 12], [1700, 7], [2300, 5], [2950, 5], [3180, 9], [3330, 17], [3530, 27], [3740, 18], [3900, 14], [4250, 14], [4500, 17], [4920, 17], [5190, 26], [5760, 26], [6080, 31], [6400, 37], [6560, 37], [6780, 35], [7300, 35]];
+      // forecourts one may drive on, beside the road: [from, to, metres on the left, on the right], blended over 30 m. The gravel court, the drive of the Grand Hotel, the casino, the customs yard, the toll, the square of the clock, the awnings of the boulevard, the lawns before the palace, the terrace past the finish
+      const OPEN = [[45, 70, 9, 6], [1560, 1660, 3, 9], [1810, 1890, 3, 8], [2995, 3060, 6, 6], [3165, 3205, 5, 5], [4640, 4665, 6, 3], [5780, 5840, 4, 4], [6180, 6280, 7, 9], [7130, 7200, 6, 9]];
+      const P = [], bends = [], line = (a, b, w0, w1) => { const dx = b[0] - a[0], dz = b[1] - a[1], m = Math.round(Math.hypot(dx, dz)), h = Math.atan2(dz, dx); for (let k = 0; k < m; k++) { const f = k / Math.hypot(dx, dz); P.push([a[0] + dx * f, a[1] + dz * f, h, w0 + (w1 - w0) * f]); } };
+      const all = [[...START, 0, 11], ...C, [...END, 0, 13]], on = (c, h) => [c[0] + c[2] * Math.sin(h), c[1] - c[2] * Math.cos(h)]; // on: the point of a circle where the road heads h
+      const head = all.slice(1).map((b, i) => { const a = all[i], dx = b[0] - a[0], dz = b[1] - a[1]; return Math.atan2(dz, dx) - Math.asin((b[2] - a[2]) / Math.hypot(dx, dz)); });
+      line([START[0] - LEAD, START[1]], START, 11, 11);
+      head.forEach((h, i) => { const a = all[i], c = all[i + 1], sg = Math.sign(c[2]); line(on(a, h), on(c, h), a[3], c[3]); if (!sg) return;
+        let turn = (head[i + 1] - h) * sg % (2 * Math.PI); if (turn < 0) turn += 2 * Math.PI; const m = Math.max(2, Math.round(turn * c[2] * sg)); bends.push([c[4], P.length - LEAD, P.length - LEAD + m, c[2]]); // where it starts and ends, in metres
+        for (let k = 0; k < m; k++) { const q = h + sg * turn * k / m; P.push([...on(c, q), q, c[3]]); } });
+      const len = P.length - LEAD; { let [x, z] = END, h = head[head.length - 1]; for (let k = 0; k < OUT; k++) { h += k > 60 && k < 170 ? 0.005 : 0; P.push([x, z, h, 13]); x += Math.cos(h); z += Math.sin(h); } }
+      const ease = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); }, R2 = v => Math.round(v * 100) / 100;
+      const height = s => { let i = 0; while (i < ALT.length - 2 && ALT[i + 1][0] <= s) i++; const [a, b] = [ALT[i], ALT[i + 1]]; return a[1] + (b[1] - a[1]) * ease((s - a[0]) / (b[0] - a[0])); };
+      const half = j => { let v = 0; for (let k = -15; k <= 15; k += 3) v += P[Math.max(0, Math.min(P.length - 1, j + k))][3] / 11; const dx = Math.abs(P[j][0] - HALL[0]); return Math.abs(P[j][1] - HALL[1]) < 6 && dx < HALL[2] + 35 ? v + (HALL[3] - v) * ease((HALL[2] + 20 - dx) / 40) : v; };
+      const at = s => { const j = Math.max(0, Math.min(P.length - 1, Math.round(LEAD + s))), w = half(j), more = q => Math.max(0, ...OPEN.map(o => o[q] * ease(Math.min((s - o[0]) / 30 + 1, (o[1] - s) / 30 + 1)))); return [P[j][0], P[j][1], height(s), w, w + more(2), w + more(3)].map(R2); };
+      const nf = Math.round(len / STEP), no = Math.floor(OUT / STEP) - 1, pts = []; for (let k = 0; k <= nf; k++) pts.push(at(k * len / nf)); for (let k = 1; k <= no; k++) pts.push(at(len + k * STEP)); for (let k = LEAD / STEP; k > 0; k--) pts.push(at(-k * STEP));
+      return { pts, plates, bends, hall: HALL, len, sprint: [nf, nf + no], point: s => Math.round(s / len * nf) }; // point: the number of the point at a metre
+    })();
+    // Maps in the making: opened with ?map=<id>, in no cup and in no menu
+    G.DRAFTS = [
+      // the diamond car of the palace (obst), on the axis, is the only solid thing on the road: an octagon that puts a car aside
+      { id: 'extravaganza', label: 'THE LAST EXTRAVAGANZA', W: 12, laps: 1, sprint: EXTRAVAGANZA.sprint, camH: 5, prow: 0.35, dial: [105, 231], grip: 21, sc: 1, tun: null, hotList: [5210, 6060].map(EXTRAVAGANZA.point), sect: [2650, 5210].map(EXTRAVAGANZA.point), amb: [], lookAhead: 1,
+        segs: [[0, 'S01 ESTATE OF BELLECOUR'], [1440, 'S02 PROMENADE'], [2650, 'S03 OCEAN TERMINAL'], [3840, 'S04 EXCHANGE DISTRICT'], [5210, 'S05 CHAMPAGNE AVENUE'], [6060, 'S06 DIAMOND EXHIBITION']],
+        pts: EXTRAVAGANZA.pts, plates: EXTRAVAGANZA.plates, bends: EXTRAVAGANZA.bends, hall: EXTRAVAGANZA.hall, obst: [0, Math.PI / 4].map(a => [EXTRAVAGANZA.hall[0], EXTRAVAGANZA.hall[1], 4, 4, a]),
+        car: car({ label: 'GOLDEN YACHT', ratios: [3.1, 2, 1.42, 1.08, 0.84], final: 3, wheel: 0.33, mass: 1750, idle: 650, red: 5400, cd: 0.62, area: 2.5, tq: [0, 560, 700, 780, 800, 760, 620, 400, 200], trac: 10, grip: 0.78, lock: 1.15, sound: 0.8, engine: 'v8', look: { type: 'giulia', col: 0xf4e6ca } }),
+        radio: RADIO.extravaganza, rivals: ['EUGÉNIE', 'LÉOPOLD', 'SUZANNE'],
+        th: { small: [], scenery: 'extravaganza', bevel: 1, gloss: 0.05, fog: 0x2a3550, fogD: [180, 1700], isFar: 3200, sky: [[0, '#0b1428'], [0.3, '#22365a'], [0.42, '#5b5a78'], [0.48, '#a8785a'], [0.5, '#2a3550'], [1, '#2a3550']], stars: 160,
+          orb: { dir: [0.62, 0.34, 0.6], col: '#f4efdc', shadows: '#cfcab8', imgSize: 200 }, hemi: [0x9aaee0, 0xb89a78, 0.95], sun: [0xc4d0f4, 0.5], headlights: 0.7, bloom: 0.08, scan: 0.05, dust: [0.6, 0.55, 0.46], farLights: 1,
+          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, withoutRoad: 1, road: ['#8d8674', '#9a937f', '#e8dcc0', '#e8dcc0', '#8d8674', '#8d8674', false], intoWall: ['#f4e6ca', '#c8b48a', '#7a6a4c', '#4a4030'], startLine: [0xd4af57, 0x125844, '#f4e6ca'],
+          hud: { y: '#f4e6ca', c: '#d4af57', r: '#e0384a', backdrop: 'rgba(16,21,32,.9)', style: 'plate', split: 0, jp: null, over: [null, 'BELLAMY BAY · 1929'], heading: ['LAST', 'EXTRAVAGANZA'] } } },
+    ];
     G.MAPS.push(
       { id: 'berlin', label: 'ROAD TO BERLIN', W: 22, camH: 3.9, prow: 0.35, sprint: [END, END + OUT], laps: 1, dial: [117, 211], grip: 21, sc: 1, hotList: [525, 687], sect: [295, 525], amb: [[1, 686]], lookAhead: 1, pts, segs, obst, surf: { zones: [[5, 48, 'terre', 0.7]] },
         car: car({ label: 'SHERMAN M4', ratios: [2.9, 1.85, 1.35, 1.02, 0.78], final: 3.7, wheel: 0.31, mass: 1500, idle: 700, red: 5200, cd: 0.38, area: 2.2, tq: [0, 400, 500, 560, 560, 510, 410, 280, 130], trac: 8, rwd: 0, grip: 0.7, sound: 1, engine: 'v8', look: { type: 'sherman', col: 0x4f5634, team: 'sherman' } }),

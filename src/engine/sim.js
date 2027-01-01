@@ -121,6 +121,11 @@
     const ry = a.y + (b.y - a.y) * u; return ry + wallFace(S[c.idx], c.d) + (T.dent && !inTube(T, c, ry) ? T.dent(c.x, c.z) : 0);
   }
 
+  // M.plates = [[x, z, r inside, r outside, turn], …]: floors that turn under the wheels (rings, or discs with r inside 0), in map metres like pts; turn in rad/s, + = clockwise seen from above. The road is level on them.
+  // floorAt: [vx, vz, turn] of the floor at a place, or null. A function of the place only: same inputs, same run, for ghosts and online play; the scenery turns the drawing by the race clock.
+  const floorAt = (T, x, z) => { for (const [px, pz, a, b, w] of T.plates || []) { const dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > a * a && q < b * b) return [-w * dz, w * dx, w]; } return null; };
+  const AGAINST = 4; // m: on a floor that turns against the bend, the ideal line stays this far outside the axis, off the floor
+
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
   function buildTrack(THREE, M) {
     const W = M.W, CARD = M.car, SC = M.sc, HGT = M.pts.map(p => p[2]), PTS = M.pts.map(p => [p[0] * SC, p[1] * SC]), KT = { ...KT0 };
@@ -181,6 +186,7 @@
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
     const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
     const rails = M.truck && M.truck.cars > 1 && M.truck.lanes, before = rails ? 26 : 6; // a map with trains: fast and wide, the path makes room for a box from further away (m along the road)
+    const plates = M.plates ? M.plates.map(([x, z, a, b, w]) => [x * SC, z * SC, a * SC, b * SC, w]) : null;
     const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + before - 2)) : null;
     // the autopilot's path is the least-curvature line that stays on the road, 2.1 m from the walls (or from the foot of the faces: it stays on the flat), whatever the width (outside, inside line, outside).
     // One point every 8 m, each brought back to where its 4 neighbours would want it so the line turns as little as possible; then its curvature, by the circle through 3 points.
@@ -201,6 +207,7 @@
         let lo = LO[j], best = null; const gap = (a, b) => { if (b > a && (!best || Math.max(a, -b, 0) < Math.max(best[0], -best[1], 0))) best = [a, b]; };
         for (const [a, b] of I.sort((p, q) => p[0] - q[0])) { gap(lo, Math.min(a, HI[j])); lo = Math.max(lo, b); } gap(lo, HI[j]);
         if (best) { LO[j] = best[0]; HI[j] = best[1]; } else LO[j] = HI[j] = 0; }
+      for (const [x, z, , b, w] of plates || []) for (let j = 0; j < N; j++) { const s = S[j * m]; if (Math.abs(s.k) > 0.01 && s.k * w < 0 && Math.hypot(s.x - x, s.z - z) < b + s.pl) { if (s.k < 0) LO[j] = Math.max(LO[j], AGAINST); else HI[j] = Math.min(HI[j], -AGAINST); } }
       if (SP) for (let k = -2; k < 4; k++) { const j = (Math.floor(seam / m) + k) % N; LO[j] = HI[j] = 0; } // both ends of the road: on the axis, or the far side of the gap would pull the path
       for (let it = 0; it < 6000; it++) for (let j = 0; j < N; j++) {
         const a = (j - 1 + N) % N, b = (j + 1) % N, a2 = (j - 2 + N) % N, b2 = (j + 2) % N;
@@ -212,6 +219,7 @@
       S.forEach((s, i) => { const a = pt(i - m, S[(i - m + n) % n].dl), b = pt(i, s.dl), c = pt(i + m, S[(i + m) % n].dl), ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1];
         s.kl = 2 * (ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(c[0] - a[0], c[1] - a[1])); });
     }
+    if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend
     const t0 = at(TUN[0]), t1 = at(TUN[1]);
     // rain (th.rainFx): 1 = everywhere, or zones [point a, point b, strength] blended over 60 samples (120 m). T.rainFx = strength per sample (the image); T.surf = the road (see SURF)
     const span = (a0, a1, r) => i => { const a = (i - a0 + n) % n, L = (a1 - a0 + n) % n; return a < L ? 1 : Math.max(0, 1 - (a - L) / r, 1 - (n - a) / r); };
@@ -227,7 +235,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -345,7 +353,15 @@
     { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
-    if (c.air) flies(c, inp, T.car, dt, T.softLand); else rolling(c, inp, T, dt);
+    const fl = c.air ? null : floorAt(T, c.x, c.z);
+    if (c.air) flies(c, inp, T.car, dt, T.softLand);
+    else if (fl) { // on a floor that turns (M.plates): the tyres work against it, and it carries and turns the car. Its edge needs no blending: the tyres bring the car to the new speed in a few tenths
+      const s = S[c.idx], sg = Math.sign(c.d), p = (fl[1] * s.tx - fl[0] * s.tz) * sg; if (c.wallT > 0 && p > 0) { fl[0] += s.tz * sg * p; fl[1] -= s.tx * sg * p; } // held by the edge of the road, the car lets slip what the floor gives towards it: the tyres would turn that into speed along the nose, without end
+      c.vx -= fl[0]; c.vz -= fl[1];
+      if (!inp.brake && c.vx * Math.cos(c.th) + c.vz * Math.sin(c.th) < 0) { const k = Math.max(0, 1 - 10 * dt / Math.hypot(c.vx, c.vz)); c.vx *= k; c.vz *= k; } // slipping back on the floor: the tyres hold, and the floor takes the car along
+      rolling(c, inp, T, dt); c.vx += fl[0]; c.vz += fl[1]; c.x += fl[0] * dt; c.z += fl[1] * dt; c.th += fl[2] * dt;
+      const fx = Math.cos(c.th), fz = Math.sin(c.th); c.vf = c.vx * fx + c.vz * fz; c.vl = c.vz * fx - c.vx * fz; } // the speed over the ground again
+    else rolling(c, inp, T, dt);
     // position on the track + walls (impossible to cut: a completed lap is always valid)
     let b = c.idx, bd = 1e9;
     // on the plaza you cut where you like: we search for the nearest sample well further ahead
@@ -455,6 +471,7 @@
       for (let j = 0; j < 200; j++) {
         const i = (idx + j) % n, Q = surf(T, i), k = Math.abs(S[i].kl) + 1e-4, g = 1.2 * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)), vq = Q.vaq;
         let v = vturn(g, k, T.kt); if (Q.aq && v > vq) v = Math.max(vq, vturn(g * (1 - Q.aq), k, T.kt)); // beyond the aquaplaning threshold, with some margin: the car fishtails there
+        if (T.plates) v = Math.max(0, v + S[i].carry);
         va = Math.min(va, Math.sqrt(v ** 2 + fr)); fr += brk * (1 - Q.brakes);
       }
       VA[idx] = va;
@@ -466,7 +483,7 @@
   // (The old rule, any bend under 90 m radius above 108 km/h, rang up to ten times per lap; the next one only said the side, not when.)
   function alertCorner(T, idx, sp, f = 0.65) {
     if (sp < 15) return 0;
-    const S = T.S, n = T.n, D = Math.round(sp * 0.6), greenhouse = i => { const Q = surf(T, i), g = 1.2 * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)); return vturn(g, Math.abs(S[i].kl) + 1e-4, T.kt) < sp * f; };
+    const S = T.S, n = T.n, D = Math.round(sp * 0.6), greenhouse = i => { const Q = surf(T, i), g = 1.2 * (1 - Q.corner) * (1 - 0.8 * Math.max(0, Q.gripCoef - 0.5)); return vturn(g, Math.abs(S[i].kl) + 1e-4, T.kt) + (S[i].carry || 0) < sp * f; };
     if (greenhouse(idx)) return 0; // already inside
     for (let j = 1; j < 3 * D; j++) { const i = (idx + j) % n; if (greenhouse(i)) return (Math.sign(S[i].k) || 1) * j * 2; } // 2 m per sample
     return 0;
@@ -588,10 +605,10 @@
   const SLIDE = { lvl: 1.05, start: 0.9, hold: 0.3, room: 7, aim: 3 };
   function slides(c, T, a, entr, holdFrac, tgt, may = true) {
     const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, la.pl - SLIDE.room) : la.dl;
-    const dmd = s => s.kl * sp / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
+    const rel = s => sp - (s.carry || 0), dmd = s => s.kl * rel(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
     const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
     if (!retain) return null;
-    const k = d * (la.kl * sp + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
+    const k = d * (la.kl * rel(la) + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
     return { ...a, steer: d * clamp(c.dd ? sd : 1, -1, 1), hand: true, nitro: false };
   }
 
@@ -859,5 +876,5 @@
     }
     return du;
   }
-  Object.assign(G, { bite, crocAt, RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, LAUNCH, launch, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
+  Object.assign(G, { bite, crocAt, RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, floorAt, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, LAUNCH, launch, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);

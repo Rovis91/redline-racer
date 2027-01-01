@@ -332,6 +332,16 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "extravaganza": [
+        "src/maps/extravaganza/textures-extravaganza-living.js",
+        "src/maps/extravaganza/textures-extravaganza-places.js",
+        "src/maps/extravaganza/shapes-extravaganza-living-blender.js",
+        "src/maps/extravaganza/shapes-extravaganza-living.js",
+        "src/maps/extravaganza/shapes-extravaganza-places-blender.js",
+        "src/maps/extravaganza/shapes-extravaganza-places.js",
+        "src/maps/extravaganza/plan-extravaganza.js",
+        "src/maps/extravaganza/scenery-extravaganza.js"
+      ],
       "dante": [
         "src/maps/dante/textures-dante.js",
         "src/maps/dante/skin-dante.js",
