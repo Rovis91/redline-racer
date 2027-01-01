@@ -355,6 +355,8 @@
         "src/maps/speedland/scenery-speedland-dare.js",
         "src/maps/speedland/scenery-speedland-skyway.js",
         "src/maps/speedland/scenery-speedland-victory.js",
+        "src/maps/speedland/scenery-speedland-life.js",
+        "src/maps/speedland/scenery-speedland-events.js",
         "src/maps/speedland/scenery-speedland.js"
       ],
       "orbital": [

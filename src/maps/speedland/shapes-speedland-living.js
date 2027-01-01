@@ -61,7 +61,7 @@
   Object.assign(SHAPES, {
     personSpeedland: (k = 0, pose = 'stand', held = '', far) => shape(personOf(k, pose, held), far), // k: 0 to 5 men, 6 to 11 women
     tradeSpeedland: (k = 0, far) => shape(TRADES[k % 5](), far), // 0 waitress on skates, 1 mechanic, 2 man on a harness (origin at his hook, he hangs 2 m below), 3 stunt man in a cape, 4 the same standing in his pickup
-    bandSpeedland: (k = -1, far) => shape(k >= 0 ? PLAYER[k % 4]() : [...put(PLAYER[0](), -1.1, 0, 0, 0), ...put(PLAYER[1](), 0.2, 2.5, 0.35), ...put(PLAYER[2](), 1.5, -0.7, 0), ...put(PLAYER[3](), 0.9, -2.5, -0.3), ['amp', -1.2, 0, -1.9, -0.15], ['amp', -1.2, 0, 1.9, 0.15], ['amp', -1.25, 0.72, -1.9, -0.1]], far), // 0 drums, 1 organ, 2 guitar at the microphone, 3 bass; -1: the four, 5 x 7 m, playing towards +X
+    bandSpeedland: (k = -1, far) => shape(k >= 0 ? PLAYER[k % 4]() : [...put(PLAYER[0](), -1.1, 0, 0, 0), ...put(PLAYER[1](), 0.2, 2.5, 0.35), ...(k < -1 ? [] : [...put(PLAYER[2](), 1.5, -0.7, 0), ...put(PLAYER[3](), 0.9, -2.5, -0.3)]), ['amp', -1.2, 0, -1.9, -0.15], ['amp', -1.2, 0, 1.9, 0.15], ['amp', -1.25, 0.72, -1.9, -0.1]], far), // 0 drums, 1 organ, 2 guitar at the microphone, 3 bass; -1: the four, 5 x 7 m, playing towards +X; -2: the same without the two guitars
     crowdSpeedland: (L = 12, rows = 8, o = {}, far) => { const g = crowdOf(L, rows, o, far || 0); if (!far) { g.userData.far = crowdOf(L, rows, o, 1); g.userData.afar = crowdOf(L, rows, o, 2); } return { crowd: g }; },
     gullSpeedland: (k = 3, far) => shape([['gull' + k % 5]], far), // 0 to 2 in flight: wings level, up, down (origin at the breast); 3, 4 on its feet
     dogSpeedland: far => shape([['dog']], far)

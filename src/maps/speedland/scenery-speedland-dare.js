@@ -1,6 +1,6 @@
 // Z04 of "speedland", from the plunge to the Great Launcher: the grounds of the Big Dare and its stand, the giant and the spindle, and the yard under the three rings, where the cars one flies over stand in line before the crowd.
 (window.SPEEDLAND_ZONES = window.SPEEDLAND_ZONES || []).push(c => {
-  const { PI, atan2, hypot, floor, round, abs } = Math, { put, prop, folk, plot, spot, dress, mark, around, hAt, free, take, hash, deck, pt, at, S, F } = c;
+  const { PI, atan2, hypot, floor, round, abs } = Math, { PERCH, put, prop, folk, plot, spot, dress, mark, around, hAt, free, take, hash, deck, pt, at, S, F } = c;
   dress(4232, 4298, { folk: 1.3 }); dress(4622, 4902, { folk: 1.25 });
 
   // ---------- the yard of the jump: eleven rows of four cars, three trucks of the tour, four more cars; ropes of paper on both sides, and who looks up behind them ----------
@@ -24,7 +24,7 @@
   { const id = 'DAR_STAND2', [, , , , , l, w, ht] = mark(id); for (let i = 0; i < 9; i++) { const [x, z, ry] = around(id, (i - 4) * l / 9, -w / 2 - 3.5); put('pennantRowSpeedland', [1, 1, 11, [3, 6, 9, 12][(i >> 1) % 4]], x, hAt(x, z), z, ry, [1.3, (ht + 9 + c.LIFT[id]) / 11, 1.3]); } }
 
   // gulls on the blue tube of the plunge, and two flags of the giant's colours where its second bend opens
-  for (let m = 3912, k = 0; m < 4200; m += 41 + 26 * hash(m, 2), k++) { const i = at(m), sd = hash(k, 23) < 0.5 ? -1 : 1; if (!deck(i)) continue; for (let j = 0; j <= k % 3; j++) { const p = pt(i + j, sd * (S[i + j].w + 0.32), 2.08); put('gullSpeedland', [3 + (k + j) % 2], ...p, hash(k, j) * 6.28, 1.25); } }
+  for (let m = 3912, k = 0; m < 4200; m += 41 + 26 * hash(m, 2), k++) { const i = at(m), sd = hash(k, 23) < 0.5 ? -1 : 1; if (!deck(i)) continue; for (let j = 0; j <= k % 3; j++) { const p = pt(i + j, sd * (S[i + j].w + 0.32), 2.08); PERCH.push([...p, hash(k, j) * 6.28, 3 + (k + j) % 2]); } }
   // paper streamers over the pavements between the two bends of the giant
   for (let k = 0, m = 4640; m < 4890; m += 43, k++) for (const sd of [-1, 1]) { const A = spot(m, sd * 9), B = spot(m + 13, sd * 9), d = hypot(A[0] - B[0], A[1] - B[1]); if (d > 20 || d < 8 || !free(A[0], A[1], 0.4) || !free(B[0], B[1], 0.4)) continue; c.bunting(A, B, k); }
 });

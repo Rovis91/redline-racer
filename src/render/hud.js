@@ -25,6 +25,7 @@
     spikes: [['  g   ', ' ggg  ', '  i   ', 'iiiiii'], { g: '#e0b050', i: '#5c8a6c' }], // the railings of a terrace
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
     stripes: [['y', 'o', 'b'], { y: '#e8b030', o: '#e8702a', b: '#a03a1e' }],
+    bulbs: [['rrrrrrr', 'rrywyrr', 'rrywyrr', ' r r r '], { r: '#b73a35', y: '#f4c54e', w: '#fff4d0' }], // the lit edge of a funfair sign
     deco: [['       ii       ', ' g   iiggii   g ', 'gggggggdggggdggg', 'dddddddddddddddd'], { i: '#f4e6ca', g: '#d4af57', d: '#7a5c24' }], // stepped fans
   };
   function edge(g, E, w, h) {
@@ -125,6 +126,10 @@
     circles: { rings: 9, paint: (g, d, k, n) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x - 62.5) / 63, v = (48.5 - y) / 48, q = (Math.hypot(u, v) - 0.2) / 0.62 * 8, t = q < 8 ? q : 8 + (q - 8) / 2.33, i = Math.floor(t); if (i < 0 || i > 8) continue;
         const [tread, riser] = i === 8 ? n > 8 ? [k.r, '#a01c10'] : ['#74302c', '#4a1e1c'] : i < n ? [PIT[i], '#8a4014'] : ['#4c4440', '#2c2624'], m = (Math.atan2(v, u) / PI * (7 + i * 3) + i / 2) % 1; R(g, t - i < 0.36 ? riser : tread, x, y, 1, 1); if (t - i >= 0.36 && m < 0.1) R(g, 'rgba(0,0,0,.35)', x, y, 1, 1); } // joints of the stone
       rows(g, DEVIL, { k: n > 8 ? k.r : '#8a3426', e: n > 8 ? '#ffffff' : n ? '#ffd060' : '#1c1210' }, 56, 41, 14); } },
+    // a toy track seen from the side: a small chrome car climbs the loop with the revs, is at the top at full power and on its way down in the red zone
+    loop: { rings: 44, paint: (g, d, k, n) => { const f = n > 43 ? 0.94 : n / 43 * RED; for (const x of [34, 48, 78, 92]) R(g, '#236e99', x, x % 10 === 8 ? 10 : 24, 2, x % 10 === 8 ? 36 : 22); for (const y of [14, 32]) { R(g, '#1c587c', 34, y + 8, 16, 1); R(g, '#1c587c', 78, y + 8, 16, 1); } R(g, '#184c6c', 0, 47, W, 2);
+        for (let q = 0; q <= 1.16; q += 0.0025) { const [x, y] = toy(q), red = q > RED, on = q <= f; R(g, q > 1 ? '#7c4426' : on ? red ? k.r : k.y : red ? '#8a3426' : '#7c4426', Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
+        const [x, y] = toy(f), [X, Y] = toy(f + 0.01), l = Math.hypot(X - x, Y - y), u = (X - x) / l, v = (Y - y) / l, px = (a, b, c) => R(g, c, Math.round(x + u * a + v * b), Math.round(y + v * a - u * b), 2, 2); for (let a = -5; a <= 5; a++) { for (const b of [3, 4]) px(a, b, n > 43 ? '#ffd0b0' : '#dfe8ee'); if (a > -4 && a < 3) { px(a, 6, '#2c3c48'); px(a, 7, '#ffffff'); } } for (const a of [-3, 3]) px(a, 2, '#14181c'); } },
     meter: { x: 63, y: 64, r: 52, a: PI * 1.225, b: PI * 1.775, pointer: 1, q0: 29, needle: '#16161c', paint: (g, d, k) => { R(g, '#1a1c1c', 4, 1, 118, 47); R(g, '#e8dcb4', 6, 3, 114, 43); R(g, '#d0c090', 6, 41, 114, 5); for (const q of [1, 2]) arc(g, d, '#2a2a2a', '#d02a1c', d.r + q); ticks(g, d, '#2a2a2a', '#d02a1c'); } }, // control-room instrument
     // the pressure gauge of the tank engine: enamel in a brass ring, between the two wheels of the steam valves
     boiler: { ...HALF, r: 39, pointer: 1, needle: '#1c1a18', paint: (g, d, k) => { R(g, '#7a4a28', 0, 40, W, 3); R(g, '#b87840', 0, 40, W, 1); half(g, d, 46, '#6e4a1c'); half(g, d, 45, '#d8a040'); half(g, d, 43, '#f4d080'); half(g, d, 42, '#8a5e24'); half(g, d, 41, '#f4ecd6'); half(g, d, 20, '#e6d8b4');
@@ -133,6 +138,7 @@
     rainbow: { ...HALF, paint: (g, d) => { stripes(g, d, ['#5e4426', '#5a3a26', '#4e2c22'], '#74302c'); rows(g, VACUUM, { d: '#983a58', h: '#e08aa0', w: '#f3e9d1', o: '#f08a24', s: '#b85a18', k: '#22140e' }, d.x - 16, d.y - VACUUM.length + 2, 33); },
       lit: (g, d, k) => stripes(g, d, ['#ffd23c', '#ffa02c', '#f47820'], k.r), over: (g, d, v, k) => { for (let q = 24; q < 46; q++) put(g, d, v.f, q, '#fff8e4', 3); for (const x of [-12, 9]) R(g, v.f > RED ? k.r : '#fff0a8', d.x + x, d.y - 6, 4, 3); } },
   };
+  const toy = q => { if (q < 0.24) return [5 + q / 0.24 * 58, 45]; if (q > 1) return [63 + (q - 1) / 0.16 * 58, 45]; const a = (q < RED ? (q - 0.24) / (RED - 0.24) : 1 + (q - RED) / (1 - RED)) * PI; return [63 + Math.sin(a) * 20, 25 + Math.cos(a) * 20]; }; // the toy track: 0 to 1, its run in, its ring (the top at RED), then its run out
   const PIT = ['#d07a24', '#d88428', '#e0902e', '#e89c36', '#f0a840', '#f6b64e', '#fcc660', '#ffd878'], DEVIL = ['.k..........k.', 'kk..........kk', 'kkk.kkkkkk.kkk', '.kkkkkkkkkkkk.', '..kkeekkeekk..', '..kkkekkekkk..', '...kkkkkkkk...', '....kkkkkk....'];
   // 13 feathers round the pivot: [vane, eye near the tip, quill] by feather, and those of the red zone
   const crest = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, i = Math.min(12, Math.floor(a / PI * 13)), l = Math.abs(q * Math.sin(a - (i + 0.5) * PI / 13)), t = (q - 20) / (i % 2 ? 22 : 26);

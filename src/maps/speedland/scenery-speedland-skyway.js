@@ -1,6 +1,6 @@
 // Z05 of "speedland", the Skyway: what one sees from the high road (the gardens under the Corkscrew, the walkers at the feet of the saucer, the dome and the beacon), the gulls on its lips; then the grounds of the great jump, the slopes of its basin in flower and the boats moored in it.
 (window.SPEEDLAND_ZONES = window.SPEEDLAND_ZONES || []).push(c => {
-  const { PI, hypot, floor, abs } = Math, { put, prop, folk, plot, spot, dress, mark, around, hAt, free, take, hash, deck, pt, at, S, R, P } = c;
+  const { PI, hypot, floor, abs } = Math, { PERCH, put, prop, folk, plot, spot, dress, mark, around, hAt, free, take, hash, deck, pt, at, S, R, P } = c;
   dress(5975, 6030, { folk: 1.3 }); dress(6214, 6262, { folk: 1.3, cars: 0 });
 
   // ---------- under the Corkscrew: a formal garden down its whole length, beds in pairs, a show car or a tree between two, and the crowd that follows the cars with its eyes ----------
@@ -10,7 +10,7 @@
   for (const [id, a, b, n, s] of [['SKY_RESTAURANT', 0, 25, 7, 6], ['SKY_RESTAURANT', 24, 8, 6, 5], ['SKY_RESTAURANT', -23, 12, 6, 5], ['SKY_RESTAURANT', 6, -26, 5, 5], ['SKY_DOME', 0, 36, 8, 6], ['SKY_DOME', -20, 31, 6, 5], ['SKY_DOME', 24, 29, 6, 5], ['SKY_DOME', -35, 8, 5, 5], ['SKY_DOME', 36, 4, 5, 5], ['SKY_BEACON', 0, 12, 6, 4], ['SKY_BEACON', -12, 2, 5, 4], ['SKY_BEACON', 12, -3, 4, 4], ['SKY_STAND_L', -40, 12, 5, 5], ['SKY_STAND_L', 40, 12, 5, 5]]) { const [x, z, ry] = around(id, a, b); folk(x, z, n, { spread: s, face: ry + PI }); }
 
   // gulls on the blue tube of the lips, by ones, twos and threes
-  for (let m = 5090, k = 0; m < 6010; m += 43 + 34 * hash(m, 4), k++) { const i = at(m), sd = hash(k, 33) < 0.5 ? -1 : 1; if (!deck(i) || R[i].stunt || R[i + 3].stunt || R[i].p[1] < 9) continue; for (let j = 0; j <= k % 3; j++) { const p = pt(i + j, sd * (S[i + j].w + 0.32), 2.08); put('gullSpeedland', [3 + (k + j) % 2], ...p, hash(k, j + 2) * 6.28, 1.25); } }
+  for (let m = 5090, k = 0; m < 6010; m += 43 + 34 * hash(m, 4), k++) { const i = at(m), sd = hash(k, 33) < 0.5 ? -1 : 1; if (!deck(i) || R[i].stunt || R[i + 3].stunt || R[i].p[1] < 9) continue; for (let j = 0; j <= k % 3; j++) { const p = pt(i + j, sd * (S[i + j].w + 0.32), 2.08); PERCH.push([...p, hash(k, j + 2) * 6.28, 3 + (k + j) % 2]); } }
 
   // ---------- the basin: on the two slopes beside its way out, a carpet of flowers in steps with a palm at each corner; small boats moored along its copings, out of the line of flight; flags behind the two stands ----------
   { const { x0, z: Z } = P.PIT; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = x0 + 9 + i * 12, z = Z + sd * (20.5 + j * 9.5); if (hAt(x - 5, z) < 0 && hAt(x + 5, z) < 0) continue; plot(x, z, 0, 9, 6, ['flowers', 'flowersRed', 'lawn'][(i + j + (sd > 0 ? 1 : 0)) % 3]); if (j && i < 2) { const X = x + 6, q = Z + sd * 36; put('palmSpeedland', [3 + (i + (sd > 0 ? 1 : 0)) % 3], X, hAt(X, q), q, i * 2 + sd, 1, 1); } }
