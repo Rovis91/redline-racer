@@ -665,6 +665,10 @@
       track('smoke-137', 'SMOKE 137', '89.5', 'STEAM BIG BEAT', 137, 40),
       track('fog-170', 'FOG 170', '102.7', 'GOTHIC JUNGLE', 170, 52),
     ],
+    extravaganza: [
+      track('bandoneon-140', 'BANDONEON 140', '98.3', 'TANGO TRANCE', 140, 44),
+      track('champagne-128', 'CHAMPAGNE 128', '104.3', 'ART DECO HOUSE', 128, 40),
+    ],
   };
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
