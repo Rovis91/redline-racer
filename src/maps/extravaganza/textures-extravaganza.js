@@ -1,0 +1,11 @@
+// Textures of the ground works of "extravaganza" (The Last Extravaganza 1929) that the models do not need: where one roadway turns into the next, the parapet of the promenade, the far hills. The roadways themselves are in textures-extravaganza-places.js.
+Object.assign(TEXTURES, {
+  // 48 m of road, 24 m wide: the paving a at one end, b at the other, and between them more and more stones of b among those of a (patches first, then stone by stone). Never a line across the road.
+  roadMixExtravaganza: (a, b) => [192, 384, (g, o) => { const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = 192; TEXTURES[n]()[2](c.getContext('2d'), o); return c; }, A = sheet(a), B = sheet(b), share = y => { const f = Math.max(0, Math.min(1, ((384 - y) / 384 - 0.08) / 0.84)); return f * f * (3 - 2 * f); }; // the texture runs upwards
+    for (const y of [0, 192]) g.drawImage(A, 0, y);
+    for (let y = 0; y < 384; y += 4) for (let x = (y >> 2 & 1) * 3 - 3; x < 192; x += 6) { const big = Math.sin(x * 0.131 + Math.sin(y * 0.07) * 2) * Math.sin(y * 0.093 + x * 0.05) * 0.22, p = share(y + 2); if (o.rand() < p + big * 4 * p * (1 - p)) { const X = Math.max(0, x), w = Math.min(192, x + 6) - X; g.drawImage(B, X, y % 192, w, 4, X, y, w, 4); } } }, 24],
+  // the parapet of the promenade, 4 m by its height: pale panels, a gilded fan in each, a shadow line at both edges
+  parapetExtravaganza: () => [64, 16, (g, { R, veil }) => { R(g, '#d8ccb0', 0, 0, 64, 16); for (const x of [0, 32]) { R(g, '#8c8064', x, 0, 2, 16); R(g, '#f0e6cc', x + 2, 0, 1, 16); R(g, '#a89c80', x + 4, 2, 26, 1); R(g, '#f4ecd6', x + 4, 13, 26, 1); for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.5) / 7; for (let r = 2; r < 9; r++) R(g, i & 1 ? '#a87c30' : '#d8ac50', Math.round(x + 16 + Math.cos(a) * r), Math.round(13 - Math.sin(a) * r), 1, 1); } } veil(g, 0.25, () => R(g, '#2a2010', 0, 14, 64, 2)); }, 4],
+  // wooded hills far away: crowns in three tones, 120 m per tile
+  farWoodsExtravaganza: () => [64, 64, (g, { R, rand }) => { R(g, '#5c7468', 0, 0, 64, 64); for (let i = 0; i < 420; i++) { const x = rand() * 62 | 0, y = rand() * 62 | 0; R(g, '#3c5248', x, y + 1, 3, 2); R(g, i % 3 ? '#6c8474' : '#7e9480', x, y, 2, 1); } }, 120]
+});

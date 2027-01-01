@@ -335,11 +335,15 @@
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",
+        "src/maps/extravaganza/textures-extravaganza.js",
         "src/maps/extravaganza/shapes-extravaganza-living-blender.js",
         "src/maps/extravaganza/shapes-extravaganza-living.js",
         "src/maps/extravaganza/shapes-extravaganza-places-blender.js",
         "src/maps/extravaganza/shapes-extravaganza-places.js",
         "src/maps/extravaganza/plan-extravaganza.js",
+        "src/maps/extravaganza/scenery-extravaganza-estate.js",
+        "src/maps/extravaganza/scenery-extravaganza-coast.js",
+        "src/maps/extravaganza/scenery-extravaganza-port.js",
         "src/maps/extravaganza/scenery-extravaganza.js"
       ],
       "dante": [
