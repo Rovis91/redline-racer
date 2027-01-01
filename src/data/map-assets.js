@@ -344,6 +344,9 @@
         "src/maps/extravaganza/scenery-extravaganza-estate.js",
         "src/maps/extravaganza/scenery-extravaganza-coast.js",
         "src/maps/extravaganza/scenery-extravaganza-port.js",
+        "src/maps/extravaganza/scenery-extravaganza-city.js",
+        "src/maps/extravaganza/scenery-extravaganza-avenue.js",
+        "src/maps/extravaganza/scenery-extravaganza-expo.js",
         "src/maps/extravaganza/scenery-extravaganza.js"
       ],
       "dante": [

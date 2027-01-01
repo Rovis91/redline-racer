@@ -87,6 +87,7 @@
       for (const { at, l, off: o } of fours.values()) lights(l, 2, small, at, o > D2);
       for (const p of new Set([...gone].map(o => o.parent))) p.children = p.children.filter(c => !gone.has(c)); for (const o of gone) o.parent = null; /* at once: remove() looks for each of them in the whole list */ for (const m of shades) watch(scene, { m, lv: 3 }); };
   };
+  CELLS.lighten = (THREE, g, c) => { const q = lighten(flatten(g), c), G = new THREE.BufferGeometry(); for (const k of NAMES) if (q[k]) G.setAttribute(k, new THREE.BufferAttribute(q[k], k === 'uv' ? 2 : k === 'color' ? q.col : 3)); return G; }; // a light version on demand, its details under c metres merged: for what a scenery places far from the road
   CELLS.own = own;
   // what the destruction takes away from a mesh as built goes from its light copy, and comes back with it. L: { me: mesh as built, a, n: the vertices of the piece in it, b, m: those of its copy in light }. Returns what brings light up to date: once at the first image (the pieces in their place, after damage-walls.js has cut the walls), then before each camera that sees it
   CELLS.follow = (light, L) => { if (!L.length) return null; const A = light.geometry.attributes.position, seen = new Map(L.map(e => [e.me, -1])); for (const e of L) { e.full = A.array.slice(e.b * 3, (e.b + e.m) * 3); e.off = false; }
