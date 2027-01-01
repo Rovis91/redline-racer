@@ -32,7 +32,7 @@
   for (let m = 130, k = 0; m < END; m += 84, k++) for (const sd of BOTH) { const kind = (k * 3 + (sd > 0 ? 1 : 0) + (k >> 2)) % 4; along(m, Math.min(END, m + 84), 6, [sd], 3.9, GARDEN[kind]); }
   along(130, END, 23, BOTH, k => 2 + k % 2 * 0.6, q => q.k % 3 ? folk(q.x, q.z, q.in, 0.3, { gap: 0.3 }) : 0);
   // trees in rows a little farther, in the kind of each terrace
-  for (let m = 130, k = 0; m < END; m += 120, k++) along(m, Math.min(END, m + 120), [11, 15, 13][k % 3], BOTH, 9 + k % 2 * 2, q => tree(q.x, q.z, [[1], [3, 0], [2], [4]][(k + (q.sd > 0)) % 4], 0.9));
+  for (let m = 130, k = 0; m < END; m += 120, k++) along(m, Math.min(END, m + 120), [22, 27, 24][k % 3], BOTH, 9 + k % 2 * 2, q => tree(q.x, q.z, [[1], [3, 0], [2], [4]][(k + (q.sd > 0)) % 4], 0.9));
   // the noses of the hairpins: beds of flowers in a fan, lanterns, hedges behind
   for (const [m0, m1, sd] of [[815, 1017, 1], [1085, 1290, -1], [540, 720, -1]]) { along(m0, m1, 9, [sd], 7, q => prop('parterre', [q.k % 4], q.x, q.z, 2.9, q.in)); along(m0 + 4, m1, 9, [sd], 11.5, q => prop('lanternLow', [], q.x, q.z, 0.4)); along(m0, m1, 6, [sd], 14, q => prop('hedge', [5.6, 1.6, 1], q.x, q.z, 1.8, q.way)); along(m0, m1, 14, [sd], 18, q => tree(q.x, q.z, [3, 4], 0.9)); }
 

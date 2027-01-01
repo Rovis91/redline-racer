@@ -19,7 +19,7 @@
   ];
   for (let m = A, k = 0; m < OUT; m += 52, k++) for (const sd of BOTH) along(m, min(OUT, m + 52), 5.4, [sd], 6.6, GARDEN[(k * 3 + (sd > 0 ? 2 : 0) + (k >> 2)) % 4]);
   along(A + 8, OUT, 21, BOTH, 3.6, q => prop('flagMast', [q.k % 4], q.x, q.z, 0.4, q.way)); along(A + 18, OUT, 42, BOTH, 4, q => prop('banner', [q.k % 2 * 3], q.x, q.z, 0.35, q.way));
-  along(A, OUT, 11, BOTH, k => 10.4 + k % 2 * 2, q => q.k % 3 === 2 ? prop('hedge', [7, 1.2, 1], q.x, q.z, 2.2, q.way) : tree(q.x, q.z, [[2], [4], [1, 2]][q.k % 5 % 3], 0.62));
+  along(A, OUT, 19, BOTH, k => 10.4 + k % 2 * 2, q => q.k % 3 === 2 ? prop('hedge', [7, 1.2, 1], q.x, q.z, 2.2, q.way) : tree(q.x, q.z, [[2], [4], [1, 2]][q.k % 5 % 3], 0.62));
   along(A + 13, OUT, 26, BOTH, 9.2, q => q.k % 3 === 0 ? prop('buffet', [], q.x, q.z, 2, q.in) && prop('waiter', [q.k & 1], q.x + q.s.tx * 2.9, q.z + q.s.tz * 2.9, 0.5, q.in) : q.k % 3 === 1 ? prop('supper', [n4(), 1], q.x, q.z, 1.8, rnd()) : prop('iceCreamCart', [q.k % 4], q.x, q.z, 1.5, q.in));
 
   // ---------- between the pavilions and behind them: lawns with trees, lamps, parties; woods up to the horizon ----------

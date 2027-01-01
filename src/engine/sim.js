@@ -114,11 +114,11 @@
     const s = T.S[c.idx], sg = c.hang, V = Math.hypot(c.vx, c.vz), w = clamp((roadEdge(s, sg) - T.car.hull[1] - 0.3 - LIP.drop * c.airT - c.d * sg) * 12, -8, 3) * sg, a = Math.sqrt(Math.max(0, V * V - w * w));
     c.vx = s.tx * a - s.tz * w; c.vz = s.tz * a + s.tx * w; c.th += wrap(Math.atan2(s.tz, s.tx) - sg * LIP.nose - c.th) * Math.min(1, dt * LIP.turn);
   }
-  const SLIDE_ON = { get: 14, lead: 6, side: 1.8, nose: 0.26, glide: 1.6, off: 0.35, away: 3, near: 0.9, over: 0.3 };
+  const SLIDE_ON = { get: 14, lead: 6, side: 1.8, nose: 0.26, glide: 1.6, off: 0.35, away: 3, near: 0.9, askew: 0.75, tail: 6, push: 11, top: 50 };
   const FREE = { on: 0, onT: 0, rise: 0, held: 0, spin: 0, spinV: 0, flip: 0, flipV: 0, grab: 0, wob: 0, tS: 0, tF: 0, tG: 0, tE: 0, fly: 0, sty: 0, styO: 0, styM: 1, styT: 9, styW: 0, hang: 0, kick: 0 }; // on: number of the edge under the car, from 1; hang: the side of the lip it flies over (-1, 1), kick: s of push left (LIP); rise: how high it stands on it; held: pedals still held since the flight; the rest is the style, below
   // STYLE: reads the car and the pedals, never writes speed or place. In the air: wheel = spin, drift button = back flip, brake = grab. Back on the ground the body ends its turn by the shortest way (c.spin, c.flip: the attitude drawn).
   //   half, flip, grab, edge = points per half turn, per flip, per second of grab and of edge. styO: in progress, styM: chain, styW: won by the last trick, tS tF tG tE: what it was made of. Landed in the middle of a flip: a wobble, and nothing counts
-  const STY = { spin: 6, flip: 7.5, ease: 8, half: 100, flips: 300, grab: 100, edge: 150, pause: 3, max: 5, miss: 1.3 };
+  const STY = { spin: 6, flip: 7.5, ease: 8, half: 100, flips: 300, grab: 100, edge: 190, pause: 3, max: 5, miss: 1.3 };
   function style(c, inp, dt) {
     const k = Math.min(1, dt * STY.ease), up = c.air || c.on, hit = c.hit > 2, PI = Math.PI;
     c.wob = Math.max(0, c.wob - dt * 1.5); c.styT += dt;
@@ -141,14 +141,14 @@
     return c.on ? { ...inp, steer: 0, brake: 0, hand: false } : c.held ? { ...inp, brake: c.held & 1 ? 0 : inp.brake, hand: !(c.held & 2) && inp.hand } : inp;
   }
   function onEdges(T, c, inp, s, dt) {
-    const al = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz, v = Math.hypot(c.vx, c.vz), E = SLIDE_ON; if (c.onT < 0) c.onT = Math.min(0, c.onT + dt);
+    const al = (c.x - s.x) * s.tx + (c.z - s.z) * s.tz, E = SLIDE_ON; let v = Math.hypot(c.vx, c.vz); if (c.onT < 0) c.onT = Math.min(0, c.onT + dt);
     let m = 0; const at = e => { m = (c.idx - e.a) * 2 + al; return e.o0 + (e.o1 - e.o0) * clamp(m / e.l, 0, 1); }, lift = e => e.h * Math.min(1, Math.max(0, (m + E.lead) / E.lead)) ** 2;
     if (!c.on) T.slides.forEach((e, k) => { const o = at(e), dir = Math.atan2(s.tz, s.tx) + e.dir; if (c.on || m < -E.lead || m > e.l) return;
       const gap = o - c.d, across = -c.vx * Math.sin(dir) + c.vz * Math.cos(dir);
-      if (m < E.get && !c.onT && Math.abs(gap) < E.side && Math.abs(wrap(c.th - dir)) < E.nose && (!c.air || c.vy < 0 && c.y < s.y + e.h + 1)) { c.on = k + 1; c.rise = clamp(c.y - s.y, 0, e.h); c.dd = 0; c.sa = 0; }
-      else if (!c.air && !c.onT && m > -2 && Math.abs(gap) < E.near && across * gap > 0 && Math.abs(across) > 0.5) { c.vy = Math.max(c.vy, 0) + Math.sqrt(2 * T.grav * (e.h + E.over)); c.airT = dt; } }); // askew: over it
+      const turn = Math.abs(wrap(c.th - dir)), ahead = m < E.get && Math.abs(gap) < E.side && turn < E.nose, beside = m > -2 && m < e.l - E.tail && Math.abs(gap) < E.near && across * gap > 0 && turn < E.askew;
+      if (!c.onT && (ahead || beside) && (!c.air || c.vy < 0 && c.y < s.y + e.h + 1)) { c.on = k + 1; c.rise = clamp(c.y - s.y, 0, e.h); c.dd = 0; c.sa = 0; if (!ahead) c.onT = -0.3; } }); // from its side too, the wheel then held a little longer before it lets go; square across it, one goes through: nothing throws the skier
     if (!c.on) return;
-    const e = T.slides[c.on - 1], o = at(e), q = c.d + (o - c.d) * Math.min(1, dt * 20), dir = Math.atan2(s.tz, s.tx) + e.dir;
+    const e = T.slides[c.on - 1], o = at(e), q = c.d + (o - c.d) * Math.min(1, dt * 20), dir = Math.atan2(s.tz, s.tx) + e.dir; v += clamp(E.top - v, 0, E.push * dt); c.shot = WEIGHT.glow; c.punch = Math.max(c.punch, c.shot); // an edge is a boost: up to E.top, with the view and the sound of one
     c.onT = Math.abs(inp.steer) > 0.8 ? c.onT + dt : 0; c.rise += (lift(e) - c.rise) * Math.min(1, dt * 15);
     c.x = s.x + s.tx * al - s.tz * q; c.z = s.z + s.tz * al + s.tx * q; c.d = q; c.th = dir; c.yaw = 0; c.vx = Math.cos(dir) * v; c.vz = Math.sin(dir) * v;
     if (m < e.l && c.onT < E.off) return;
@@ -418,7 +418,7 @@
     const road = (i, k) => { let q = mixed(SURF[sf.backdrop || 'sec'], SURF.damp, (rainFx[i] ? clamp(0.3 + (rainFx[i] - 1) * 0.35, 0, 1) : 0) * k * (M.tun ? 1 - tz(i) : 1)); for (const [z, t, f] of sz) q = mixed(q, t, z(i) * f); return q; };
     const surf = S.map((_, i) => road(i, 1)), surfDry = surf.map((q, i) => rainFx[i] ? road(i, MO.sec) : q); // surfDry: the same road on the dry line (see MO)
     // tun: the map has a tunnel, from t0 to t1; h0-h1: "hot" sector for the music; sp: the two intermediate times (sample indices)
-    KT.w0 *= (CARD.grip || 1) * (CARD.lock || 1); KT.w1 *= CARD.grip || 1; // a car more or less grippy turns more or less hard; lock: more steering lock, all of it at low speed, nothing at vref
+    KT.w0 *= (CARD.grip || 1) * (CARD.lock || 1); KT.w1 *= CARD.grip || 1; if (CARD.skid) { KT.angMax *= CARD.skid; KT.kIn *= 1 + (CARD.skid - 1) / 2; KT.scrub /= CARD.skid; } // skid: a car that hangs its tail out further, turns shorter there and loses less; a car more or less grippy turns more or less hard; lock: more steering lock, all of it at low speed, nothing at vref
     // jam [pt a, pt b, f]: between these points, trucks drive at f times their speed, so they pile up there (1/f times closer together). tau[j] = cumulative time (in samples at speed 1) up to j
     let tau = null; if (M.jam) { const [a, b, f] = M.jam, z = span(at(a), at(b), 10); tau = new Float64Array(n + 1); for (let j = 0; j < n; j++) tau[j + 1] = tau[j] + 1 / (1 - (1 - f) * z(j)); }
     const TK = { ...TRUCK, ...M.truck };
