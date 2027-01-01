@@ -332,6 +332,12 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "whiteout": [
+        "src/maps/whiteout/textures-whiteout.js",
+        "src/maps/whiteout/skier-whiteout.js",
+        "src/maps/whiteout/plan-whiteout.js",
+        "src/maps/whiteout/scenery-whiteout.js"
+      ],
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",

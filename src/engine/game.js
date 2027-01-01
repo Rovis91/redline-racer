@@ -85,6 +85,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   }
   // halftone: four inks from darkest to lightest, and one signal ink (lights, red neons), per map
   const PAL = { ville: [0x0a0614, 0x3a1a6a, 0xff3a8a, 0xfff0c8, 0xff2a3a], touge: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], wangan: [0x060a16, 0x1a3a6a, 0xf0a040, 0xfff4d8, 0xff3030],
+    whiteout: [0x18212b, 0x264563, 0x88c3e5, 0xf4f1ea, 0xff632c],
     extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
     dante: [0x100c0e, 0x4a3430, 0xc87a40, 0xf0e4c8, 0x90d0f0],
     roomba: [0x2a160e, 0x613b28, 0xe96a19, 0xf3e9d1, 0xe8482e], steam: [0x14181a, 0x36533c, 0xb48b50, 0xf2e4c0, 0xe8482e], mekong: [0x10201e, 0x3a5a52, 0xc89a5a, 0xfff0cc, 0xe0482e], berlin: [0x14160f, 0x4a4c3a, 0xa9a088, 0xf2ecd8, 0xe0482e], paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
@@ -575,7 +576,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1; if (TH.withoutRoad) road.visible = false; // th.withoutRoad: the track is a channel, the scenery lays its water
   if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
   const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
-  if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
+  if (T.verge && !(TH.withoutRoad && T.fit)) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
     const [tex, ...tones] = TH.shoulder || ['shoulder', '#a88a66', '#8e7253', '#bb9c76', '#c4ae88'], m = mat(tex, { side: THREE.DoubleSide }, ...tones);
     for (const sg of [-1, 1]) ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * roadEdge(s, sg), 0, m, 4); }
   const atEdge = T.verge || T.fit; // the guardrail and the corner signs stand at the real edge of the road, not at W
@@ -584,7 +585,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
       if (TH.guardM ?? 1) ribbon(T.t1, cO, s => sg * roadEdge(s, sg), s => high(s) + TH.wallH, s => sg * roadEdge(s, sg), s => high(s) - 2, barrier); // th.guardM = 0: the scenery places its own guardrails (stadium: not on the central area), this one would double its own
-      for (let i = 0; i < N; i++) if (S[i].rc && !S[(i - 1 + N) % N].rc) { let c = 0; while (S[(i + c + 1) % N].rc) c++;
+      for (let i = 0; i < N; i++) if (!T.fit /* its scenery draws the road, walls included */ && S[i].rc && !S[(i - 1 + N) % N].rc) { let c = 0; while (S[(i + c + 1) % N].rc) c++;
         for (let j = 0; j < 16; j++) { const o = k => s => sg * (W + (s.w - W) * k / 16), y = k => s => wallFace(s, W + (s.w - W) * k / 16); ribbon(i, c, o(j), y(j), o(j + 1), y(j + 1), tube, 16); } } // 16 facets: with 6, the chord passed up to 0.7 m above the wall of sim.js, the car sank into it
     }
   }
@@ -1730,7 +1731,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (race) { const o = raceOrder(race), t1 = o[0].ending, mine = c => two() ? c.k < 0 || c.k >= 3 : c === me;
       return { ...m, title: two() ? 'ARRIVÉE' : (me.out ? (race.broken ? "HORS D'USAGE" : 'ÉLIMINÉ') : 'ARRIVÉE') + ' : ' + ord(me.pos), head: ['PLACE', race.broken ? 'POINTS' : 'TEMPS'],
         rows: o.map((c, i) => [!two() && c === me ? 'VOUS' : pierBuf(c)[0], race.broken ? brokenPts(c) + ' PTS' : c.ending ? (i ? '+' + (c.ending - t1).toFixed(2) : fmt(c.ending)) : c.out ? 'SORT À ' + fmt(c.out) : 'EN PISTE', mine(c)]),
-        foot: two() ? null : [[best], [race.broken ? 'TAKEDOWNS ' + me.ca.td : 'GLISSES ' + me.nDrift + '  MURS ' + me.nWall]] }; }
+        foot: two() ? null : [[best], [race.broken ? 'TAKEDOWNS ' + me.ca.td : (T.slides ? 'STYLE ' + me.sty : 'GLISSES ' + me.nDrift) + '  MURS ' + me.nWall]] }; }
     const md = gl && gl.valid ? medG(gl.score) : 0;
     return { ...m, title: 'GLISSE : ' + (gl ? gl.score : 0) + ' PTS', stats: [['TEMPS', fmt(ses.tRace)], ['RECORD', gl && gl.void ? 'NON COMPTÉ' : !gl || !gl.valid ? 'HORS DÉLAI' : gl.rec ? 'NOUVEAU RECORD' : ses.bestG + ' PTS'], ['DÉLAI', fmt(GLT)]],
       foot: [md ? ['MÉDAILLE ' + MEDN[md - 1], 3 - md] : ['PAS DE MÉDAILLE'], md < 3 ? ['VISE ' + MEDN[md] + ' ' + GLM[md] + ' PTS', 2 - md] : ['']] };
@@ -1767,6 +1768,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       panel(144, 6, 110, pointAt ? 55 : 41); txt('SCORE', 150, 11, 8, C); if (pointAt) { txt(pierBuf(pointAt)[0], 150, 48, 8, pierBuf(pointAt)[1]); txt(String(Math.round(pointAt.ending ? pointAt.pts : pointAt.score)), 248, 48, 8, pierBuf(pointAt)[1], 'right'); } txt('x' + car.mult, 248, 11, 8, car.mult > 1 ? Y : '#e8e8e4', 'right'); txt(String(Math.round(car.score)), 248, 25, 16, Y, 'right', 1);
       if (car.ongoing > 0) tag('GLISSE +' + Math.round(car.ongoing) + (car.mult > 1 ? '  x' + car.mult : ''), cx, warn ? 118 : 66, car.glD >= GL.min ? Y : '#e8e8e4'); // white while it is too short to count; below the corner sign when there is one
     }
+    if (T.slides && !finished) { // the freestyle: STYLE and its chain in the place of the drift score, then the trick under way, or the one just landed
+      if (!gl) { panel(144, 6, 110, 41); txt('STYLE', 150, 11, 8, C); txt('x' + car.styM, 248, 11, 8, car.styM > 1 ? Y : '#e8e8e4', 'right'); txt(String(car.sty), 248, 25, 16, Y, 'right', 1); }
+      const now = car.fly && car.styO > 0, half = Math.round(Math.abs(car.tS) / Math.PI), what = [half && 'VRILLE ' + half * 180, car.tF > 0 && (car.tF > 1 ? car.tF + ' ' : '') + 'SALTO', car.tG > 0.2 && 'GRAB', car.tE > 0.2 && 'RAIL', !now && half & 1 && 'SWITCH'].filter(Boolean).join(' ');
+      if (now || car.styT < 1.6 && car.styW) tag(what + ' +' + (now ? car.styO + (car.styM > 1 ? '  x' + car.styM : '') : car.styW), cx, warn ? 118 : 66, now ? '#e8e8e4' : Y); }
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); if (TH.hud.gears) { txt(manu ? rpm > 0.92 && blink ? 'SHIFT' : 'MANU' : 'SOUFFLE', 12, HH - 73, 8, manu && rpm > 0.92 ? RD : C); txt(TH.hud.gears[vu.gear], 138, HH - 73, 8, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } /* th.hud.gears: a name for each gear (the gaits of a team), and no engine speed */ else { txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(vu.gear + 1), 138, HH - 75, 16, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
@@ -1850,7 +1855,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const m = medG(glEnd.score);
       panel(cx - 150, 52, 300, 150); txt('GLISSE : ' + glEnd.score, cx, 60, 16, Y, 'center', 1);
       [[glEnd.valid ? glEnd.rec ? 'NOUVEAU RECORD' : 'RECORD ' + ses.bestG + ' PTS' : glEnd.void ? 'SCORE NON COMPTÉ' : 'HORS DÉLAI : SCORE NON COMPTÉ', glEnd.valid && glEnd.rec ? C : RD], ['TEMPS ' + fmt(ses.tRace) + '   DÉLAI ' + fmt(GLT), '#e8e8e4'],
-        !glEnd.valid ? ['', C] : m ? ['MÉDAILLE ' + MEDN[m - 1], MEDC[m - 1]] : ['BRONZE À ' + GLM[0] + ' PTS', MEDC[0]], ['GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, '#e8e8e4']].forEach(([s, c], i) => txt(s, cx, 90 + i * 16, 8, c, 'center'));
+        !glEnd.valid ? ['', C] : m ? ['MÉDAILLE ' + MEDN[m - 1], MEDC[m - 1]] : ['BRONZE À ' + GLM[0] + ' PTS', MEDC[0]], [(T.slides ? 'STYLE ' + car.sty : 'GLISSES ' + car.nDrift) + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, '#e8e8e4']].forEach(([s, c], i) => txt(s, cx, 90 + i * 16, 8, c, 'center'));
     }
     if (COM && race && race.timedOut && vu.finished && !ses.raceEnd && state === 'race') { // Glisse en duel, ce joueur a fini : son score, en attendant l'autre
       panel(cx - 130, 60, 260, 62); txt('SCORE ' + Math.round(self.pts), cx, 68, 16, Y, 'center', 1); txt(self.ending ? 'TEMPS ' + fmt(self.ending) : 'HORS DÉLAI : SCORE NUL', cx, 92, 8, self.ending ? '#e8e8e4' : RD, 'center'); txt("L'AUTRE JOUEUR ROULE ENCORE", cx, 106, 8, C, 'center');
@@ -1858,7 +1863,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (finished && race && state === 'race' && !ses.tnEnd && !endUI() && (alone || !ses.raceEnd && !self.out && !race.timedOut)) { // finish: standings, completed as the others cross the line (with two players: only in the view of the first to finish; then the end screen takes over)
       panel(cx - 150, 52, 300, 166); txt((car.out ? (race.broken ? "HORS D'USAGE : " : 'ÉLIMINÉ : ') : 'ARRIVÉE : ') + car.pos + (car.pos === 1 ? 'ER' : 'E'), cx, 60, 16, Y, 'center', 1); const t1 = raceOrder(race)[0].ending;
       raceOrder(race).forEach((c, i) => { const j = c !== car; txt((i + 1) + '. ' + (j ? pierBuf(c)[0] : 'VOUS'), cx - 138, 86 + i * 15, 8, j ? pierBuf(c)[1] : Y); txt(c.ending ? fmt(c.ending) : c.out ? 'SORT À ' + fmt(c.out) : 'EN PISTE', cx + (c.out ? 138 : 50), 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); if (race.broken) txt(brokenPts(c) + ' PTS', cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); else if (i && c.ending) txt('+' + (c.ending - t1).toFixed(2), cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); });
-      txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 152, 8, C, 'center'); txt(race.broken ? 'TAKEDOWNS ' + car.ca.td + '  POINTS ' + brokenPts(car) : 'GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, cx, 166, 8, race.broken ? Y : '#e8e8e4', 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 180, 8, '#e8e8e4', 'center');
+      txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 152, 8, C, 'center'); txt(race.broken ? 'TAKEDOWNS ' + car.ca.td + '  POINTS ' + brokenPts(car) : (T.slides ? 'STYLE ' + car.sty : 'GLISSES ' + car.nDrift) + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, cx, 166, 8, race.broken ? Y : '#e8e8e4', 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 180, 8, '#e8e8e4', 'center');
       if (!ses.raceEnd) txt(VIEWS.length > 2 ? "D'AUTRES JOUEURS ROULENT ENCORE" : "L'AUTRE JOUEUR ROULE ENCORE", cx, 200, 8, C, 'center');
     }
     if (spike && state !== 'title' && (spike.T -= dt) > 0) { // a rival's line, radio-style: a line without background, black outline, name in its colour; fades out over the last half second
@@ -2080,7 +2085,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
     const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.camBack || 0) - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
@@ -2108,7 +2113,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     scene.fog.color.copy(FOG_OUT).lerp(FOG_IN, lm); scene.fog.near = TH.fogD[0] * FAR; scene.fog.far = TH.fogD[1] * FAR * (HAZE ? HAZE[car.idx] : 1);
     let kBr = 0; for (const [z, n0, n1] of hazeZ) { const k = z(car.idx, 90); if (k > 0) { scene.fog.near = lerp(scene.fog.near, n0, k); scene.fog.far = lerp(scene.fog.far, n1, k); kBr = Math.max(kBr, k); } }
     const farOut = scene.fog.far; LUX.uFogOC.value.copy(FOG_OUT); LUX.uFogOR.value.set(scene.fog.near, farOut); scene.fog.near = lerp(scene.fog.near, 15, lm); scene.fog.far = lerp(farOut, 320, lm); // the outdoor fog, kept for what is outdoors (indoor mask); the camera's own slides to the tunnel's
-    { const far = Math.min(3000, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
+    { const far = Math.min(TH.isFar > 9000 ? TH.isFar : 3000 /* above 9000: a whole valley seen from a summit */, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
       if (far !== cam.far) { cam.far = far; cam.updateProjectionMatrix(); }
       sky.position.copy(cam.position); sky.scale.setScalar(kf); sunDisc.position.copy(cam.position).addScaledVector(SD, 2000 * kf); sunDisc.scale.set(TH.orb.imgSize * kf, TH.orb.imgSize * kf, 1); }
     headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr, (TH.headlightsTunnel || 0) * lm); nightV = headlightsV / 2.6;
@@ -2218,7 +2223,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       vu.eye += (outTarget - vu.eye) * (1 - Math.exp(-dt / (outTarget > vu.eye ? OE.clair ?? EYE_C : OE.blackM ?? EYE_N)));
       const gain = Math.exp(-vu.eye), U = post.uniforms; U.ex.value = Math.min(gain, OE.glare ?? GLARE); LUX.uInP.value.y = ST ? 1 : tunL * gain; LUX.uInP.value.z = ST ? 1 : U.ex.value; } // the outside is exposed by the final pass (capped: th.eye.glare), the indoors by its own materials (luEye): tunL from outside, 1 once adapted
     // the scene matrices once for the view's three renders (reflections, moving shadows, scene): each one recomputed them all
-    wheelsInst(); if (TEAM && !vu.n) TEAM.frame(state === 'pause' ? 0 : dt); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; if (!vu.n && !(vu.shadows && vu.shadows.cacheKey !== stepL)) refFace(); // not in the frame where the fixed scenery's shadow is redone (see shadows): the slice moves to the next frame
+    wheelsInst(); if (TEAM && TEAM.pose && !vu.n) for (const c of race ? race.cars : [car]) { const v = VIEWS.find(v => v.car === c); TEAM.pose(model(c), c, v && v.inp); } /* what a team cannot read from the way its model moves */ if (TEAM && !vu.n) TEAM.frame(state === 'pause' ? 0 : dt); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; if (!vu.n && !(vu.shadows && vu.shadows.cacheKey !== stepL)) refFace(); // not in the frame where the fixed scenery's shadow is redone (see shadows): the slice moves to the next frame
     shades(vu, stepL, car, carY);
     if (WATERS.length) waterFrame(vu, cam, now, lm);
     if (sceneryTick && sceneryTick.liveFeed && !vu.n) sceneryTick.liveFeed(renderer); // a scenery screen that shows the live race (stadium): its capture, before the scene that shows it

@@ -1,0 +1,9 @@
+// Textures of "whiteout" (Whiteout, Alpine Freestyle): the groomed piste, the powder, the safety net. Nearly white: the colours of each zone are in the vertices.
+Object.assign(TEXTURES, {
+  // 8 m of groomed snow: short flecks and scratches, and uneven joints that run across; never a line along the slope, it would strobe at speed
+  pisteWhiteout: () => [128, 128, (g, { R, rand, veil }) => { R(g, '#f2f5fa', 0, 0, 128, 128); veil(g, 0.5, () => { for (let i = 0; i < 260; i++) R(g, i % 3 ? '#d4dce8' : '#ffffff', rand() * 120 | 0, rand() * 127 | 0, 3 + rand() * 9 | 0, 1); for (let i = 0; i < 40; i++) R(g, '#b4c0d4', rand() * 122 | 0, rand() * 126 | 0, 2 + rand() * 5 | 0, 2); });
+    veil(g, 0.35, () => { for (const y of [18, 51, 97]) for (let x = 0; x < 128; x += 8) if (rand() < 0.7) R(g, '#9fb0c8', x, y + (rand() * 3 | 0), 8, 1); }); }, 8],
+  // 12 m of powder: soft hollows
+  powderWhiteout: () => [64, 64, (g, { R, rand, veil }) => { R(g, '#f8fafd', 0, 0, 64, 64); veil(g, 0.35, () => { for (let i = 0; i < 70; i++) { const x = rand() * 56 | 0, y = rand() * 60 | 0, w = 3 + rand() * 6 | 0; R(g, '#d8e2f0', x, y + 1, w, 2); R(g, '#ffffff', x, y, w, 1); } }); }, 12],
+  netWhiteout: () => [32, 32, (g, { R }) => { g.clearRect(0, 0, 32, 32); for (let i = 0; i < 32; i++) for (const k of [0, 8, 16, 24]) { R(g, '#d8281c', (i + k) % 32, i, 2, 1); R(g, '#d8281c', (k - i + 64) % 32, i, 2, 1); } R(g, '#f4f1ea', 0, 0, 32, 2); R(g, '#a81c14', 0, 30, 32, 2); }, 2]
+});
