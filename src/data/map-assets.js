@@ -334,6 +334,8 @@
       ],
       "speedland": [
         "src/maps/speedland/plan-speedland.js",
+        "src/maps/speedland/shapes-speedland-vehicle-blender.js",
+        "src/maps/speedland/shapes-speedland-vehicle.js",
         "src/maps/speedland/scenery-speedland.js"
       ],
       "extravaganza": [
