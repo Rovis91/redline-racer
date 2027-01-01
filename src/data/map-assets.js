@@ -334,9 +334,18 @@
       ],
       "whiteout": [
         "src/maps/whiteout/textures-whiteout.js",
+        "src/maps/whiteout/textures-whiteout-living.js",
+        "src/maps/whiteout/textures-whiteout-places.js",
+        "src/maps/whiteout/shapes-whiteout-living-blender.js",
+        "src/maps/whiteout/shapes-whiteout-living.js",
+        "src/maps/whiteout/shapes-whiteout-places-blender.js",
+        "src/maps/whiteout/shapes-whiteout-places.js",
         "src/maps/whiteout/shapes-whiteout-vehicle-blender.js",
         "src/maps/whiteout/shapes-whiteout-vehicle.js",
         "src/maps/whiteout/plan-whiteout.js",
+        "src/maps/whiteout/scenery-whiteout-pines.js",
+        "src/maps/whiteout/scenery-whiteout-gorge.js",
+        "src/maps/whiteout/scenery-whiteout-cirque.js",
         "src/maps/whiteout/scenery-whiteout.js"
       ],
       "speedland": [
