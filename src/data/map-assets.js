@@ -343,6 +343,15 @@
         "src/maps/speedland/plan-speedland.js",
         "src/maps/speedland/shapes-speedland-vehicle-blender.js",
         "src/maps/speedland/shapes-speedland-vehicle.js",
+        "src/maps/speedland/shapes-speedland-living-blender.js",
+        "src/maps/speedland/textures-speedland-living.js",
+        "src/maps/speedland/shapes-speedland-living.js",
+        "src/maps/speedland/textures-speedland-places.js",
+        "src/maps/speedland/shapes-speedland-places-blender.js",
+        "src/maps/speedland/shapes-speedland-places.js",
+        "src/maps/speedland/scenery-speedland-boulevard.js",
+        "src/maps/speedland/scenery-speedland-bowl.js",
+        "src/maps/speedland/scenery-speedland-tower.js",
         "src/maps/speedland/scenery-speedland.js"
       ],
       "orbital": [
@@ -447,6 +456,9 @@
         "src/maps/perse/shapes-perse.js",
         "src/maps/plage/textures-plage.js",
         "src/maps/plage/shapes-plage.js"
+      ],
+      "speedland": [
+        "src/maps/extravaganza/textures-extravaganza-living.js"
       ],
       "london": [
         "src/maps/paris/shapes-paris.js"

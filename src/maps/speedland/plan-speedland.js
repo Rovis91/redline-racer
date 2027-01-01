@@ -14,7 +14,7 @@
       ["BLV_TURNTABLE",209.9,2.6,25.3,161.7,30,30,15,"rm"],
       ["BLV_FOUNTAIN",353.4,2.2,-98.7,6.4,76,40,16,"mw"],
       ["BLV_MONOSTATION",505.6,-0.4,30.2,172.6,86,20,15,""],
-      ["BLV_VIADUCT",588.8,2.5,-60.3,32,11,74,9,"o"],
+      ["BLV_VIADUCT",588.8,2.5,-60.3,122,11,74,9,"o"],
       ["BLV_PYLON",652.9,1.3,-141.3,164.3,20,14,44,""],
       ["BLV_CHRONO",863.6,2.5,-70,156.2,16,16,38,"m"],
       ["BLV_CARHOP",745.8,2.6,-138.5,16,36,22,9,""],
@@ -200,7 +200,7 @@
       return (x, z) => { let d = 1e18, q = null; for (const a of LOW) { const e = (a.x - x) ** 2 + (a.z - z) ** 2; if (e < d) { d = e; q = a; } } const o = (x - q.x) * q.rx + (z - q.z) * q.rz, out = abs(o) > q.half + 0.6 && q.e[o < 0 ? 0 : 1] > q.own + 1; let y = ((out ? max(q.lo, q.y - 0.5) : q.lo) - (abs(o) < q.half + 2 ? 1.6 : 0.4)) * (1 - ease((Math.sqrt(d) - 40) / 50));
         if (x < PIT.x1 && x > PIT.x0 - 2 && abs(z - PIT.z) < PIT.half + 13) { const p = pit.reduce((b, v) => abs(v[0] - x) < abs(b[0] - x) ? v : b), f = ease((abs(z - PIT.z) - PIT.half) / 12); y = min(y, p[1] - 0.6) * (1 - f) + y * f; } return y; }; },
     // the squares the land is drawn with: corner, squares along x and z, their side; 400 m blocks, 300 m past the road
-    grid(T) { const X = T.real.map(q => q.p[0]), Z = T.real.map(q => q.p[2]), x0 = min(...X) - 300, z0 = min(...Z) - 300, step = 12.5, n = (a, b) => Math.ceil((b + 300 - a) / 400) * 400 / step; return { x0, z0, nx: n(x0, max(...X)), nz: n(z0, max(...Z)), step }; },
+    grid(T) { const X = T.real.map(q => q.p[0]), Z = T.real.map(q => q.p[2]), x0 = min(...X) - 300, z0 = min(...Z) - 300, step = 6.25, n = (a, b) => Math.ceil((b + 300 - a) / 400) * 400 / step; return { x0, z0, nx: n(x0, max(...X)), nz: n(z0, max(...Z)), step }; },
     // what carries the stunts, as straight beams [x, y, z, x, y, z, thickness, colour]: two arches outside each loop, tied over the top, the launcher's two frames and the legs of the rings in its flight, the seven square frames of the corkscrew, and the arms that hold the spiral to its tower
     beams(T, land) {
       const B = [], BLUE = 0x236e99, CHROME = 0xadb9c6, mark = id => this.LANDMARKS.find(v => v[0] === id), add = (a, b, t, c) => B.push([...a, ...b, t, c]);
