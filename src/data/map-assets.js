@@ -352,6 +352,9 @@
         "src/maps/speedland/scenery-speedland-boulevard.js",
         "src/maps/speedland/scenery-speedland-bowl.js",
         "src/maps/speedland/scenery-speedland-tower.js",
+        "src/maps/speedland/scenery-speedland-dare.js",
+        "src/maps/speedland/scenery-speedland-skyway.js",
+        "src/maps/speedland/scenery-speedland-victory.js",
         "src/maps/speedland/scenery-speedland.js"
       ],
       "orbital": [

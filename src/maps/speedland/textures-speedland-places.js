@@ -61,6 +61,7 @@
     gratePlacesSpeedland: () => [16, 16, (g, { R }) => { g.clearRect(0, 0, 16, 16); for (let k = 0; k < 16; k += 4) { R(g, '#8c98a2', 0, k, 16, 1); R(g, '#5c6a76', k, 0, 1, 16); } }, 1],
     glintPlacesSpeedland: () => [32, 16, (g, { R }) => { g.clearRect(0, 0, 32, 16); for (let k = 0; k < 16; k++) { R(g, '#cfe4e6', 18 - k, k, 7, 1); R(g, '#a9ccd6', 30 - k, k, 2, 1); } R(g, '#dcebe6', 0, 0, 32, 1); }, 2],
     stripesPlacesSpeedland: (a = '#b73a35', b = '#fbf0d4') => [16, 8, (g, { R }) => { R(g, b, 0, 0, 16, 8); R(g, a, 0, 0, 4, 8); R(g, a, 8, 0, 4, 8); }, 2],
+    yearsPlacesSpeedland: () => [320, 48, (g, o) => { const { R } = o; for (let i = 0; i < 10; i++) { const [bg, ink] = INK[[0, 1, 2, 3][i % 4]], x = i * 32; R(g, bg, x, 0, 32, 48); R(g, ink, x + 2, 2, 28, 1); R(g, ink, x + 2, 45, 28, 1); disc(R, g, ink, x + 16, 14, 8); disc(R, g, bg, x + 16, 14, 5); disc(R, g, ink, x + 16, 14, 2); write(g, String(1966 + i), x + 3, 27, 26, 13, ink); } }], // the ten summers of the park, on the banners of the Hall
     bulbsPlacesSpeedland: () => [16, 8, (g, { R }) => { R(g, '#b73a35', 0, 0, 16, 8); for (const x of [1, 9]) { R(g, '#f4c54e', x, 2, 5, 4); R(g, '#fff4cc', x + 1, 2, 3, 3); } }, 1.4],
     hedgePlacesSpeedland: () => [32, 32, (g, { R, rand }) => { R(g, '#5f8a4a', 0, 0, 32, 32); for (let i = 0; i < 260; i++) R(g, ['#4a7038', '#7aa85c', '#38582c', '#94b868'][i % 4], rand() * 32 | 0, rand() * 32 | 0, 1 + (rand() * 2 | 0), 1); }, 3],
     petalsPlacesSpeedland: (a = '#f4c54e', b = '#fbf0d4') => [32, 32, (g, { R, rand }) => { R(g, '#55803f', 0, 0, 32, 32); for (let i = 0; i < 210; i++) R(g, ['#3f6230', '#74a052', a, b, a][i % 5], rand() * 32 | 0, rand() * 32 | 0, 2, 1 + (i & 1)); }, 3],
@@ -96,9 +97,9 @@
 
     // ---------- the road, 24 m per tile (ring: one stretch of 24 m). Joints across the travel (u across, v along) ----------
     // zone 1 to 6, 7 = the hall. Panels of moulded resin 12 x 6 m, each within a few per cent of the next
-    roadPlacesSpeedland: (zone = 1) => [192, 192, (g, o) => { const { R, rand, veil } = o, [bg, joint] = [0, ['#e96b27', '#b9501c'], ['#dd6425', '#a84a1a'], ['#d9743a', '#a8582c'], ['#ef6f24', '#c2561a'], ['#e5692a', '#a84e20'], ['#e07b2f', '#ae5c22'], ['#e4d8bd', '#b8a67e']][zone]; R(g, bg, 0, 0, 192, 192);
+    roadPlacesSpeedland: (zone = 1) => [192, 192, (g, o) => { const { R, rand, veil } = o, [bg, joint] = [0, ['#e96b27', '#b9501c'], ['#dd6425', '#a84a1a'], ['#d9743a', '#a8582c'], ['#ef6f24', '#c2561a'], ['#e5692a', '#a84e20'], ['#e97a2c', '#b25a20'], ['#e4d8bd', '#b8a67e']][zone]; R(g, bg, 0, 0, 192, 192);
       if (zone === 7) { for (let i = 0; i < 3600; i++) R(g, ['#fbf4e4', '#d8703a', '#b8a888', '#9c8c70', '#f0e6d0'][i % 5], rand() * 192 | 0, rand() * 192 | 0, 1 + (i % 5 === 1), 1); for (let y = 0; y < 192; y += 48) { veil(g, 0.5, () => R(g, '#a8905c', 0, y, 192, 1)); } blots(g, o, 40, 192, 192, 0.03, 30); return; }
-      const hp = zone === 4 ? 32 : 48, wp = 96; for (let y = 0, j = 0; y < 192; y += hp, j++) for (let x = (j & 1) * 48 - 48, i = 0; x < 192; x += wp, i++) { const k = hash(i % 2, j, zone), X = (x + 192) % 192; let c = null; if (zone === 6 && (i * 2 + j) % 4 === 1) c = '#f3ae3e';
+      const hp = zone === 4 ? 32 : 48, wp = 96; for (let y = 0, j = 0; y < 192; y += hp, j++) for (let x = (j & 1) * 48 - 48, i = 0; x < 192; x += wp, i++) { const k = hash(i % 2, j, zone), X = (x + 192) % 192; let c = null; if (zone === 6 && (i * 2 + j) % 4 === 1) c = '#ff9f3e';
           if (c) wrap(R, g, c, X, y, wp, hp, 192, 192); veil(g, zone === 4 ? 0.035 * k : 0.1 * k, () => wrap(R, g, (i + j) & 1 ? '#3a1404' : '#ffd8a0', X, y, wp, hp, 192, 192));
           if (zone === 2 && k > 0.5) veil(g, 0.13, () => wrap(R, g, '#4a1c08', X + 10, y + 6, wp - 22, hp - 14, 192, 192));
           // the joint: a dark seam, its lit lip, the corners rounded off

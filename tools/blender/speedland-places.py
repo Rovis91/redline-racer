@@ -738,6 +738,13 @@ def portal(K): # a light frame over the road, 30 m wide, 9 m clear: a zone begin
         for s in PM: K.box('concrete', s * 14.2 - .8, s * 14.2 + .8, -3, .9, -.9, .9, bev=.1); K('steel', solid([[(s * x - w, y, -d), (s * x + w, y, -d), (s * x + w, y, d), (s * x - w, y, d)] for x, w, d, y in ((14.2, .45, .5, .9), (14.5, .35, .4, 7), (13.6, .7, .5, 10.4))])); flag(K, 'ochre' if s > 0 else 'red', s * 13.9, 13.4, 0, 2.2, 1.3); K.rod('chrome', (s * 13.9, 10, 0), (s * 13.9, 13.5, 0), .07)
         truss(K, 'steel', (-14, 10, 0), (14, 10, 0), 1, 1, 14, .2); sign(K, 12, 3, 0, 10.9, .9, '', 'accent', 'cream', 'cream'); star(K, 'chrome', 1, 0, 11, 1.4, 8)
     facing(K, front)
+@part(.3)
+def hallSign(K): # 33 x 5, hung in the mouth of the Hall of Champions: y 0 its foot, its rods reach the vault 3 m over it, a gold cup at each end
+    def front():
+        K.prism('cream', 'z', [(-15.6, .2), (15.6, .2), (16.4, 3.5), (-16.4, 3.5)], -.5, .5, bev=.12); K.prism('blue', 'z', [(-16.2, 3.5), (16.2, 3.5), (15.4, 4), (-15.4, 4)], -.35, .35); K.prism('red', 'z', [(-15.2, .2), (15.2, .2), (14.6, -.25), (-14.6, -.25)], -.35, .35)
+        words(K, 'red', 'HALL DES CHAMPIONS', 1.75, 0, 1, .5, .45, .03, 24); [bulbs(K, [(-15.4, y, .65), (15.4, y, .65)], .95, .17) for y in (.5, 3.2)]; [K.rod('chrome', (x, 3.9, 0), (x, 7.2, 0), .12, n=6) for x in (-6, 0, 6)]; star(K, 'chrome', 1.5, 0, 5.1, .2, 8)
+        for s in PM: K.turn('goldPaint', [(.55, 0), (.5, .15), (.14, .3), (.14, .75), (.6, 1.05), (.8, 1.7), (.86, 1.75), (.7, 1.72), (.5, 1.2), (0, 1.1)], 12, s * 13.9, .9, .95); [K.beam('goldPaint', (s * 13.9 + q * .7, 2.45, .95), (s * 13.9 + q * 1.15, 2.25, .95), .1) or K.beam('goldPaint', (s * 13.9 + q * 1.15, 2.25, .95), (s * 13.9 + q * .55, 1.95, .95), .1) for q in PM]
+    facing(K, front)
 @part(.3, 1)
 def pylonHead(K): # three arms that open under a deck; its top at y 0, its stalk 9 m lower; z across the road
     for a, b in ((-9.4, .55), (0, .8), (9.4, .55)): K('steel', solid([[(-d, y, z - w), (d, y, z - w), (d, y, z + w), (-d, y, z + w)] for d, w, z, y in ((1.4, 1.4 if a == 0 else .95, a * .07, -9.2), (1.1, 1 if a == 0 else .8, a * .34, -5.4), (.95, .85, a * .76, -2.3), (1.3, 1.25 if a else 1.6, a * 1.0, 0))]))
@@ -756,7 +763,7 @@ def crossBar(K): K.box('steel', -.5, .5, -.5, .5, -.35, .35) # a bar 1 m long, t
 @part(.25, 1)
 def hallRib(K): # a rib of the Hall of Champions, z from -1 to 1 across it (its two feet), y from 0 to 1; 0.9 m wide along the road
     P = [(-1, 0), (-1, .37)] + [(-cos(i / 10 * pi), .37 + .63 * sin(i / 10 * pi)) for i in range(1, 10)] + [(1, .37), (1, 0)]; k = lambda d: [(z * (1 - d / 28), y - d / 19 * (y > .3)) for z, y in P]; K('shell', solid([[(-.45, a[1], a[0]), (.45, a[1], a[0]), (.3, b[1], b[0]), (-.3, b[1], b[0])] for a, b in zip(P, k(1.1))]))
-    [K.beam('lampOn', (0, a[1], a[0]), (0, b[1], b[0]), .2, .006) for a, b in zip(k(1.14)[2:-2], k(1.14)[3:-2])]
+    [K.beam('lampOn', (0, a[1], a[0]), (0, b[1], b[0]), .2, .006) for a, b in zip(k(1.35)[2:-2], k(1.35)[3:-2])]
 
 # ---------- the rows. Each model has one size, given here; shapes-speedland-places.js fits it to its volume (under 4 m the heights are kept: a door stays a door) ----------
 def counter(K, w, d, h, goods, zone='accent', y=0): # a booth open to the front: its floor, its back, its counter, what it sells
@@ -910,14 +917,14 @@ def flagHeadB(K): truss(K, 'steel', (0, 0, 0), (0, 5, 0), 3, .8, 2, .22); K.turn
 def flagHeadC(K): K.box('steel', -1.8, 1.8, 0, .4, -1.8, 1.8); [(K.rod('white', (x, .4, z), (x * 1.5, 7 + k * 1.2, z * 1.5), .11, n=5), flag(K, ('accent', 'accent2', 'white', 'ochre')[k], x * 1.5, 6.9 + k * 1.2, z * 1.5, 3.4, 2)) for k, (x, z) in enumerate(((-1.4, -1.4), (1.4, -1.4), (-1.4, 1.4), (1.4, 1.4)))]; star(K, 'chrome', 1.9, 0, 3.4, 0, 8)
 # along the walls of the hall, 10 x 3.2 x 5, their back towards -z
 @part(.2)
-def bayGarage(K): K.box('shell', -5, 5, 0, 4.9, -1.6, -1.35); [K.box('shell', *sorted((s * 5, s * 4.7)), 0, 4.9, -1.35, 1.6) for s in PM]; K.box('accent', -5, 5, 4.2, 4.9, -1.35, 1.6, bev=.06); K.box('warm', -4.7, 4.7, .1, 4.2, -1.35, -1.3, drop='kb'); K.box('terrazzo', -5, 5, -1, .1, -1.6, 1.6); K.box('red', -4.4, -2.8, .1, 1.5, -1.25, -.5); K.box('steelGrey', 2.2, 4.4, .1, 1, -1.25, -.4); K.rod('rubber', (1, .5, -1.1), (1, .5, -.8), .42, n=10, caps=3); [K.turn('rubber', [(.42, .1 + k * .3), (.42, .36 + k * .3)], 9, -1.6, 0, -.7) for k in range(3)]; K.rod('lampOn', (-3, 4.1, .3), (3, 4.1, .3), .08, n=5); K.box('print:sign', -3.6, 3.6, 4.28, 4.82, 1.6, 1.64, drop='k')
+def bayGarage(K): K.box('shell', -5, 5, 0, 4.9, -1.6, -1.35); [K.box('shell', *sorted((s * 5, s * 4.7)), 0, 4.9, -1.35, 1.6) for s in PM]; K.box('accent', -5, 5, 4.2, 4.9, -1.35, 1.6, bev=.06); K.box('warm', -4.7, 4.7, .1, 4.2, -1.35, -1.2, drop='kb'); K.box('terrazzo', -5, 5, -1, .1, -1.6, 1.6); K.box('red', -4.4, -2.8, .1, 1.5, -1.25, -.5); K.box('steelGrey', 2.2, 4.4, .1, 1, -1.25, -.4); K.rod('rubber', (1, .5, -1.1), (1, .5, -.8), .42, n=10, caps=3); [K.turn('rubber', [(.42, .1 + k * .3), (.42, .36 + k * .3)], 9, -1.6, 0, -.7) for k in range(3)]; K.rod('lampOn', (-3, 4.1, .3), (3, 4.1, .3), .08, n=5); K.box('print:sign', -3.6, 3.6, 4.28, 4.82, 1.6, 1.64, drop='k')
 @part(.2)
 def bayCups(K): # show case: cups on glass shelves
     K.box('blue', -5, 5, 0, 4.9, -1.6, -1.35); K.box('white', -5, 5, 0, .8, -1.35, .6, bev=.06); K.box('white', -5, 5, 4.2, 4.9, -1.35, .8, bev=.06); [K.box('white', *sorted((s * 5, s * 4.8)), .8, 4.2, -1.35, .6) for s in PM]; K.box('lampOn', -4.6, 4.6, 4.1, 4.2, -1.1, .2)
     for y, n in ((.8, 5), (2.5, 6)): y > 1 and K.box('pane', -4.8, 4.8, y - .08, y, -1.35, .3); [K.turn('goldPaint' if (i + n) % 3 else 'chrome', [(.28, 0), (.28, .12), (.08, .25), (.1, .5), (.34, .8), (.4, 1.15), (.33, 1.15)], 9, -4.8 + (i + .5) * 9.6 / n, y, -.4) for i in range(n)]
 @part(.2)
 def bayHeroes(K): # the posters of the champions, a bench
-    K.box('shellSand', -5, 5, 0, 4.9, -1.6, -1.2); K.box('ochre', -5, 5, 4.5, 4.9, -1.2, -.9); [(K.box('chrome', x - 1.35, x + 1.35, .9, 4.3, -1.2, -1.12), K.box('print:hero', x - 1.2, x + 1.2, 1.05, 4.15, -1.12, -1.08, drop='k')) for x in (-3.2, 0, 3.2)]; K.box('wood', -2.4, 2.4, .45, .55, .1, .7); [K.box('chrome', x - .05, x + .05, 0, .45, .15, .65) for x in (-2, 2)]
+    K.box('shellSand', -5, 5, 0, 4.9, -1.6, -1.2); K.box('ochre', -5, 5, 4.5, 4.9, -1.2, -.9); [(K.box('chrome', x - 1.35, x + 1.35, .9, 4.3, -1.2, -1.1), K.box('print:hero', x - 1.2, x + 1.2, 1.05, 4.15, -1.12, -1, drop='k')) for x in (-3.2, 0, 3.2)]; K.box('wood', -2.4, 2.4, .45, .55, .1, .7); [K.box('chrome', x - .05, x + .05, 0, .45, .15, .65) for x in (-2, 2)]
 
 # ---------- far away: motels 56 x 16 x 9, their signs 12 m, houses 20 x 13 x 6, towers of the town 28 x 26 x 70, a water tank, the airship ----------
 def doorsRow(K, x0, x1, y, z): K.box('fMotel', x0, x1, y, y + 3.4, z - 6.5, z, drop='bt')
