@@ -176,13 +176,15 @@
   // what two cars do to each other, f: b is brought to the side of a for it, and nothing happens where only the unrolled plan crosses itself
   function meet(T, a, b, f) { if (Math.abs(ahead(a, b, T.n)) > 20) return; const s = T.S[b.idx], g = nearD(T, b.idx, b.d, a.d) - b.d; b.x -= s.tz * g; b.z += s.tx * g; f(); b.x += s.tz * g; b.z -= s.tx * g; }
   // the line of the autopilot on the real road: the rails, then what the wheel has to do (kl) once the shape and the weight (at a common speed, 46 m/s) have done their part
+  const JOIN = 45; // samples
   function lineOn(S, M, real) {
     const n = S.length, on = new Uint8Array(n), D = S.map(s => s.dl), ds = real[n - 1].s / (n - 1);
-    for (const r of M.rail || []) real.forEach((q, i) => { if (q.s < r[0][0] || q.s > r[r.length - 1][0]) return; let j = 0; while (r[j + 1][0] < q.s) j++; D[i] = lerp(r[j][1], r[j + 1][1], (q.s - r[j][0]) / (r[j + 1][0] - r[j][0])); on[i] = 1; });
+    for (const r of M.rail || []) { const round = real.findIndex(q => q.closed && q.s >= r[0][0]), g = round < 0 || real[round].s > r[r.length - 1][0] ? 0 : 2 * S[round].w; real.forEach((q, i) => { if (q.s < r[0][0] || q.s > r[r.length - 1][0]) return; let j = 0; while (r[j + 1][0] < q.s) j++; D[i] = lerp(r[j][1], r[j + 1][1], (q.s - r[j][0]) / (r[j + 1][0] - r[j][0])); if (g && !q.closed) D[i] -= g * Math.round(D[i] / g); on[i] = 1; }); } // where the tube is open, the same place without the girths ridden
+    const own = D.slice(), rail = on.slice(); for (let i = 0; i < n; i++) if (rail[i]) for (const d of [-1, 1]) if (!rail[(i + d + n) % n]) for (let j = 1; j < JOIN; j++) { const q = (i + d * j + n) % n; if (rail[q]) break; const g = nearD({ S, n, real }, i, own[i], 0), f = j / JOIN, w = on[q] ? 0.5 : 1; D[q] += (lerp(g, own[q], f * f * (3 - 2 * f)) - own[q]) * w; on[q] = 2; } // its own line leaves a rail, and comes to it, without a kink
     if (M.rail) for (let p = 0; p < 30; p++) { const e = D.slice(); for (let i = 0; i < n; i++) { const a = e[(i - 1 + n) % n], b = e[(i + 1) % n]; if (Math.abs(a - b) < 12) D[i] = (a + 2 * e[i] + b) / 4; } } // (12 m in two samples: the line goes on a girth away)
     const met = [], psi = S.map((s, i) => { const q = real[i], a = D[i], k = q.k; let da = (D[(i + 1) % n] - D[(i - 1 + n) % n]) / 2 / ds; if (Math.abs(da) > 3) da = 0; met.push(Math.max(0.4, 1 - q.kg * (k ? Math.sin(k * a) / k : a) - q.kn * (k ? (1 - Math.cos(k * a)) / k : 0))); return Math.atan2(da, met[i]); });
     S.forEach((s, i) => { const q = real[i], a = s.dl = D[i], sn = Math.sin(q.k * a), cs = Math.cos(q.k * a), kg = (q.kg * cs + q.kn * sn) / met[i];
-      s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : s.kl - s.k + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; });
+      s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : s.kl - s.k + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; if (M.live && on[i] === 1) s.live = a; });
   }
 
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
@@ -449,6 +451,7 @@
     }
     if (!c.rub && !c.dd && c.wallT > 0.2) { const rel = wrap(c.th - c.off); if (rel * c.offS > 0 && Math.abs(rel) < 1.5) c.th -= rel * Math.min(1, 12 * dt); } // just off a wall: the nose finishes turning towards the road, or it would come back to rub. Not in a drift, which this straightened: it bounced from wall to wall
     if (T.racingLine && !c.rub && o > -1 && Math.hypot(c.vx, c.vz) > 15 && (b - T.racingLine[0] + n) % n < (T.racingLine[1] - T.racingLine[0] + n) % n) gains(c, NI.racingLine * dt); // the inside line grazing the wall, without touching it (M.racingLine)
+    if (s.live !== undefined && Math.hypot(c.vx, c.vz) > 15 && Math.abs(nearD(T, b, s.live, c.d) - c.d) < T.mapDef.live[0]) gains(c, T.mapDef.live[1] * dt); // on a live rail (M.live)
     // the piers of a monument placed on the plaza (triumphal arch): boxes in the monument's frame, two circles per car as for car-to-car impacts
     if (P && P.piers) { const cs = Math.cos(P.a), sn = Math.sin(P.a);
       for (const j of [-CO, CO]) for (const [px, pz, hx, hz] of P.piers) {
@@ -591,10 +594,11 @@
       const max = roomy(T, li) - 1.6; let lo = -max, hi = max;
       for (const o of others) if (o !== c && Math.abs(ahead(c, o, n)) <= (o.half ? 5 : 3)) { const od = nearD(T, o.idx, o.d, c.d), room = roomOf(o), m = room + 2 * Math.max(0, room - Math.abs(c.d - od)); if (c.d > od) lo = Math.min(max, Math.max(lo, od + m)); else hi = Math.max(-max, Math.min(hi, od - m)); }
       tgt = lo > hi ? (lo + hi) / 2 : clamp(tgt, lo, hi); }
+    if (T.real) tgt = clamp(tgt, c.d - 1.8 * look, c.d + 1.8 * look); // never across the road, 42 degrees at most: far from its line in a tube, it went round and round
     const e = wrap(Math.atan2(la.z + la.tx * tgt - c.z, la.x - la.tz * tgt - c.x) - c.th);
     // below level 1, the peak drops too: on a map where the car hits the limiter (Paris, the arena), the level only mattered in bends and the rivals held together in a procession
     const C = T.car, vg = T.vg || (T.vg = C.red / 60 * 2 * Math.PI * C.wheel / (C.ratios[C.ratios.length - 1] * C.final)); // vg: the peak at the limiter, on the last gear
-    const va = vAllowed(T, c.idx, P ? P.brk : 40), vt = Math.min(vcap, va * lvl * ((P ? P.slow || Math.abs(tgt - dl) > 1 : off) ? 0.9 : 1), lvl < 1 ? vg * lvl : 1e9); // slower off the trajectory
+    const va = vAllowed(T, c.idx, T.real ? 25 : P ? P.brk : 40), vt = Math.min(vcap, va * lvl * ((P ? P.slow || Math.abs(tgt - dl) > 1 : off) ? 0.9 : 1), lvl < 1 ? vg * lvl : 1e9); // slower off the trajectory
     const st = clamp(e * 3, -1, 1);
     return { steer: st, gas: sp < vt && (Math.abs(st) < 1 || sp < 20) ? lvl : 0, brake: sp > vt + 3 ? 1 : 0, hand: false, tgt, nitro: sp < vt - (!P ? 20 : c.boost ? 3 : 12) && Math.abs(st) < (P && c.boost ? 0.6 : 0.25) && (c.boost > 0 || c.nitro > (P ? P.gauge : 0.3)) }; // nitro: on a straight, far from the next braking (a rival, which refills by drifting, spends it sooner), in full bursts (it waits until it has a third of the gauge; an attacker keeps it for the car ahead, see plan())
   }
@@ -673,6 +677,7 @@
   function slides(c, T, a, entr, holdFrac, tgt, may = true) {
     const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), li = (c.idx + 3 + Math.floor(sp * 0.1)) % n, la = S[li], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, roomy(T, li) - SLIDE.room) : nearD(T, li, la.dl, c.d);
     const need = s => s.kl * sp - (s.turn || 0), dmd = s => need(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
+    if (rival && T.real) return null; // shortcut: no rival drifts on a real surface, its exit swings wider than a line that changes wall can take; to reopen with a drift that reads the turn of the surface
     const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
     if (!retain) return null;
     const k = d * (need(la) + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw

@@ -21,7 +21,8 @@ export function watch(THREE, T, scene) {
   // the solid boxes of the map (M.obst of sim.js), each at the altitude of the nearest sample that counts it
   for (const [x, z, hx, hz, ry = 0, oy] of T.mapDef.obst || []) { let y = oy; if (y == null) { let m = 1e9; for (const s of S) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < m) { m = d; y = s.y; } } }
     const c = Math.cos(ry), sn = Math.sin(ry), C = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([u, v]) => [x + u * c + v * sn, z - u * sn + v * c]);
-    for (let k = 0; k < 4; k++) { const p = C[k], q = C[(k + 1) % 4]; intoWall(p[0], y, p[1], q[0], y, q[1], 2); } }
+    for (let k = 0; k < 4; k++) { const p = C[k], q = C[(k + 1) % 4]; intoWall(p[0], y, p[1], q[0], y, q[1], 2); }
+    if (T.real) { const i = S.reduce((b, s, i) => Math.abs(s.y - y) < 4 && (s.x - x) ** 2 + (s.z - z) ** 2 < (S[b].x - x) ** 2 + (S[b].z - z) ** 2 ? i : b, 0), m = new THREE.Matrix4().fromArray(realCarry(T, { x, z, idx: i })), v = new THREE.Vector3(); for (const [A, l] of [[pos, 72], [lineSegs, 48]]) for (let k = A.length - l; k < A.length; k += 3) v.fromArray(A, k).applyMatrix4(m).toArray(A, k); } } // carried to the real road
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff1030, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthTest: false, depthWrite: false, fog: false }));
   m.frustumCulled = false; m.renderOrder = 999; scene.add(m);

@@ -332,6 +332,11 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "orbital": [
+        "src/maps/orbital/textures-orbital.js",
+        "src/maps/orbital/plan-orbital.js",
+        "src/maps/orbital/scenery-orbital.js"
+      ],
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",
