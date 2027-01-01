@@ -354,6 +354,8 @@
       ],
       "extinction": [
         "src/maps/extinction/plan-extinction.js",
+        "src/maps/extinction/shapes-extinction-vehicle-blender.js",
+        "src/maps/extinction/shapes-extinction-vehicle.js",
         "src/maps/extinction/scenery-extinction.js"
       ],
       "dante": [
