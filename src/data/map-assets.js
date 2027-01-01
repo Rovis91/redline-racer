@@ -378,6 +378,17 @@
         "src/maps/orbital/plan-orbital.js",
         "src/maps/orbital/shapes-orbital-vehicle-blender.js",
         "src/maps/orbital/shapes-orbital-vehicle.js",
+        "src/maps/orbital/textures-orbital-places.js",
+        "src/maps/orbital/textures-orbital-living.js",
+        "src/maps/orbital/shapes-orbital-places-blender.js",
+        "src/maps/orbital/shapes-orbital-places.js",
+        "src/maps/orbital/shapes-orbital-living-blender.js",
+        "src/maps/orbital/shapes-orbital-living.js",
+        "src/maps/orbital/scenery-orbital-recycling.js",
+        "src/maps/orbital/scenery-orbital-conduit.js",
+        "src/maps/orbital/scenery-orbital-greenhouse.js",
+        "src/maps/orbital/scenery-orbital-reactor.js",
+        "src/maps/orbital/scenery-orbital-driver.js",
         "src/maps/orbital/scenery-orbital.js"
       ],
       "extravaganza": [
