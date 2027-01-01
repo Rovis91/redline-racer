@@ -1,0 +1,17 @@
+// Extinction '66, the last escape: slabs and mounds under ash, badlands, pines burnt to the heart, the rim, the pillar and its boulder, then the last ridge, black against the glow.
+(window.EXTINCTION_ZONES = window.EXTINCTION_ZONES || []).push(c => {
+  c.late = 1; // what stands here within sight of the first lap also has its state before the impact (scenery-extinction.js)
+  const { put, rnd, surface, roadAway, grade } = c, { PI, max, round } = Math, W = ['Ash'], R = v => Math.round(v * 2) / 2, B = [-60, 420, 950, 1180];
+  const block = (x, z, k, l, ht, w, ry, d) => put(k % 4 === 3 ? '+rockSlab' : '+rockBlock', [k % (k % 4 === 3 ? 3 : 5), R(l), R(ht), R(w), 1], x, surface(x, z) - 0.3, z, ry, 1, grade(d));
+  const burnt = (x, z, ht) => { const k = rnd() * 4 | 0, d = grade(roadAway(x, z)), y = surface(x, z) - 0.2; k < 3 ? put('burntPine', [k, 0], x, y, z, rnd() * 6.3, ht / [17, 12, 20][k], d) : put('deadTree', [2, 2], x, y, z, rnd() * 6.3, ht / 17, d); };
+  for (const id of ['Z06_ASHDUNE', 'Z06_RAVINE', 'Z06_RIM', 'Z06_SLABS', 'Z06_PILLAR', 'Z06_LASTRIDGE']) c.lay(id);
+  c.row('Z06_BLOCK', (v, i) => { block(v.x, v.z, i, v.l, v.ht, v.w, c.facing(v), v.d); for (let k = 0; k < 3; k++) { const [x, z] = v.on((rnd() - 0.5) * v.l * 1.3, (k % 2 ? 1 : -1) * (v.w / 2 + 0.6)); if (roadAway(x, z) < 0.8) continue; k ? c.low('dry', x, z, 0.8, { state: 2 }) : put('pebbles', [i % 2], x, surface(x, z), z, rnd() * 6, 1); } });
+  c.row('Z06_MOUND', (v, i) => { put('+mound', [i % 3, R(v.l), R(v.ht), R(v.w)], v.x, surface(v.x, v.z) - 0.6, v.z, c.facing(v), 1, grade(v.d * 0.6)); for (let k = 0; k < 4; k++) { const [x, z] = v.on((rnd() - 0.5) * v.l * 1.1, (k % 2 ? 1 : -1) * (v.w / 2 + 0.4)); if (roadAway(x, z) > 1) k ? c.low('dry', x, z, 1, { state: 2 }) : put('log', [i % 3, 2], x, surface(x, z), z, v.ry, 0.7, grade(v.d)); } });
+  c.row('Z06_BURNTPINE', v => { const n = max(2, round(v.l / 4)); for (let k = 0; k < n; k++) burnt(...v.on(((k + 0.3 + 0.4 * rnd()) / n - 0.5) * v.l, (rnd() - 0.5) * v.w * 0.6), v.ht * (0.7 + 0.35 * rnd())); c.fill(v, 'dry', 5, 0.9, { state: 2 }); });
+  c.row('Z06_BADLAND', (v, i) => put('+badland', [i % 3, R(v.l), R(v.ht), R(v.w), 1], v.x, surface(v.x, v.z) - 0.8, v.z, c.facing(v) + (i % 2 ? PI : 0), 1, grade(v.d * 0.5)));
+  c.row('Z06_BURNT', v => c.wood(v, 'black', 11, { floor: 'fern', state: 2 }));
+  c.along(7640, 8905, 2.1, () => 0.5 + rnd() * 2.2, (x, z, i, sd, k) => { if (c.hash(i >> 3, sd + 23) < 0.25) return; if (k % 3 === 0) put('pebbles', [k % 2], x, surface(x, z), z, rnd() * 6, 0.9); else if (k % 7 === 2) block(x, z, k, 2, 1, 1.5, rnd() * 6, 0); else c.low('dry', x, z, 0.62, { state: 2 }); });
+  const hill = (x, z) => c.ROWS.Z06_BADLAND.some(v => Math.hypot(v.x - x, v.z - z) < v.l / 2 + 3);
+  c.scatter(B, 1700, W, 7, 210, 3, (x, z, d, k) => { if (hill(x, z)) return; if (c.noise(x / 44, z / 44) > 0.52) burnt(x, z, 10 + rnd() * 10); else if (k % 3 === 0) block(x, z, k, 3 + k % 4, 1.5 + k % 3, 3.5, rnd() * 6, d); else if (k % 11 === 1) put('snag', [k % 3, 2], x, surface(x, z) + 0.1, z, rnd() * 6, 0.9, grade(d)); else if (k % 11 === 2) put('+mound', [k % 3, 9, 2.5, 6], x, surface(x, z) - 0.5, z, rnd() * 6, 1, grade(d)); else for (let j = 0; j < 4; j++) c.low('dry', x + rnd() * 5 - 2.5, z + rnd() * 5 - 2.5, 1.05, { state: 2 }); });
+  c.scatter(B, 1500, W, 2.6, 42, 1.1, (x, z, d, k) => k % 3 === 0 ? put('pebbles', [k % 2], x, surface(x, z), z, rnd() * 6, 1.2) : k % 47 === 1 ? put('skull', [k % 2], x, surface(x, z), z, rnd() * 6) : c.low('dry', x, z, 0.95, { state: 2 }));
+});

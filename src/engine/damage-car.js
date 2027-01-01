@@ -6,7 +6,7 @@
 window.DESTRUCTION.car = K => {
   const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit, mover = () => {}, moved: onRoad = (...a) => a } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
   const { zones, parts: PARTS, cage, weight, pose, limit } = DESTRUCTION.breakable(THREE, VO), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V3(0, 1, 0);
-  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco|rex|skier)$/.test(plan.K); // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
+  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco|rex|skier)$/.test(plan.K), ALIVE = plan.K === 'rex'; // ALIVE: an animal, drawn over the plain model: it wears like a car, but nothing of it bends, comes off or flies in splinters. // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
 
   // ---------- the shader: grafted onto the materials of each car ----------
   // uPq, uPp: rotation and position of each part; uPp.w: 0 hidden, 1 closed, 2 open (what is behind and its inner face show). uPane: [how far the cracks have spread, 1 = broken; the point they start from; draw of chance]
@@ -72,7 +72,7 @@ window.DESTRUCTION.car = K => {
   // ---------- an impact on model g ----------
   // (lx, lz) = where it comes from, unit vector, in the car's frame (x forward); f = its normal speed (m/s); (vx, vz) = car speed after the blow, kept by falling parts; zs: in CASSE mode, the zones sim.js has already computed (c.ca.z), with no cap; along: the speed that remains along what was hit
   function hit(g, lx, lz, f, vx = 0, vz = 0, type = 'intoWall', zs = null, along = Math.hypot(vx, vz)) {
-    const D = g.userData.dmgP; if (zs) zs.forEach((v, i) => { D.z[i] = v; }); else wear(D.z, D.z0, lx, lz, f, type);
+    const D = g.userData.dmgP; if (zs) zs.forEach((v, i) => { D.z[i] = v; }); else wear(D.z, D.z0, lx, lz, f, type); if (ALIVE) return;
     let seed = 1 + Math.round(Math.abs(f * 1e3 + vx * 31e3 + vz * 57e3)) % 2147483646; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647; chance(); // drawn from the blow itself: online, everyone sees the same parts give way
     const e = Math.min(1.3, (Math.max(0, f - 3) / 22) ** 1.5), slip = (chance() - 0.5) * 0.7 * Math.abs(lx * lx - lz * lz); // e: violence, 0.1 at 8 m/s, 0.4 at 15, 1 at 25; slip: a flat blow never lands twice at the same place
     const px = clamp(ENCc.x + ENCt.x / 2 * clamp(lx * 1.5, -1, 1) - lz * slip, ENC.min.x, ENC.max.x), pz = clamp(ENCc.z + ENCt.z / 2 * clamp(lz * 1.5, -1, 1) + lx * slip, ENC.min.z, ENC.max.z); // a slanting blow lands on the corner
@@ -178,7 +178,7 @@ window.DESTRUCTION.car = K => {
     R.yaw += R.spin * dt; R.spin *= Math.exp(-dt * 1.1); const a = R.dir * 2 * Math.PI * R.turns * (1 - (1 - x) ** 1.6), s = Math.sin(a), co = Math.cos(a); let y = 0; for (const [h, w] of HULLP) y = Math.min(y, h * co - w * Math.abs(s)); // y: its lowest point, brought back to the ground
     g.rotateY(R.yaw); g.translateY(R.hop * 4 * x * (1 - x) - y); g.translateZ(-0.6 * s); g.rotateX(a);
     if (x < 1 && Math.random() < dt * 60) K.dust(D.c, g.position.x + jit(1.5), g.position.y + 0.1, g.position.z + jit(1.5), D.c.vx * 0.5 + jit(6), Math.random() * 2.5, D.c.vz * 0.5 + jit(6)); }
-  function wrecks(c, D) { D.wreck = 1; flips(c, true); D.g.updateMatrixWorld(true); D.U.uSoot.value = 0.75; const l = [...D.w].sort((a, b) => b.load - a.load); // out of use: the wheel that took the most goes, one time in two a second one
+  function wrecks(c, D) { D.wreck = 1; flips(c, true); D.g.updateMatrixWorld(true); D.U.uSoot.value = 0.75; if (ALIVE) return; const l = [...D.w].sort((a, b) => b.load - a.load); // out of use: the wheel that took the most goes, one time in two a second one
     l.slice(0, Math.random() < 0.5 ? 1 : 2).forEach(w => { const b = w.off = loose(new Q4(), new V3(0, jit(4), 0), [rr, rr, tw / 2]); b.p.set(w.x, rr, w.z).applyMatrix4(D.g.matrixWorld); D.g.getWorldQuaternion(b.q); const [ax, az] = world(D, 0, 1), sp = Math.hypot(c.vx, c.vz); b.w.set(-ax * sp * 1.5, jit(3), -az * sp * 1.5); sends(D, b, 0.4, w.s, c.vx * 1.15, c.vz * 1.15, 3); });
     for (const p of D.p) if (!p.off && !p.gone && p.n) tears(D, p, c.vx, c.vz); shards(D, nose - 0.5, 0.7, 0, 'metal', 12, c.vx, c.vz, 1, 0); K.sound('metal', 30, D.g.position.x, D.g.position.z); }
 
