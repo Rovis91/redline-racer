@@ -1660,7 +1660,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   // the steps of the menu for the mode chosen; the last one starts the race
   const path = () => online() ? ['opts', 'cup', 'pick'] : mode === 'tourAll' ? ['kind', 'opts', 'cup'] : ['kind', 'opts', 'cup', 'pick'];
   const landing = () => mode === 'tourAll' && !online() ? 'cup' : 'pick'; // after a race
-  const cupMaps = () => MAPS.includes(HOME) ? CUPS[mcup].maps : [M, ...CUPS[mcup].maps]; // M first: a draft (DRAFTS of maps.js), listed only while it is open
+  const cupMaps = () => CUPS.some(c => c.maps.includes(HOME)) ? CUPS[mcup].maps : [M, ...CUPS[mcup].maps]; // M first: a draft (DRAFTS of maps.js) in no cup, listed only while it is open
   const target = () => outTarget || HOME, cupOf = () => { const i = CUPS.findIndex(c => c.maps.includes(target())); if (i >= 0) mcup = i; };
   const pickTo = i => { const L = cupMaps(); mrow = (i + L.length) % L.length; outTarget = L[mrow]; window.__wanted = outTarget.id; setPref('vpr.carte', outTarget.id); }; // the card changes at once; building belongs to START
   const stepTo = s => { mstep = s; mrace = -1;

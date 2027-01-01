@@ -1324,7 +1324,7 @@
       const last = P[Math.round(LEAD + len + 230)], solid = [...[0, Math.PI / 4].map(a => [HALL[0], HALL[1], 4, 4, a]), [START[0] - LEAD - 7, START[1], 4.6, 17.3], [last[0], last[1], 1.1, 16, -last[2], , , , , , true]]; // the diamond car of the palace, on the axis, the only thing one drives round: an octagon that puts a car aside. Then the two ends of the road: the closed gates of the estate behind the start, the limousines across the terrace
       return { pts, plates, bends, hall: HALL, solid, len, sprint: [nf, nf + no], point: s => Math.round(s / len * nf) }; // point: the number of the point at a metre
     })();
-    // Maps in the making: opened with ?map=<id>, in no cup and in no menu
+    // Maps in the making: opened with ?map=<id>, or from the menu once in a cup
     G.DRAFTS = [
       { id: 'extravaganza', label: 'THE LAST EXTRAVAGANZA', W: 12, laps: 1, sprint: EXTRAVAGANZA.sprint, camH: 5, prow: 0.35, clear: 4, dial: [94, 231], grip: 21, sc: 1, tun: null, hotList: [5290, 6145].map(EXTRAVAGANZA.point), sect: [2700, 5290].map(EXTRAVAGANZA.point), amb: [], lookAhead: 1,
         segs: [[0, 'S01 ESTATE OF BELLECOUR'], [1455, 'S02 PROMENADE'], [2700, 'S03 OCEAN TERMINAL'], [3913, 'S04 EXCHANGE DISTRICT'], [5290, 'S05 CHAMPAGNE AVENUE'], [6145, 'S06 DIAMOND EXHIBITION']],
@@ -1446,7 +1446,9 @@
   // The Grand Prix cups, which are also how the menus sort the maps: every map in exactly one cup, in the order of its races. label, sub: shown in the menus
   G.CUPS = [['neon', 'COUPE NÉON', ['ville', 'touge', 'canal', 'paris', 'wangan']], ['soleil', 'COUPE SOLEIL', ['plage', 'egee', 'mekong', 'chapada', 'volcan']],
     ['terrain', 'COUPE TOUT-TERRAIN', ['terre', 'stade', 'barrage', 'piliers', 'givre']], ['histoire', 'COUPE HISTOIRE', ['rome', 'perse', 'steam', 'london', 'berlin']],
-    ['impossible', 'COUPE MYSTÈRE', ['roomba', 'area51', 'autoroute', 'lune', 'dante']]].map(([id, label, ids]) => ({ id, label, maps: ids.map(i => G.MAPS.find(m => m.id === i)) }));
+    ['impossible', 'COUPE MYSTÈRE', ['roomba', 'area51', 'autoroute', 'lune', 'dante']],
+    ['demesure', 'COUPE DÉMESURE', ['extravaganza', 'orbital', 'extinction', 'whiteout', 'speedland'].filter(i => G.DRAFTS.some(m => m.id === i))]] // its maps are still drafts: each one shows as soon as it exists
+    .map(([id, label, ids]) => ({ id, label, maps: ids.map(i => [...G.MAPS, ...G.DRAFTS].find(m => m.id === i)) }));
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q && id === 'attempt') {
     const T = G.MAPS.find(m => m.id === 'touge'), V = G.MAPS.find(m => m.id === q.get('car')) || T, gr = +q.get('grip') || 1, ground = q.get('ground') || 'sec';
