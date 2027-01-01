@@ -38,7 +38,7 @@
   const MENUS = [{ file: 'plastic-night', bpm: 112, bars: 48 }, { file: 'klow', bpm: 104, bars: 48 }, { file: 'turbina-3', bpm: 104, bars: 48 }], MENU = MENUS[Math.random() * MENUS.length | 0];
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
-    speedland: [['bandpass', 460, 0.6, 0.024, 0.08, 0.6], ['lowpass', 130, 0.7, 0.03, 0.05, 0.4]], // a warm wind from the sea over a park in full swing (+ the beds and events per zone: AMBZ; the stands, the rollers, the monorail, the organ and the water are placed by the scenery: SOUND.spots)
+    speedland: [['bandpass', 460, 0.6, 0.024, 0.08, 0.6], ['lowpass', 130, 0.7, 0.03, 0.05, 0.4]], // a warm wind from the sea over a park in full swing (+ the beds and events per zone: AMBZ; the stands, the monorail, the organ and the water are placed by the scenery: SOUND.spots)
     whiteout: [['bandpass', 480, 0.6, 0.018, 0.08, 0.7], ['lowpass', 160, 0.7, 0.04, 0.05, 0.5]], // the air of the mountain (+ the beds of each zone: AMBZ; the crowds, the saw, the lift, the train and the icefall are placed by the scenery)
     extravaganza: [['bandpass', 420, 0.6, 0.02, 0.07, 0.6], ['lowpass', 130, 0.7, 0.05, 0.05, 0.4]], // the evening air and the far rumour of a city (+ the beds of each zone: AMBZ; the floors, the crowds, the orchestras, the sea and the trains are placed by the scenery: SOUND.spots)
     ville: [['highpass', 6000, 0.5, 0.012], ['bandpass', 1400, 0.6, 0.03, 0.13, 0.3], ['lowpass', 110, 0.7, 0.2, 0.07, 0.4]], // pluie, rumeur de ville
@@ -669,7 +669,6 @@
     bandExtravaganza: d => { const lp = filt('lowpass', 1500, 0.7, d); for (const [f, r] of [[196, 0.5], [247, 0.37], [294, 0.61], [392, 0.83]]) { const g = gain(0.1, lp); oscV('triangle', f, 1, g, 5, 2); lfo(r, 0.09, g.gain); } noiseV('bandpass', 3800, 1, 0.05, d, 2.1, 1); }, // extravaganza: a dance band heard from the road, soft chords that swell in turn and a brush
     organSpeedland: d => { const lp = filt('lowpass', 2200, 0.7, d); [[262, 0.5], [330, 0.41], [392, 0.67], [523, 0.83], [440, 0.29]].forEach(([f, r], k) => { const g = gain(0.07, lp); for (const q of [1, 2.01, 3]) oscV('triangle', f * q, 0.7 / q, g, 6.2, 3 * q); lfo(r, 0.068, g.gain); }); noiseV('bandpass', 3400, 1, 0.045, d, 2.3, 1); }, // speedland: a funfair organ heard from the road, its pipes that swell in turn under a tremolo, and a brush
     monorailSpeedland: d => { oscV('sawtooth', 118, 0.16, filt('lowpass', 700, 1, d), 0.5, 5); oscV('sine', 236, 0.2, d, 0.5, 9); noiseV('bandpass', 520, 1.2, 0.4, d, 3.1, 0.25); }, // speedland: rubber tyres on a beam and a motor that sings
-    rollersSpeedland: d => { noiseV('lowpass', 260, 0.9, 0.7, d, 11, 0.7); noiseV('bandpass', 2300, 3, 0.16, d, 11, 0.9); }, // speedland: chrome rollers that turn
     waterSpeedland: d => { noiseV('bandpass', 1500, 0.5, 0.45, d, 0.4, 0.25); noiseV('highpass', 3600, 0.6, 0.12, d, 0.9, 0.4); }, // speedland: water jets in a basin, all spray and no rumble
     train: d => { noiseV('lowpass', 220, 0.7, 0.8, d, 3.2, 0.5); noiseV('bandpass', 2400, 2, 0.1, d, 6.4, 0.9); }, // rolling, rail clatter
     reactorOrbital: d => { const g = gain(0.6, d); oscV('sine', 43.6, 1, g); oscV('sine', 87.3, 0.35, g, 0.2, 0.6); lfo(0.8, 0.4, g.gain); noiseV('lowpass', 190, 0.7, 0.35, d, 0.8, 0.6); }, // orbital: the reactor, a deep beat in F, slow as a heart
@@ -1181,9 +1180,9 @@ registerProcessor('engine', Moteur);`;
       if (soft < 0.7) { nz(at, 0.05, l * (1 - soft), d, 'bandpass', 900 + Math.random() * 900, 3, nbuf, 0.001); for (const [k, g, len] of [[1, 0.3, 0.06], [2.3, 0.14, 0.035]]) { const o = osc('sine', f * k, at, len, l * g * (1 - soft), d); o && o.frequency.exponentialRampToValueAtTime(f * k * 0.8, at + len); } } // the shoe on stone: a hollow knock, two notes
       nz(at, 0.09, l * (0.7 + 0.8 * soft), d, 'lowpass', 260 + 160 * Math.random(), 1, nbuf, 0.002); osc('sine', 78 + Math.random() * 30, at, 0.07, l * 0.5, d); }
     if (b >= 1) { if (gait > 1) nz(t + 0.05, 0.2, vol * 0.42, d, 'bandpass', 620 + Math.random() * 200, 0.9, nbuf, 0.05); for (let i = 0; i < 3; i++) osc('triangle', 3100 + Math.random() * 2300, t + i * 0.03 + Math.random() * 0.05, 0.07, vol * 0.05, d); } } // once per stride: a galloping horse breathes out, the harness jingles
-  // A tyrannosaur (MOTOR.rex): two feet, each lands once per stride, whose length grows with the speed as on its model (shapes-extinction-vehicle.js); a breath out every other stride. v.hoof: the step reached; push: the nitro, longer strides; soft: 0 on hard ground, 1 in mud or ash
-  function strides(v, dt, t, sp, push, soft, vol, d) { const a = v.hoof || 0, b = a + 2 * sp * dt / ((3 + 0.25 * sp) * (push ? 1.2 : 1)), x = Math.min(1, sp / 55); v.hoof = b % 4;
-    for (let n = Math.ceil(a); n < b; n++) { const at = t + (n - a) / (b - a) * dt, l = vol * (n % 2 ? 0.85 : 1) * (0.85 + 0.3 * Math.random()), o = osc('sine', n % 2 ? 58 : 52, at, 0.16, l * 0.9, d); o && o.frequency.exponentialRampToValueAtTime(31, at + 0.15);
+  // A tyrannosaur (MOTOR.rex): two feet, each lands once per stride, as on its model (shapes-extinction-vehicle.js) up to three a second: closer together, they sound like an engine; a breath out every other stride. v.hoof: the step reached; push: the nitro, longer strides; soft: 0 on hard ground, 1 in mud or ash
+  function strides(v, dt, t, sp, push, soft, vol, d) { const a = v.hoof || 0, b = a + Math.min(push ? 3.6 : 3, 2 * sp / (3 + 0.25 * sp)) * dt, x = Math.min(1, sp / 55); v.hoof = b % 4;
+    for (let n = Math.ceil(a); n < b; n++) { const at = t + (n - a) / (b - a) * dt + Math.random() * 0.05, l = vol * (n % 2 ? 0.85 : 1) * (0.85 + 0.3 * Math.random()), o = osc('sine', n % 2 ? 58 : 52, at, 0.16, l * 0.9, d); o && o.frequency.exponentialRampToValueAtTime(31, at + 0.15);
       nz(at, 0.1, l * (0.5 + 0.3 * x), d, 'lowpass', 300 - 120 * soft, 0.9, nbuf, 0.003); nz(at + 0.03, 0.07, l * 0.12 * (0.4 + x), d, 'bandpass', 1300 - 500 * soft, 0.8, nbuf, 0.01); // the weight, then the claws that leave the earth
       if (n % 4 === 0) nz(at + 0.05, 0.3, vol * (push ? 0.42 : 0.2), d, 'bandpass', push ? 420 : 340, 1.1, nbuf, 0.09); } }
   // his voice: a torn one, never a clean note. A hoarse noise shakes the level and the pitch of every layer, and a hard clip tears them: a growl from the chest, air through a wide throat and, for a roar, a scream on top that leaps up then falls.
@@ -1217,15 +1216,19 @@ registerProcessor('engine', Moteur);`;
   }
   const HIT = 0.35, LAND = 0.7, NITRO = 0.45; // levels of the recordings, set against the engine and the music
   const skier = () => (MOTOR[M.car.engine] || {}).ski;
-  // What skis say: a hiss of the edges that grows with speed and turns rough in a slide, nothing in the air, and on an edge to ride (M.edges, its last column) the voice of what it is made of. They fill the same voice as the tyres
-  const RINGS = [1180, 1870, 2740], ring = (t, vol, d) => osc('sine', RINGS[Math.random() * 3 | 0] * (0.98 + Math.random() * 0.04), t, 0.35, vol, d);
+  // What skis say. On the snow: a soft rush of air and powder that opens with the speed, and under an edge the crunch of the crystals it cuts. On a rail: the long rub of steel on steel. On wood: the same rub, dull. In the air: nothing, the wind is enough
+  // Two loops made once: powder, a noise that breathes and never repeats a beat; crystals, thousands of tiny breaks of all sizes
+  let snowBuf = null; const snowBufs = () => snowBuf || (snowBuf = [x => { let b = 0, c = 0, low = 0, e = 1, to = 1; for (let i = 0; i < x.length; i++) { const w = Math.random() * 2 - 1; b = 0.963 * b + 0.08 * w; c = 0.57 * c + 0.3 * w; const y = b + c + 0.15 * w; low += (y - low) * 0.035; if (i % 3000 === 0) to = 0.7 + 0.6 * Math.random(); e += (to - e) * 0.0004; x[i] = (y - low) * e; } },
+    x => { const r = AC.sampleRate; for (let n = 1400 * x.length / r; n > 0; n--) { const i = Math.random() * x.length | 0, l = r * (0.0006 + 0.003 * Math.random()), v = 0.9 * Math.random() ** 4; for (let j = 0; j < 4 * l; j++) x[(i + j) % x.length] += (Math.random() * 2 - 1) * v * Math.exp(-j / l); } }].map(fill => { const b = AC.createBuffer(1, AC.sampleRate * 5, AC.sampleRate), x = b.getChannelData(0), f = AC.sampleRate * 0.2 | 0; fill(x); for (let i = 0; i < f; i++) { const k = i / f, j = x.length - f + i; x[j] = x[j] * Math.sqrt(1 - k) + x[i] * Math.sqrt(k); } b.from = f / AC.sampleRate; return b; })); // the end melts into what follows the start of the loop
   function skis(v, dt, t, c, j, k) {
-    const on = c.on && M.edges ? M.edges[c.on - 1][5] : '', wood = /log|box|roof/.test(on), steel = /pipe|rail/.test(on), stone = on === 'wall', snow = !c.air && !on, sv = Math.min(1, j.sp / 25), cut = snow ? clamp(Math.abs(c.vl) / 12, 0, 1) * sv : 0, deep = (c.ground || SEC).rollAmt > 0.5;
-    k(v.rollAmt.gain, snow ? 0.11 * j.r ** 1.2 : stone ? 0.13 * sv : 0, 0.06); k(v.rl.frequency, stone ? 1700 : 450 + 500 * j.r, 0.06);
-    k(v.limp.gain, snow ? 0.07 * j.r * sv + 0.06 * cut : steel || on === 'ice' ? 0.05 * sv : 0, 0.06); k(v.looseG.gain, snow ? (deep ? 0.12 : 0.045) * sv : 0, 0.08); k(v.mf.frequency, 700, 0.2);
-    k(v.spray.gain, 0.28 * cut, 0.08); k(v.cobble.gain, wood ? 0.3 * sv : 0, 0.04); k(v.po.frequency, 6 + j.sp * 0.8, 0.1); k(v.g.gain, 0, 0.05);
-    if (on && !v.rides) { if (steel || on === 'ice') for (let i = 0; i < 3; i++) ring(t + i * 0.012, 0.07, v.vp); else take('wood', t, HIT * 0.5, v.vp, 1.25); } v.rides = on; // the clack of getting on
-    if (steel && Math.random() < dt * 14) ring(t, 0.022 * sv, v.vp);
+    if (!v.snow) { const loop = (b, d, rate = 1) => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = b.from; s.playbackRate.value = rate; s.connect(d); s.start(0, b.from + Math.random() * 4); v.src.push(s); }, [powder, crystals] = snowBufs(), way = (b, type, f, q, rate) => { const g = gain(0, v.vp), flt = filt(type, f, q, g); loop(b, flt, rate); return { g: g.gain, f: flt.frequency }; };
+      v.snow = { glide: way(powder, 'lowpass', 900, 0.5), cut: way(powder, 'bandpass', 1500, 0.5, 1.3), crunch: way(crystals, 'lowpass', 2600, 0.5), steel: way(powder, 'bandpass', 2300, 2.2, 0.8), wood: way(crystals, 'bandpass', 380, 0.9, 0.6) }; }
+    const on = c.on && M.edges ? M.edges[c.on - 1][5] : '', hard = /pipe|rail/.test(on) || on === 'ice', dull = on && !hard, snow = !c.air && !on, sv = Math.min(1, j.sp / 40), deep = (c.ground || SEC).rollAmt > 0.5, edge = snow ? clamp(Math.abs(c.vl) / 9, 0, 1) * Math.min(1, j.sp / 15) : 0, n = v.snow;
+    k(n.glide.g, snow ? 0.19 * sv ** 1.3 * (1 - 0.3 * edge) : 0, c.air ? 0.04 : 0.12); k(n.glide.f, (deep ? 350 : 500) + (deep ? 700 : 2100) * sv, 0.15);
+    k(n.cut.g, 0.5 * edge, 0.07); k(n.cut.f, 900 + 1100 * sv, 0.1); k(n.crunch.g, snow ? (0.5 * edge + (deep ? 0.25 : 0.06) * sv) : 0, 0.07); k(n.crunch.f, deep ? 1100 : 2600, 0.2);
+    k(n.steel.g, hard ? 0.5 * sv : 0, 0.04); k(n.steel.f, 1700 + 900 * sv, 0.1); k(n.wood.g, dull ? 0.9 * sv : 0, 0.04);
+    for (const g of [v.rollAmt, v.limp, v.looseG, v.cobble, v.spray, v.g]) k(g.gain, 0, 0.05); // nothing of a tyre
+    if (on && !v.rides) take(hard ? 'metal' : 'wood', t, HIT * 0.45, v.vp, hard ? 1.5 : 1.2); v.rides = on; // the clack of getting on
   }
   // A bin held up by magnets (MOTOR.magnet): a hum that climbs in steps with the speed, in the key of its map, the tick of the coils that pass under it, one every 4 m, and the groan of the steel in a slide
   const STEPS = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27];
@@ -1338,7 +1341,9 @@ registerProcessor('engine', Moteur);`;
   const beep = f => AC && osc('square', f, AC.currentTime, 0.25, 0.2, V.ui);
   const VOY = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840]]; // formants of the vowels a, i, ou, è, o
   function radio(n, f0, spd) { // a rival's radio line: opening crackle, n syllables of babble (sawtooth waves in two vowel formants, filtered walkie-talkie style), closing click; f0: pitch, vit: syllables per second
-    if (!AC) return; let t = AC.currentTime + 0.05; const d = 1 / spd, t0 = t, out = shaper(3, filt('highpass', 450, 0.7, filt('lowpass', 2800, 0.7, gain(0.5, V.ui))));
+    if (!AC) return; if (M.car.engine === 'rex') { const t = AC.currentTime + 0.05; growl(t, V.ui, 0.5, 0.35, f0 * 0.35, 1.3); growl(t + 0.45, V.ui, 0.7, 0.8, f0 * 0.3, 1.5, 0.3); return; } // tyrannosaurs do not talk
+    if (M.id === 'roomba') { let t = AC.currentTime + 0.05; for (let i = 0; i < Math.min(n, 7); i++, t += 0.14) osc(i % 3 ? 'square' : 'triangle', [880, 1175, 660, 1480][Math.random() * 4 | 0] * (0.7 + f0 / 500), t, 0.1, i % 3 ? 0.08 : 0.25, V.ui); return; } // neither do vacuum cleaners
+    let t = AC.currentTime + 0.05; const d = 1 / spd, t0 = t, out = shaper(3, filt('highpass', 450, 0.7, filt('lowpass', 2800, 0.7, gain(0.5, V.ui))));
     nz(t, 0.12, 0.3, V.ui, 'bandpass', 2500, 0.8); t += 0.1;
     for (let i = 0; i < n; i++, t += d * (0.8 + Math.random() * 0.5)) {
       const [F1, F2] = VOY[Math.random() * 5 | 0], g = env(out, t, d * 0.9, 0.5, 0.02), o = AC.createOscillator(), f = f0 * (0.85 + Math.random() * 0.3) * (i === n - 1 ? 0.8 : 1);
@@ -1402,6 +1407,11 @@ registerProcessor('engine', Moteur);`;
     if (M.car.engine === 'rex') return roarFx(t, d, 1);
     if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else if (skier()) { gale(t, d, 1.9); gale(t + 0.12, d, 1.3); osc('sine', 60, t, 0.5, 0.5, d); } else take('sonic', t, NITRO * 1.1, d); if (M.car.engine === 'steam') whistle(t, d, 1.1, 0.09, 440);
   }
+  function boosterFx(t, d) { // a boost strip of the road: two big soft wheels that grab the car and throw it on, a whir that climbs and lets go
+    const w = nz(t, 0.9, 0.5, d, 'bandpass', 420, 0.9, nbuf, 0.16); w && (w.frequency.exponentialRampToValueAtTime(1900, t + 0.32), w.frequency.exponentialRampToValueAtTime(700, t + 0.9));
+    const o = osc('triangle', 95, t, 0.6, 0.16, filt('lowpass', 900, 0.7, d)); o && (o.frequency.exponentialRampToValueAtTime(330, t + 0.28), o.frequency.exponentialRampToValueAtTime(210, t + 0.6));
+    const b = osc('sine', 92, t, 0.16, 0.3, d); b && b.frequency.exponentialRampToValueAtTime(48, t + 0.15);
+  }
   const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
   function backfire(spool = 1, t = AC.currentTime, d = V.motorFam) { nz(t, 0.25, 0.04 * spool, d, 'bandpass', 1400, 1.5); for (let i = 0; i < 3; i++) pop(t + 0.08 + Math.random() * 0.4, d, 0.12); } // lift off the throttle at high rpm
@@ -1430,10 +1440,10 @@ registerProcessor('engine', Moteur);`;
       // engine (under the music): timbre of its architecture, brighter and rougher under load, dark when lifting off; contact breaker, turbo, gears, backfires
       if (c.boost > 0) v.nitT = t; const spent = t - (v.nitT ?? -9) < 2; // the end of the nitro has its own sound (flameOut): no blow-off valve in the two seconds after it
       const P = MOTOR[CARD.engine] || MOTOR.l6; if (P.hoof) sleep(v, 1);
-      const push = racing && c.boost > 0; k(v.nit.gain, push && (!P.hoof || P.chuff || P.mag) ? NITRO * 0.4 : 0, 0.08); // nitro, each player's own: burst of gas or sonic boom, turbine, then the jet moving away
-      if (push && !v.push) { if (c.punch > 0) megaFx(t, v.blow); else if (!(t - v.nitEnd < 0.3)) boostFx(t, v.blow); v.nitOn = t; } // a hop over a bump cuts the thrust for a moment: neither an end nor a new start
-      if (!push && v.push) { v.nitEnd = t; if (racing && !c.air && !P.hoof && t - v.nitOn > 0.2) take('flameOut', t, NITRO, v.blow); }
-      v.push = push;
+      const push = racing && c.boost > 0, lent = c.shot > 0; k(v.nit.gain, push && !lent && (!P.hoof || P.chuff || P.mag) ? NITRO * 0.4 : 0, 0.08); // nitro, each player's own: burst of gas or sonic boom, turbine, then the jet moving away
+      if (push && !v.push) { if (lent) { if (!P.ski) boosterFx(t, v.blow); } else if (c.punch > 0) megaFx(t, v.blow); else if (!(t - v.nitEnd < 0.3)) boostFx(t, v.blow); v.nitOn = t; } // a hop over a bump cuts the thrust for a moment: neither an end nor a new start
+      if (!push && v.push) { v.nitEnd = t; if (racing && !c.air && !P.hoof && !v.lent && t - v.nitOn > 0.2) take('flameOut', t, NITRO, v.blow); }
+      v.push = push; v.lent = lent; // lent: pushed by a strip of the road, not by his own gas
       if ((j.up || j.down) && !P.hoof && !P.hull) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
       if (P.rex) { const G = c.ground || SEC; if (racing && !c.air && j.sp > 0.8) strides(v, dt, t, j.sp, push, clamp(G.rollAmt / 0.35, 0, 1), 0.34 + 0.12 * load, v.motorFam);
         v.voice = (v.voice ?? 0.8) - dt; if (j.hit > 8 || j.bump > 6) { if (v.voice < 5) { growl(t, v.motorFam, 1, 0.5, 70, 1.3); v.voice = 6; } } else if (v.voice < 0 && !push && (!racing || rpm > 0.88)) { growl(t, v.motorFam, racing ? 0.6 : 0.8, racing ? 0.7 : 1.3); v.voice = racing ? 5 + Math.random() * 5 : 2 + Math.random() * 2; } } // he growls on the grid, when he is hurt, and now and then at full speed
@@ -1527,7 +1537,7 @@ registerProcessor('engine', Moteur);`;
       if (!o || still) { k(v.g.gain, 0, 0.15); k(v.wh.gain, 0, 0.15); sleep(v, 1); continue; }
       const P = o.lorry ? TRUCK : MOTOR[CARD.engine] || MOTOR.l6, d = Math.max(3, o.dist), dop = clamp(343 / (343 - clamp(o.vr, -150, 150)), 0.7, 1.5), a = 1 - Math.exp(-dt / 0.12);
       v.dop = v.dop ? v.dop + (dop - v.dop) * a : dop; v.oc = (v.oc || 0) + ((o.occ || 0) * (0.4 + 0.6 * (ACOUSTICS[M.id] || ACOUSTICS.attempt).intoWall) - (v.oc || 0)) * (1 - Math.exp(-dt / 0.25)); // Doppler and occlusion smoothed (the closing speed jumps from one frame to the next); on open ground, nothing really masks
-      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (P.rex && !o.lorry) { if (racing && d < 60) { if (o.rpm > CARD.idle * 1.05) strides(v, dt, t, o.sp || 30, 0, 0.5, 7, v.lp); if (d < 30 && (v.voice = (v.voice ?? 4) - dt) < 0) { growl(t, v.lp, 9, 0.9, 52, 1.3); v.voice = 9 + Math.random() * 12; } } } else if (hoof && racing && d < 60 && P.chuff) chuffs(v, dt, t, o.sp || 30, 0.6, 0.6 * (CARD.chuff ?? 1), v.lp); else if (hoof && !P.own && racing && d < 60) { if (o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 9, v.lp); if (d < 30 && (v.voice = (v.voice ?? 6) - dt) < 0) { whinny(t, v.lp, 10); v.voice = 12 + Math.random() * 16; } } // 9: these voices are turned down with the distance, like an engine
+      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (P.rex && !o.lorry) { if (racing && d < 60) { if (d < 30 && o.rpm > CARD.idle * 1.05) strides(v, dt, t, o.sp || 30, 0, 0.5, 7, v.lp); if (d < 30 && (v.voice = (v.voice ?? 4) - dt) < 0) { growl(t, v.lp, 9, 0.9, 52, 1.3); v.voice = 9 + Math.random() * 12; } } } else if (hoof && racing && d < 60 && P.chuff) chuffs(v, dt, t, o.sp || 30, 0.6, 0.6 * (CARD.chuff ?? 1), v.lp); else if (hoof && !P.own && racing && d < 60) { if (o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 9, v.lp); if (d < 30 && (v.voice = (v.voice ?? 6) - dt) < 0) { whinny(t, v.lp, 10); v.voice = 12 + Math.random() * 16; } } // 9: these voices are turned down with the distance, like an engine
       sleep(v, hoof || (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), (o.lorry ? o.rpm : tuned(P, o.rpm / CARD.red) * CARD.red) * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
       k(v.g.gain, (o.lorry ? 0.2 : 0.18) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);

@@ -1180,7 +1180,8 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   let spike = null, spikeT = 0; // spike = { s: text, c: colour, T: time left on screen }; spikeT: delay before the next one
   const VOICE = [[110, 7], [160, 10], [240, 8]]; // radio voice of each rival (SOUND.radio): pitch in Hz and syllables per second — low and calm, nervous, young
   const said = new Set(); // lines already said in this race (data/taunts.js: the extra ones, per character, per event and per map; a line comes back only once its list is exhausted)
-  const peakAt = (c, ev, E) => { if (c.k < 0 || c.k > 2 || spikeT > 0) return; const p = TAUNTS.pickLine(E || [...SPIKES[c.k][ev], ...TAUNTS.rival[c.k][ev]], said), l = typeof p === 'string' ? p : p[0]; spike = { n: OPP[c.k][0], s: l, c: OPP[c.k][1], T: 3 }; spikeT = 7; SOUND.radio(Math.min(10, Math.ceil(l.split(' ').length * 1.6)), ...VOICE[c.k]); };
+  const peakAt = (c, ev, E) => { if (c.k < 0 || c.k > 2 || spikeT > 0) return; const p = TAUNTS.pickLine(E || TAUNTS.lines(M.id, ev, [...SPIKES[c.k][ev], ...TAUNTS.rival[c.k][ev]]), said), l = typeof p === 'string' ? p : p[0]; spike = { n: OPP[c.k][0], s: l, c: OPP[c.k][1], T: 3 }; spikeT = 7; SOUND.radio(Math.min(10, Math.ceil(l.split(' ').length * 1.6)), ...VOICE[c.k]); };
+  const evtOf = ev => TAUNTS.lines(M.id, ev, TAUNTS.evt[ev]);
   const pickEvt = (E, p = 1) => { const r = race.cars.filter(c => c.k >= 0 && c.k < 3 && !c.out); if (r.length && Math.random() < p) peakAt(r[Math.random() * r.length | 0], '', E); }; // a player event: a random rival comments on it (p: chance)
   const J1 = ['J1', TH.hud.y], pierBuf = c => c.k >= 0 ? OPP[c.k] : J1, model = c => c.k >= 0 ? opps[c.k] : carG;
   // the human cars, one per player seat (vu.hu of the view at rank n: HUM[n]): model, body (roll), wheels, brake light, nitro flames and trails. A copy of carG has the same children in the same order: body, four wheels, two flameSet.
@@ -1804,7 +1805,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (T.slides && !finished) { // the freestyle: STYLE and its chain in the place of the drift score, then the trick under way, or the one just landed
       if (!gl) { panel(144, 6, 110, 41); txt('STYLE', 150, 11, 8, C); txt('x' + car.styM, 248, 11, 8, car.styM > 1 ? Y : '#e8e8e4', 'right'); txt(String(car.sty), 248, 25, 16, Y, 'right', 1); }
-      const now = car.fly && car.styO > 0, half = Math.round(Math.abs(car.tS) / Math.PI), what = [half && 'VRILLE ' + half * 180, car.tF > 0 && (car.tF > 1 ? car.tF + ' ' : '') + 'SALTO', car.tG > 0.2 && 'GRAB', car.tE > 0.2 && 'RAIL', !now && half & 1 && 'SWITCH'].filter(Boolean).join(' ');
+      const now = car.fly && car.styO > 0, half = Math.round(Math.abs(car.tS) / Math.PI), what = [half && 'VRILLE ' + half * 180, car.tF > 0 && (car.tF > 1 ? car.tF + ' ' : '') + 'SALTO', car.tG > 0.2 && 'GRAB', car.tE > 0.2 && 'RAIL', !now && half & 1 && 'SWITCH'].filter(Boolean).join(' ') || 'SAUT';
       if (now || car.styT < 1.6 && car.styW) tag(what + ' +' + (now ? car.styO + (car.styM > 1 ? '  x' + car.styM : '') : car.styW), cx, warn ? 118 : 66, now ? '#e8e8e4' : Y); }
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); if (TH.hud.gears) { txt(manu ? rpm > 0.92 && blink ? 'SHIFT' : 'MANU' : 'SOUFFLE', 12, HH - 73, 8, manu && rpm > 0.92 ? RD : C); txt(TH.hud.gears[vu.gear], 138, HH - 73, 8, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } /* th.hud.gears: a name for each gear (the gaits of a team), and no engine speed */ else if (KIT.mark) { txt('GLISSE', 12, HH - 73, 8, C); KIT.mark(hg, 138, HH - 75); } /* th.hud.mark: one gear and no engine, a drawing in their place */ else { txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(vu.gear + 1), 138, HH - 75, 16, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
@@ -1848,7 +1849,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (let i = 0; i < 10; i++) R(hg, fro && i === Math.min(n, 9) ? '#ffffff' : i >= n ? '#30303c' : punch || i < mg ? PINK : car.boost > 0 ? C : full ? '#ffffff' : fro ? '#fff2a0' : Y, HW - 120 + i * 11, HH - 17 - (fro && i === Math.min(n, 9)), 9, 7 + 2 * (fro && i === Math.min(n, 9)));
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
-    if (M.notices && state === 'race' && !finished) for (const [a, b, s] of M.notices) { const m = car.idx * T.len / N; if (m >= a && m < b) tag(s, cx, 28, Y); }
     if (car.fall > 0 && !finished) tag('PAS ASSEZ VITE', cx, 28, HU.r);
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
     const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
@@ -2069,15 +2069,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (vu && ln < race.laps) vu.result = { n: ln, t: lt, pos: c.pos, of: alive().length, T: 5, b: summary(vu) };
     }
     if (state === 'race' && race && VIEWS.length === 1 && !demo && !online() && !car.ending && !car.out) for (const c of race.cars) { // rival call-outs: an overtake in either direction
-      const d = c.dist - car.dist; if (c === car || c.ending || c.out) continue; if (Math.abs(d) < 10) { if ((c.pro = (c.pro || 0) + dt) > 4) { c.pro = -30; peakAt(c, '', TAUNTS.evt.squeezed); } } else if (c.pro > 0) c.pro = 0; // stuck to the player for more than 4 s: once, then 30 s of respite
+      const d = c.dist - car.dist; if (c === car || c.ending || c.out) continue; if (Math.abs(d) < 10) { if ((c.pro = (c.pro || 0) + dt) > 4) { c.pro = -30; peakAt(c, '', evtOf('squeezed')); } } else if (c.pro > 0) c.pro = 0; // stuck to the player for more than 4 s: once, then 30 s of respite
       if (Math.abs(d) < 3) continue; const dev = d > 0; if (c.dev !== undefined && dev !== c.dev) peakAt(c, dev ? 'pass' : 'double'); c.dev = dev; }
     if (state === 'race' && race && VIEWS.length === 1 && !demo && !online() && !car.ending && !car.out) { // the player's other events, already known to the engine: wall, contact, nitro, line crossing, dirt
-      if (car.nWall > (car.nwv | 0)) { car.nwv = car.nWall; pickEvt(TAUNTS.evt.impact, 0.6); }
-      if (car.bump > 2) { if (!car.bmp) pickEvt(TAUNTS.evt.bump); car.bmp = 1; } else car.bmp = 0;
-      if (car.boost > 0) { if (!car.nit_) pickEvt(TAUNTS.evt.nitro, 0.35); car.nit_ = 1; } else car.nit_ = 0;
-      if (car.lap !== car.lapV) { const n = alive().length, ev = car.lap === race.laps ? (car.pos === 1 ? 'lastLapLeading' : car.pos === n ? 'lastLapTrailing' : 'lastLap') : car.pos === 1 ? 'leading' : car.pos === n ? 'trailing' : 'spot'; if (car.lapV) pickEvt(ev === 'spot' ? TAUNTS.mapDef[M.id] : TAUNTS.evt[ev]); car.lapV = car.lap; }
+      if (car.nWall > (car.nwv | 0)) { car.nwv = car.nWall; pickEvt(evtOf('impact'), 0.6); }
+      if (car.bump > 2) { if (!car.bmp) pickEvt(evtOf('bump')); car.bmp = 1; } else car.bmp = 0;
+      if (car.boost > 0) { if (!car.nit_) pickEvt(evtOf('nitro'), 0.35); car.nit_ = 1; } else car.nit_ = 0;
+      if (car.lap !== car.lapV) { const n = alive().length, ev = car.lap === race.laps ? (car.pos === 1 ? 'lastLapLeading' : car.pos === n ? 'lastLapTrailing' : 'lastLap') : car.pos === 1 ? 'leading' : car.pos === n ? 'trailing' : 'spot'; if (car.lapV) pickEvt(ev === 'spot' ? TAUNTS.mapDef[M.id] : evtOf(ev)); car.lapV = car.lap; }
       if (race.t > 20 && !said.has('spot') && said.add('spot')) pickEvt(TAUNTS.mapDef[M.id]); // a scenery line around 20 s
-      if (!said.has('dirty') && dirtyDe(carG).n > 0.6 && said.add('dirty')) pickEvt(TAUNTS.evt.dirty); }
+      if (!said.has('dirty') && dirtyDe(carG).n > 0.6 && said.add('dirty')) pickEvt(evtOf('dirty'));
+      if (TAUNTS.own[M.id]) for (const [at, line] of TAUNTS.own[M.id].zones || []) { const m = car.idx / N * T.len, d = (M.mile ? M.mile(m) : m) - at; if (d > 0 && d < 200 && spikeT <= 0 && !said.has(line) && said.add(line)) pickEvt([line]); } } // a line for the place, once a race
     if (state === 'race' && mode === 'solo') {
       const sp = ses.saves(car, carY); if (sp) J.splitMsg = { ...sp, T: 2.5 };
     }
