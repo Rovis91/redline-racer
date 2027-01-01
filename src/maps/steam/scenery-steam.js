@@ -38,9 +38,9 @@
       { const p = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), h.mat('paint', { c: 0x68784e })); p.rotation.x = -Math.PI / 2; p.position.y = WATER - 8; h.scene.add(p); }
 
       // ---------- road, rails: three tracks set flush in the road ----------
-      const flat = { ...DS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, paving = h.mat('pavingSteam', flat), ballast = h.mat('ballastSteam', flat);
-      const wide = (a, b, m, vLen) => h.ribbon(a, (b - a + N) % N || N, s => -s.a, 0.01, s => s.a, 0.01, m, vLen), paved = [WORKS.station, WORKS.bridge, [2830, 3055], [3860, 4440], WORKS.hall].map(z => z.map(at)); // the ballast is drawn for the width of the lane, the setts for a third of it
-      { let last = 0; for (const [a, b] of paved) { wide(last, a, ballast, 24); for (const k of [-1, -1 / 3, 1 / 3]) h.ribbon(a, (b - a + N) % N, s => k * s.a, 0.01, s => (k + 2 / 3) * s.a, 0.01, paving, 8); last = b; } wide(last, N, ballast, 24); }
+      const flat = { ...DS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, paving = h.mat('pavingSteam', flat), ballast = h.mat('ballastSteam', { ...flat, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const paved = [WORKS.station, WORKS.bridge, [2830, 3055], [3860, 4440], WORKS.hall].map(z => z.map(at)); // the ballast is drawn for the width of the lane, the setts for a third of it
+      h.ribbon(0, N, s => -s.a, 0.01, s => s.a, 0.01, ballast, 24); for (const [a, b] of paved) for (const k of [-1, -1 / 3, 1 / 3]) h.ribbon(a, (b - a + N) % N, s => k * s.a, 0.01, s => (k + 2 / 3) * s.a, 0.01, paving, 8, 16); // ballast all along, the setts lie over it and thin out at their ends
       { const wood = h.mat('sleeperSteam', { ...DS, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); let last = 0; for (const [a, b] of [...paved, [N, N]]) { for (const c of [-5.5, 0, 5.5]) h.ribbon(last, a - last, c - 1.25, 0.018, c + 1.25, 0.018, wood, 8); last = b; } }
       { const steel = h.mat('railSteam', { ...DS, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); for (const c of [-5.5, 0, 5.5]) for (const e of [-0.62, 0.62]) h.ribbon(0, N, c + e - 0.12, 0.025, c + e + 0.12, 0.025, steel, 8); }
 

@@ -1,7 +1,7 @@
 // Everything one can name in the villa of "roomba", sculpted by tools/blender/roomba.py (ROOMBA_MODELS, in shapes-roomba-blender.js) and put together here: a sofa from its seats, a planter from its tufts, a lamp from its rod and its shade.
 // w, h, d = the envelope the plan reserves (plan-roomba.js): the model is stretched to it. ROOMBA.sculpt also gives the scenery the loose pieces (toys, skittles, stairs).
 (function () {
-  const { K, C, TILE } = ROOMBA, PI = Math.PI, HUNG = /^(globe|rod|rose|shade|sconce|frame|round|wave|clock|mirrorBall)/, LIFT = 6; // HUNG: drawn LIFT metres up in Blender, clear of the shadow of the floor
+  const { K, C, TILE } = ROOMBA, PI = Math.PI, HUNG = /^(globe|rod|rose|shade|sconce|frame|round|wave|clock|mirrorBall|headboard|beads|macrame|towels)/, LIFT = 6; // HUNG: drawn LIFT metres up in Blender, clear of the shadow of the floor
   // draw(add) places models: add(name, x, y, z, { rx, ry, rz, s: number or [x, y, z], c1: colour that replaces the zone "#c1" }). k = metres of the game per metre of the model
   const sculpt = (draw, k = K) => {
     const acc = {}, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), N3 = new THREE.Matrix3(), col = new THREE.Color();
@@ -31,7 +31,11 @@
     islandRoomba: (...a) => fit('island', 2.15, 0.9, 0.93)(...a), onIslandRoomba: () => one('onIsland'), counterRoomba: (w, h, d, mode = 'sink') => one(mode === 'hob' ? 'counterHob' : 'counterSink'), fridgeRoomba: (...a) => fit('fridge', 0.9, 2, 0.75)(...a),
     wardrobeRoomba: (w = 1.3, h = 2, d = 0.55, n = 2, c = C.cream) => n > 2 ? fit('wardrobe16', 1.6, 1.9, 0.55)(w, h, d, c) : fit('wardrobe13', 1.3, 2, 0.55)(w, h, d, c), deskRoomba: (...a) => fit('desk', 2, 0.76, 1)(...a), shelvesRoomba: (w = 3.4) => one(w > 2 ? 'shelves34' : 'shelves85'), washerRoomba: (...a) => fit('washer', 1.5, 0.92, 0.9)(...a), toiletRoomba: (...a) => fit('toilet', 0.65, 0.82, 0.68)(...a),
     // ---------- upper floor ----------
-    bedRoomba: (...a) => fit('bed', 2.55, 0.42, 2.55)(...a), nightstandRoomba: (...a) => fit('nightstand', 0.65, 0.5, 0.65)(...a), armchairRoomba: (...a) => fit('armchair', 0.8, 0.9, 0.8)(...a), bathRoomba: (...a) => fit('bath', 2.55, 0.6, 0.82)(...a), vanityRoomba: (...a) => fit('vanity', 0.72, 0.8, 0.65)(...a), billiardRoomba: (...a) => fit('billiard', 2.1, 0.8, 1.15)(...a), hifiRoomba: (...a) => fit('hifi', 1.95, 0.9, 0.65)(...a), barRoomba: (...a) => fit('bar', 1.25, 0.9, 0.6)(...a), benchRoomba: (...a) => fit('bench', 2.6, 0.37, 1.3)(...a),
+    bedRoomba: (...a) => fit('bed', 2.55, 0.42, 2.55)(...a), nightstandRoomba: (...a) => fit('nightstand', 0.65, 0.5, 0.65)(...a), armchairRoomba: (...a) => fit('armchair', 0.8, 0.9, 0.8)(...a), billiardRoomba: (...a) => fit('billiard', 2.1, 0.8, 1.15)(...a), hifiRoomba: (...a) => fit('hifi', 1.95, 0.9, 0.65)(...a), barRoomba: (...a) => fit('bar', 1.25, 0.9, 0.6)(...a), benchRoomba: (...a) => fit('bench', 2.6, 0.37, 1.3)(...a),
+    dresserRoomba: () => one('dresser'), ballChairRoomba: () => one('ballChair', { c1: C.orange }), tvRoomba: () => one('tv'), arcLampRoomba: () => one('arcLamp'), headboardRoomba: () => one('headboard'),
+    tubRoomba: (...a) => fit('tub', 1.9, 0.81, 1.9)(...a), showerRoomba: (...a) => fit('shower', 1, 2.2, 1)(...a), basinsRoomba: () => one('basins'), hamperRoomba: (...a) => fit('hamper', 0.5, 0.6, 0.5)(...a), towelsRoomba: () => one('towels'), beadsRoomba: () => one('beads'),
+    fireplaceRoomba: (...a) => fit('fireplace', 1.4, 2.64, 1.4)(...a), pianoRoomba: () => one('piano'), macrameRoomba: () => one('macrame'), rugRoomba: (w = 2, d = 2, c1 = C.orange) => one('rug', { s: [w / 2, 1, d / 2], c1 }),
+    jukeboxRoomba: () => one('jukebox'), catTreeRoomba: () => one('catTree'), catBasketRoomba: () => one('catBasket'),
     // ---------- lamps, pictures, curtains ----------
     // hung l metres under the ceiling, their origin
     globeRoomba: (l = 0.9, r = 0.16) => sculpt(add => { rod(add, 0, l, r); add('globe', 0, -l, 0, { s: r / 0.16 }); }),

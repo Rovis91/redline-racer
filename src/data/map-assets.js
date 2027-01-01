@@ -247,6 +247,7 @@
         "src/maps/autoroute/scenery-autoroute-pont.js",
         "src/maps/autoroute/scenery-autoroute-trou.js",
         "src/maps/autoroute/scenery-autoroute-metro.js",
+        "src/maps/autoroute/scenery-autoroute-zombies.js",
         "src/maps/autoroute/scenery-autoroute-vie.js"
       ],
       "egee": [
@@ -302,6 +303,7 @@
         "src/maps/roomba/plan-roomba.js",
         "src/maps/roomba/cat-roomba.js",
         "src/maps/roomba/scenery-roomba-life.js",
+        "src/maps/roomba/scenery-roomba-garden.js",
         "src/maps/roomba/scenery-roomba.js"
       ],
       "london": [

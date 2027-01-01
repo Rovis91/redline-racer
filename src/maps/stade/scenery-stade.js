@@ -78,6 +78,9 @@
       for (let k = 0; k < 6; k++) lights.push([CX - 20 + k * 5.4, 12, CZ, 0, 2, 4.5]);
       for (const x of [13, 24.6, 44.4, 56]) lights.push([CX + x, 4.6, CZ, 0, 2, 4]);
       const show = STADE.show({ h, MAT, many, ads, hAt: g.hAt, hsh, insideArea, CX, CZ, wide: WIDE }); lights.push(...show.flames); if (window.SOUND) SOUND.spots(h.M.id, [{ along: lights, hit: 'flame', every: [2, 4], r: 70, vol: 1 }]); // the flames of the field
+      // a ring of fire across each flight, where the car is at its highest: as wide as the road at that height, its foot in the earth, so that one always goes through it and never into it
+      const rings = M.jumps.map(([p]) => { const i = (pt(h, p) + 17) % N, s = S[i], w = s.w + 0.6, R = w * 1.08, y = s.y + 3 + Math.sqrt(R * R - w * w), ry = h.across(s), hoop = new THREE.Mesh(new THREE.TorusGeometry(R, 0.42, 6, 44), h.mat('paint', { c: 0x4a3230 })); hoop.position.set(s.x, y, s.z); hoop.rotation.y = ry; h.scene.add(hoop);
+        h.emis(i, s.x, s.y + 6, s.z, 0xff7a20, 40, 0.8); const n = Math.round(R * 4.2); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, d = Math.cos(a) * R, v = y + Math.sin(a) * R; if (v > s.y - 0.3) lights.push([s.x - s.tz * d, v - 0.5, s.z + s.tx * d, ry, 1.7 + R * 0.06, 2.8 + R * 0.12, 0, 1 + M.jumps.findIndex(j => j[0] === p)]); } return { s, t: 0, side: 0 }; });
       const gf = new THREE.PlaneGeometry(1, 1); gf.translate(0, 0.5, 0);
       const mf = new THREE.InstancedMesh(gf, h.mat('flame', AD), lights.length), o3 = new THREE.Object3D(); mf.frustumCulled = false; mf.userData.dyn = 1; h.scene.add(mf);
       // two laser fans under the cube, four chase beams sweeping the track, and camera flashes in the stands
@@ -106,7 +109,7 @@
           boxMesh(h, steelMat, 0.1, HT - y - 8, 0.1, x, (HT + y + 8) / 2, z); } }
       // the pit (the ramp that has a pit): mud at the bottom and on its edges, crushed cars behind its guardrails, monster truck parked at the edge on the area side
       { const [p, , , F] = M.jumps.find(s => s[3]), i0 = pt(h, p), nf = Math.round(F / 2), mud = h.mat('mud', { gloss: 0.5, rep: [4, 0.8], polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        h.ribbon((i0 + 1) % N, nf - 1, s => -s.w - 4, 0.04, s => s.w + 4, 0.04, mud, 6);
+        h.ribbon((i0 + 1) % N, nf - 1, s => -s.w - 4, 0.04, s => s.w + 4, 0.04, mud, 6, 6);
         for (let k = 0; k < 8; k++) { const s = S[(i0 + 2 + Math.round(k * (nf - 6) / 7)) % N], sd = k & 1 ? 1 : -1, [x, z] = edgePt(s, sd, s.w + 2.6 + (k % 3) * 0.6); many('wreckStade', [k & 1, rusts[k % rusts.length]], [[x, s.y + 0.02 + (k % 4 === 0 ? 0.3 : 0), z, h.across(s) + Math.PI / 2 + (rnd() - 0.5) * 0.8]]); }
         const s = S[i0], sd = Math.hypot(...edgePt(s, 1, 1).map((v, j) => v - [CX, CZ][j])) < Math.hypot(...edgePt(s, -1, 1).map((v, j) => v - [CX, CZ][j])) ? 1 : -1, [x, z] = edgePt(s, sd, s.w + 9);
         many('showTruckStade', ['mtPick', {}], [[x, g.hAt(x, z), z, h.across(s) + Math.PI / 2 + 0.5]]); }
@@ -144,6 +147,8 @@
             for (let k = 0; k < NE; k++) { pe[k * 3] = car.x + car.vx * 0.8 + (Math.random() - 0.5) * 14; pe[k * 3 + 1] = HT - 8 - Math.random() * 3; pe[k * 3 + 2] = car.z + car.vz * 0.8 + (Math.random() - 0.5) * 14;
               ve[k * 3] = (Math.random() - 0.5) * 3; ve[k * 3 + 1] = -Math.random() * 4; ve[k * 3 + 2] = (Math.random() - 0.5) * 3; } }
           if (car.air) vol = Math.max(vol, car.airT); else { if (vol > 0.6) { replays = now + 4000; crowdRig.lifts(car, 'jump', 30); } vol = 0; started = false; }
+          // a ring of fire: it roars as one flies through
+          for (const r of rings) { const u = (car.x - r.s.x) * r.s.tx + (car.z - r.s.z) * r.s.tz, side = Math.abs(u) < 12 && Math.hypot(car.x - r.s.x, car.z - r.s.z) < 30 ? Math.sign(u) : 0; if (car.air && r.side < 0 && side > 0) { r.t = now + 900; crowdRig.lifts(car, 'fire', 30); if (window.SOUND) SOUND.brief('flame', r.s, 2, 90); } r.side = side; }
           // the fire arch: passing under it (the shortcut through the area) makes it spit its six flames and the hall stand up
           const zR = car.z - CZ; if (zA !== null && Math.sign(zR) !== Math.sign(zA) && car.x > CX - 23 && car.x < CX + 10 && car.y < 8) { feuT = now + 1600; crowdRig.lifts(car, 'fire', 30); } zA = zR;
         }
@@ -156,7 +161,7 @@
         crowdRig(dt, now, car); // the crowd moves: arms raised at times, and the ola
         screenG.map.offset.y = now < replays ? Math.floor(now / 200) % 2 * 0.5 : Math.floor(now / 2500) % 2 * 0.5; // after a jump, "QUEL SAUT !" flashes
         // the flames flicker, and each flamethrower spits a big blast every 3 s, in turn
-        lights.forEach(([x, y, z, r, w, ht, lean], k) => { const strike = now < feuT && k >= iArch && k < iArch + 6 ? 2.6 + 0.6 * Math.sin(now * 0.03 + k) : (now * 0.001 + k * 0.37) % 3.2 < 0.45 ? 1.9 : 1, f = 0.75 + 0.25 * Math.sin(now * 0.021 + k * 1.7) * Math.sin(now * 0.013 + k);
+        lights.forEach(([x, y, z, r, w, ht, lean, ring], k) => { const strike = ring ? (now < rings[ring - 1].t ? 1.8 : 1) : now < feuT && k >= iArch && k < iArch + 6 ? 2.6 + 0.6 * Math.sin(now * 0.03 + k) : (now * 0.001 + k * 0.37) % 3.2 < 0.45 ? 1.9 : 1, f = 0.75 + 0.25 * Math.sin(now * 0.021 + k * 1.7) * Math.sin(now * 0.013 + k);
           o3.position.set(x, y, z); o3.rotation.set(0, r || (car ? Math.atan2(car.x - x, car.z - z) : 0), lean ? 0.9 : 0); o3.scale.set(w * (0.85 + 0.15 * f), ht * f * strike, 1); o3.updateMatrix(); mf.setMatrixAt(k, o3.matrix); });
         mf.instanceMatrix.needsUpdate = true;
         lasers.forEach((m, k) => m.rotation.set(Math.sin(now * 0.0007 + k * 2) * 0.5, now * 0.0004 * (k ? -1 : 1) + k * 1.57, 0));

@@ -386,7 +386,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const skyAfter = AF && new THREE.Mesh(sky.geometry, new THREE.MeshBasicMaterial({ map: mat('skyDef', { emis: 1, side: THREE.BackSide, fog: false }, AF.sky, 0).map, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false })); if (AF) { skyAfter.scale.setScalar(0.99); skyAfter.renderOrder = -1; sky.add(skyAfter); }
   const afterLight = car => { if (!AF) return 0; const m = car.idx > T.seam ? 0 : car.idx * T.len / N, f = clamp((m - AF.from) / (AF.to - AF.from), 0, 1), k = f * f * (3 - 2 * f), w = AF.warm ? clamp((m - AF.warm.from) / (AF.warm.to - AF.warm.from), 0, 1) : 0; for (const [c, a, b, warm] of LIT) { c.copy(a); if (w) c.lerp(warm, w); c.lerp(b, k); } if (AF.dust && POUS) POUS.d.material.uniforms.col.value.setRGB(lerp(TH.dust[0], AF.dust[0], k), lerp(TH.dust[1], AF.dust[1], k), lerp(TH.dust[2], AF.dust[2], k));
     sun.intensity = Math.PI * lerp(TH.sun[1], AF.sun[1], k); skyAfter.visible = k > 0; skyAfter.material.opacity = k; sunDisc.material.opacity = 1 - k; return k; };
-  let FARL = null; // th.farLights: the lights beyond the pool, laid once and for all on a top-down image (see there)
+  let FARL = null; // the lights beyond the pool, laid once and for all on a top-down image (see there)
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
    
@@ -435,9 +435,10 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     }
     vec3 luPhare(vec3 n, vec3 o, vec3 hd, vec3 c, float retro, int i0) { // a headlight beam on the pixel: wide, horizontal cut-off (dipped beam); retro: share returned by reflectors and signs, even above the cut-off; i0: first shadow box that cuts it
       vec3 hv = vLw - o; float f = dot(hv, hd);
-      if (f <= .5) return vec3(0.);
+      if (f <= 0.) return vec3(0.);
       vec3 hr = normalize(vec3(-hd.z, 0., hd.x));
-      float m = smoothstep(1.3, .6, abs(dot(hv, hr)) / f) / (1. + f * f * .0006), lo = m * smoothstep(.3, .02, dot(hv, cross(hr, hd)) / f) * smoothstep(75., 25., f) * luOmbre(vLw, -hv, i0); // softened cutoff: a road going uphill no longer makes a hard line
+      float m = smoothstep(1.4, .3, abs(dot(hv, hr)) / (f + 5.)) * smoothstep(0., 6., f) / (1. + f * f * .0003), lo = m * // wide from the bumper on, with no edge: a sharp cone read as ground being loaded ahead of the car
+        smoothstep(.3, .02, dot(hv, cross(hr, hd)) / f) * smoothstep(140., 40., f) * luOmbre(vLw, -hv, i0); // softened cutoff: a road going uphill no longer makes a hard line
       return c * (lo * (.45 + .55 * max(dot(n, -normalize(hv)), 0.)) + m * retro);
     }
     `;
@@ -561,8 +562,10 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   backdrop && await whoosh();
   // ---------- track geometry (heights relative to the road's altitude) ----------
-  function ribbon(i0, cnt, oa, ya, ob, yb, mat, vLen = 8) { // oa, ya, ob, yb: constants, or functions of the sample (variable width and height)
-    const pos = [], uv = [], idx = [], f = (o, s) => typeof o === 'function' ? o(s) : o;
+  // fade: a ground laid over another one crumbles at its two ends over so many metres, or [start, end], in half-metre squares that thin out: without it, the surface of the road changes along a straight line
+  function ribbon(i0, cnt, oa, ya, ob, yb, mat, vLen = 8, fade = 0) { // oa, ya, ob, yb: constants, or functions of the sample (variable width and height)
+    const pos = [], uv = [], idx = [], f = (o, s) => typeof o === 'function' ? o(s) : o, [fa, fb] = fade.length ? fade : [fade, fade], hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const share = k => Math.min(fa ? k * 2 / fa : 1, fb ? (cnt - k) * 2 / fb : 1); // share of the squares laid at k samples from the start
     if (REAL) { // on the real surface: a facet every 2.5 m across where the section is curved; cut where the offset jumps (the seam of a closed section)
       let m = 1; for (let k = 0; k <= cnt; k++) { const i = (i0 + k) % N; if (REAL[i].k) m = Math.max(m, Math.ceil(Math.abs(f(ob, S[i]) - f(oa, S[i])) / 2.5)); }
       for (let k = 0; k <= cnt; k++) { const i = (i0 + k) % N, s = S[i], q = S[(i + 1) % N], a = f(oa, s), b = f(ob, s);
@@ -570,8 +573,12 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     else for (let k = 0; k <= cnt; k++) {
       const s = S[(i0 + k) % N], nx = -s.tz, nz = s.tx;
       pos.push(s.x + nx * f(oa, s), s.y + f(ya, s), s.z + nz * f(oa, s), s.x + nx * f(ob, s), s.y + f(yb, s), s.z + nz * f(ob, s)); uv.push(0, k * 2 / vLen, 1, k * 2 / vLen);
-      if (k < cnt && (i0 + k) % N !== T.seam) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      if (k < cnt && (i0 + k) % N !== T.seam && share(k) >= 1 && share(k + 1) >= 1) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
+    if ((fa || fb) && !REAL) for (let k = 0; k < cnt; k++) { if (share(k) >= 1 && share(k + 1) >= 1 || (i0 + k) % N === T.seam) continue;
+      const a = k * 6, nw = Math.max(1, Math.round(Math.hypot(pos[a + 3] - pos[a], pos[a + 5] - pos[a + 2]) / 0.5)), put = (u, v) => { for (let c = 0; c < 3; c++) pos.push(lerp(lerp(pos[a + c], pos[a + 3 + c], u), lerp(pos[a + 6 + c], pos[a + 9 + c], u), v)); uv.push(u, (k + v) * 2 / vLen); };
+      for (let i = 0; i < 4; i++) for (let j = 0; j < nw; j++) { const l = k * 4 + i; if (0.55 * hash(l >> 2, j >> 2) + 0.45 * hash(l, j + 99) > share(k + i / 4)) continue; // patches of 2 m, frayed by the squares
+        const o = pos.length / 3; put(j / nw, i / 4); put((j + 1) / nw, i / 4); put(j / nw, (i + 1) / 4); put((j + 1) / nw, (i + 1) / 4); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
@@ -664,12 +671,13 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const LIGHTS = []; // the three gantry lights, one per countdown digit
   { // start line and gantry
     const s = S[0], g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = across(s); scene.add(g);
+    const half = T.fit ? s.a : WS, out = Math.max(roadEdge(s, 1), roadEdge(s, -1)); // a start wider than the road has its legs at the wall, not in the way; on an open field (more than 10 m further) they stay by the road
     const css = n => '#' + n.toString(16).padStart(6, '0'), acc = css(TH.startLine[0]), framework = css(TH.startLine[1]);
     pose(TH.startLine[3] || 'startLine', { // th.startLine[3]: other gantry shape, same zones (chapada: bamboo); without it, the steel gantry
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
       label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), ...Object.fromEntries([0, 1, 2].map(i => ['light' + i, LIGHTS[i] = mat('paint', { emis: 1, vertexColors: !!TH.startLine[4] })])), lampObj: mat('lampObj', { emis: 1 }),
-    }, g, [0, 0, 0], T.fit ? s.a : WS);
+    }, g, [0, 0, 0], TH.startLine[3] || out > half + 10 ? half : Math.max(half, out));
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)
@@ -824,10 +832,10 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
           D[o] = Math.max(D[o], l * clamp((r - d) / px + 0.5, 0, 1)); D[o + 1] = Math.max(D[o + 1], s.y + ht - y0); D[o + 2] = Math.min(D[o + 2], s.y - 3 - y0); } }
       INDOOR = new THREE.DataTexture(Uint16Array.from(D, THREE.DataUtils.toHalfFloat), w, h, THREE.RGBAFormat, THREE.HalfFloatType); INDOOR.minFilter = INDOOR.magFilter = THREE.LinearFilter; INDOOR.needsUpdate = true;
       LUX.uInT.value = INDOOR; LUX.uInB.value.set(x0, z0, 1 / (w * px), 1 / (h * px)); const dj = T.tun && TH.tun.day || 0; LUX.uInP.value.set(y0, 1, 1, 0.25 * TH.hemi[2] / (TH.hemi[2] + 0.5 * TH.sun[1]) * (1 - dj) + dj); } } // w: what a lit surface keeps indoors, a quarter of the sky light and no sun (th.tun.day: all of it)
-  // ---------- th.farLights: the pool only holds NL lights, a few bays of a place full of lamps: they were seen coming on one by one ahead of the car ----------
+  // ---------- far lights: the pool only holds NL lights, a few bays of a place full of lamps: they were seen coming on one by one ahead of the car, and the ground with them ----------
   // Every fixed light is laid once on a top-down image of the map (rgb = square root of what it gives the ground, a = height of that ground). The pool keeps the lights of a circle just ahead of the car; from its middle to its edge they fade out as the image fades in, pixel by pixel at the same distance.
   // shortcut: the image knows neither the direction of the light nor a broken lamp, one height per point; seen from beyond the pool it does not show
-  if (TH.farLights && BRIGHTS.length > NL) { const AHEAD = 8, SPAN = 6, slots = NL - 5 - (CARD.look.neon ? 3 : 0), GAIN = 4; // slots: what the cars and the bursts leave (see viewFrame, put)
+  const slots = NL - 5 - (CARD.look.neon ? 3 : 0); if (BRIGHTS.length > slots) { const AHEAD = 8, SPAN = 6, GAIN = 4; // slots: what the cars and the bursts leave (see viewFrame, put)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; for (const l of BRIGHTS) { const y = S[l.i].y; x0 = Math.min(x0, l.x - l.r); x1 = Math.max(x1, l.x + l.r); z0 = Math.min(z0, l.z - l.r); z1 = Math.max(z1, l.z + l.r); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const px = Math.max(1, (x1 - x0) / 1024, (z1 - z0) / 1024), w = Math.ceil((x1 - x0) / px) + 1, h = Math.ceil((z1 - z0) / px) + 1, range = Math.max(1, y1 - y0), F = new Float32Array(w * h * 3), D = new Uint8Array(w * h * 4), best = new Float32Array(w * h);
     for (const l of BRIGHTS) { const gy = S[l.i].y, up = Math.max(1, l.y - gy), cx = (l.x - x0) / px, cz = (l.z - z0) / px, R = l.r / px; // the same falloff as LU_F, on flat ground
@@ -2040,7 +2048,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (REAL) { if (vu.twC === c) vu.cth += (c.twist || 0) - vu.tw; vu.twC = c; vu.tw = c.twist || 0; } // the turn the road itself gives the car swings nothing
       if (state === 'title') vu.cth += dt * 0.22; else vu.cth += wrap(c.th - vu.cth) * Math.min(1, dt * 6); // in the menu, the camera orbits the car to show the map
       if ((vu.lookT -= dt) < 0) { const k = Math.exp(-dt * 5); vu.lookA *= k; vu.lookP *= k; } // mouse still for 2.5 s: the camera returns behind the car
-      vu.nit = clamp(vu.nit + (c.boost > 0 ? dt / 0.7 : -dt / 1.1), 0, 1); vu.mg += ((c.punch > 0 ? 1 : 0) - vu.mg) * Math.min(1, dt * (c.punch > 0 ? 9 : 3)); // nitro: 0.7 s to enter, 1.1 s to exit; the mega boost opens the view at once
+      vu.nit = clamp(vu.nit + (c.boost > 0 ? dt / 0.7 : -dt / 1.1), 0, 1); vu.mg += ((c.punch > 0 ? 1 : 0) - vu.mg) * Math.min(1, dt * (c.punch > 0 ? 9 : 3)); // nitro: 0.7 s to enter, 1.1 s to exit; the mega boost narrows the view at once
       vu.lm += ((sceneryTick && sceneryTick.indoor ? Math.max(zone(c.idx, 10), sceneryTick.indoor(c.idx)) : zone(c.idx, 10)) - vu.lm) * Math.min(1, dt * 8); // tick.indoor(i): 0..1, a hall or underground the scenery builds itself (area51) darkens, adapts the eye and sounds like a tunnel; without it, the engine tunnel alone // light: neon night ↔ interchange on red alarm, beating with the music
     }
     const { carY, lm } = J;
@@ -2116,11 +2124,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const ru = vu.ru += ((state === 'race' && !calm.matches && !(T.stunts && (T.real[car.idx].stunt || car.cast || car.shot > 0)) ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
     const hang = vu.hang = (vu.hang || 0) + ((car.hang && car.air ? 1 : 0) - (vu.hang || 0)) * Math.min(1, dt * 3); // above the lip of a half-pipe (M.lip): level, further, higher, looking down into it, eased over 0.3 s
-    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up - (M.camBack || 0) + 3 * hang; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
+    const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (narrowed field and vignette)
+    const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 0.9 * nitE + 1.1 * vu.mg + 3.2 * up - (M.camBack || 0) + 3 * hang; // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away; the nitro narrows the field, so it steps back: closer, the car left the frame at the bottom
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz) && !s.closed) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
-    const vib = () => Math.random() * 2 - 1, shake = M.steady ? 0 : 0.035 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
+    const vib = () => Math.random() * 2 - 1, shake = M.steady ? 0 : 0.035 * clamp((ru - 0.75) / 0.25, 0, 1) ** 2, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Only the top quarter of the speed effect vibrates: lower, the image trembled all lap long on fast maps. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
@@ -2139,8 +2148,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       cam.position.sub(tmp.set(car.x, carY, car.z)).applyQuaternion(vu.mq).add(at); cam.quaternion.premultiply(vu.mq);
       const fw = vu.fw = (vu.fw || 0) + ((car.fall > 0 ? 1 : 0) - (vu.fw || 0)) * Math.min(1, dt * 6); // a car that falls off a stunt (M.stunts) is watched from behind, upright, 12 m away
       if (fw > 0.01 && T.stunts && car.fallB) { const t = T.real[car.fallB].t, q0 = cam.quaternion.clone(); cam.position.lerp(tmp.set(at.x - t[0] * 12, at.y + 4, at.z - t[2] * 12), fw); cam.lookAt(at); cam.quaternion.slerp(q0, 1 - fw); } }
-    const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
-    cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide + 3 * nitE + 12 * vu.mg + 14 * vu.surge; // the wide angle of the speed effect: the tunnel effect
+    cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide - 12 * nitE - 16.5 * vu.mg + 14 * vu.surge; // the wide angle of the speed effect: the tunnel effect; the nitro narrows it, the mega boost even more
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); if (mv) cam.applyMatrix4(mv); cam.fov = photo[3] || 45; }
@@ -2203,7 +2211,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     LUX.uNO.value = no;
     // fixed fixtures: the nearest along the track (those ahead count double), faded at the end of the list so that none lights up all at once
-    if (!FARL && car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
+    if (car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
     if (FARL) { const s = S[car.idx], u = clamp(((car.x - s.x) * s.tx + (car.z - s.z) * s.tz) * N / T.len, 0, 1), a = S[(car.idx + FARL.ahead) % N], b = S[(car.idx + FARL.ahead + 1) % N], C = LUX.uFaC.value.set(lerp(a.x, b.x, u), lerp(a.z, b.z, u), lerp(FARL.R[car.idx], FARL.R[(car.idx + 1) % N], u));
       for (const l of BRIGHTS) { const k = clamp((0.95 - Math.hypot(l.x - C.x, l.z - C.y) / C.z) / 0.4, 0, 1); if (k > 0) put(l.x, l.y, l.z, l.c, l.r, k * k * (3 - 2 * k) * (l.tun && TH.alarm ? 0.5 + pulse : 1)); } }
     else { const LS = vu.brights, ns = NL - nl, dm = LS.length > ns ? LS[ns].d : 1e9;

@@ -63,7 +63,7 @@
       // the game draws the roadway at a constant ±W; the asphalt ends at ±s.a (M.wide): the roadway is laid again at the real width, as on givre. The walls stand at roadEdge(s, side): the shoulders (M.shoulder) differ from one side to the other
       h.ribbon(T.t1, N, s => -s.a, 0, s => s.a, 0, h.mat('roadway', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...DS }, ...h.TH.road), 32);
       // the dirt stretches: packed earth laid over the roadway from wall to wall; the same chainages as the 'terre' surf zones of the map block (pts 4-17 and 63-70 in maps.js): what is seen is what is driven
-      for (const [a, b] of DIRT) h.ribbon(idx(a), idx(b) - idx(a), s => -roadEdge(s, -1), 0, s => roadEdge(s, 1), 0, h.mat('pistePiliers', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...DS }), 16);
+      for (const [a, b] of DIRT) h.ribbon(idx(a), idx(b) - idx(a), s => -roadEdge(s, -1), 0, s => roadEdge(s, 1), 0, h.mat('pistePiliers', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...DS }), 16, 24);
       // the bridge: a steel box girder 3 m deep under the roadway, an open steel railing; the towers, cables and anchor blocks are in zone 3
       const b0 = idx(BRIDGE[0]), b1 = idx(BRIDGE[1]), girder = s => s.w + 0.4;
       h.ribbon(b0, b1 - b0, s => -girder(s), -3, girder, -3, MAT.steel, 4); for (const sd of [-1, 1]) { h.ribbon(b0, b1 - b0, s => sd * girder(s), 0.2, s => sd * girder(s), -3, MAT.steel, 4); h.guardM(sd, b0, b1 - b0, s => sd * s.w, 1.2, s => sd * s.w, 0, MAT.rail);

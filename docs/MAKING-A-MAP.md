@@ -23,7 +23,7 @@ The whole map with plain boxes at their final size, each with its name above it 
 - Corners can be read early. A blind one must be learnable.
 - Relief has a function: a climb prepares, a crest reveals.
 - Tune the gearbox so that the car is rarely at the limiter (`node tools/rpm.js <map>`).
-- Look at the limits of the road with `?hitbox`: the car must only stop against something it sees.
+- Look at the limits of the road with `?hitbox`: the car must only stop against something it sees. Where the scenery has nothing there, draw it on that very line: `limits` and `fence` in `src/render/scenery.js`.
 
 Until then the map is a draft: its entry goes in `DRAFTS` of `src/data/maps.js`, not in `MAPS`. It opens with `?map=<id>` only, and nobody else sees it.
 

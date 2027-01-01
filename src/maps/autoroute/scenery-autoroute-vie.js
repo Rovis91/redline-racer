@@ -1,7 +1,7 @@
 // "autoroute", life and atmosphere (V3): everything that moves, lights or sounds. Runs after the six zones and before the merge of the kit, and returns the map's tick.
 // What is set in the map's entry (src/data/maps.js): soft shadows, eye, haze, leaves, the wet lane; in src/audio/audio.js: the beds and events.
 // Rules kept here: one clock t that only advances with dt (pause freezes everything); one wind, from the west (the sun) to the east (the river), in gusts of 6 to 12 s; nothing flips like a switch (lights dip and recover on ramps);
-// nothing that moves stands where a car drives (but the pigeons, which fly off first), and nothing here collides: what is added stands above the lane, on a wreck, behind a wall or flat on the ground. No call to the shared randomness (h.rnd).
+// nothing that moves stands where a car drives (but the pigeons, which fly off first, and the zombies, who ask for it), and nothing here collides: what is added stands above the lane, on a wreck, behind a wall or flat on the ground. No call to the shared randomness (h.rnd).
 (window.AUTOROUTE = window.AUTOROUTE || {}).vie = ({ h, I, O, MAT, kit, HH, water, cityY, KM, SWAY, LAMPS, REEDS, set, slab, tuft, bush, tree, vine }) => {
   const { THREE, S, N, T, scene } = h, KIT = window.AUTOROUTE_KIT, { near, pigeons, shafts } = PLACERS, TICK = [], PI = Math.PI, ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, DS = { side: THREE.DoubleSide };
   let t = 0, gust = 0.5; TICK.push(dt => { t += dt; gust = 0.55 + 0.45 * Math.sin(t * 0.71) * Math.sin(t * 0.23 + 1); }); // gust: 0.1 (lull) to 1, shared by everything the wind moves
@@ -25,6 +25,8 @@
 
   // ---------- birds say nobody is here: the pigeons of Paris, perched on the dry parts of the lane, fly off as the car comes ----------
   { let k = 0; TICK.push(pigeons(h, [near(h, -194, 0), I.eauB + 75, near(h, 228, -150), near(h, 228, -150) + 80, I.bord - 60], () => HH(k++, 90))); }
+
+  TICK.push(window.AUTOROUTE.zombies({ h, I, KM }));
 
   // ---------- light in the air ----------
   // puffs(n, colour, opacity, life, size): a cloud of the engine's soft discs (h.softPuffs), stepped by the tick; rnd(a): -a/2 .. a/2

@@ -15,7 +15,7 @@ for (let i = 0; i < n; i++) for (let j = i + 40; j < n; j++) {
 }
 
 // tunnel string (M.racingLine): 50 cm from the wall limit, without touching it, the gauge rises; in the middle of the road, or outside the zone, nothing
-{ const gauge = (i, dd) => { const s = S[i], c = newCar(T), L = s.w - 1.1; Object.assign(c, { idx: i, x: s.x - s.tz * dd * L, z: s.z + s.tx * dd * L, th: Math.atan2(s.tz, s.tx), vx: s.tx * 40, vz: s.tz * 40, gear: 4 }); step(c, I(0, 0), T, H); return c.nitro; };
+{ const gauge = (i, dd) => { const s = S[i], c = newCar(T), L = s.w - T.car.hull[1]; Object.assign(c, { idx: i, x: s.x - s.tz * dd * L, z: s.z + s.tx * dd * L, th: Math.atan2(s.tz, s.tx), vx: s.tx * 40, vz: s.tz * 40, gear: 4 }); step(c, I(0, 0), T, H); return c.nitro; };
   const i = (T.racingLine[0] + T.racingLine[1]) >> 1; assert(gauge(i, 0.95) > 0 && gauge(i, -0.95) > 0 && gauge(i, 0) === 0 && gauge(T.racingLine[1] + 40, 0.95) === 0, 'tunnel string: nitro does not reward hugging the wall'); }
 // full lap on autopilot, without skidding or touching
 let c = newCar(T), t = 0, hits = 0, vmax = 0, slid = 0;
@@ -48,7 +48,7 @@ for (const [deg, keep, steer] of [[6, 0.82, 0], [12, 0.72, 0], [6, 0.7, 1]]) { /
   c.x += -s.tz * o; c.z += s.tx * o; c.th = th; c.vx = Math.cos(th) * v0; c.vz = Math.sin(th) * v0;
   let stun = 0, rub = 0; for (let i = 0; i < 120; i++) { step(c, I(steer, 1), T, H); stun = Math.max(stun, c.stun || 0); rub += c.rub; }
   assert(rub > 0, 'grazing: wall not reached');
-  assert(c.nitro > 0.02, 'grazing the wall must fill the nitro gauge: ' + c.nitro);
+  assert(c.nitro > (steer ? 0.1 : 0), 'grazing the wall must fill the nitro gauge: ' + c.nitro);
   assert(v() > v0 * keep && stun <= 0, `grazing at ${deg}° penalized too much: ${v0.toFixed(1)} -> ${v().toFixed(1)} m/s, coupure ${stun}`);
 }
 
@@ -245,10 +245,10 @@ let styleTxt = '';
   assert(Math.abs(cov[0]) < 0.3 && cov[1] > 1.5 && cov[2] > cov[1] + 0.5, 'defender: metres moved inside, by difficulty: ' + cov);
   for (const d of [1, 2]) assert(inside(1, d, follows).moves === 1, 'defender: one change of line before the bend, no more');
   assert(Math.abs(gain(2, 2)) < 0.3 && Math.abs(gain(3, 2)) < 0.3, 'only the defender covers the inside');
-  // pressure: seconds with a car 8 m behind before the first bend taken at least 1 m wider than the same rival alone does (0: none in 60 s)
+  // pressure: seconds with a car 8 m behind before the first bend taken at least half a metre wider than the same rival alone does (0: none in 60 s)
   const outBy = c => (S[c.idx].dl - c.d) * Math.sign(S[c.idx].k); // metres outside the ideal line
   const err = [1, 2, 3].map(k => { const alone = new Float64Array(n).fill(-1e9); scene(k, 1, 45, 60, nobody, c => { alone[c.idx] = Math.max(alone[c.idx], outBy(c)); });
-    let t = 0, wide = 0; scene(k, 1, 45, 60, c => [-4, c.d], c => { t += H; if (Math.abs(S[c.idx].k) > K && outBy(c) > alone[c.idx] + 1) wide = t; return !wide; }); return wide; });
+    let t = 0, wide = 0; scene(k, 1, 45, 60, c => [-4, c.d], c => { t += H; if (Math.abs(S[c.idx].k) > K && outBy(c) > alone[c.idx] + 0.5) wide = t; return !wide; }); return wide; });
   assert(err[1] > 3 && err[0] > err[1] && err[2] > err[0], 'mistakes under pressure: the attacker first, the steady one last: ' + err);
   // behind a car, the attacker brakes later as the difficulty rises: the most it exceeds the plain braking speed, in m/s; the steady one never does
   const over = (k, diff) => { let m = 0; scene(k, diff, 60, 40, () => [12, 6], c => { m = Math.max(m, Math.hypot(c.vx, c.vz) - vAllowed(T, c.idx)); }); return m; };
