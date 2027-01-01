@@ -17,7 +17,7 @@ export function watch(THREE, T, scene) {
     if (P.island) for (let j = 0; j < 96; j++) { const a = j * Math.PI / 48, b = (j + 1) * Math.PI / 48, r = P.island[0]; intoWall(P.c[0] + Math.cos(a) * r, y, P.c[1] + Math.sin(a) * r, P.c[0] + Math.cos(b) * r, y, P.c[1] + Math.sin(b) * r, 3); }
   }
   // the solid boxes of the map (M.obst of sim.js), each at the altitude of the nearest sample that counts it
-  for (const [x, z, hx, hz, ry = 0, oy] of T.mapDef.obst || []) { let y = oy; if (y == null) { let m = 1e9; for (const s of S) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < m) { m = d; y = s.y; } } }
+  for (const [x, z, hx, hz, ry = 0, oy] of [...T.mapDef.obst || [], ...T.mapDef.jams || []]) { let y = oy; if (y == null) { let m = 1e9; for (const s of S) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < m) { m = d; y = s.y; } } }
     const c = Math.cos(ry), sn = Math.sin(ry), C = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([u, v]) => [x + u * c + v * sn, z - u * sn + v * c]);
     for (let k = 0; k < 4; k++) { const p = C[k], q = C[(k + 1) % 4]; intoWall(p[0], y, p[1], q[0], y, q[1], 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

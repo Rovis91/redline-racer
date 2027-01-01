@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), { spaw
 require('../src/data/maps.js');
 const root = path.resolve(__dirname, '..'), port = +process.env.MENU_PORT || 8898, debug = +process.env.MENU_DBG || 9438;
 const chromePath = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const clips = process.argv.includes('--clips'), pause = ms => new Promise(r => setTimeout(r, ms)), wanted = process.argv.slice(2).filter(a => !a.startsWith('--')), maps = wanted.length ? MAPS.filter(m => wanted.includes(m.id)) : MAPS;
+const clips = process.argv.includes('--clips'), pause = ms => new Promise(r => setTimeout(r, ms)), wanted = process.argv.slice(2).filter(a => !a.startsWith('--')), maps = wanted.length ? [...MAPS, ...DRAFTS].filter(m => wanted.includes(m.id)) : MAPS;
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.webm': 'video/webm', '.css': 'text/css' };
 // The menu clip: a 12 s trailer of the real game, a race against the three BOTS cut like a film, then VP9 through ffmpeg.
 // Rhythm: a wide establishing shot, cuts that get shorter and shorter, a slow-motion beat in the middle of the pack, a quick burst, then the hero shot.

@@ -25,7 +25,7 @@
   Object.assign(TEXTURES, {
     // livery of a car in the game: p = the plan of SHAPES.vehicle, col = body tint, bande = stripe tint (Viper)
     livery: (p, col, bandStrip) => [128, 128, (g, o) => {
-      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|sherman|longtail|steamloco)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
+      const l = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255, k = l < 0.5 && !/^(quadriga|giulia|sw22|delta|heron|sherman|longtail|steamloco|rex)$/.test(p.K) ? (0.5 - l) * 1.2 : 0; // dark tint lightened toward silver, so that it reads at night (not the four daylight cars: their paint would turn pastel)
       col = [16, 8, 0].reduce((s, d) => s | Math.round((col >> d & 255) * (1 - k) + 230 * k) << d, 0);
       const { R, veil, rand } = o, C = css(col), [xr, xf] = p.xs, ra = p.ra, belt = p.cab[0][1], beltR = p.cab[3][1], hw = p.wc / 2 - 0.11, W = p.w / 2;
       const nose = Math.max(...p.aboveBody.map(q => q[0])), tail = Math.min(...p.aboveBody.map(q => q[0]));
@@ -37,6 +37,7 @@
       if (p.K === 'sherman') { // olive drab, no glass: mud on the lower hull, no marking
         veil(g, 0.35, () => { for (const v of [p.sideOf, p.av, p.ar]) rv(g, v, -2.7, 0.7, 2.7, 0, '#4a3c26'); }); veil(g, 0.3, () => { rv(g, p.above, -1.1, -0.6, -1.14, 0.6, '#000'); for (let x = -2.1; x < -1.2; x += 0.18) rv(g, p.above, x, -0.5, x + 0.05, 0.5, '#000'); });
         R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }
+      if (p.K === 'rex') { veil(g, 0.4, () => { for (let x = -2.6; x < 2.6; x += 0.55) rv(g, p.above, x, -0.7, x + 0.22, 0.7, '#1c120a'); rv(g, p.sideOf, -2.7, 2, 2.7, 1.2, '#f0dcb0'); }); R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; } // a striped back, a pale belly
       if (p.palette) { p.palette.forEach(([a, b, c, own], i) => R(g, own ? css([16, 8, 0].reduce((s, d) => s | Math.min(255, Math.round((col >> d & 255) * a)) << d, 0)) : `rgb(${a | 0},${b | 0},${c | 0})`, i % 32 * 4, (i >> 5) * 4, 4, 4)); return; }
       if (p.K === 'longtail') { for (const [y, c] of [[0.5, '#f2e6c4'], [0.3, '#2f8f86'], [0.1, '#e0b040']]) rv(g, p.sideOf, -2.7, y, 2.7, y - 0.08, c); // painted bands along the hull, planks inside
         rv(g, p.above, -2.1, -0.45, 1.7, 0.45, '#8a6238'); veil(g, 0.3, () => { for (let x = -2; x < 1.7; x += 0.3) rv(g, p.above, x, -0.45, x + 0.05, 0.45, '#000'); }); R(g, C, 120, 92, 8, 8); R(g, '#0c0c10', 120, 104, 8, 8); return; }

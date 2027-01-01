@@ -352,6 +352,12 @@
         "src/maps/extravaganza/scenery-extravaganza-events.js",
         "src/maps/extravaganza/scenery-extravaganza.js"
       ],
+      "extinction": [
+        "src/maps/extinction/plan-extinction.js",
+        "src/maps/extinction/shapes-extinction-vehicle-blender.js",
+        "src/maps/extinction/shapes-extinction-vehicle.js",
+        "src/maps/extinction/scenery-extinction.js"
+      ],
       "dante": [
         "src/maps/dante/textures-dante.js",
         "src/maps/dante/skin-dante.js",

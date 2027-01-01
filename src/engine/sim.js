@@ -143,8 +143,10 @@
     S.forEach((s, i) => { const a = side3(i - 3), b = side3(i + 3); s.k = s.kl = (a.tx * b.tz - a.tz * b.tx) / (6 * len / n); });
     // a fourth number in pts: the half-width of the road there, straight from one point to the next (the road is drawn at that width: T.fit)
     const fit = M.pts[0].length > 3; if (fit) S.forEach((s, i) => { const u = curve.getUtoTmapping(i / n) * (SP ? m0 - 1 : m0), j = Math.floor(u), a = M.pts[ord[j]][3], b = M.pts[ord[(j + 1) % m0]][3]; s.w = a + (b - a) * (u - j); });
-    const near = p => { let b = 0, bd = 1e9; S.forEach((s, i) => { const d = (s.x - p[0]) ** 2 + (s.z - p[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
-    let seam, fin; if (SP) { const lead = near(PTS[0]); S.push(...S.splice(0, lead)); seam = n - lead - 1; fin = near(PTS[SP[0]]); }
+    // M.twice: the road passes several times over the same ground: a control point is found by its length along the curve, the nearest sample may belong to another pass
+    let lead0 = 0; const LENS = M.twice && curve.getLengths(4000);
+    const near = p => { if (M.twice) { const i = PTS.indexOf(p), k = SP ? (i - SP[1] - 1 + m0) % m0 : i; return (Math.round(LENS[Math.round(k / (SP ? m0 - 1 : m0) * 4000)] / len * n) - lead0 + n) % n; } let b = 0, bd = 1e9; S.forEach((s, i) => { const d = (s.x - p[0]) ** 2 + (s.z - p[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+    let seam, fin; if (SP) { const lead = near(PTS[0]); S.push(...S.splice(0, lead)); lead0 = lead; seam = n - lead - 1; fin = near(PTS[SP[0]]); }
     const at = i => near(PTS[i]), TUN = M.tun || [0, 0];
     // variable width: M.wide = [[a, b, w], …] half-width w (wider or narrower than W) between points a and b, blended over 60 m on each side; elsewhere W (s.w = half-width at the sample)
     if (!fit) S.forEach(s => s.w = W);
@@ -188,6 +190,8 @@
     const clear = M.clear || 2.1; // m: what the path leaves beside a box
     const rails = M.truck && M.truck.cars > 1 && M.truck.lanes, before = rails ? 26 : 6; // a map with trains: fast and wide, the path makes room for a box from further away (m along the road)
     const plates = M.plates ? M.plates.map(([x, z, a, b, w]) => [x * SC, z * SC, a * SC, b * SC, w]) : null;
+    // M.jams: boxes like those of M.obst, that give way (see step()): number k is the bit k of c.smash
+    (M.jams || []).forEach(([x, z, hx, hz, ry, y], brk) => OB.push({ brk, x: x * SC, z: z * SC, rx: null, rz: null, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
     const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + before - 2)) : null;
     // the autopilot's path is the least-curvature line that stays on the road, 2.1 m from the walls (or from the foot of the faces: it stays on the flat), whatever the width (outside, inside line, outside).
     // One point every 8 m, each brought back to where its 4 neighbours would want it so the line turns as little as possible; then its curvature, by the circle through 3 points.
@@ -235,7 +239,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, at, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -244,7 +248,7 @@
     const i = T.n - 8, s = T.S[i]; // 16 m before the line
     return { x: s.x, z: s.z, th: Math.atan2(s.tz, s.tx), vx: 0, vz: 0, steer: 0, yaw: 0, idx: i, dist: -8, d: 0, hit: 0, vf: 0, vl: 0,
       score: 0, ongoing: 0, mult: 1, glD: 0, glT: 0, // drift mode (see GL); glD, glT: duration of the current drift, time since the last one
-      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, go: 0, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
+      drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, go: 0, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, smash: 0, smashed: 0, // smash: the jams of the map (M.jams) already broken, one bit each; smashed: how the last one was, 1 sliding, 0.5 nose first; nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
       hull: T.car.hull, y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
@@ -368,7 +372,7 @@
     for (let j = -6, jm = insidePlace(T, c.x, c.z) ? 250 : 14; j <= jm; j++) { const i = (c.idx + j + n) % n, s = S[i], d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2; if (d < bd) { bd = d; b = i; } }
     c.dist += ((b - c.idx + n + n / 2) % n) - n / 2;
     if (c.idx < T.fin && b >= T.fin && b <= T.seam) { // the finish line of a road from A to B (M.sprint)
-      c.dist += n - b; if (!(c.dist >= c.goal)) return void Object.assign(c, placed(T, c, 0, LAUNCH.mid), { hit: 0, rub: 0 }); }
+      c.dist += n - b; if (!(c.dist >= c.goal)) return void Object.assign(c, placed(T, c, 0, LAUNCH.mid), { hit: 0, rub: 0, smash: 0 }); }
     c.idx = b;
     const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), [HR, HO] = T.car.hull || [CR, CO], L = e - HR / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
@@ -407,10 +411,13 @@
       } }
     // the solid boxes of the map (M.obst): two circles per car as for the piers; a circle whose centre is already inside a box (a thin post, at speed) leaves by its nearest face
     if (T.obst) for (const o of T.obst[b]) for (const j of [-HO, HO]) {
+      if (o.brk !== undefined && c.smash >> o.brk & 1) continue; // a jam already broken
       const side = o.rx === null ? 0 : (c.x - o.rx) * nx + (c.z - o.rz) * nz > 0 ? 1 : -1; if (side && side * ((o.x - o.rx) * nx + (o.z - o.rz) * nz) < 0) continue; // half of a point set in the middle of the road (rx, rz: on its axis): it only pushes the cars on its own side
       const qx = c.x + Math.cos(c.th) * j - o.x, qz = c.z + Math.sin(c.th) * j - o.z, lx = qx * o.c - qz * o.s, lz = qx * o.s + qz * o.c;
       let ex = lx - clamp(lx, -o.hx, o.hx), ez = lz - clamp(lz, -o.hz, o.hz), d = Math.hypot(ex, ez), p = HR - d;
       if (d >= HR) continue;
+      // M.jams: a jam breaks at the first touch and never stops a car. Sliding into it is the right way: the speed is kept and the nitro gauge fills; nose first costs half the speed
+      if (o.brk !== undefined) { c.smash |= 1 << o.brk; c.smashed = c.dd && Math.abs(c.sa) > 0.2 ? 1 : 0.5; if (c.smashed === 1) gains(c, 0.33); else { c.stun = 0.35; c.vx *= 0.5; c.vz *= 0.5; } continue; }
       if (d < 1e-6) { const px = o.hx - Math.abs(lx), pz = o.hz - Math.abs(lz); if (px < pz) { ex = Math.sign(lx) || 1; ez = 0; p = px + HR; } else { ex = 0; ez = Math.sign(lz) || 1; p = pz + HR; } d = 1; }
       const ax = -ex / d, az = -ez / d; let Nx = ax * o.c + az * o.s, Nz = -ax * o.s + az * o.c; const pw = T.mapDef.prow, al = Nx * s.tx + Nz * s.tz;
       // M.prow = k: the end of a box that faces the traffic acts as a prow. Its push is turned across the road, to the side of the box the car is on, or to the middle of the road when the box stands against an edge (less than 3 m behind it): it is put aside, never stopped dead
@@ -687,6 +694,7 @@
       c.lap = clamp(Math.floor(c.dist / T.n) + 1, 1, R.laps);
       if (!c.ending && !c.out && c.dist >= R.laps * T.n) { c.ending = R.t; c.pts = R.timedOut && R.t > R.timedOut ? 0 : c.score; } // c.pts: drift score frozen at finish, zero outside the time limit
     });
+    if (T.mapDef.jams) { const open = cars.reduce((b, c) => b | c.smash, 0); for (const c of cars) c.smash = open; } // what one breaks is open to all
     dry(R, dt);
     if (R.elim) { const o = raceOrder(R).filter(c => !c.out), headEl = Math.floor(o[0].dist / T.n); // the leader crosses the line: from the end of lap 2, the last car on track leaves
       if (headEl > R.headEl) { R.headEl = headEl; if (headEl >= 2 && o.length > 1) o[o.length - 1].out = R.t; } }
