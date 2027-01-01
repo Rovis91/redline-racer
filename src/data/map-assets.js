@@ -339,6 +339,12 @@
         "src/maps/whiteout/plan-whiteout.js",
         "src/maps/whiteout/scenery-whiteout.js"
       ],
+      "speedland": [
+        "src/maps/speedland/plan-speedland.js",
+        "src/maps/speedland/shapes-speedland-vehicle-blender.js",
+        "src/maps/speedland/shapes-speedland-vehicle.js",
+        "src/maps/speedland/scenery-speedland.js"
+      ],
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",

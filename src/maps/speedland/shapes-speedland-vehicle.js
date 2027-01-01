@@ -1,0 +1,53 @@
+// The car of "speedland" (Speedland 1975): a fastback coupé of 1970, drawn in place of the simple model named in M.car.look.type, which the physics and the damage keep (M.car.look.team = 'speedland'). Teal with cream stripes for the player, one colour each for the rivals. Models: shapes-speedland-vehicle-blender.js (tools/blender/speedland-vehicle.py).
+// Same contract as src/maps/extravaganza/yacht-extravaganza.js: TEAMS.speedland.box and .fit, and TEAMS.speedland(K) returning { crack(group), drive(group, nitro, slide, load), frame(dt) }. Metres, in the car's frame: x forward, y up, z to the right. Visual only.
+// At the nitro the bonnet flap opens and blue flames leave the side pipes. load = weight on the wheels in g: pressed, the body sits down on its tyres; light or in the air, it rises, bonnet up, wheels hanging.
+(function (G) {
+  const M = G.SPEEDLAND_VEHICLE_MODELS, { PI, tanh, min, max } = Math, TAU = 2 * PI, SPIN = 34, SIZE = 0.93, m = (...v) => v.map(q => q * SIZE); // SPIN: fastest turn of the wheels shown (rad/s): at the true rate they would seem to stand still; SIZE: modelled 5.1 m long with its bumpers, drawn at 4.75; m: a place on the model
+  const CAR = { axles: [[...m(-1.3, 0.36, 0.89), 1.06, 1.37], [...m(1.42, 0.33, 0.8), 0.97, 1]], radius: 0.34 * SIZE, // rear then front: x, y, z of the wheel on the right, its size and its width against the modelled wheel
+    hinge: m(1.55, 0.843, 0), driver: m(-0.46, 0.94, -0.35), pipes: m(-0.82, 0.23, 1.03) }; // hinge of the flap, neck of the driver, mouths of the side pipes
+  const COLOUR = { paint: 0x2f9a98, stripe: 0xeee3ca, dark: 0x1d1f24, louvre: 0x24272d, seat: 0x6a4630, tyre: 0x232225, whiteline: 0xf2ecdc, mag: 0xc9ced4, chrome: 0xffffff, suit: 0xe9dcc0, skin: 0xd6a482, helmet: 0xfaf6ea, helmetband: 0xb73a35, glass: 0xa9cbd6, headlight: 0xfff0c4, tail: 0xff3524 }, GLOWS = new Set(['headlight', 'tail']);
+  const LIVERY = [[0x2f9a98, 0xeee3ca], [0xf0e6cc, 0xef7a22], [0xb9c6d2, 0x236e99], [0xf4c54e, 0x24262c]]; // paint and stripes: the player, ORANGE PRESSÉE (cream under orange: an orange car is lost on the orange road), MADAME CHROME, LE BOURDON
+  const CHROME = [[0.45, 0xf4ecd8], [0.05, 0xa9c0d4], [-0.4, 0x5d4c44], [-2, 0xc88a5e]].map(([y, c]) => [y, new THREE.Color(c)]); // what a chromed face mirrors, by how far it looks up: cream light, sky, horizon, road
+  Object.assign(SHAPES, Object.fromEntries(Object.keys(M).map(n => [n + 'Speedland', () => SHAPES.sculpt(M[n], { tile: 2, s: m(1, 1, 1) })]))); // bodySpeedland, flapSpeedland, panesSpeedland, wheelSpeedland, driverSpeedland: { zone: geometry }
+  Object.assign(TEXTURES, { lacquerSpeedland: () => [16, 16, (g, { R, rand, veil }) => { R(g, '#fff', 0, 0, 16, 16); veil(g, 0.05, () => { for (let i = 0; i < 10; i++) R(g, '#000', rand() * 14 | 0, rand() * 15 | 0, 2, 1); }); }, 2] });
+  // the zones kept by `keep` as one geometry, their colours in the vertices: one draw call
+  const solid = (o, keep, paint = {}) => { const A = { position: [], normal: [], uv: [], color: [] }, c = new THREE.Color();
+    for (const [z, { attributes: a }] of Object.entries(o)) { if (!keep(z)) continue; c.set(paint[z] ?? COLOUR[z]); for (const k of ['position', 'normal', 'uv']) for (const v of a[k].array) A[k].push(v);
+      for (let i = 0; i < a.color.array.length; i += 3) { const q = z === 'chrome' ? CHROME.find(([y]) => a.normal.array[i + 1] > y)[1] : c, s = GLOWS.has(z) ? 1 : a.color.array[i]; A.color.push(q.r * s, q.g * s, q.b * s); } }
+    const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3)); return g; };
+  (G.TEAMS = G.TEAMS || {}).speedland = Object.assign(({ models, mat, softPuffs }) => {
+    const scene = models[0][0].parent, still = z => !GLOWS.has(z), every = () => true, cloth = mat('lacquerSpeedland', { vertexColors: true }), lit = mat('lacquerSpeedland', { vertexColors: true, emis: 1 }), glass = mat('lacquerSpeedland', { vertexColors: true, transparent: true, opacity: 0.28, depthWrite: false });
+    const D = new THREE.Object3D(), E = new THREE.Object3D(), Q = new THREE.Matrix4(), P = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), rt = new THREE.Vector3(), V = new THREE.Vector3(), tip = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), jit = a => (Math.random() - 0.5) * a; E.rotation.order = 'YXZ';
+    const crowd = (geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.userData.dyn = 1; scene.add(o); return o; }; // one draw call for what every car has
+    const body = SHAPES.bodySpeedland(), flap = SHAPES.flapSpeedland(), n0 = models.length, wheels = crowd(solid(SHAPES.wheelSpeedland(), every), cloth, 4 * n0), drivers = crowd(solid(SHAPES.driverSpeedland(), every), cloth, n0), lamps = crowd(solid(body, z => GLOWS.has(z)), lit, n0), panes = crowd(solid(SHAPES.panesSpeedland(), every), glass, n0); wheels.castShadow = true;
+    const smoke = softPuffs(300, [0.96, 0.92, 0.85], 0.3, 1, 2.6, 0.75, 1.5), jet = softPuffs(300, [0.35, 0.7, 1], 0.8, 0.3, 1.5, 0.09);
+    const tongue = (r, l, c, o) => { const q = new THREE.ConeGeometry(r, l, 7); q.translate(0, l / 2, 0).rotateZ(PI / 2); return [q, new THREE.MeshBasicMaterial({ color: c, ...o, transparent: true, depthWrite: false, fog: false })]; }, FIRE = [/* not added to the picture: over the orange road an added blue turns white */ tongue(0.2, 1.4, 0x2a86ff, { opacity: 0.8 }), tongue(0.1, 0.85, 0xcdf0ff, { blending: THREE.AdditiveBlending })];
+    const all = models.map(([g, c], i) => { for (const o of g.children[0].children) o.layers.mask = 0; for (const o of g.children) if (o.isInstancedMesh) o.count = 0; // the simple body and its wheels stay for the damage, never drawn
+      const add = (o, to = g) => { o.userData.dyn = 1; to.add(o); return o; }, [paint, stripe] = LIVERY[i] || [c, 0xeee3ca], hull = add(new THREE.Mesh(solid(body, still, { paint, stripe }), cloth)), lid = add(new THREE.Mesh(solid(flap, still, { paint, stripe }), cloth), hull); hull.castShadow = true; lid.position.set(...CAR.hinge);
+      const fire = [-1, 1].flatMap(sd => FIRE.map(([q, m]) => { const o = add(new THREE.Mesh(q, m), hull); o.position.set(CAR.pipes[0], CAR.pipes[1], sd * CAR.pipes[2]); o.rotation.y = sd * 0.3; o.visible = false; return o; })); // turned outwards, clear of the rear wheels
+      return { g, hull, lid, fire, at: new THREE.Vector3(NaN), v: new THREE.Vector3(), turn: 0, nitro: 0, slide: false, want: 1, load: 1, open: 0, jet: 0, rub: 0 }; });
+    const find = g => all.find(t => t.g === g);
+    return { flames: false,
+      crack: g => { const t = find(g); if (t) t.jet = 24; }, // a burst when it lights
+      drive(g, nitro, slide, load = 1) { const t = find(g); if (t) { t.nitro = nitro; t.slide = slide; t.want = load; } }, // nitro: 0, 1, or 2 for the mega boost; load: g on the wheels, 0 in the air
+      frame(dt) { all.forEach((t, n) => { const { g, hull } = t, on = g.visible ? 1 : 0, b = g.children[0], turned = g.children[3].rotation.y; // the steering the engine gives to the simple front wheels
+          t.load += (t.want - t.load) * (1 - Math.exp(-dt / 0.12)); const heavy = min(1, max(0, t.load - 1) / 1.3), light = min(1, max(0, 1 - t.load)), squash = 1 - 0.07 * heavy;
+          t.open += ((t.nitro ? 0.5 : 0) - t.open) * (1 - Math.exp(-dt * 14)); t.lid.rotation.z = -t.open * (t.nitro && dt > 0 ? 0.94 + 0.12 * Math.random() : 1);
+          hull.position.copy(b.position); hull.position.y += 0.12 * light - 0.09 * heavy; hull.quaternion.copy(b.quaternion).multiply(tip.setFromAxisAngle(Z, 0.03 * light)); g.updateMatrix(); hull.updateMatrix(); // it leans with the simple body
+          fwd.set(1, 0, 0).applyQuaternion(g.quaternion); up.set(0, 1, 0).applyQuaternion(g.quaternion); rt.set(0, 0, 1).applyQuaternion(g.quaternion);
+          if (dt > 0) { V.copy(g.position).sub(t.at).divideScalar(dt); t.at.copy(g.position); if (V.length() < 160) t.v.lerp(V, min(1, dt * 10)); } // (a car put back on the track jumps: ignored)
+          t.turn = (t.turn + SPIN * tanh(t.v.dot(fwd) / CAR.radius / SPIN) * dt) % TAU;
+          CAR.axles.forEach(([x, y, z, size, wide], a) => [-1, 1].forEach((sd, j) => { D.position.set(x, y * squash - (a ? 0.03 : 0) * light, sd * z); D.scale.set(on, on * squash, on); D.updateMatrix(); // the tyre flattens whatever its turn: squashed outside its own rotation
+            E.rotation.set(0, (a ? turned : 0) + (sd < 0 ? PI : 0), sd < 0 ? t.turn : -t.turn); E.scale.set(size, size, wide); E.updateMatrix(); wheels.setMatrixAt(n * 4 + a * 2 + j, Q.multiplyMatrices(g.matrix, D.matrix).multiply(E.matrix)); }));
+          Q.multiplyMatrices(g.matrix, hull.matrix); if (!on) Q.makeScale(0, 0, 0); lamps.setMatrixAt(n, Q); panes.setMatrixAt(n, Q);
+          E.position.set(...CAR.driver); E.rotation.set(-turned * 0.3, turned * 0.9, 0); E.scale.setScalar(1); E.updateMatrix(); E.position.set(0, 0, 0); drivers.setMatrixAt(n, Q.multiply(E.matrix)); // he leans and looks into the bend
+          for (const o of t.fire) { o.visible = t.nitro > 0; o.scale.x = (0.6 + Math.random() * 0.6) * (t.nitro > 1 ? 1.9 : 1); }
+          if (!(dt > 0) || !on) { if (!on) t.at.x = NaN; t.nitro = 0; t.slide = false; t.want = 1; return; }
+          const throwOff = (pool, x, y, z, k, out, rise, j) => { P.set(x, y, z).applyMatrix4(g.matrix).addScaledVector(t.v, -Math.random() * dt); V.copy(t.v).multiplyScalar(k).addScaledVector(rt, out).addScaledVector(up, rise); pool.emit(P.x, P.y, P.z, V.x + jit(j), V.y, V.z + jit(j)); }; // k: share of the car's own speed; out: speed to its right
+          if (t.nitro || t.jet > 1) for (t.jet += dt * 80 * t.nitro; t.jet > 1; t.jet--) { const sd = Math.random() < 0.5 ? -1 : 1; throwOff(jet, CAR.pipes[0] - 0.9, CAR.pipes[1], sd * (CAR.pipes[2] + 0.28), 0.6 + Math.random() * 0.2, sd * (1 + Math.random() * 2), Math.random(), 1); }
+          if (t.slide) for (t.rub += dt * 75; t.rub > 1; t.rub--) { const sd = Math.random() < 0.5 ? -1 : 1, [x, , z] = CAR.axles[0]; throwOff(smoke, x - 0.3, 0.2, sd * z + jit(0.3), 0.62, sd * (1 + Math.random() * 2), 0.5 + Math.random(), 2.4); }
+          t.nitro = 0; t.slide = false; t.want = 1; }); // said again at every frame
+        for (const o of [wheels, drivers, lamps, panes]) o.instanceMatrix.needsUpdate = true; smoke.step(dt); jet.step(dt); } };
+  }, { box: new THREE.Box3(new THREE.Vector3(...m(-2.57, 0.02, -1.08)), new THREE.Vector3(...m(2.55, 1.34, 1.08))),
+    fit: { rear: m(-1.3, 0.89), front: m(1.42, 0.8), tail: m(-2.47, 0.7, 0.48), fire: [CAR.pipes[0], CAR.pipes[1]] } });
+})(window);
