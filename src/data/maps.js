@@ -1336,8 +1336,8 @@
       // heights: [bend, share of the way from its entry to that of the next one, y]
       const YK = [['K1', -1.7, 37], ['K1', -0.9, 39.5], ['K1', 0, 41], ['K2', 0, 44], ['K2', 1, 45.5], ['K3', 0, 43], ['K4', 0, 47], ['K4', 0.9, 48]], YA = [['A1', 0.2, 47.5], ['A2', 0, 40], ['A3', 0, 31], ['A4', 0, 27], ['A5', 0, 21], ['A5', 0.95, 14], ['A6', 0.5, 9], ['A7', 0.5, 8], ['A8', 0, 7], ['A9', 0.5, 8.5], ['A10', 0.5, 11], ['A11', 0, 13], ['A12', 0, 21], ['A13', 0, 26], ['A14', 0.1, 32]],
         YB = [['B1', 0.2, 47.5], ['B2', 0, 33], ['B3', 0, 22], ['B3', 0.9, 13], ['B4', 0.5, 12], ['B5', 0.4, 14], ['B6', 0, 17], ['B7', 0, 15], ['B8', 0, 20], ['B9', 0, 24], ['B10', 0, 21], ['B11', 0, 25], ['B12', 0, 29], ['B13', 0, 31], ['B14', 0.1, 33]];
-      // the shortcuts on the inside of eight bends: [bend, half-width of the passage, thickness of the island between it and the track]. A passage is the arc of a larger circle that touches the same two straights; a jam shuts it
-      const CUTS = [['A3', 7.5, 5], ['A6', 8, 6], ['A9', 8, 6], ['K2', 7.5, 5], ['B3', 8, 6], ['B6', 7.5, 5], ['B8', 7.5, 5], ['B11', 7.5, 6]];
+      // the shortcuts on the inside of three bends, no more: [bend, half-width of the passage, thickness of the island between it and the track]. A passage is the arc of a larger circle that touches the same two straights; a jam shuts it
+      const CUTS = [['A3', 7.5, 5], ['K2', 7.5, 5], ['B8', 7.5, 5]];
       const nrm = h => [-Math.sin(h), Math.cos(h)], R2 = v => Math.round(v * 100) / 100;
       const tangent = (P, Q) => { const dx = Q[0] - P[0], dz = Q[1] - P[1], h = Math.atan2(dz, dx) - Math.asin((Q[2] - P[2]) / Math.hypot(dx, dz)), [nx, nz] = nrm(h); return { h, a: [P[0] - P[2] * nx, P[1] - P[2] * nz], b: [Q[0] - Q[2] * nx, Q[1] - Q[2] * nz] }; };
       const P = [], info = []; let i0 = 0; // P: a point every metre, [x, z, heading, half-width], from the tangent before the line; info: [bend, metre of its entry, angle, radius, half-width, pass]
