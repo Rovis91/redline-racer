@@ -366,9 +366,21 @@
         "src/maps/extravaganza/scenery-extravaganza.js"
       ],
       "extinction": [
+        "src/maps/extinction/textures-extinction-living.js",
+        "src/maps/extinction/textures-extinction-places.js",
+        "src/maps/extinction/textures-extinction.js",
+        "src/maps/extinction/shapes-extinction-living-blender.js",
+        "src/maps/extinction/shapes-extinction-living.js",
+        "src/maps/extinction/shapes-extinction-places-blender.js",
+        "src/maps/extinction/shapes-extinction-places.js",
         "src/maps/extinction/plan-extinction.js",
         "src/maps/extinction/shapes-extinction-vehicle-blender.js",
         "src/maps/extinction/shapes-extinction-vehicle.js",
+        "src/maps/extinction/scenery-extinction-ridge.js",
+        "src/maps/extinction/scenery-extinction-forest.js",
+        "src/maps/extinction/scenery-extinction-delta.js",
+        "src/maps/extinction/scenery-extinction-cliffs.js",
+        "src/maps/extinction/scenery-extinction-far.js",
         "src/maps/extinction/scenery-extinction.js"
       ],
       "dante": [
