@@ -61,7 +61,7 @@
       // ---------- the beach: no road, sand from one line of wire to the other, and past it; then the guardrail ----------
       const landing = at(40), sandEnd = at(500), flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, sand = h.mat('shoulder', flat, '#aa9f85', '#958a72', '#bbb199', '#aa9f85');
       const beach = i => i >= landing && i <= sandEnd, apron = (s, sd) => { const i = idx.get(s); return s.a + 2 + 20 * ss((i - landing) / 12) * (sd > 0 ? ss((c0 - i) / 30) : ss((sandEnd - i) / 20)); }; // apron: how far the sand goes beyond the drivable ground
-      h.ribbon(landing, sandEnd - landing, s => -s.a, 0.03, s => s.a, 0.03, sand, 6);
+      h.ribbon(landing, sandEnd - landing + 12, s => -s.a, 0.03, s => s.a, 0.03, h.mat('shoulder', { ...flat, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }, '#aa9f85', '#958a72', '#bbb199', '#aa9f85'), 6, [0, 26]); // it runs out over the earth of the climb
       for (const sd of [-1, 1]) { const lo = s => { const [x, z] = edgePt(s, sd, apron(s, sd)); return g.hAt(x, z) - s.y - 0.1; }; h.ribbon(landing, sandEnd - landing, s => sd * s.a, 0.03, s => sd * apron(s, sd), lo, sand, 6); }
       const steel = h.mat('paint', { c: 0x59605f, ...flat }); h.ribbon(T.seam + 1, S.length - T.seam - 1 + landing, s => -s.a, 0.03, s => s.a, 0.03, steel, 6); // the deck of the landing craft and its ramp
       const rusty = h.mat('paint', { c: 0x4a3a30, side: THREE.DoubleSide }), wall = (...c) => h.mat('capWall', { side: THREE.DoubleSide }, ...c);

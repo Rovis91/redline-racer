@@ -374,7 +374,7 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const NIGHT_COL = TH.headlights / 2.6; // strength of car lights: full at night, weak at dawn and dusk
   let headlightsV = TH.headlights, nightV = NIGHT_COL; // th.headlightsHaze: inside a haze bank (th.haze with four values), the cars' lights come on at this strength, in proportion to the bank; th.headlightsTunnel: the same under the tunnel; without them, headlightsV = TH.headlights and nightV = NIGHT_COL
   const SUNC = new THREE.Color(TH.sun[0]).multiplyScalar(TH.sun[1]);
-  let FARL = null; // th.farLights: the lights beyond the pool, laid once and for all on a top-down image (see there)
+  let FARL = null; // the lights beyond the pool, laid once and for all on a top-down image (see there)
   let INDOOR = null, tunHW = null; // the indoor mask (built once the scenery is there, see below) and the engine tunnel's (height, half-width) at a sample
   const LUX = { uLP: { value: Float32Array.from({ length: NL * 4 }, (_, i) => i % 4 === 3 ? 1 : 0) }, uLC: { value: new Float32Array(NL * 3) }, // flat: three is passed the array as-is instead of copying 20 vectors at each draw pass
    
@@ -420,9 +420,10 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
     }
     vec3 luPhare(vec3 n, vec3 o, vec3 hd, vec3 c, float retro, int i0) { // a headlight beam on the pixel: wide, horizontal cut-off (dipped beam); retro: share returned by reflectors and signs, even above the cut-off; i0: first shadow box that cuts it
       vec3 hv = vLw - o; float f = dot(hv, hd);
-      if (f <= .5) return vec3(0.);
+      if (f <= 0.) return vec3(0.);
       vec3 hr = normalize(vec3(-hd.z, 0., hd.x));
-      float m = smoothstep(1.3, .6, abs(dot(hv, hr)) / f) / (1. + f * f * .0006), lo = m * smoothstep(.3, .02, dot(hv, cross(hr, hd)) / f) * smoothstep(75., 25., f) * luOmbre(vLw, -hv, i0); // softened cutoff: a road going uphill no longer makes a hard line
+      float m = smoothstep(1.4, .3, abs(dot(hv, hr)) / (f + 5.)) * smoothstep(0., 6., f) / (1. + f * f * .0003), lo = m * // wide from the bumper on, with no edge: a sharp cone read as ground being loaded ahead of the car
+        smoothstep(.3, .02, dot(hv, cross(hr, hd)) / f) * smoothstep(140., 40., f) * luOmbre(vLw, -hv, i0); // softened cutoff: a road going uphill no longer makes a hard line
       return c * (lo * (.45 + .55 * max(dot(n, -normalize(hv)), 0.)) + m * retro);
     }
     `;
@@ -546,13 +547,19 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
 
   backdrop && await whoosh();
   // ---------- track geometry (heights relative to the road's altitude) ----------
-  function ribbon(i0, cnt, oa, ya, ob, yb, mat, vLen = 8) { // oa, ya, ob, yb: constants, or functions of the sample (variable width and height)
-    const pos = [], uv = [], idx = [], f = (o, s) => typeof o === 'function' ? o(s) : o;
+  // fade: a ground laid over another one crumbles at its two ends over so many metres, or [start, end], in half-metre squares that thin out: without it, the surface of the road changes along a straight line
+  function ribbon(i0, cnt, oa, ya, ob, yb, mat, vLen = 8, fade = 0) { // oa, ya, ob, yb: constants, or functions of the sample (variable width and height)
+    const pos = [], uv = [], idx = [], f = (o, s) => typeof o === 'function' ? o(s) : o, [fa, fb] = fade.length ? fade : [fade, fade], hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const share = k => Math.min(fa ? k * 2 / fa : 1, fb ? (cnt - k) * 2 / fb : 1); // share of the squares laid at k samples from the start
     for (let k = 0; k <= cnt; k++) {
       const s = S[(i0 + k) % N], nx = -s.tz, nz = s.tx;
       pos.push(s.x + nx * f(oa, s), s.y + f(ya, s), s.z + nz * f(oa, s), s.x + nx * f(ob, s), s.y + f(yb, s), s.z + nz * f(ob, s)); uv.push(0, k * 2 / vLen, 1, k * 2 / vLen);
-      if (k < cnt && (i0 + k) % N !== T.seam) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      if (k < cnt && (i0 + k) % N !== T.seam && share(k) >= 1 && share(k + 1) >= 1) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
+    if (fa || fb) for (let k = 0; k < cnt; k++) { if (share(k) >= 1 && share(k + 1) >= 1 || (i0 + k) % N === T.seam) continue;
+      const a = k * 6, nw = Math.max(1, Math.round(Math.hypot(pos[a + 3] - pos[a], pos[a + 5] - pos[a + 2]) / 0.5)), put = (u, v) => { for (let c = 0; c < 3; c++) pos.push(lerp(lerp(pos[a + c], pos[a + 3 + c], u), lerp(pos[a + 6 + c], pos[a + 9 + c], u), v)); uv.push(u, (k + v) * 2 / vLen); };
+      for (let i = 0; i < 4; i++) for (let j = 0; j < nw; j++) { const l = k * 4 + i; if (0.55 * hash(l >> 2, j >> 2) + 0.45 * hash(l, j + 99) > share(k + i / 4)) continue; // patches of 2 m, frayed by the squares
+        const o = pos.length / 3; put(j / nw, i / 4); put((j + 1) / nw, i / 4); put(j / nw, (i + 1) / 4); put((j + 1) / nw, (i + 1) / 4); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
@@ -805,10 +812,10 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
           D[o] = Math.max(D[o], l * clamp((r - d) / px + 0.5, 0, 1)); D[o + 1] = Math.max(D[o + 1], s.y + ht - y0); D[o + 2] = Math.min(D[o + 2], s.y - 3 - y0); } }
       INDOOR = new THREE.DataTexture(Uint16Array.from(D, THREE.DataUtils.toHalfFloat), w, h, THREE.RGBAFormat, THREE.HalfFloatType); INDOOR.minFilter = INDOOR.magFilter = THREE.LinearFilter; INDOOR.needsUpdate = true;
       LUX.uInT.value = INDOOR; LUX.uInB.value.set(x0, z0, 1 / (w * px), 1 / (h * px)); const dj = T.tun && TH.tun.day || 0; LUX.uInP.value.set(y0, 1, 1, 0.25 * TH.hemi[2] / (TH.hemi[2] + 0.5 * TH.sun[1]) * (1 - dj) + dj); } } // w: what a lit surface keeps indoors, a quarter of the sky light and no sun (th.tun.day: all of it)
-  // ---------- th.farLights: the pool only holds NL lights, a few bays of a place full of lamps: they were seen coming on one by one ahead of the car ----------
+  // ---------- far lights: the pool only holds NL lights, a few bays of a place full of lamps: they were seen coming on one by one ahead of the car, and the ground with them ----------
   // Every fixed light is laid once on a top-down image of the map (rgb = square root of what it gives the ground, a = height of that ground). The pool keeps the lights of a circle just ahead of the car; from its middle to its edge they fade out as the image fades in, pixel by pixel at the same distance.
   // shortcut: the image knows neither the direction of the light nor a broken lamp, one height per point; seen from beyond the pool it does not show
-  if (TH.farLights && BRIGHTS.length > NL) { const AHEAD = 8, SPAN = 6, slots = NL - 5 - (CARD.look.neon ? 3 : 0), GAIN = 4; // slots: what the cars and the bursts leave (see viewFrame, put)
+  const slots = NL - 5 - (CARD.look.neon ? 3 : 0); if (BRIGHTS.length > slots) { const AHEAD = 8, SPAN = 6, GAIN = 4; // slots: what the cars and the bursts leave (see viewFrame, put)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; for (const l of BRIGHTS) { const y = S[l.i].y; x0 = Math.min(x0, l.x - l.r); x1 = Math.max(x1, l.x + l.r); z0 = Math.min(z0, l.z - l.r); z1 = Math.max(z1, l.z + l.r); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const px = Math.max(1, (x1 - x0) / 1024, (z1 - z0) / 1024), w = Math.ceil((x1 - x0) / px) + 1, h = Math.ceil((z1 - z0) / px) + 1, range = Math.max(1, y1 - y0), F = new Float32Array(w * h * 3), D = new Uint8Array(w * h * 4), best = new Float32Array(w * h);
     for (const l of BRIGHTS) { const gy = S[l.i].y, up = Math.max(1, l.y - gy), cx = (l.x - x0) / px, cz = (l.z - z0) / px, R = l.r / px; // the same falloff as LU_F, on flat ground
@@ -2080,7 +2087,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
     if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
-    const vib = () => Math.random() * 2 - 1, shake = M.steady ? 0 : 0.035 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
+    const vib = () => Math.random() * 2 - 1, shake = M.steady ? 0 : 0.035 * clamp((ru - 0.75) / 0.25, 0, 1) ** 2, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Only the top quarter of the speed effect vibrates: lower, the image trembled all lap long on fast maps. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
     const pc = T.dent ? yAt({ idx: car.idx, x: px, z: pz, d: car.d, y: car.y }) + 1.5 : s.y + wallFace(s, (px - s.x) * nx + (pz - s.z) * nz) + 1.5; // (craters, M.dents and M.bowls: the ground where the camera is, which a crater puts under the ribbon or above the car) // above the wall where the camera is (car high on the wall, camera pushed out towards its top: it went under it)
@@ -2153,7 +2160,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     LUX.uNO.value = no;
     // fixed fixtures: the nearest along the track (those ahead count double), faded at the end of the list so that none lights up all at once
-    if (!FARL && car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
+    if (car.idx !== vu.brightIdx) { vu.brightIdx = car.idx; for (const e of vu.brights) { let d = (e.l.i - car.idx + N) % N; if (d > N / 2) d -= N; e.d = d > 0 ? d * 0.5 : -d; } vu.brights.sort((a, b) => a.d - b.d); } // the sort only changes from one track sample to the next
     if (FARL) { const s = S[car.idx], u = clamp(((car.x - s.x) * s.tx + (car.z - s.z) * s.tz) * N / T.len, 0, 1), a = S[(car.idx + FARL.ahead) % N], b = S[(car.idx + FARL.ahead + 1) % N], C = LUX.uFaC.value.set(lerp(a.x, b.x, u), lerp(a.z, b.z, u), lerp(FARL.R[car.idx], FARL.R[(car.idx + 1) % N], u));
       for (const l of BRIGHTS) { const k = clamp((0.95 - Math.hypot(l.x - C.x, l.z - C.y) / C.z) / 0.4, 0, 1); if (k > 0) put(l.x, l.y, l.z, l.c, l.r, k * k * (3 - 2 * k) * (l.tun && TH.alarm ? 0.5 + pulse : 1)); } }
     else { const LS = vu.brights, ns = NL - nl, dm = LS.length > ns ? LS[ns].d : 1e9;

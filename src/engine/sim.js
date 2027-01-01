@@ -28,8 +28,8 @@
   //   Drift: button alone = rear brake (brakeRear m/s², brake lights and smoke); button + wheel = drift to that side, held as long as the button is held.
   //   The yaw joins its drift level at yr (1/s): grip yaw × kIn wheel in, × kN at neutral, × kOut wheel out. Wheel in, the drift is progressive: the car first turns as on grip (× kIn0), then tightens as the drift angle opens, up to kIn at the share sIn of angMax,
   //   at the price of scrub (m/s²) at full angle. The drift angle (visual and slip) rises towards angMax × aIn / aN / aOut at sar (1/s), faster and further on slippery ground;
-  //   on exit it comes back at sarOut. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
-  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn0: 1, kIn: 1.5, sIn: 0.7, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, sar: 3, sarOut: 8, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
+  //   Throwing the car into a drift costs entry (m/s²) for entryT s, once per drift: chaining short ones loses speed, holding one does not. On exit the angle comes back at sarOut. In a drift, the speed follows the nose better than grip on slippery ground (grip^0,35): on snow, you hold your drift.
+  const KT0 = { w0: 1.36, w1: 0.85, vref: 70, lift: 1.25, tv: 1, brakeRear: 4, kIn0: 1, kIn: 1.5, sIn: 0.7, kN: 0.5, kOut: 0.05, yr: 8, scrub: 1, entry: 5, entryT: 0.4, sar: 3, sarOut: 8, angMax: 0.5, aIn: 1, aN: 0.55, aOut: 0.15 };
   const omega = (v, KT) => (KT.w0 - (KT.w0 - KT.w1) * Math.min(1, v / KT.vref)) * Math.min(1, v / 10); // yaw with the wheel at full lock at speed v, no drift, grip 1
   const vturn = (a, k, KT) => { const c = a / k; return KT.w1 * c >= KT.vref ? KT.w1 * c : KT.w0 * c / (1 + (KT.w0 - KT.w1) * c / KT.vref); }; // speed at which the steering share a is enough for a curvature k
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -51,7 +51,11 @@
     cobbles: { corner: 0.1, brakes: 0.15, trac: 0.15, gripCoef: 0.3, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.15, gl: 0.25 }, // cobbles: less grip, the car fishtails a little, it jolts
     terre: { corner: 0.05, brakes: 0.2, trac: 0.3, gripCoef: 0.6, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 0.5, gl: 0.5 }, // reduced traction, easy drift, the car still turns well
     verge: { corner: 0.1, brakes: 0.2, trac: 0.3, gripCoef: 0.4, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 4, gl: 0.3 }, // the shoulder of a road (M.shoulder): it forgives a wide line, and it costs speed (0.4 g of drag)
+    oil: { corner: 0.45, brakes: 0.7, trac: 0.6, gripCoef: 0.8, vaq: 230 / 3.6, aq: 0, aqc: 0, rollAmt: 2.5, gl: 0.3 }, // a puddle on the road (M.oil), and the tyres for a moment after it
   };
+  // Oil puddles: M.oil = [[m from the start, offset from the axis, half-length, half-width], …], off the racing line. The tyres stay greasy OIL.t seconds after the last drop: the grip is that of SURF.oil and the wheel is snatched left and right (OIL.wag of its travel), first away from the middle of the puddle
+  const OIL = { t: 0.9, wag: 0.65, pace: 7 };
+  const oilUnder = (T, c) => T.oil && T.oil.find(o => (((c.idx - o.i + T.n * 1.5) % T.n - T.n / 2) * 2 / o.l) ** 2 + ((c.d - o.d) / o.w) ** 2 < 1);
   const mixed = (a, b, f) => f <= 0 ? a : f >= 1 ? b : Object.fromEntries(Object.keys(a).map(k => [k, lerp(a[k], b[k], f)]));
   // Drying racing line (Race only: R.mo, one wetness per sample × MO.nbr bands across the asphalt, from -W to W; 1 = wet as the map says, 0 = dry line).
   //   The cars (all, BOTS included) dry their step band per pass (spread over the two nearest bands); the weather dries all of t per second; heavy rain (strength > 1) re-wets by pl per second and per point of strength above 1.
@@ -59,7 +63,7 @@
   //   Everything derives from the cars' positions, at the simulation step: deterministic; online, the guest recomputes it from the received state (game.js), only the host drives above.
   const MO = { nbr: 8, sec: 0.4, stepSec: 0.15, t: 0.001, pl: 0.0015 };
   const bandStrip = (T, d) => clamp((d / T.W + 1) / 2 * MO.nbr, 0, MO.nbr - 1e-6); // position in bands (real), 0 to nbr
-  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => T.verge && Math.abs(c.d) > T.S[c.idx].a && Math.abs(c.d) <= roadEdge(T.S[c.idx], c.d) ? T.verge : T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
+  const surf = (T, i) => T.surf ? T.surf[i] : SURF.sec, surfAt = (T, c) => c.oilT > 0 ? SURF.oil : T.verge && Math.abs(c.d) > T.S[c.idx].a && Math.abs(c.d) <= roadEdge(T.S[c.idx], c.d) ? T.verge : T.surfL && Math.abs(c.d) > T.W ? T.surfL // under the car
     : c.mo && T.surf && T.surfDry[c.idx] !== T.surf[c.idx] ? mixed(T.surfDry[c.idx], T.surf[c.idx], c.mo[c.idx * MO.nbr + (bandStrip(T, c.d) | 0)]) : surf(T, c.idx);
   function dry(R, dt) {
     const mo = R.mo; if (!mo) return; const T = R.T, nbr = MO.nbr, pl = T.rainFx;
@@ -227,7 +231,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), oil: M.oil && M.oil.map(([m, d, l, w]) => ({ i: Math.round(m / len * n) % n, d, l, w })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -239,7 +243,7 @@
       drift: false, slide: 0, driftT: 0, dd: 0, sa: 0, nitro: 0, sec: 1, go: 0, boost: 0, mega: 0, punch: 0, asp: 0, stun: 0, nDrift: 0, nBoost: 0, nWall: 0, // nitro: the gauge; boost: it pushes; mega, punch: the mega boost (see NI); asp: slipstream received (0 to 1, race); n… : tally (drifts, nitro bursts, wall impacts)
       manual: false, gear: 0, lastGear: 0, shiftT: 0, rpm: T.car.idle,
       back: 0, shield: 0, helped: false, wrongT: 0, // back on track (see backOnTrack): button held (s), protection left (s), put back during this lap; wrongT: time spent driving the wrong way (s)
-      hull: T.car.hull, y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
+      hull: T.car.hull, oilT: 0, oilS: 1, y: s.y, vy: 0, air: false, airT: 0, land: 0, hop: 0 }; // relief: height, vertical speed, airborne, duration of the current flight, impact speed at landing (a single step)
   }
 
   // Contact with a wall: N = unit normal towards the wall, o = penetration, T = direction of the wall in the direction of travel, sgT = side of the wall relative to T
@@ -268,7 +272,8 @@
   // one driving step, wheels on the ground
   function rolling(c, inp, T, dt) {
     const S = T.S, KT = T.kt, CARD = T.car, ca = c.ca; // ca: the damage state (CASSE mode only, see brokenImpact)
-    c.steer += clamp(inp.steer + (ca ? ca.dir : c.pull || 0) - c.steer, -12 * dt, 12 * dt); // a bent axle or a flat tyre makes the car pull; c.pull, c.limp: the light damage of a race (see lightImpact)
+    if (c.oilT > 0) c.oilT -= dt; { const o = oilUnder(T, c); if (o) { if (!(c.oilT > 0)) c.oilS = Math.sign(c.d - o.d) || 1; c.oilT = OIL.t; } } // (stays at OIL.t over the puddle: the wheel is pulled one way there, and shakes after it)
+    c.steer += clamp(inp.steer + (ca ? ca.dir : c.pull || 0) + (c.oilT > 0 ? OIL.wag * c.oilS * Math.cos((OIL.t - c.oilT) * OIL.pace) * Math.min(1, Math.hypot(c.vx, c.vz) / 30) : 0) - c.steer, -12 * dt, 12 * dt); // a bent axle or a flat tyre makes the car pull; c.pull, c.limp: the light damage of a race (see lightImpact)
     let fx = Math.cos(c.th), fz = Math.sin(c.th);
     let vf = c.vx * fx + c.vz * fz, vl = c.vz * fx - c.vx * fz;
     const sp = Math.abs(vf);
@@ -317,7 +322,7 @@
     vf += acc * dt;
     const s0 = S[c.idx]; if (Math.abs(vf) > 1) vf -= 9.81 * s0.sl * (fx * s0.tx + fz * s0.tz) * dt; // the slope pushes or holds back
     if (inp.brake) vf -= (vf > 0.5 ? 18 : 12) * (1 - Q.brakes) * inp.brake * dt;
-    if (vf > 0) vf -= ((c.frA ? KT.brakeRear * (1 - Q.brakes) : 0) + (c.dd ? KT.scrub * Math.abs(c.sa) / KT.angMax : 0)) * dt; // rear brake; drifting uses up a little speed
+    if (vf > 0) vf -= ((c.frA ? KT.brakeRear * (1 - Q.brakes) : 0) + (c.dd ? KT.scrub * Math.abs(c.sa) / KT.angMax + (c.driftT < KT.entryT ? KT.entry : 0) : 0)) * dt; // rear brake; drifting uses up a little speed, starting to drift a little more
     if (vf < -12) vf = -12;
     // aerodynamic drag (½·ρ·Cd·A·v²), rolling resistance, and a little speed lost while turning
     if (c.asp) gains(c, NI.asp * c.asp * dt); // in the slipstream: less drag, and the gauge rises
@@ -738,7 +743,7 @@
   //   top, end = height of the lip and its distance ahead of the truck's position (m), w = how far off its axis a car still rides on it (m), gk = gravity of the flight (a share of the map's): short enough to land on the straight. The landing costs no speed.
   //   k.ramp = how far the flap is down, 0 to 1: only where the road stays straight for the whole jump (T.ramps); elsewhere it is folded up and the truck is an ordinary one. Half down it still takes a car: the driver who lined up as it began to rise is not stopped dead. A car already on the deck stays on it.
   const RAMP = { len: 5, top: 3.5, end: 6.6, w: 1.9, gk: 2, ahead: 65, off: 3, fold: 18 }; // ahead: samples that must stay within off metres of the truck's direction; fold: samples the flap takes to move
-  const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40, cars: 1, gap: 0 };
+  const TRUCK = { lanes: [-4.6, 0, 4.6], v: 28, half: 6.3, nose: 10, from: 40, cars: 1, gap: 0 }, ASIDE = 8; // ASIDE: m/s
   function straights(S, n, tun) {
     const ok = S.map((a, i) => { for (let j = -6; j <= RAMP.ahead; j++) { const q = (i + j + n) % n, s = S[q]; if (tun && (q - tun[0] + n) % n <= (tun[1] - tun[0] + n) % n || Math.abs((s.z - a.z) * a.tx - (s.x - a.x) * a.tz) > RAMP.off) return 0; } return 1; }); // (never under a vault)
     return Float32Array.from(ok, (_, i) => { let d = 0; while (d < RAMP.fold && ok[(i - d + n) % n] && ok[(i + d) % n]) d++; return d / RAMP.fold; });
@@ -758,7 +763,7 @@
   function hitTraffic(c, T, t, dt = 1 / 120, list = traffic(T, t)) {
     for (const k of list) {
       if (Math.abs(((k.idx - c.idx + T.n + T.n / 2) % T.n) - T.n / 2) > 12) continue;
-      const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0;
+      const kx = Math.cos(k.th), kz = Math.sin(k.th), cx = Math.cos(c.th), cz = Math.sin(c.th); let keyPress = 0, behind = 0;
       if (k.carrier) { // on the deck: carried by it, wheels down, and thrown at the slope times the speed gained on the truck; above it or past its lip: nothing to hit
         const ox = c.x - k.x, oz = c.z - k.z, u = ox * kx + oz * kz, back = k.half + RAMP.len, sl = RAMP.top / (back + RAMP.end), y = k.y + u * k.sl + (u + back) * sl;
         if ((k.ramp > 0.5 || c.hop) && u > -back && u < RAMP.end && Math.abs(oz * kx - ox * kz) < RAMP.w && c.y > y - 0.5) {
@@ -766,14 +771,17 @@
           continue; }
         if (c.hop && c.y > k.y + 2) continue;
       }
-      const e = Math.min(4, k.half - 1.4); for (const i of [-e, 0, e]) for (const j of [-1.2, 1.2]) { // truck = 3 circles of 1.4 m, car = 2 circles of 1.1 m
-        const dx = c.x + cx * j - k.x - kx * i, dz = c.z + cz * j - k.z - kz * i, d = Math.hypot(dx, dz);
-        if (d >= 2.5 || d < 1e-6) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
-        if (c.truckT > 0) c.truckT = 0.4; // still the same contact
-        const nx = dx / d, nz = dz / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
-        c.x += nx * (2.5 - d); c.z += nz * (2.5 - d);
-        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit) { c.hit = vn; c.edge = 0; } if (vn > 3) { c.driftT = 0; if (!(c.truckT > 0)) c.nitro *= SPILL; c.truckT = 0.4; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
+      for (const j of [-CO, CO]) { // truck = a box from its tail to its headlights, 2.8 m wide, car = 2 circles. Never circles for the truck: the nose of a car caught between two of them, and it was dragged along
+        const px = c.x + cx * j - k.x, pz = c.z + cz * j - k.z, u = px * kx + pz * kz, w = pz * kx - px * kz, ex = u - clamp(u, -k.half, Math.max(k.half, k.nose)); let ew = w - clamp(w, -1.4, 1.4), d = Math.hypot(ex, ew), p = CR - d;
+        if (d < CR + 0.5 && u < -k.half && !(c.shield > 0)) behind = 1; if (d >= CR) continue; keyPress = 1; if (c.shield > 0) { c.shield = Math.max(c.shield, 0.1); continue; } // just put back on the track: it goes through
+        if (d < 1e-6) { ew = Math.sign(w) || 1; p = 1.4 - Math.abs(w) + CR; d = 1; } // already inside: out by the side
+        const held = c.truckT > 0; c.truckT = 0.4; // held: still the same contact
+        const rel = wrap(c.th - k.th); if ((!ex || behind) && rel * w < 0 && Math.abs(rel) < 1.5) c.th -= rel * Math.min(1, 25 * dt); // it straightens the car, as a wall does: this one slides along instead of planting its nose in it
+        const nx = (ex * kx - ew * kz) / d, nz = (ex * kz + ew * kx) / d, vn = -((c.vx - k.vx) * nx + (c.vz - k.vz) * nz);
+        c.x += nx * p; c.z += nz * p;
+        if (vn > 0) { c.vx += nx * vn * 1.2; c.vz += nz * vn * 1.2; if (vn > c.hit && (!held || vn > 3)) { c.hit = vn; c.edge = 0; } /* (leaning on it is not a blow: it was one at every step) */ if (vn > 3) { c.driftT = 0; if (!held) c.nitro *= SPILL; c.stun = STUN; } } // one contact costs the gauge once: it ends after 0.4 s without touching
       }
+      if (behind) { const sg = Math.abs(k.d) > 2 ? -Math.sign(k.d) : (c.z - k.z) * kx - (c.x - k.x) * kz < 0 ? -1 : 1; c.x -= kz * sg * ASIDE * dt; c.z += kx * sg * ASIDE * dt; } // against its tail: put aside, to the middle of the road or to its own side; full throttle, it stayed stuck there at the speed of the jam
       // overtaken close (less than 1.2 m between the sides), without contact, with at least 8 m/s better than it: the gauge rises
       const dx = c.x - k.x, dz = c.z - k.z; if (!keyPress && Math.abs(dx * kx + dz * kz) < 7 && Math.abs(dz * kx - dx * kz) < 3.7 && c.vx * kx + c.vz * kz > Math.hypot(k.vx, k.vz) + 8) gains(c, NI.cam * dt);
     }

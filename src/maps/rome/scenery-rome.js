@@ -36,9 +36,9 @@
       const river = h.water(RIVER, { size: [900, 1500], x: -420, z: -250, depth: 5, clarity: 1.2, shallow: 0x8a8a5a, deep: 0x4a5236, wind: [0.4, 0.5], foam: 0.1, bounds: [-870, -1000, 30, 500] });
 
       // ---------- road, low walls, verge ----------
-      const flat = { ...DS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, sand = h.mat('shoulder', flat, '#c9ab78', '#b0905e', '#d8bd8c', '#e0c898'), paving = h.mat('voieRome', flat);
-      const wide = (a, b, m, vLen) => h.ribbon(a, (b - a + N) % N, s => -s.a, 0.01, s => s.a, 0.01, m, vLen); // the road at its real width
-      wide(0, zone.palatine, sand, 6); wide(zone.palatine, zone.gardens, paving, 24); wide(zone.gardens, zone.island, sand, 6); wide(zone.island, N, paving, 24);
+      const flat = { ...DS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, sand = h.mat('shoulder', { ...flat, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }, '#c9ab78', '#b0905e', '#d8bd8c', '#e0c898'), paving = h.mat('voieRome', flat);
+      const wide = (a, n, m, vLen, fade) => h.ribbon(a, n, s => -s.a, 0.01, s => s.a, 0.01, m, vLen, fade); // the road at its real width: paving all along, the sand lies over it and thins out at its two ends
+      wide(0, N, paving, 24); wide(0, zone.palatine + 8, sand, 6, 20); wide(zone.gardens - 8, zone.island - zone.gardens + 16, sand, 6, 20);
       const parapet = h.mat('capWall', DS, '#e6d9b8', '#b98a5e', '#7c5a3c'); for (const sd of [-1, 1]) h.guardM(sd, 0, N, s => sd * roadEdge(s, sd), 1.05, s => sd * roadEdge(s, sd), -2.2, parapet); // what stops the car is always this low wall
       // the verge: 6 m level with the road behind its wall, less on the inside of a tight bend; paved in the city, grass and sand elsewhere
       const VERGE = new Map(S.map((s, i) => [s, [-1, 1].map(sd => { let v = 6; for (let k = -14; k <= 14; k += 2) { const a = S[(i + k + N) % N], b = S[(i + k + 3 + N) % N], turn = Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz); if (turn * sd > 0.01) v = Math.min(v, Math.max(0.6, Math.hypot(b.x - a.x, b.z - a.z) / Math.abs(turn) - roadEdge(a, sd) - 1.5)); } return v; })])), verge = (s, sd) => VERGE.get(s)[sd > 0 ? 1 : 0];

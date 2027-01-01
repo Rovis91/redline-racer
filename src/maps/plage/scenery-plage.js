@@ -33,9 +33,10 @@
       const line = (i0, i1, o, stepSec = 2) => { const l = []; for (let i = i0; i <= i1; i += stepSec) l.push(off(i, typeof o === 'function' ? o(S[i % N], i) : o)); return l; };
 
       // materials of the large masses (non-directional grain)
-      const mSand = grain('#e6d8b2', ['#d8c89e', '#f2e8cc', '#cebc90']), mCircuit = grain('#92794f', ['#846c44', '#a08a5e', '#7a643e'], OFF, 0.45), mGround = grain('#bdb48e', ['#a9a078', '#cfc8a6', '#8f9462']);
+      const over = k => ({ polygonOffset: true, polygonOffsetFactor: -2 - k / 2, polygonOffsetUnits: -2 - k / 2 }); // k = the coat: each ground of the road runs over the one before it and thins out there
+      const mSand = grain('#e6d8b2', ['#d8c89e', '#f2e8cc', '#cebc90']), mCircuit = grain('#92794f', ['#846c44', '#a08a5e', '#7a643e'], over(2), 0.45), mGround = grain('#bdb48e', ['#a9a078', '#cfc8a6', '#8f9462']);
       const mSlab = h.mat('pavingQuinta'), mRock = grain('#ddd2b2', ['#c8bc98', '#ece2c6', '#b4a884'], { side: D }), mRockS = grain('#3e3628', ['#342e22', '#4c4432', '#2c3026'], { side: D });
-      const mSascab = grain('#a8987a', ['#9a8a6c', '#b6a688'], OFF, 0.4), mRiprap = grain('#a8a294', ['#8e887a', '#c0baac', '#787266'], { side: D }), mWood = h.mat('boards', { side: D }), mBoards = h.mat('boardsQuay');
+      const mSascab = grain('#a8987a', ['#9a8a6c', '#b6a688'], over(2), 0.4), mRiprap = grain('#a8a294', ['#8e887a', '#c0baac', '#787266'], { side: D }), mWood = h.mat('boards', { side: D }), mBoards = h.mat('boardsQuay');
       const mSeaB = grain('#9fe3d2', ['#b4ecde', '#8ad8c8'], { smooth: 1 }), mSea = grain('#4fcbc3', ['#62d4cc', '#42bfb8'], { smooth: 1 }), mSeaL = grain('#146a8c', ['#1a7496', '#105e80'], { smooth: 1 });
       const mLagoon = grain('#5d9480', ['#689e8a', '#528874', '#7a9a6a'], { smooth: 1 }), mCenote = grain('#2fb3d0', ['#49c4dc', '#27a6c4'], { smooth: 1, transparent: true, opacity: 0.5, depthWrite: false });
       const mBg = h.mat('paint', { c: 0x0b3f63 }), mHigh = grain('#d8d2b8', ['#c4c0a4', '#e6e2cc']);
@@ -83,16 +84,16 @@
       // ---------- coverings laid on the roadway (the 307 and the dike's asphalt is the engine's) ----------
       const tr = (a, b, m0 = 0, m1 = 0) => { const i0 = (P(a) - m0 + N) % N; return [i0, (P(b) + m1 - i0 + N) % N]; };
       { const mTrack = grain('#cdb98a', ['#c0ab7c', '#d8c79c'], OFF, 0.4); for (const [d, p] of [[-10.6, 0], [-13.4, 2], [10.8, 4]]) for (const e of [0, 1.5]) { const o = s => d + e + 1.1 * Math.sin(s.x * 0.021 + p); h.ribbon(...tr(43, 3, 0, -14), s => o(s), 0.012, s => o(s) + 0.3, 0.012, mTrack, 4); } } // tyre tracks in the soft sand, on either side of the hard strip
-      h.ribbon(...tr(43, 3, -6, 4), -W, 0.02, W, 0.02, mCircuit, 12);                                   // hard beach sand
+      h.ribbon(...tr(43, 3, 6, -5), -W, 0.02, W, 0.02, mCircuit, 12, [24, 0]);                                   // hard beach sand
       { const n0 = tr(43, 3, -6, 4), lip = [[-0.5, -0.065], [-0.04, 0.02], [0.1, 0.02], [0.6, -0.075]]; for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) { const [a, b] = sg < 0 ? [lip[k + 1], lip[k]] : [lip[k], lip[k + 1]]; h.ribbon(...n0, s => sg * (s.w + a[0]), a[1], s => sg * (s.w + b[0]), b[1], mSand, 12); } } // a low ridge of sand over the top edge of the engine's wall, which drew a dark line on the beach
       h.ribbon(...tr(11, 20, 4, 18), s => -s.w, 0.02, s => s.w, 0.02, h.mat('pavingQuinta', { ...OFF, rep: [3, 1] }), 8); // town paving
-      h.ribbon(i25 + 10, tT - i25 - 10, s => -s.w, 0.02, s => s.w, 0.02, mSascab, 12); h.ribbon(t1, ix - t1 + 14, -W, 0.02, W, 0.02, mSascab, 12); // cenote sascab
+      h.ribbon(i25 + 2, tT - i25 - 2, s => -s.w, 0.02, s => s.w, 0.02, mSascab, 12, [16, 0]); h.ribbon(t1, ix - t1 + 14, -W, 0.02, W, 0.02, mSascab, 12); // cenote sascab
       // asphalt of the 307 and the dike (X-1, X-10): worn grey with grain, yellow edge line, broken centre line; laid by the scenery, without the shiny puddles of the engine's roadway
-      { const mBit = grain('#6e7378', ['#666b70', '#787d82', '#5e6368', '#747a80'], OFF, 0.3), yellow = col2(0xe8b84a), whiteN = col2(0xe8e0c8);
-        for (const [i0, n, e] of [[P(20) + 15, i25 + 10 - P(20) - 15, s => s.a], [P(42) - 4, (P(43) + 10 - P(42) + N) % N, () => W]]) { h.ribbon(i0, n, s => -e(s), 0.025, e, 0.025, mBit, 12);
+      { const mBit = grain('#6e7378', ['#666b70', '#787d82', '#5e6368', '#747a80'], over(1), 0.3), yellow = col2(0xe8b84a), whiteN = col2(0xe8e0c8);
+        for (const [i0, n, e] of [[P(20) + 15, i25 + 10 - P(20) - 15, s => s.a], [P(42) - 4, (P(43) + 10 - P(42) + N) % N, () => W]]) { h.ribbon(i0 - 8, n + 8, s => -e(s), 0.025, e, 0.025, mBit, 12, [16, 0]);
           for (const sg of [-1, 1]) h.ribbon(i0, n, s => sg * (e(s) - 0.75), 0.04, s => sg * (e(s) - 0.5), 0.04, yellow, 8); ribbonFn(i0, n, -0.12, 0.04, 0.12, 0.04, whiteN, i => i % 9 < 3, 8); } }
       // the mangrove path (the author's return): a light earth roadway edged with pile planks, at water level, instead of asphalt
-      { const i0 = ix + 14, n = P(42) - 4 - i0, mTerre = grain('#94805a', ['#86724e', '#a28e68', '#7c6a46'], OFF, 0.45); h.ribbon(i0, n, -W, 0.025, W, 0.025, mTerre, 12);
+      { const i0 = ix + 14, n = P(42) - 4 - i0, mTerre = grain('#94805a', ['#86724e', '#a28e68', '#7c6a46'], over(3), 0.45); h.ribbon(i0 - 8, n + 16, -W, 0.025, W, 0.025, mTerre, 12, 16);
         for (const sg of [-1, 1]) { h.ribbon(i0, n, s => sg * (s.w + 0.05), 0.4, s => sg * (s.w + 0.05), -0.5, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.05), 0.4, s => sg * (s.w + 0.5), 0.4, mWood, 6); h.ribbon(i0, n, s => sg * (s.w + 0.5), 0.4, s => sg * (s.w + 0.5), -1.2, mWood, 6); } }
       // from the cave to the beach, sand from the roadway to the edge: past W the car is on soft sand (surf.wide). It also covers the engine's shoulder
       { const m = Object.assign(mSand.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), i45 = P(45); h.ribbon(t1, i45 - t1, s => -s.w, 0.008, -W, 0.008, m, 8); h.ribbon(t1, i45 - t1, W, 0.008, s => s.w, 0.008, m, 8); }

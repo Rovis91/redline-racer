@@ -1,0 +1,65 @@
+// The garden of "roomba" (Roomba Rush), seen through the glazed south front: a terrace that lives, a pool, a camper van, the saucer of the neighbours, hills in the haze. Nothing here is driven on.
+// Metres of the villa like the plan, but in the frame of the kit: +Z goes away from the house. What matters stands higher than the sill: from the floor of the rooms the ground outside is a thin line.
+(function () {
+  const PI = Math.PI, noise = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  ROOMBA.garden = (h, { kit, C, put, lay }) => {
+    const { WIDTH } = VILLA_ROOMBA, LAWN = -0.45, k = kit({ foot: 0.25, dim: 0.7 }), far = kit({ dim: 1 }), on = (x, z, f, ry = 0, s = 1, y = LAWN) => k.at(x, y, z, f, { ry, s });
+    const ring = (r, y, m = 12, sx = 1, sz = 1) => [y, Array.from({ length: m }, (_, i) => [Math.cos(i / m * PI * 2) * r * sx, Math.sin(i / m * PI * 2) * r * sz])];
+
+    // ---------- ground: the lawn in mown strips, the terrace in slabs, stepping stones to the pool, the gravel of the drive ----------
+    for (let i = -14; i < 26; i++) far.quad('grass', i & 1 ? 0xffffff : 0xd8e4c0, [i * 2.4 + 2.4, LAWN, 0.2], [i * 2.4, LAWN, 0.2], [i * 2.4, LAWN, 60], [i * 2.4 + 2.4, LAWN, 60]);
+    far.quad('grass', 0xd0dcb8, [180, LAWN - 0.05, 0.2], [-160, LAWN - 0.05, 0.2], [-160, LAWN - 0.05, 160], [180, LAWN - 0.05, 160]);
+    k.box('stone', 0xe0d0ac, WIDTH + 5, 0.12, 5.4, WIDTH / 2, LAWN, 2.75); k.box('stone', 0xc8b48c, WIDTH + 5.6, 0.06, 5.8, WIDTH / 2, LAWN, 2.9);
+    [[8.4, 6.5], [8.9, 7.2], [8.2, 7.9]].forEach(([x, z], i) => on(x, z, () => k.plate('stone', C.ivory, ROOMBA.oval(0.9, 0.6, 12), 0.04, 0), i));
+    k.plate('stone', 0xe8d8b4, ROOMBA.oval(8, 9, 24, 3).map(([a, b]) => [a + 23, b + 13]), 0.03, LAWN);
+
+    // ---------- the pool: a kidney with a raised coping, a diving board, a ladder, a ring adrift ----------
+    { const X = 10.5, Z = 11.6, bean = s => Array.from({ length: 36 }, (_, i) => { const a = i / 36 * PI * 2, r = 1 - 0.2 * Math.exp(-(((a - PI * 1.5 + PI * 3) % (PI * 2) - PI) ** 2) / 0.3); return [X + Math.cos(a) * (4.9 + s) * r, Z + Math.sin(a) * (2.5 + s) * r]; });
+      k.loft('stone', C.ivory, [[LAWN, bean(0.32)], [LAWN + 0.26, bean(0.32)], [LAWN + 0.26, bean(0)]], 0); k.loft('matter', 0x58b8b4, [[LAWN + 0.13, bean(0.02)], [LAWN + 0.16, bean(0.02)]], 2);
+      for (const [r, x, z] of [[0.5, X + 1.7, Z + 0.4], [0.36, X - 2, Z - 0.3]]) { const P = Array.from({ length: 13 }, (_, i) => [x + Math.cos(i / 12 * PI * 2) * r, LAWN + 0.24, z + Math.sin(i / 12 * PI * 2) * r]); P.slice(1).forEach((p, i) => k.tube('matter', i >> 1 & 1 ? C.white : r > 0.4 ? C.orange : C.mustard, [P[i], p], 0.1, 6)); }
+      k.box('matter', C.white, 2.2, 0.07, 0.5, X + 5.2, LAWN + 0.72, Z); k.box('matter', C.burnt, 0.5, 0.72, 0.56, X + 5.9, LAWN, Z); for (const z of [-0.24, 0.24]) k.tube('chrome', C.white, [[X + 6.1, LAWN + 0.7, Z + z], [X + 6.1, LAWN + 1.4, Z + z], [X + 5.2, LAWN + 1.4, Z + z], [X + 5.2, LAWN + 0.76, Z + z]], 0.03, 5);
+      for (const x of [-0.22, 0.22]) k.tube('chrome', C.white, [[X - 3 + x, LAWN + 0.2, Z - 2], [X - 3 + x, LAWN + 1.05, Z - 2.15], [X - 3 + x, LAWN + 1.05, Z - 2.45], [X - 3 + x, LAWN + 0.1, Z - 2.55]], 0.03, 5); }
+
+    // ---------- the terrace: parasols, loungers, a kettle barbecue, an egg chair, globes on posts ----------
+    const parasol = (x, z, c) => on(x, z, () => { k.tube('chrome', C.white, [[0, 0, 0], [0, 2.5, 0]], 0.03, 6); k.lathe('matter', C.dark, [[0.26, 0], [0.26, 0.1], [0.05, 0.14]], 0, 0, 10); const at = (r, y, i) => [Math.cos(i / 12 * PI * 2) * r, y, Math.sin(i / 12 * PI * 2) * r]; for (let i = 0; i < 12; i++) { const q = i & 1 ? C.cream : c; k.tri('cloth', q, [0, 2.62, 0], at(1.5, 2.14, i + 1), at(1.5, 2.14, i)); k.quad('cloth', q, at(1.5, 2.14, i), at(1.5, 2.14, i + 1), at(1.52, 1.94, i + 1), at(1.52, 1.94, i)); } });
+    const lounger = (x, z, ry, c) => on(x, z, () => { for (const a of [-0.3, 0.3]) k.tube('chrome', C.white, [[a, 0, -0.8], [a, 0.32, -0.8], [a, 0.32, 0.35], [a, 0.85, 0.95], [a, 0, 0.55]], 0.022, 5); for (let i = 0; i < 6; i++) k.box('cloth', i & 1 ? C.cream : c, 0.6, 0.05, 0.2, 0, 0.32, -0.72 + i * 0.2); k.at(0, 0.34, 0.36, () => { for (let i = 0; i < 4; i++) k.box('cloth', i & 1 ? C.cream : c, 0.6, 0.05, 0.2, 0, 0, 0.1 + i * 0.2); }, { rx: -0.7 }); }, ry);
+    parasol(3.6, 3.1, C.orange); parasol(15.4, 3.4, C.mustard); on(15.4, 3.4, () => { k.lathe('matter', C.white, [[0.3, 0], [0.06, 0.1], [0.06, 0.66], [0.62, 0.7], [0.62, 0.74], [0, 0.74]], 0, 0, 16); });
+    [[14.3, 3.2, C.orange], [16.5, 3.6, C.mustard], [15.5, 4.6, C.orange]].forEach(([x, z, c]) => on(x, z, () => { k.lathe('matter', C.white, [[0.24, 0], [0.05, 0.08], [0.05, 0.4], [0.3, 0.46], [0.32, 0.9], [0.28, 0.9], [0.24, 0.5], [0, 0.48]], 0, 0, 12); k.lathe('cloth', c, [[0.24, 0.5], [0.24, 0.56], [0, 0.58]], 0, 0, 12); }));
+    lounger(2.4, 3.6, 0.5, C.orange); lounger(4.9, 3.7, -0.35, C.mustard); lounger(9, 4.1, 0.15, C.green); lounger(10.2, 4.1, -0.1, C.orange);
+    on(19.1, 3.1, () => { k.lathe('matter', C.burnt, [[0.06, 0.62], [0.28, 0.72], [0.36, 0.9], [0.3, 1.1], [0.14, 1.22], [0, 1.24]], 0, 0, 14); k.ball('matter', C.black, 0.05, 0, 1.28, 0, 8); for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; k.tube('chrome', C.white, [[Math.cos(a) * 0.16, 0.7, Math.sin(a) * 0.16], [Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36]], 0.02, 5); } });
+    on(12.4, 3.3, () => { k.tube('chrome', C.white, [[0.1, 0, -0.75], [0, 1.2, -0.85], [0, 2, -0.55], [0, 2.2, 0], [0, 2.05, 0.1]], 0.035, 6); k.lathe('matter', C.dark, [[0.6, 0], [0.6, 0.05], [0, 0.06]], 0, 0, 18); // the egg chair on its bow: a shell open towards the house
+      const at = (j, i) => { const a = j / 8 * PI, b = (i / 12 - 0.5) * PI * 1.35, r = 0.56 * Math.sin(a) ** 0.8; return [Math.sin(b) * r, 1.2 - Math.cos(a) * 0.78, Math.cos(b) * r]; }; for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) k.quad('cloth', C.ivory, at(j, i), at(j + 1, i), at(j + 1, i + 1), at(j, i + 1)); k.ball('cloth', C.orange, 0.34, 0, 0.78, 0.1, 10, 0.5); });
+    for (const x of [0.2, 6.6, 13.2, 18, 23.4]) on(x, 5.3, () => { k.tube('matter', C.dark, [[0, 0, 0], [0, 1, 0]], 0.03, 6); k.ball('lit', C.warm, 0.2, 0, 1.18, 0, 12); });
+    // the claustra: a screen of pierced blocks at each end of the terrace, a bougainvillea over it
+    for (const [x, s] of [[-1.6, 1], [WIDTH + 1.6, -1]]) { for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) k.at(x, LAWN + 0.12 + j * 0.56, 0.5 + i * 0.56, () => { for (const [w, ht, d, y, z] of [[0.18, 0.08, 0.56, 0, 0], [0.18, 0.08, 0.56, 0.48, 0], [0.18, 0.4, 0.08, 0.08, -0.24], [0.18, 0.4, 0.08, 0.08, 0.24]]) k.box('stone', C.ivory, w, ht, d, 0, y, z); k.at(0, 0.28, 0, () => k.box('stone', C.cream, 0.14, 0.26, 0.26, 0, -0.13, 0), { rx: PI / 4 }); });
+      for (let i = 0; i < 16; i++) k.ball('leaf', [0xc83a78, 0x5c7a30, 0xe0508c, 0x7c9a3c][i & 3], 0.24 + 0.16 * noise(i), x + s * 0.12, LAWN + 1.5 + 1 * noise(i + 20), 1.2 + 3.6 * noise(i + 40), 7, 0.8); }
+
+    // ---------- the camper van on the drive, its roof up, two boards on the rack ----------
+    on(22.4, 11.6, () => { const side = (y, x0, x1, w) => [y, [[x1, w], [x0, w], [x0, -w], [x1, -w]]]; k.loft('matter', C.orange, [side(0.36, -2.1, 2.05, 0.8), side(0.5, -2.15, 2.15, 0.86), side(1.02, -2.15, 2.12, 0.86)]); k.loft('matter', C.cream, [side(1.02, -2.13, 2.1, 0.85), side(1.72, -2.05, 1.72, 0.74), side(1.86, -1.9, 1.5, 0.62)], 2);
+      for (const z of [-1, 1]) { for (const [a, b] of [[-1.85, -0.95], [-0.8, 0.1], [0.25, 1]]) k.quad('glass', 0x7898a0, ...(z > 0 ? [[a, 1.14, 0.86], [b, 1.14, 0.86], [b, 1.6, 0.775], [a, 1.6, 0.775]] : [[b, 1.14, -0.86], [a, 1.14, -0.86], [a, 1.6, -0.775], [b, 1.6, -0.775]])); for (const x of [-1.3, 1.35]) k.at(x, 0.36, z * 0.82, () => { k.dial('matter', C.black, 0.36, 0, 0, 0, 0.08, 16); k.dial('chrome', C.white, 0.2, 0, 0, 0.08, 0.02, 12); }, { ry: z > 0 ? 0 : PI }); }
+      k.quad('glass', 0x7898a0, [2.08, 1.12, 0.72], [2.08, 1.12, -0.72], [1.78, 1.64, -0.62], [1.78, 1.64, 0.62]); for (const z of [-0.55, 0.55]) k.ball('lit', C.warm, 0.13, 2.12, 0.78, z, 10); k.box('chrome', C.white, 0.12, 0.16, 1.8, 2.16, 0.36, 0);
+      k.quad('cloth', C.mustard, [-1.7, 1.86, 0.6], [1.1, 1.86, 0.6], [1.1, 2.5, 0.6], [-1.7, 1.9, 0.6]); k.quad('cloth', C.mustard, [1.1, 1.86, -0.6], [-1.7, 1.86, -0.6], [-1.7, 1.9, -0.6], [1.1, 2.5, -0.6]); k.quad('cloth', C.mustard, [1.1, 1.86, 0.6], [1.1, 1.86, -0.6], [1.1, 2.5, -0.6], [1.1, 2.5, 0.6]); k.quad('matter', C.cream, [-1.75, 1.9, 0.66], [1.15, 2.54, 0.66], [1.15, 2.54, -0.66], [-1.75, 1.9, -0.66]); }, PI + 0.45, 1.15);
+
+    // ---------- the saucer of the neighbours: a house of plastic on four legs, its portholes lit ----------
+    on(-7.5, 21, () => { k.lathe('matter', C.ivory, [[0.4, 1.5], [2.6, 1.85], [3.8, 2.6], [4.1, 3.2]], 0, 0, 28); k.lathe('matter', C.orange, [[4.1, 3.2], [4.14, 3.32], [4.1, 3.44]], 0, 0, 28); k.lathe('matter', C.ivory, [[4.1, 3.44], [3.7, 4.2], [2.5, 4.9], [1, 5.2], [0, 5.24]], 0, 0, 28);
+      for (let i = 0; i < 14; i++) k.at(0, 3.86, 0, () => k.at(0, 0, 3.86, () => k.dial('lit', C.warm, 0.36, 0, 0, 0, 0.06, 14), { rx: -0.5 }), { ry: i / 14 * PI * 2 }); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; k.tube('chrome', C.white, [[Math.cos(a) * 1.6, 1.8, Math.sin(a) * 1.6], [Math.cos(a) * 2.5, 0, Math.sin(a) * 2.5]], 0.1, 6); }
+      k.at(0, 0, 0, () => { for (let i = 0; i < 7; i++) k.box('matter', C.cream, 0.9, 0.06, 0.26, 0, 0.24 * i, -4.1 + i * 0.3); }); });
+
+    // ---------- planting: beds of agaves and flowers, cypresses in a row, umbrella pines that frame the view ----------
+    const agave = (x, z, s) => on(x, z, () => { for (let i = 0; i < 14; i++) { const a = i * 2.4, l = 0.7 + 0.5 * (i / 14), y = 0.25 + 0.8 * i / 14, c = Math.cos(a), q = Math.sin(a); k.tri('leaf', i & 1 ? 0x7c9a78 : 0x5f8468, [-q * 0.1, 0.05, c * 0.1], [q * 0.1, 0.05, -c * 0.1], [c * l * (1.1 - i / 20), y, q * l * (1.1 - i / 20)]); } }, x, s);
+    [[-0.4, 7, 1.3], [1.6, 7.6, 1], [5.6, 7.4, 1.2], [17.2, 7.4, 1.3], [18.6, 8, 1], [19.6, 16.6, 1.5], [3.4, 15.6, 1.4], [16.8, 15.8, 1.2]].forEach(a => agave(...a));
+    for (let i = 0; i < 46; i++) { const bed = i % 3, x = [0.6, 5, 17.9][bed] + 3 * (noise(i) - 0.5), z = 7.3 + 1.1 * (noise(i + 50) - 0.5), t = 0.35 + 0.3 * noise(i + 90); on(x, z, () => { k.tube('leaf', C.leaf, [[0, 0, 0], [0, t, 0]], 0.015, 3); k.ball('leaf', [C.orange, C.mustard, 0xd84a6a, C.cream][i & 3], 0.09, 0, t, 0, 6); }); }
+    const cypress = (x, z, t) => on(x, z, () => { k.tube('wood', C.dark, [[0, 0, 0], [0, 0.5, 0]], 0.1, 5); k.loft('leaf', noise(x) > 0.5 ? 0x3f5a30 : 0x4a6838, [ring(0.3, 0.3, 7), ring(0.62, t * 0.2, 7), ring(0.6, t * 0.5, 7), ring(0.36, t * 0.8, 7), ring(0.04, t, 7)]); }, x);
+    for (let i = 0; i < 9; i++) cypress(27.5 + 0.5 * noise(i), 5 + i * 2.6, 5.2 + 1.8 * noise(i + 7)); for (let i = 0; i < 6; i++) cypress(-14 + i * 1.5, 30 + noise(i + 3), 5 + 2 * noise(i + 5));
+    for (const [x, z, t, s] of [[-4.5, 9.5, 7.5, 0], [-9, 14, 9, 1], [1.5, 19, 8.5, 2], [17.5, 21, 9.5, 3], [26, 24, 9, 4], [33, 17, 10, 5], [7.5, 30, 10.5, 6], [-18, 24, 11, 7]]) put('pine', x, -z, LAWN, s * 0.7, t, s);
+    for (const [x, z, w] of [[-3.6, 25.5, 6.4], [4.6, 25.8, 6.4], [12.8, 25.6, 6.4], [21, 25.6, 6.4]]) put('hedge', x, -z, LAWN, 0, w, 1.3, 1.2);
+    // lanterns strung from pine to pine over the pool
+    { const A = [1.5, 5.6, 19], B = [17.5, 6.2, 21], n = 14, at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - 5.6 * t * (1 - t), A[2] + (B[2] - A[2]) * t]; k.tube('matter', C.dark, Array.from({ length: n + 1 }, (_, i) => at(i / n)), 0.02, 3); for (let i = 1; i < n; i++) { const [x, y, z] = at(i / n); k.ball('lit', [C.orange, C.mustard, 0xff7a5a][i % 3], 0.2, x, y - 0.22, z, 8, 1.15); } }
+
+    // ---------- the far view: three ranges of hills, paler as they recede, white houses on the first ----------
+    const hill = (z, top, c, seed) => { const n = 44, y = i => LAWN + top * (0.45 + 0.35 * Math.sin(i * 0.31 + seed) + 0.2 * Math.sin(i * 0.83 + seed * 2)), x = i => 11.6 + (i / n - 0.5) * z * 5; for (let i = 0; i < n; i++) { far.quad('grass', c, [x(i + 1), LAWN, z - 6], [x(i), LAWN, z - 6], [x(i), y(i), z], [x(i + 1), y(i + 1), z]); if (seed === 1 && i % 4 === 1) for (let j = 0; j < 3; j++) { const X = x(i + noise(i + j)), Y = LAWN + (y(i) - LAWN) * 0.7; far.loft('leaf', 0x5f7a44, [ring(1.6, Y, 7), ring(1.9, Y + 1.1, 7), ring(0.5, Y + 2.3, 7)].map(([a, P]) => [a, P.map(p => [p[0] + X, p[1] + z - 1.6])])); } } return i => [x(i), y(i)]; };
+    hill(66, 15, 0xa8b89c, 3); hill(56, 10.5, 0x9cb080, 2); const slope = hill(44, 6, 0x9cb468, 1);
+    for (const i of [15, 20, 26, 31]) { const [x, y] = slope(i); far.box('stone', C.white, 4.4, 1.7, 2.6, x, y - 0.9, 43.4); far.box('stone', C.ivory, 5, 0.18, 3.2, x + 0.3, y + 0.8, 43.2); far.box('stone', C.white, 2.2, 1.5, 2.2, x - 1.4, y + 0.98, 43.6); for (const a of [-1.2, 0.2, 1.4]) far.box('lit', C.warm, 0.8, 0.9, 0.05, x + a, y - 0.5, 42.06); }
+    lay(far.done(), 0, 0, 0, 0, '', 0); lay(k.done(), 0, 0, 0);
+  };
+})();

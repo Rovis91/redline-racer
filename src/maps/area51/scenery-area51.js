@@ -59,7 +59,7 @@
       // the game draws the roadway at a constant ±W; the walls are at ±s.w (M.wide): the roadway is laid again at the real width, as on givre
       // On the full-width stretch of runway A (60 m) that texture would be stretched three times: there the roadway is laid in 32 m tiles of the runway's own surface (pisteArea51), with its touchdown and aiming-point marks
       const lay = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, full = S.map((s, i) => s.w > 29.5 ? i : -1).filter(i => i >= 0), f0 = full[0], tiles = Math.floor((full[full.length - 1] - f0) / 16);
-      h.ribbon(f0 + tiles * 16, N - tiles * 16, s => -s.w, 0, s => s.w, 0, h.mat('roadway', lay, ...h.TH.road), 32);
+      h.ribbon(f0 + tiles * 16 - 8, N - tiles * 16 + 16, s => -s.w, 0, s => s.w, 0, h.mat('roadway', { ...lay, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, ...h.TH.road), 32, 16); // over both ends of the runway, thinning out
       const pisteM = [0, 1, 2].map(m => h.mat('pisteArea51', lay, m)); for (let t = 0; t < tiles; t++) h.ribbon(f0 + t * 16, 16, s => -s.w, 0, s => s.w, 0, pisteM[t === 2 ? 2 : t < 2 || t === 5 || t === 8 ? 1 : 0], 32);
       // guardrails (th.wallH 0: the engine draws none): everywhere but on the runway, where the road has no edge, and on the outside of the airfield bends (BLOCS)
       const [r0, r1] = RUNWAY.map(p => idx(...p)), blocs = BLOCS.map(([a, b, sd]) => [idx(...a), idx(...b), sd]);

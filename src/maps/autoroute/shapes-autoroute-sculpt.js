@@ -59,6 +59,8 @@
     // stag 2.4 m to the antlers, doe grazing, fox seated; a survivor, pose 0 standing, 1 seated on 0.46 m, 2 waving, c = their clothes
     cerfAutoroute: () => model('stag'), bicheAutoroute: () => model('doe', { c: { fur: 0xb88858 } }), renardAutoroute: () => model('fox'),
     survivantAutoroute: (pose = 0, c = 0xb85a3a, b = 0x4a5260) => model('person' + pose, { c: { chemise: c, pantalon: b } }),
+    // zombie in mid-stride, arms out; v = which rags
+    zombieAutoroute: (v = 0) => model('zombie', { c: { peau: [0x8aa86a, 0x9aa88a, 0x7c9c78][v % 3], chemise: [0x9a4a38, 0xb8b09c, 0x4a6a84][v % 3], pantalon: [0x3c4450, 0x5a4a3a, 0x54584a][v % 3] } }),
     // a piece of rubble, about 1 to 2 m: 0 slab with its bars, 1 brickwork, 2 beam, 3 pipe, 4 loose bricks
     decombreAutoroute: (k = 0) => model('chunk' + k),
     // heap of rubble filling w x d, ht high at its crest toward +Z: a body of dust and broken masses, then slabs with their bars, brickwork, beams, pipes and loose bricks laid on it, each piece distinct.

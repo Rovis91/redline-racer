@@ -7,7 +7,7 @@
   // kind: [shape, variants, v => its arguments, size, height of the foot]
   const house = (shape, ...a) => [shape, 3, v => [...a, v], 1, 0], plant = (shape, n, far = 0, size = 1, y = LAND) => [shape, n, v => [v, far], size, y];
   const KINDS = {
-    gate: ['finishGateMekong', 1, () => [50]], bridge: ['footbridgeMekong', 1, () => [70, 33]], lift: ['liftNetMekong', 1, () => [12, 5]], nets: ['netRackMekong', 1, () => [10]], dry: ['dryRackMekong', 1, () => [8], 1, LAND],
+    gate: ['finishGateMekong', 1, () => [50]], bridge: ['footbridgeMekong', 1, () => [70, 33]], arch: ['canalBridgeMekong', 1, () => [9.6]], line: ['canalLineMekong', 6, v => [14, v]], fender: ['quayFenderMekong', 4, v => [v]], tube: house('houseTubeMekong', 5.2, 11), lift: ['liftNetMekong', 1, () => [12, 5]], nets: ['netRackMekong', 1, () => [10]], dry: ['dryRackMekong', 1, () => [8], 1, LAND],
     tin: house('houseTinMekong', 16, 12), thatch: house('houseThatchMekong', 15, 12), row: house('houseRowMekong', 24, 14), teak: house('houseTeakMekong', 18, 14), plaster: house('housePlasterMekong', 14, 13), shed: ['fishShedMekong', 1, () => [20, 12]],
     fisher: ['fishingBoatMekong', 3, v => [18, v]], sampan: ['sampanMekong', 8, v => [5, v, FRUIT[v % 4], v % 3 ? 1 : 0]], cargo: ['cargoBoatMekong', 4, v => [36, FRUIT[v], v]], barge: ['riceBargeMekong', 2, v => [24, v]],
     quay: ['quayMekong', 1, () => [12, 8]], conveyor: ['conveyorMekong', 1, () => [16, 6.5]], warehouse: ['warehouseMekong', 4, v => [38, 24, v % 2, v]], mill: ['riceMillMekong', 1, () => [42, 26]], temple: ['templeMekong', 1, () => [], 1.8],
@@ -27,11 +27,15 @@
       // limestone hills far behind the fields, inside the loop as well as around it: something to see over the palms that does not turn with the river. Laid by turns of the golden angle, kept where there is room
       const HILLS = [], mid = [600, -700]; for (let k = 1; k < 150; k++) { const a = k * 2.39996, d = 125 * Math.sqrt(k), x = mid[0] + Math.cos(a) * d, z = mid[1] + Math.sin(a) * d, r = 45 + 55 * (k * 0.618 % 1), out = shore(x, z); if (out > 240 + r && out < 640 && HILLS.every(q => Math.hypot(q[0] - x, q[1] - z) > 0.8 * (q[2] + r))) HILLS.push([x, z, r, r * (0.8 + 0.7 * (k * 0.377 % 1))]); }
       const hill = (x, z) => HILLS.reduce((y, [a, b, r, t]) => { const d = Math.hypot(x - a, z - b) / r * (1 + 0.14 * Math.sin(3 * Math.atan2(z - b, x - a) + a)); return d < 1.3 ? Math.max(y, t * (1 - ss((d - 0.2) / 1.1)) * (1 + 0.1 * Math.sin(x * 0.21) * Math.sin(z * 0.19))) : y; }, 0);
-      terrain(h, { stepSec: 12, margin: 700, mat: h.mat('shoulder', {}, '#6c7c44', '#5a6c38', '#7c8c50', '#6c7c44'), hollow: (x, z, y) => y - (BED + (LAND - BED) * ss((shore(x, z) + 9) / 12)) - hill(x, z),
+      terrain(h, { stepSec: 12, margin: 700, mat: h.mat('shoulder', {}, '#6c7c44', '#5a6c38', '#7c8c50', '#6c7c44'), hollow: (x, z, y) => y - (BED + (LAND - BED) * ss((shore(x, z) + 9 - 6 * within(1450, 2220, x, z)) / 12)) /* the town stands on quays: its ground starts behind their wall */ - hill(x, z),
         layerSet: [{ tex: soil('#a08a5c', '#8a7549', '#b09a6c', '#a08a5c'), weight: (x, z) => 1 - ss((shore(x, z) - 4) / 14) }, // silt along the water
           { tex: soil('#34482a', '#263a20', '#425832', '#34482a'), weight: (x, z, y) => Math.max(0.5 * ss((y - 4) / 10), shore(x, z) < 330 ? within(2216, 3811, x, z) : 0) }, { tex: soil('#a49a88', '#8e8474', '#b4aa98', '#a49a88'), weight: (x, z) => within(3811, 4942, x, z) * (1 - ss((shore(x, z) - 50) / 20)) }, // under the palms and on the hills; the yards of the port
           { tex: soil('#d8bc88', '#c8a874', '#e4cc9c', '#d8bc88'), weight: (x, z) => within(4942, 5595, x, z) * (1 - ss((shore(x, z) - 14) / 16)) }] }); // the beaches of the great river
       const water = h.water(0, { depth: 4, clarity: 0.7, foam: 0, ripple: 7, rough: 0.28, glitter: 0.12, shine: 0.4, wind: [0.5, 0.3], order: -1 }).material.uniforms; // order: drawn before the spray, or it would paint over it
+
+      // the quays of the town: a wall in the water, a boarded walk, the ground of the street behind
+      const QUAY = 1.6, q0 = Math.round(1390 / T.len * N), qn = Math.round(870 / T.len * N), wall = h.mat('plasterMekong', { c: 0x9c8c74, side: THREE.DoubleSide }), boards = h.mat('plankMekong', { side: THREE.DoubleSide }, '#c0a684'), street = h.mat('plasterMekong', { c: 0xb8a078, side: THREE.DoubleSide });
+      for (const sd of [-1, 1]) { const at = d => s => sd * ((sd < 0 ? s.wl : s.wr) + d); h.ribbon(q0, qn, at(0), -3, at(0), QUAY, wall, 4); h.ribbon(q0, qn, at(0), QUAY, at(3), QUAY, boards, 4); h.ribbon(q0, qn, at(3), QUAY, at(9), QUAY, street, 4); }
 
       // ---------- everything the layout lists ----------
       const skin = Object.assign({}, ...Object.values(window.MEKONG).map(f => f(h))), sets = new Map();

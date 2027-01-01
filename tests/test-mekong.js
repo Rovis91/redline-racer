@@ -3,13 +3,14 @@ const THREE = require('../vendor/three/three.module.js'), assert = require('asse
 require('../src/data/maps.js'); require('../src/engine/sim.js');
 const M = MAPS.find(m => m.id === 'mekong'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120;
 
-// the channel is the one of the plan: 5.6 km, flat, 24 to 64 m wide and 17 in the village, no bend under 40 m, first bend to the north (toward -z)
+// the channel is the one of the plan: 5.6 km, flat, 22 to 64 m wide, no bend under 40 m, first bend to the north (toward -z); in the town (points 75 to 108), canals under 10 m from quay to quay, whose corners can still be steered through
 assert(Math.abs(T.len - 5600) < 10, `length ${T.len}`); assert(S.every(s => Math.abs(s.y) < 1e-6), 'the water is flat');
-const w = S.map(s => 2 * s.a), kMax = Math.max(...S.map(s => Math.abs(s.k))); assert(Math.min(...w) > 16.5 && Math.max(...w) < 64.5 && Math.max(...w) > 63, `width ${Math.min(...w)} to ${Math.max(...w)}`); assert(kMax < 1 / 40, `tightest bend ${1 / kMax} m`);
+const town = i => i >= 750 && i <= 1080, out = S.filter((s, i) => i < 690 || i > 1160), w = out.map(s => 2 * s.a), kMax = Math.max(...out.map(s => Math.abs(s.k))); assert(S.every((s, i) => !town(i) || s.wl + s.wr < 10 && s.wl + s.wr > 9), 'the canals of the town are narrow'); assert(S.every(s => Math.abs(s.k) < 1 / 20), 'a corner of the town is too sharp');
+assert(Math.min(...w) > 20 && Math.max(...w) < 64.5 && Math.max(...w) > 63, `width ${Math.min(...w)} to ${Math.max(...w)}`); assert(kMax < 1 / 40, `tightest bend ${1 / kMax} m`);
 assert(M.pts[13][1] < -10, 'the map is mirrored');
 // two parts of the lap never share water, bank to bank: each point stays in its own channel
 for (let i = 0; i < n; i += 5) for (let j = i + 100; j < n - 100 + i && j < n; j += 5) assert(Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) > S[i].w + S[j].w, `the river meets itself at samples ${i} and ${j}`);
-assert(S.every(s => Math.min(s.wl, s.wr) > s.a + 5), 'open water on both sides of the channel');
+assert(out.every(s => Math.min(s.wl, s.wr) > s.a + 5), 'open water on both sides of the channel');
 
 // what stands in the water leaves the channel free: nothing solid within 1 m of it
 { const low = M.obst.filter(([x, z, hx, hz, a]) => S.some(s => { for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const px = x + Math.cos(a) * u * hx + Math.sin(a) * v * hz - s.x, pz = z - Math.sin(a) * u * hx + Math.cos(a) * v * hz - s.z; if (Math.abs(px * s.tx + pz * s.tz) < 1.1 && Math.hypot(px, pz) < s.a + 1) return true; } return false; }));

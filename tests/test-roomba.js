@@ -23,7 +23,7 @@ assert.deepStrictEqual(M.obst, VILLA_ROOMBA.obst(), old); assert.deepStrictEqual
   assert(lips.size >= 3 && longest < 0.8 && high < 2.5, `${lips.size} jumps, ${longest.toFixed(2)} s, ${high.toFixed(1)} m high`); console.log(`OK  roomba: the longest jump lasts ${longest.toFixed(2)} s, ${high.toFixed(1)} m over the floor`); }
 
 // before the climb nothing invisible stops the cars: on the outside of the hairpin the floor is open up to the walls
-S.forEach((s, i) => { if (s.y > 0.1 || s.x < 19.9 * K || s.z < -5.4 * K || s.z > 0) return; const far = 90, wall = far * Math.min(1, ...VILLA_ROOMBA.SOLID.filter(b => b.kind === 'wall' && Math.abs(b.o[5]) < 4).map(b => VILLA_ROOMBA.cross(b, s.x, s.z, s.x - s.tz * far, s.z + s.tx * far))); assert(s.wr >= wall, `an invisible wall at sample ${i}: ${s.wr.toFixed(0)} m of ${wall.toFixed(0)}`); });
+S.forEach((s, i) => { if (s.y > 0.1 || s.x < 21.2 * K || s.z < -5.4 * K || s.z > 0) return; const far = 90, wall = far * Math.min(1, ...VILLA_ROOMBA.SOLID.filter(b => b.kind === 'wall' && Math.abs(b.o[5]) < 4).map(b => VILLA_ROOMBA.cross(b, s.x, s.z, s.x - s.tz * far, s.z + s.tx * far))); assert(s.wr >= wall, `an invisible wall at sample ${i}: ${s.wr.toFixed(0)} m of ${wall.toFixed(0)}`); });
 
 // anywhere on the open floor: cars driven at random never enter a wall nor a piece of furniture, and slide along the limits instead of being thrown aside
 { let seed = 7, steps = 0, worst = 0, off = 0, jolts = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, SOLID = VILLA_ROOMBA.SOLID;

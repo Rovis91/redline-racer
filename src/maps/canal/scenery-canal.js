@@ -116,6 +116,14 @@
       const o4 = new THREE.Object3D(), wave = car => { for (const { m, l } of WAVE) { let n = 0; for (const e of l) { const k = Math.max(0, 1 - Math.abs((e[7] - car.idx + N * 1.5) % N - N / 2 - 16) / 30); if (!k || n > 9) continue; // centred 16 samples (32 m) ahead of the car: the rows stand up as it comes
           o4.position.set(e[0], e[1] + 0.35 * Math.min(1, k * 2), e[2]); o4.position.x -= Math.sin(e[3]) * 0.1; o4.position.z -= Math.cos(e[3]) * 0.1; o4.rotation.y = e[3]; o4.scale.set(e[4], 1, 1); o4.updateMatrix(); m.setMatrixAt(n++, o4.matrix); } m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; } };
 
+      // the oil (M.oil, sim.js): a black film with the colours of petrol along its ragged edge and a few splashes around it, laid on the road; what one sees is what makes the tyres slip
+      { const RIM = [[0, 0x0e0c16], [0.55, 0x15101f], [0.72, 0x3c2a6a], [0.8, 0x2a7a86], [0.87, 0xa8904a], [0.93, 0xa84a78], [1, 0x241a30]].map(([r, c]) => [r, new THREE.Color(c)]), P = [], C = [], X = [], lift = 0.05;
+        const spot = (i, d0, l, w, key) => { const o = P.length / 3, m = 26; for (const [r, c] of RIM) for (let k = 0; k <= m; k++) { const a = k % m / m * 2 * Math.PI, e = r * (0.94 + 0.1 * Math.sin(a * 3 + key) + 0.07 * Math.sin(a * 5 + key * 2.3)), u = Math.cos(a) * l * e / 2, d = d0 + Math.sin(a) * w * e, j = Math.floor(u), s = S[(i + j + N) % N], q = S[(i + j + 1 + N) % N], f = u - j, at = v => s[v] + (q[v] - s[v]) * f; P.push(at('x') - at('tz') * d, at('y') + lift, at('z') + at('tx') * d); C.push(c.r, c.g, c.b); }
+          for (let b = 0; b < RIM.length - 1; b++) for (let k = 0; k < m; k++) { const p = o + b * (m + 1) + k, t = p + m + 1; X.push(p, p + 1, t, p + 1, t + 1, t); } };
+        T.oil.forEach((o, k) => { spot(o.i, o.d, o.l, o.w, k); for (let j = 0; j < 4; j++) { const a = k * 1.7 + j * 1.9; spot(o.i + Math.round(Math.cos(a) * o.l * 0.62), o.d + Math.sin(a) * o.w * 1.25, 1 + (j + k) % 3 * 0.35, 0.35 + (j * 2 + k) % 3 * 0.12, a); } });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(X); g.computeVertexNormals();
+        const film = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); film.name = 'oil'; film.userData.dyn = 1; h.scene.add(film); }
+
       pack({ plain: /enduit|palme/, skip: m => !m.isInstancedMesh || m.material.transparent }); window.CELLS.ground(h, g, 600);
       return (dt, now, car) => { crowdRig(dt, now, car); if (car) wave(car); for (const f of ticks) f(dt, now, car); };
     },

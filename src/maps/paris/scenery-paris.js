@@ -75,10 +75,12 @@
           if (ht > 1.6) put('pileParis', [x, s.y + 0.22, z, ry], { a: [Math.round(ht * 2) / 2 + 0.7], skin: QUAI });
           if (hm > 5 && n % 5 === 3 && stair < 2) { stair++; put('escalierParis', [mx, m.y + 0.22, mz, rm], { a: [Math.round(hm * 5) / 5], skin: QUAI }); } else if (hm > 4.4) put('nicheParis', [mx, m.y + 0.22, mz, rm], { a: [3.6, Math.min(2.6, hm - 2.9), [0x2f5a48, 0, 0x5a3426][n % 3]], skin: QUAI });
           if (hm > 1.6 && n % 3 !== 2) for (let e = 0; e < 6; e++) { if (e % 3 === 2) continue; const q = S[k + 1 + e], [bx, bz] = edgePt(q, 1, q.w + 1.3), y = q.y + hq(q, k + 1 + e - i); put('boiteParis', [bx, y + 1.0, bz, h.across(q) + Math.PI / 2, 0.9], { shade: 0 }); if ((e + n) % 2 === 0) { const [px, pz] = edgePt(q, 1, q.w + 2.4); person(px, y, pz, al() * 6.28); } } } };
+      // between the square's circle and the first point of the avenue, the pavements are already those of the avenue: left out, the bare ground showed on both sides of the way out
+      const pave = type.slice(); { const q = type.map((t, i) => i).filter(i => type[i] === 'place'), m = q[q.length >> 1]; for (const i of q) if (outsidePlace(S[i].x, S[i].z)) pave[i] = i < m ? type[q[0] - 1] : type[q[q.length - 1] + 1]; }
       for (let i = 0; i < N;) {
-        let j = i; const tun = h.zone(i, 1) > 0.5; while (j < N && type[j] === type[i] && (h.zone(j, 1) > 0.5) === tun) j++;
-        const t = TYPES[type[i]], gb = t.depot ? 3.2 : 0;
-        if (!tun && type[i] === 'riverbank') { // quayside road (the Seine still on the left here): on the left a stone edging and the wall that dives into the water;
+        let j = i; const tun = h.zone(i, 1) > 0.5; while (j < N && pave[j] === pave[i] && (h.zone(j, 1) > 0.5) === tun) j++;
+        const t = TYPES[pave[i]], gb = t.depot ? 3.2 : 0;
+        if (!tun && pave[i] === 'riverbank') { // quayside road (the Seine still on the left here): on the left a stone edging and the wall that dives into the water;
           // on the right a narrow pavement, the high quay wall (street 1.5 m above), its parapet; the wall rises for 50 m as you go down from the street, it is whole at the tunnel exit
           const full = h.zone(i - 1, 1) > 0.5, hq = (s, k) => 0.22 + Math.max(0, 1.28 - s.y) * (full ? 1 : Math.min(1, k / 25)), hp = (s, k) => hq(s, k) + 1;
           ribbonFn(i, j - i, s => s.w, 0.22, s => s.w + 1.2, 0.22, slab); ribbonFn(i, j - i, s => s.w, 0.22, s => s.w, -0.6, curb);
@@ -87,9 +89,10 @@
           ribbonFn(i, j - i, s => -s.w, 0.22, s => -s.w - 0.8, 0.22, curb); ribbonFn(i, j - i, s => -s.w, 0.22, s => -s.w, -0.6, curb); ribbonFn(i, j - i, s => -s.w - 0.8, 0.22, s => -s.w - 0.8, s => WY - s.y - 0.6, quai);
           for (let k = i; k < j; k++) { const s = S[k]; if (k % 12 === 3) { const [x, z] = edgePt(s, -1, s.w + 0.42); put('bitteParis', [x, s.y + 0.22, z], { shade: 0 }); } if (k % 6 === 0) { const [x, z] = edgePt(s, -1, s.w + 0.8); rings.push([x, s.y - 1.1, z, h.across(s) + Math.PI]); }
             if (k % 10 === 5) { const [x, z] = edgePt(s, 1, s.w + 9), y0 = s.y + hq(s, k - i); tree(x, y0, z); } }
-        } else if (!tun && type[i] !== 'place') for (const sd of [-1, 1]) {
-          const within = s => !outsidePlace(...edgePt(s, sd, s.w + gb)); // within the square's circle: no pavement, one drives on it
-          ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => within(s) ? sd * (s.w + gb) : sd * (s.w + t.setback + 0.5), 0.22, slab); ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => sd * (s.w + gb), s => within(s) ? 0.22 : -0.6, curb);
+        } else if (!tun && pave[i] !== 'place') for (const sd of [-1, 1]) {
+          const within = s => !outsidePlace(...edgePt(s, sd, s.w + gb)), // within the square's circle: no kerb, one drives on it
+            from = s => { let o = s.w + gb; while (o < s.w + t.setback + 0.5) { const [a, b] = edgePt(s, sd, o); if ((a - C[0]) ** 2 + (b - C[1]) ** 2 > (RT + 7) ** 2) break; o += 0.1; } return Math.min(o, s.w + t.setback + 0.5); }; // the pavement starts where the square's own paving stops, otherwise the ground stayed bare at the foot of the corner buildings
+          ribbonFn(i, j - i, s => sd * from(s), 0.22, s => sd * (s.w + t.setback + 0.5), 0.22, slab); ribbonFn(i, j - i, s => sd * (s.w + gb), 0.22, s => sd * (s.w + gb), s => within(s) ? 0.22 : -0.6, curb);
           if (gb) ribbonFn(i, j - i, s => sd * s.w, 0.01, s => sd * (s.w + gb), 0.01, asphalt);
         }
         i = j;
