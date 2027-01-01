@@ -1,13 +1,14 @@
 // The map "extravaganza" (The Last Extravaganza 1929): a road from A to B round a bay, and the floors that turn under the cars (M.plates, floorAt in sim.js). node tests/test-extravaganza.js
 const THREE = require('../vendor/three/three.module.js'), assert = require('assert'); globalThis.window = globalThis;
 require('../src/data/maps.js'); require('../src/engine/sim.js'); require('../src/maps/extravaganza/plan-extravaganza.js');
-const M = [...DRAFTS, ...MAPS].find(m => m.id === 'extravaganza'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, per = T.fin / 7092, at = m => Math.round(m * per), kmh = c => Math.hypot(c.vx, c.vz) * 3.6;
+const M = [...DRAFTS, ...MAPS].find(m => m.id === 'extravaganza'), T = buildTrack(THREE, M), { S, n } = T, H = 1 / 120, per = T.fin / 7177, at = m => Math.round(m * per), kmh = c => Math.hypot(c.vx, c.vz) * 3.6;
 const lap = (T, drive = c => autopilot(c, T), from = 0, to = T.fin - 3, c = newCar(T)) => { let t = 0, hits = 0, t0 = null, v = 0; while (c.dist < to && t < 400) { step(c, drive(c), T, H); t += H; if (c.dist >= from) { t0 = t0 ?? t; v = kmh(c); } hits += c.rub ? 1 : 0; assert(Number.isFinite(c.x + c.vf + c.th), `a broken number at sample ${c.idx}`); } return { t, part: t - t0, hits, v, c }; };
 
 const put = (T, i, d = 0) => { const c = newCar(T), s = T.S[i]; return Object.assign(c, { x: s.x - s.tz * d, z: s.z + s.tx * d, y: s.y, th: Math.atan2(s.tz, s.tx), idx: i, d }); }; // a car at rest, d metres to the right of the axis
 
 // the road: bends that link up from the first seconds, real changes of width, no edge that jumps sideways, two stretches never side by side
-assert(Math.max(...S.slice(0, T.fin).map(s => Math.abs(s.k))) < 1 / 36, 'a bend is too tight'); M.bends.slice(1, 7).forEach((b, i) => assert(b[1] - M.bends[i][2] < 180, `${b[1] - M.bends[i][2]} m of straight before ${b[0]}`));
+assert(Math.max(...S.slice(0, T.fin).map(s => Math.abs(s.k))) < 1 / 36, 'a bend is too tight'); { let n = 0, all = 0; const long = []; for (let i = 0; i <= T.fin; i++) if (i < T.fin && Math.abs(S[i].k) < 1 / 300) { n++; all++; } else { if (n * 2 >= 120) long.push(n * 2); n = 0; } assert(long.length <= 3 && all / T.fin < 0.4, `straights of ${long} m, ${Math.round(all / T.fin * 100)} % of the road`); } // the bridge, the hall, the finish
+for (let i = 1; i < T.fin; i++) for (const e of ['wl', 'wr']) assert(Math.abs(S[i][e] - S[i - 1][e]) / 2 < 0.2, `the edge comes at the car at sample ${i}`);
 { const w = S.slice(0, T.fin).map(s => s.wl + s.wr).sort((a, b) => a - b); assert(w[0] > 17 && w[0] < 19 && w.at(-1) > 46 && w[Math.round(w.length * 0.9)] - w[Math.round(w.length * 0.1)] > 4, `widths from ${w[0]} to ${w.at(-1)}`);
   for (let i = 1; i < T.fin; i++) assert(Math.abs(S[i].wl - S[i - 1].wl) < 1.2 && Math.abs(S[i].wr - S[i - 1].wr) < 1.2, `the edge jumps at sample ${i}`);
   for (let i = 0; i < T.fin; i += 5) for (let j = i + 120; j < T.fin; j += 5) assert(Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) > S[i].w + S[j].w + 40, `the road comes back beside itself at samples ${i} and ${j}`); }
@@ -20,7 +21,7 @@ M.plates.forEach(([x, z, a, b], k) => { const on = S.filter(s => { const r = Mat
 
 // the only thing on the road stands in the widest place, with a way on both sides; a car that aims for either is not pushed into it
 const hall = S.reduce((b, s, i) => Math.hypot(s.x - M.hall[0], s.z - M.hall[1]) < Math.hypot(S[b].x - M.hall[0], S[b].z - M.hall[1]) ? i : b, 0); assert(M.obst.every(o => o[0] === M.hall[0] && o[1] === M.hall[1]) && Math.min(S[hall].wl, S[hall].wr) - 4 * Math.SQRT2 > 16, 'the stand leaves no way');
-for (const d of [-12, 12]) { const U = buildTrack(THREE, M); for (let i = hall - 40; i < hall + 40; i++) { const e = Math.min(1, (40 - Math.abs(i - hall)) / 26), f = e * e * (3 - 2 * e); Object.assign(U.S[i], { dl: U.S[i].dl * (1 - f) + d * f, kl: 0 }); } const r = lap(U, undefined, at(6250), at(6600)); assert(!r.hits, `${r.hits} contacts through the hall at ${d} m`); }
+for (const d of [-12, 12]) { const U = buildTrack(THREE, M); for (let i = hall - 40; i < hall + 40; i++) { const e = Math.min(1, (40 - Math.abs(i - hall)) / 26), f = e * e * (3 - 2 * e); Object.assign(U.S[i], { dl: U.S[i].dl * (1 - f) + d * f, kl: 0 }); } const r = lap(U, undefined, at(6340), at(6690)); assert(!r.hits, `${r.hits} contacts through the hall at ${d} m`); }
 
 // a clean run touches nothing; a drifting one finishes
 { const r = lap(T); assert(!r.hits && r.t > 110 && r.t < 150, `run ${r.t.toFixed(1)} s, ${r.hits} contacts`); const d = lap(T, driveSkid(T, 1, 1.05, 0.9, 0.3)); assert(d.c.dist >= T.fin - 3, 'the drifting run does not finish'); console.log(`OK  extravaganza: ${r.t.toFixed(1)} s on autopilot, no contact; drifting ${d.t.toFixed(1)} s`); }
