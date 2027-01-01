@@ -1526,9 +1526,9 @@
         car: car({ label: 'ORBITAL BIN', ratios: [3.1, 2, 1.42, 1.06], final: 2.75, wheel: 0.31, mass: 1500, idle: 900, red: 7000, up: 6580, down: 5425, cd: 1, area: 2.2, tq: [0, 300, 420, 500, 540, 540, 500, 430, 320], trac: 11, rwd: 0, grip: 0.52, lock: 1.25, hull: [1.1, 0.6], sound: 1.1, engine: 'rot', look: { type: 'steamloco', team: 'binOrbital', col: 0xf47a1a } }),
         radio: [RADIO.lune[0], RADIO.area51[0], RADIO.autoroute[0]], rivals: ['TONTON', 'CONSIGNE', 'PILON'], rivalInks: ['#c8c2b2', '#f0c440', '#7cc896'], // shortcut: borrowed stations, its own come with the sound of the map
         notices: [[20, 150, 'LE RECYCLAGE'], [455, 570, 'LES MURS SONT LA ROUTE'], [590, 720, 'SUIS LES BOBINES ALLUMÉES'], [965, 1095, 'LE CONDUIT'], [1960, 2090, 'LES SERRES'], [2660, 2790, 'LE CŒUR'], [4060, 4190, 'LA COQUE'], [5470, 5600, "L'ACCÉLÉRATEUR"]],
-        th: { small: [], scenery: 'orbital', bevel: 1, gloss: 0.02, fog: 0x7a6a58, fogD: [120, 700], isFar: 3600, sky: [[0, '#020308'], [1, '#020308']], stars: 40,
+        th: { small: [], scenery: 'orbital', bevel: 1, gloss: 0.02, fog: 0x7a6a58, fogD: [120, 700], isFar: 3600, sky: [[0, '#020308'], [1, '#020308']], stars: 0,
           orb: { dir: [-0.66, 0.74, 0.12], col: '#ffffff', shadows: '#ffffff', imgSize: 60, spokes: 0.4 }, hemi: [0xffe2b8, 0x6a5646, 1], sun: [0xfff6ec, 0.85], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.62, 0.62, 0.62],
-          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#8b8378', '#979084', '#cfd9dc', '#cfd9dc', '#8b8378', '#8b8378', false], intoWall: ['#cfd9dc', '#8a949a', '#455762', '#101820'], startLine: [0xff962e, 0x455762, '#eef4f6'],
+          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#8b8378', '#979084', '#cfd9dc', '#cfd9dc', '#8b8378', '#8b8378', false], intoWall: ['#cfd9dc', '#8a949a', '#455762', '#101820'], startLine: [0xff962e, 0x455762, '#eef4f6', 'startLineOrbital'],
           hud: { y: '#eef4f6', c: '#00d9ed', r: '#ff5a3c', backdrop: 'rgba(16,24,32,.9)', edge: { frame: '#455762', bolt: '#cfd9dc' }, gauge: 'orbit', split: 0, jp: null, over: [null, 'PERIHELION-7 · 2186'], heading: ['ORBITAL', 'JUNK'] } } },
     ];
     G.MAPS.push(

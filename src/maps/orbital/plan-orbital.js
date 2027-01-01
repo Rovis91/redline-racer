@@ -35,7 +35,7 @@
     ['BIO_PUMPS', 'Z03', '', [[418.5, 40, -330.2, 85.7, 40, 14, 38.1]]], // pumps, copper and steel, the first ones: announce G5
     // Z04, the landmarks
     ['RX_GANTRYPIPES', 'Z04', '', [[491.2, 40, -191, 118.4, 52, 8, 39]]], // bank of copper feeders along the outside of H1, warm lamps between them
-    ['RX_PORTAL', 'Z04', 'o', [[336.5, 48.9, -169.2, 7.8, 5, 44, 34]]], // end of the gallery: the hall opens, the reactor in the middle, the road ahead turns over
+    ['RX_PORTAL', 'Z04', 'o', [[336.5, 43.6, -169.2, 7.8, 5, 44, 34]]], // end of the gallery: the hall opens, the reactor in the middle, the road ahead turns over
     ['RX_TOKAMAK', 'Z04', 'r', [[-214, -10, -84, 0, 130, 130, 105]]], // the reactor: torus 130 m across in its cage, sixteen copper coils taller than a house, closed, no plasma in sight; the channel goes half round it
     ['RX_SHIELDWALL', 'Z04', '', [[120, -10, -60, 0, 150, 14, 120]]], // shield wall of stacked lead doors, one ajar with amber light behind
     ['RX_CRANE', 'Z04', 'c', [[60, 150, -140, 90, 300, 12, 12]]], // overhead crane of the hall, hook down, its rails on the side walls
@@ -126,6 +126,6 @@
     ['H_AIRLOCK', 'Z05', 4036, 4172, 11, 11, 48, 18], // airlock, inner door open behind, outer door opens on black sky and the Earth
   ];
   // what each place looks like, from a metre on: its name, sky and ground of the light, fog and its two distances, share of the sun that comes in
-  const PLACES = [[0, 'Z01', 0xffe2b8, 0x6a5646, 0x7a6a58, 120, 700, 0.3], [960, 'Z02', 0xcfe6ee, 0x3f5560, 0x31424c, 90, 520, 0.4], [1950, 'Z03', 0xfff6e0, 0x8fa98a, 0xdfe8dc, 200, 1200, 0.9], [2640, 'Z04', 0xe8c8a8, 0x4c5a70, 0x4a4344, 140, 900, 0.3], [4100, 'Z05', 0xf4f7fa, 0x5f86b0, 0x05070c, 3000, 9000, 1], [5454, 'Z06', 0xeef4f6, 0x7c8a92, 0xaeb9be, 120, 650, 0.4], [6640, 'Z01', 0xffe2b8, 0x6a5646, 0x7a6a58, 120, 700, 0.3]];
-  G.ORBITAL_PLAN = { len: 7058.23, VOLUMES, HALLS, PLACES, HULL: [4820, 5445], REACTOR: [-430, 325, -425, 100, -10, 185], EARTH: { east: 25, down: 35, radius: 65 } }; // HULL: metres of road laid on it; REACTOR: x0, x1, z0, z1, floor, roof of its hall; EARTH: degrees north of east and under the horizon of its middle, half-width of the disc
+  const PLACES = [[0, 'Z01', 0xffe2b8, 0x6a5646, 0x7a6a58, 120, 700, 0.3], [960, 'Z02', 0xcfe6ee, 0x56707c, 0x31424c, 90, 520, 0.4], [1950, 'Z03', 0xc2bca8, 0x7f967a, 0xb9c6ba, 200, 1200, 0.62], [2640, 'Z04', 0xe8c8a8, 0x66738a, 0x4a4344, 140, 900, 0.3], [4100, 'Z05', 0xb4bcc4, 0x5f86b0, 0x05070c, 3000, 9000, 0.8], [5454, 'Z06', 0xbcc4c8, 0x76848c, 0x98a4aa, 120, 650, 0.4], [6640, 'Z01', 0xffe2b8, 0x6a5646, 0x7a6a58, 120, 700, 0.3]];
+  G.ORBITAL_PLAN = { len: 7058.23, VOLUMES, HALLS, PLACES, HULL: [4820, 5445], REACTOR: [-430, 331, -425, 107, -10, 185], EARTH: { east: 25, down: 35, radius: 65 } }; // HULL: metres of road laid on it; REACTOR: x0, x1, z0, z1, floor, roof of its hall; EARTH: degrees north of east and under the horizon of its middle, half-width of the disc
 })(typeof window !== 'undefined' ? window : globalThis);
