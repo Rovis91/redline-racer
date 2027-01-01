@@ -384,6 +384,8 @@
         "src/maps/extinction/scenery-extinction-fire.js",
         "src/maps/extinction/scenery-extinction-ash.js",
         "src/maps/extinction/scenery-extinction-far.js",
+        "src/maps/extinction/scenery-extinction-life.js",
+        "src/maps/extinction/scenery-extinction-events.js",
         "src/maps/extinction/scenery-extinction.js"
       ],
       "dante": [

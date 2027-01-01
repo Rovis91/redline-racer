@@ -26,6 +26,7 @@
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
     stripes: [['y', 'o', 'b'], { y: '#e8b030', o: '#e8702a', b: '#a03a1e' }],
     deco: [['       ii       ', ' g   iiggii   g ', 'gggggggdggggdggg', 'dddddddddddddddd'], { i: '#f4e6ca', g: '#d4af57', d: '#7a5c24' }], // stepped fans
+    strata: [['oooooooooooooooooopppooooo', 'pppppopppppppppppppppppppp', 'kkkkkkkkkkkkkkkkkkkkkkkkkk', 'bbgbbbbbbbggbbbbbb.bbbbgbb'], { o: '#c8925a', p: '#f0dcb0', k: '#1c1614', b: '#8a6a48', g: '#6e7c4c' }], // beds of sediment, and the thin dark line of one day
   };
   function edge(g, E, w, h) {
     const F = E.frame; if (E.scan) for (let j = 1; j < h; j += 2) R(g, E.scan, 0, j, w, 1);
@@ -119,6 +120,8 @@
     canopy: { ...HALF, steps: 15, paint: (g, d) => panes(g, d, () => ['#2c4488', '#24386e'], ['#8a3a48', '#6c2e40']), lit: (g, d, k) => panes(g, d, () => ['#ffe6a0', '#ffc04a'], [k.r, '#d03a34']) },
     // the gilded sun of 1929: its stepped rays light up from left to right, champagne then gold; those of the red zone are burgundy
     sunburst: { ...HALF, steps: 16, paint: (g, d) => rays(g, d, i => i % 2 ? ['#3c3220', '#4c4028', '#62522f'] : ['#4c4028', '#62522f', '#7a673c'], ['#4a1c28', '#5c2432', '#70303e']), lit: (g, d, k) => rays(g, d, i => i < 8 ? ['#e8c88a', '#f6e2b4', '#fff6de'] : ['#c8922c', '#e8b848', '#ffe08c'], ['#8a1c34', k.r, '#ff9a8c']) },
+    // the open jaw of the tyrannosaur, from the side: its teeth light up from the back to the front
+    jaws: { ...HALF, steps: 16, paint: (g, d) => teeth(g, d, () => ['#4e463a', '#62594a'], ['#5c2c20', '#743a2a']), lit: (g, d, k) => teeth(g, d, i => i < 9 ? ['#d8c8a0', '#fff4d8'] : ['#d08a2c', '#ffc458'], [k.r, '#ffa070']) },
     orbit: { ...HALF, y: 44, r: 39, paint: (g, d) => { half(g, d, 27, '#8c8a88'); half(g, d, 25, '#b8b6b0'); for (const [x, y, w] of [[-14, 8, 7], [2, 17, 8], [10, 6, 5], [-4, 3, 4], [-5, 13, 3]]) { R(g, '#8c8a88', d.x + x, d.y - y, w, Math.ceil(w / 2)); R(g, '#d8d6d0', d.x + x, d.y - y + Math.ceil(w / 2), w, 1); } trail(g, d, f => f > RED ? '#a04438' : '#44444f'); }, // the moon, and the capsule that goes round it with the revs
       lit: (g, d, k) => trail(g, d, f => f > RED ? k.r : k.c), over: (g, d, v, k) => { const a = at(d, v.f), x = Math.round(d.x + Math.cos(a) * d.r), y = Math.round(d.y + Math.sin(a) * d.r); R(g, '#101018', x - 4, y - 4, 9, 9); R(g, '#f4f4f0', x - 3, y - 3, 7, 7); R(g, v.f > RED ? k.r : k.c, x - 1, y - 1, 3, 3); } },
     // the pit of the nine circles, seen from its rim: they catch fire one by one round the horned one, and the ninth is the red zone
@@ -148,6 +151,11 @@
   // a half sun on the pivot and its rays, each made of three steps that widen outwards, one ray in two shorter: [step near the sun, middle, tip]
   const rays = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, s = a / PI * d.steps, i = Math.min(d.steps - 1, Math.floor(s)), l = Math.abs(s - i - 0.5) * PI / d.steps * q, end = i % 2 ? 38 : 45, k = Math.floor((q - 16) / (end - 16) * 3);
     if (q < 16 || k > 2 || l > [1.1, 2.1, 3.1][k]) continue; R(g, ((i + 0.5) / d.steps > RED ? red : tint(i))[k], x, y, 1, 1); } half(g, d, 13, '#7a5c24'); half(g, d, 12, '#d4af57'); half(g, d, 9, '#f4e6ca'); half(g, d, 6, '#d4af57'); };
+  // curved teeth hung on the gum of an arc, their tips turned back: [body, edge that catches the light]; the long ones are in the middle
+  const teeth = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, i = Math.min(d.steps - 1, Math.floor(a / PI * d.steps));
+    if (q > 46.5 || q < 17) continue; if (q > 38) { R(g, q > 45 ? '#3a2c20' : q > 41 ? '#80593a' : '#8a3c3c', x, y, 1, 1); continue; } // hide, then gum
+    const long = 13 + 7 * Math.sin((i + 0.5) / d.steps * PI) - (i % 2 ? 2 : 0), t = (38 - q) / long, l = (a / PI * d.steps - i - 0.5) * PI / d.steps * q + 1.3 * t * t, w = 3.2 * (1 - t) + 0.5;
+    R(g, t > 1 || Math.abs(l) > w ? '#2a1414' : ((i + 0.5) / d.steps > RED ? red : tint(i))[l < -0.2 * w ? 1 : 0], x, y, 1, 1); } half(g, d, 16, '#5a2426'); half(g, d, 13, '#8a3c3c'); half(g, d, 8, '#a85050'); };
   const cabins = (g, d, tint) => { for (let i = 0; i < d.steps; i++) { const f = (i + 0.5) / d.steps, [cabin, spoke] = tint(i, f); for (let q = 8; q < d.r - 3; q++) put(g, d, f, q, spoke); put(g, d, f, d.r, cabin, 4); } };
   const trail = (g, d, c) => { for (let k = 0; k < 25; k++) { const f = (k + 0.5) / 25; put(g, d, f, d.r - 1, c(f), 4); } };
 
