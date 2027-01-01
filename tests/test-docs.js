@@ -1,6 +1,6 @@
 // node test-docs.js — the docs stay true: no mention of a doc file that is gone, no broken link, no path of the repo that does not exist, the right number of tracks in README.md, 20 decisions at most.
 const assert = require('assert'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), ROOT = path.join(__dirname, '..'), has = f => fs.existsSync(path.join(ROOT, f));
-const all = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(has), files = all.filter(f => /\.(js|md|html|py|sh|json|yml|css)$|pre-commit$/.test(f) && !/^(vendor|\.claude)\//.test(f) && fs.statSync(path.join(ROOT, f)).size < 1e6);
+const ls = (...o) => execFileSync('git', ['ls-files', ...o], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(has), all = ls('-co', '--exclude-standard'), files = ls().filter(f => /\.(js|md|html|py|sh|json|yml|css)$|pre-commit$/.test(f) && !/^(vendor|\.claude)\//.test(f) && fs.statSync(path.join(ROOT, f)).size < 1e6); // files: those of the commit; what is being written beside it is read as soon as it is added
 const wrong = [], names = new Set(all.map(f => path.basename(f)));
 for (const f of files) { if (f === 'tests/test-docs.js') continue;
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), bad = x => wrong.push(f + ' : ' + x), md = f.endsWith('.md');

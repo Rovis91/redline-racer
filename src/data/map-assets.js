@@ -332,6 +332,19 @@
         "src/maps/berlin/scenery-berlin-war.js",
         "src/maps/berlin/scenery-berlin.js"
       ],
+      "whiteout": [
+        "src/maps/whiteout/textures-whiteout.js",
+        "src/maps/whiteout/shapes-whiteout-vehicle-blender.js",
+        "src/maps/whiteout/shapes-whiteout-vehicle.js",
+        "src/maps/whiteout/plan-whiteout.js",
+        "src/maps/whiteout/scenery-whiteout.js"
+      ],
+      "speedland": [
+        "src/maps/speedland/plan-speedland.js",
+        "src/maps/speedland/shapes-speedland-vehicle-blender.js",
+        "src/maps/speedland/shapes-speedland-vehicle.js",
+        "src/maps/speedland/scenery-speedland.js"
+      ],
       "extravaganza": [
         "src/maps/extravaganza/textures-extravaganza-living.js",
         "src/maps/extravaganza/textures-extravaganza-places.js",

@@ -85,7 +85,8 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   }
   // halftone: four inks from darkest to lightest, and one signal ink (lights, red neons), per map
   const PAL = { ville: [0x0a0614, 0x3a1a6a, 0xff3a8a, 0xfff0c8, 0xff2a3a], touge: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], wangan: [0x060a16, 0x1a3a6a, 0xf0a040, 0xfff4d8, 0xff3030],
-    extinction: [0x262625, 0x5a4a38, 0xa9b97e, 0xf2e6c8, 0xe0562c], extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
+    extinction: [0x262625, 0x5a4a38, 0xa9b97e, 0xf2e6c8, 0xe0562c], whiteout: [0x18212b, 0x264563, 0x88c3e5, 0xf4f1ea, 0xff632c],
+    speedland: [0x263a48, 0x236e99, 0xe96b27, 0xeee3ca, 0xb73a35], extravaganza: [0x101d30, 0x5b3a5a, 0xd4af57, 0xf4e6ca, 0xe0384a], london: [0x161a1a, 0x4d6058, 0xc89a58, 0xf0e2c0, 0xe0482e],
     dante: [0x100c0e, 0x4a3430, 0xc87a40, 0xf0e4c8, 0x90d0f0],
     roomba: [0x2a160e, 0x613b28, 0xe96a19, 0xf3e9d1, 0xe8482e], steam: [0x14181a, 0x36533c, 0xb48b50, 0xf2e4c0, 0xe8482e], mekong: [0x10201e, 0x3a5a52, 0xc89a5a, 0xfff0cc, 0xe0482e], berlin: [0x14160f, 0x4a4c3a, 0xa9a088, 0xf2ecd8, 0xe0482e], paris: [0x100c14, 0x4a3a5a, 0xd89a70, 0xfff0d8, 0xe83a30], canal: [0x0c0a12, 0x5a2a4a, 0xf08a50, 0xfff0c0, 0xff3a40], stade: [0x0a0a14, 0x3a3060, 0xe8a030, 0xfff4d8, 0xe8362a], givre: [0x080e22, 0x2c4478, 0x8fb4e8, 0xf4f8ff, 0xe8482a], terre: [0x140c08, 0x6a3a1c, 0xe8903a, 0xfff0d0, 0xe8482a], perse: [0x141a3a, 0x5a3a78, 0xf08a3a, 0xfff0d0, 0xc8323c], barrage: [0x0e1012, 0x4a5a5a, 0xe8761e, 0xf4f0e0, 0xb5483c], chapada: [0x08140c, 0x1f5a2c, 0xe8b83a, 0xf2ecd0, 0xff5a3a], plage: [0x0a2a30, 0x0a7fa8, 0x19c7c9, 0xfff4e0, 0xff3d7f], rome: [0x1c1a26, 0x5a2a24, 0xc88d50, 0xf2e8d2, 0xb8231c], attempt: [0x06100c, 0x1c4a3a, 0x7ab890, 0xfff2c8, 0xff5030], egee: [0x0b2a40, 0x0b4970, 0x45abb4, 0xf7efe0, 0xd74e92], area51: [0x182431, 0x4d428d, 0xd69a72, 0xe8e9df, 0xf5aa75], piliers: [0x162e39, 0x30484b, 0x70c9df, 0xf0e8d8, 0xed8f89], volcan: [0x23292d, 0x194b72, 0xd88d72, 0xe8d9ac, 0xb75d43], lune: [0x0a0d16, 0x303c49, 0x526c80, 0xe8e2d0, 0xd78a40], autoroute: [0x0a2731, 0x264143, 0x29c0c4, 0xf0e6c8, 0xe97e56] }[M.id];
 
@@ -138,6 +139,11 @@ window.launchGame = async (MAP_DEF = window.MAP_DEF, backdrop = false) => {
   const renderView = vu => { vu.rt.dispose(); if (vu.wr) vu.wr.dispose(); if (vu.rs) vu.rs.dispose(); if (vu.hb) vu.hb.dispose(); if (vu.rt.depthTexture) vu.rt.depthTexture.dispose(); vu.hudT.dispose(); if (vu.shadows) { vu.shadows.C.dispose(); if (sun.shadow.map === vu.shadows.map) sun.shadow.map = null; if (vu.shadows.map) { vu.shadows.map.depthTexture.dispose(); vu.shadows.map.dispose(); } } }; // what a view holds on the GPU (its HUD canvas is not in the page)
   const removeView = () => { const vu = VIEWS.pop(); vu.hu.tr.visible = false; renderView(vu); resize(); }; // its trails are no longer held by any view
   let COM = false; // split screen: several views share the window (see players)
+  // M.real (sim.js): what stands or flies near a car is worked out on the plan, as on any map, then carried to the real road with that car. REAL null: nothing of this runs
+  const REAL = T.real, moveOf = (c, m = new THREE.Matrix4()) => m.fromArray(realCarry(T, c)), carried = (g, c) => { if (REAL) g.applyMatrix4(moveOf(c)); }, MOVER = new THREE.Matrix4(); let moving = false;
+  const mover = c => { moving = !!(REAL && c); if (moving) moveOf(c, MOVER); }; // from here on, what is emitted goes with c; mover(null): it stays where it is said
+  const moved = (x, y, z, vx, vy, vz) => { const e = MOVER.elements; return [0, 1, 2].map(j => e[j] * x + e[4 + j] * y + e[8 + j] * z + e[12 + j]).concat([0, 1, 2].map(j => e[j] * vx + e[4 + j] * vy + e[8 + j] * vz)); };
+  const spotOf = c => REAL ? model(c).position : c; // where a car is in the world
   let hg = null; // 2D context of the HUD being drawn (the view's), for txt, panel, tag
   // air in front of the lens, common to both final passes: read offset of the image (xy) and darkening (z)
   // gt[i] = droplet on the lens (centre, radius in screen height, vertical stretch): it shows the image behind it flipped and shrunk, dark edge
@@ -476,7 +482,7 @@ getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, dir
       #ifdef MOUVIS
         gl_FragColor.rgb *= 1. - .3 * mo.g * mo.r; // th.wetVisible: wet asphalt is darker (rain alone does not darken it: rendering of rain maps unchanged)
       #endif
-      if (n.y > .5) for (int k = 0; k < uNB; k++) { // contact shadow: the ground just under a shadow box is darker, fading out around its footprint and as the car leaves the ground. Before the dynamic light: the car's own lights still reach under it
+      ${T.real ? '' : 'if (n.y > .5) '}for (int k = 0; k < uNB; k++) { // contact shadow: the ground just under a shadow box is darker, fading out around its footprint and as the car leaves the ground. Before the dynamic light: the car's own lights still reach under it
         vec3 o = (uBox[k] * vec4(vLw, 1.)).xyz; // box space: the footprint is |x|, |z| < 1, the underside y = -1 (above it, the car itself)
         gl_FragColor.rgb *= 1. - .6 * step(o.y, -1.) * smoothstep(-2.4, -1.3, o.y) * smoothstep(1.3, .8, abs(o.x)) * smoothstep(1.4, .7, abs(o.z));
       }
@@ -533,7 +539,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       if (m.userData.mo) sh.fragmentShader = '#define MOUILLE\n' + (MV ? '#define MOUVIS\n' : '') + sh.fragmentShader; // at the top, before LU_H which uses it
       sh.fragmentShader = '#undef OPAQUE\n' + sh.fragmentShader; // r151+ forces the alpha of opaques to 1 before fog_fragment: the puddles (texture alpha) and the wetness read it
     };
-    m.customProgramCacheKey = () => 'lu' + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (FARL ? 'fa' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
+    m.customProgramCacheKey = () => 'lu' + (T.real ? 're' : '') + readQ + opaque + limp + (m.userData.hz ? 'hz' : '') + (INDOOR && !m.userData.noIn ? 'in' : '') + (FARL ? 'fa' : '') + (m.userData.mo ? 'mo' + (MV ? 'mv' : '') + (m.userData.mo0 ?? '') : '') + (SHDO.soft ? 'od' : '') + (m.userData.layerSet ? 'c' + m.userData.layerSet.map(c => c.side ? 's' : 'h').join('') : '');
   };
   const gloss = (m, g) => { m.userData.gloss = g; return m; }, retroRefl = (m, r = 1.5) => { m.userData.retroRefl = r; return m; };
 
@@ -556,7 +562,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // ---------- track geometry (heights relative to the road's altitude) ----------
   function ribbon(i0, cnt, oa, ya, ob, yb, mat, vLen = 8) { // oa, ya, ob, yb: constants, or functions of the sample (variable width and height)
     const pos = [], uv = [], idx = [], f = (o, s) => typeof o === 'function' ? o(s) : o;
-    for (let k = 0; k <= cnt; k++) {
+    if (REAL) { // on the real surface: a facet every 2.5 m across where the section is curved; cut where the offset jumps (the seam of a closed section)
+      let m = 1; for (let k = 0; k <= cnt; k++) { const i = (i0 + k) % N; if (REAL[i].k) m = Math.max(m, Math.ceil(Math.abs(f(ob, S[i]) - f(oa, S[i])) / 2.5)); }
+      for (let k = 0; k <= cnt; k++) { const i = (i0 + k) % N, s = S[i], q = S[(i + 1) % N], a = f(oa, s), b = f(ob, s);
+        for (let j = 0; j <= m; j++) { pos.push(...realPoint(REAL[i], lerp(a, b, j / m), lerp(f(ya, s), f(yb, s), j / m))); uv.push(j / m, k * 2 / vLen); if (j < m && k < cnt && i !== T.seam && Math.abs(f(oa, q) - a) < 12) { const v = k * (m + 1) + j, w = v + m + 1; idx.push(v, v + 1, w, v + 1, w + 1, w); } } } }
+    else for (let k = 0; k <= cnt; k++) {
       const s = S[(i0 + k) % N], nx = -s.tz, nz = s.tx;
       pos.push(s.x + nx * f(oa, s), s.y + f(ya, s), s.z + nz * f(oa, s), s.x + nx * f(ob, s), s.y + f(yb, s), s.z + nz * f(ob, s)); uv.push(0, k * 2 / vLen, 1, k * 2 / vLen);
       if (k < cnt && (i0 + k) % N !== T.seam) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -578,18 +588,18 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // road: wet, it returns the lights, neons, moon or sun as stretched reflections (dynamic light)
   const road = ribbon(T.t1, cO, T.fit ? s => -s.a : -W, 0, T.fit ? s => s.a : W, 0, mat(TH.roadTex || 'roadway', { // th.roadTex: another roadway drawing, same th.road settings (roadwayFine: textures.js)
     side: THREE.DoubleSide, gloss: TH.gloss ?? (TH.road[6] ? 0.2 : 0.08) }, ...TH.road), 32); /* th.gloss: another gloss of the roadway (reflection of the sun and of the light fixtures) */ road.material.userData.mo = 1; if (TH.withoutRoad) road.visible = false; // th.withoutRoad: the track is a channel, the scenery lays its water
-  if (SSR) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
+  if (SSR && !REAL) { road.material.userData.limp = 1; road.geometry.setAttribute('limp', new THREE.Float32BufferAttribute(Array.from({ length: (cO + 1) * 2 }, (_, j) => mouAt((T.t1 + (j >> 1)) % N)), 1)); } // rain per sample: ssr only reflects where it rains
   const barrier = TH.wall ? mat(TH.wall[0], { side: THREE.DoubleSide }, ...TH.wall.slice(1)) : mat('guardrail', { emis: TH.tubes, side: THREE.DoubleSide }, TH.intoWall); // city: neon edge strip, self-lit; elsewhere the guardrail takes the light
-  if (T.verge) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
+  if (T.verge && !(TH.withoutRoad && T.fit)) { // M.shoulder: the ground between the asphalt and the wall, and the guardrail pushed back with it (th.shoulder = its texture and settings)
     const [tex, ...tones] = TH.shoulder || ['shoulder', '#a88a66', '#8e7253', '#bb9c76', '#c4ae88'], m = mat(tex, { side: THREE.DoubleSide }, ...tones);
     for (const sg of [-1, 1]) ribbon(T.t1, cO, s => sg * s.a, 0, s => sg * roadEdge(s, sg), 0, m, 4); }
   const atEdge = T.verge || T.fit; // the guardrail and the corner signs stand at the real edge of the road, not at W
-  if (!T.vert) for (const sg of [-1, 1]) { const o = atEdge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, TH.wallH, o, -2, barrier); }
+  if (!T.vert) for (const sg of [-1, 1]) { const o = atEdge ? s => sg * roadEdge(s, sg) : sg * W; ribbon(T.t1, cO, o, REAL ? s => s.closed ? 0 : TH.wallH : TH.wallH, o, REAL ? s => s.closed ? 0 : -2 : -2, barrier); } // (M.real: no edge where the section is closed)
   else { // relief map: the guardrail follows the top of the drivable walls, and each wall is a quarter tube in 16 facets, from the foot of the flat to the wall
     const high = s => wallFace(s, s.w), tube = mat(TH.wallFace || 'concretePart', { side: THREE.DoubleSide });
     for (const sg of [-1, 1]) {
       if (TH.guardM ?? 1) ribbon(T.t1, cO, s => sg * roadEdge(s, sg), s => high(s) + TH.wallH, s => sg * roadEdge(s, sg), s => high(s) - 2, barrier); // th.guardM = 0: the scenery places its own guardrails (stadium: not on the central area), this one would double its own
-      for (let i = 0; i < N; i++) if (S[i].rc && !S[(i - 1 + N) % N].rc) { let c = 0; while (S[(i + c + 1) % N].rc) c++;
+      for (let i = 0; i < N; i++) if (!T.fit /* its scenery draws the road, walls included */ && S[i].rc && !S[(i - 1 + N) % N].rc) { let c = 0; while (S[(i + c + 1) % N].rc) c++;
         for (let j = 0; j < 16; j++) { const o = k => s => sg * (W + (s.w - W) * k / 16), y = k => s => wallFace(s, W + (s.w - W) * k / 16); ribbon(i, c, o(j), y(j), o(j + 1), y(j + 1), tube, 16); } } // 16 facets: with 6, the chord passed up to 0.7 m above the wall of sim.js, the car sank into it
     }
   }
@@ -662,7 +672,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
   { // chevrons on the outside of corners, viaduct piers, neon tubes on the roadside (speed markers)
-    const dummy = new THREE.Object3D();
+    const dummy = new THREE.Object3D(), move = new THREE.Matrix4(), lay = (m, n) => m.setMatrixAt(n, REAL ? dummy.matrix.premultiply(move) : dummy.matrix);
     const sg = [0, 1].map(f => new THREE.InstancedMesh(geo('chevron'), mat(TH.chevTex || 'chevron', { emis: 1, side: THREE.DoubleSide, retroRefl: 1.5 }, f), 600)), cnt = [0, 0]; // retroreflectors: they light up in the headlights
     const poles = new THREE.InstancedMesh(geo('boxMesh', 0.14, 5.4, 0.14), mat('matGray'), 1200); let npo = 0; // two posts under each corner sign: it is a real sign, not an interface marker (in a tunnel, it is fixed to the wall)
     const piers = new THREE.InstancedMesh(clothe(geo('pierViaduct'), concrete), concrete, Math.ceil(N / 30) + 1); let np = 0; // one pier every 30 samples at most (60 places spilled over onto wangan: the extra piers became NaN pieces in the merge)
@@ -670,21 +680,21 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const streaks = ['#ff2bd6', '#00f0ff'].map(c => new THREE.InstancedMesh(geo('reflectionTube'), addMat(tx('gradient', c)), 200));
     for (let i = 0; i < N; i++) {
       const s = S[i], nx = -s.tz, nz = s.tx, inT = zone(i, 0) === 1;
-      dummy.scale.set(1, 1, 1); dummy.rotation.set(0, across(s), 0);
+      dummy.scale.set(1, 1, 1); dummy.rotation.set(0, across(s), 0); if (REAL) moveOf({ idx: i, x: s.x, y: s.y, z: s.z, d: 0 }, move); if (s.closed) continue;
       if (TH.tubes && i % 10 === 0 && !inT) { const k = i / 10, sd = (k >> 1) & 1 ? 1 : -1; emis(i, s.x + nx * sd * (W - 0.5), s.y + 3, s.z + nz * sd * (W - 0.5), [0xff2bd6, 0x00f0ff][(k & 1) ^ (sd > 0 ? 1 : 0)], 17, 0.8); } // one tube in two really lights: magenta, cyan, one side then the other
       if (TH.tubes && i % 10 === 0 && !inT) for (const sd of [-1, 1]) {
         const c = (i / 10 & 1) ^ (sd > 0 ? 1 : 0);
-        dummy.position.set(s.x + nx * sd * (WS + 0.9), s.y + 3.5, s.z + nz * sd * (WS + 0.9)); dummy.updateMatrix(); tubes[c].setMatrixAt(nt[c], dummy.matrix);
+        dummy.position.set(s.x + nx * sd * (WS + 0.9), s.y + 3.5, s.z + nz * sd * (WS + 0.9)); dummy.updateMatrix(); lay(tubes[c], nt[c]);
         dummy.rotation.order = 'YXZ'; dummy.rotation.set(-Math.PI / 2, across(s), 0); dummy.scale.set(sd > 0 ? -1 : 1, 1, 1); // flat, lit side facing the tube
-        dummy.position.set(s.x + nx * sd * (W - 3.2), s.y + 0.05, s.z + nz * sd * (W - 3.2)); dummy.updateMatrix(); streaks[c].setMatrixAt(nt[c]++, dummy.matrix);
+        dummy.position.set(s.x + nx * sd * (W - 3.2), s.y + 0.05, s.z + nz * sd * (W - 3.2)); dummy.updateMatrix(); lay(streaks[c], nt[c]++);
         dummy.rotation.order = 'XYZ'; dummy.rotation.set(0, across(s), 0); dummy.scale.set(1, 1, 1);
       }
-      if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); piers.setMatrixAt(np++, dummy.matrix); dummy.scale.set(1, 1, 1); }
+      if (TH.piers != null && i % 30 === 0 && !inT) { const b = TH.piers + 1; dummy.position.set(s.x, (s.y - 1 + b) / 2, s.z); dummy.scale.set(1, Math.max(0.1, s.y - 1 - b), 1); dummy.updateMatrix(); lay(piers, np++); dummy.scale.set(1, 1, 1); }
       if (TH.chev && i % 6 === 0 && Math.abs(s.k) > (TH.chevK || 0.006) && cnt[s.k > 0 ? 0 : 1] < 600 && !chevExcept.some(z => z(i, 1) >= 1)) {
         const f = s.k > 0 ? 0 : 1, side = s.k > 0 ? -1 : 1, off = inT ? W - 0.2 : (atEdge ? roadEdge(s, side) : W) + 0.6;
         dummy.position.set(s.x + nx * side * off, s.y + 3, s.z + nz * side * off); dummy.lookAt(s.x, s.y + 3, s.z); dummy.updateMatrix();
-        sg[f].setMatrixAt(cnt[f]++, dummy.matrix);
-        if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); poles.setMatrixAt(npo++, dummy.matrix); } // from the ground (1.25 m below the roadway) to the top of the sign
+        lay(sg[f], cnt[f]++);
+        if (!inT) for (const u of [-1.8, 1.8]) { dummy.position.set(s.x + nx * side * (off + 0.1) + s.tx * u, s.y + 1.45, s.z + nz * side * (off + 0.1) + s.tz * u); dummy.updateMatrix(); lay(poles, npo++); } // from the ground (1.25 m below the roadway) to the top of the sign
       }
     }
     sg.forEach((m, f) => { m.count = cnt[f]; scene.add(m); }); poles.count = npo; scene.add(poles); piers.count = np; scene.add(piers);
@@ -956,7 +966,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
       fragmentShader: 'varying float a, f; uniform vec3 col; uniform float op; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || a >= 1.0) discard; gl_FragColor = vec4(col, (1.0 - r * r) * (1.0 - a) * min(1.0, 0.15 + a * 4.0) * op * f); }' })); d.frustumCulled = false; d.visible = false; scene.add(d);
     // vivid: live particles; an empty cloud is neither drawn (one draw call per view, reflections included) nor sent to the GPU
     let vivid = 0;
-    return { d, emit(x, y, z, vx, vy, vz) { const k = i++ % N; P.set([x, y, z], k * 3); V.set([vx, vy, vz], k * 3); A[k] = 0; vivid = 1; d.visible = true; },
+    return { d, emit(x, y, z, vx, vy, vz) { if (moving) [x, y, z, vx, vy, vz] = moved(x, y, z, vx, vy, vz); const k = i++ % N; P.set([x, y, z], k * 3); V.set([vx, vy, vz], k * 3); A[k] = 0; vivid = 1; d.visible = true; },
       step(dt) { if (!vivid) return; const fr = Math.exp(-brakes * dt); vivid = 0; for (let k = 0; k < N; k++) if (A[k] < 1) { const j = k * 3; A[k] += dt / vitality; V[j] *= fr; V[j + 2] *= fr; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; vivid++; }
         g.attributes.position.needsUpdate = g.attributes.age.needsUpdate = true; d.visible = vivid > 0; } };
   };
@@ -1021,8 +1031,8 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   const VN = 400, VK = 11, vP = new Float32Array(VN * 6), vLayer = new Float32Array(VN * 6), vS = new Float32Array(VN * VK), vGeo = new THREE.BufferGeometry(); let vi = 0;
   vGeo.setAttribute('position', new THREE.BufferAttribute(vP, 3)); vGeo.setAttribute('color', new THREE.BufferAttribute(vLayer, 3));
   const speedLines = new THREE.LineSegments(vGeo, new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); speedLines.frustumCulled = false; scene.add(speedLines);
-  function strokeLn(x, y, z, vx, vy, vz, vitality, grav, k, rgb, ground = -1e9) { const i = vi++ % VN; vP.set([x, y, z], i * 6); vS.set([vx, vy, vz, vitality, vitality, grav, k, ground, ...rgb], i * VK); } // k: streak length in seconds of speed; ground: height where it bounces
-  function emit(x, y, z, vx, vy, vz, life, r, gg, b, grav) { const i = pi++ % PN; pP.set([x, y, z], i * 3); pV.set([vx, vy, vz], i * 3); pB.set([r, gg, b], i * 3); pL[i] = pM[i] = life; pGv[i] = grav; }
+  function strokeLn(x, y, z, vx, vy, vz, vitality, grav, k, rgb, ground = -1e9) { if (moving) { [x, y, z, vx, vy, vz] = moved(x, y, z, vx, vy, vz); ground = -1e9; } const i = vi++ % VN; vP.set([x, y, z], i * 6); vS.set([vx, vy, vz, vitality, vitality, grav, k, ground, ...rgb], i * VK); } // k: streak length in seconds of speed; ground: height where it bounces
+  function emit(x, y, z, vx, vy, vz, life, r, gg, b, grav) { if (moving) [x, y, z, vx, vy, vz] = moved(x, y, z, vx, vy, vz); const i = pi++ % PN; pP.set([x, y, z], i * 3); pV.set([vx, vy, vz], i * 3); pB.set([r, gg, b], i * 3); pL[i] = pM[i] = life; pGv[i] = grav; }
 
   // what a car tears off the ground (slide, landing, dragged bumper, rims, wreck) is dust in the colour of that ground, never sparks: those are for walls and metal
   const outdoors = i => !(T.tun && (i - T.t0 + N) % N <= T.t1 - T.t0), regolith = i => outdoors(i) && !(sceneryTick && sceneryTick.indoor && sceneryTick.indoor(i) > 0.5), MEANS = new Map(); // regolith: where th.dustBallistic applies, not on the clean floors (the tunnel, a hall the scenery declares indoor)
@@ -1040,7 +1050,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   function fxCar(vu, dt) {
     const { car, carY, lm, inp, hit, land, hu } = vu, { hist, P, C, geo } = hu, sp = Math.hypot(car.vx, car.vz), fx = Math.cos(car.th), fz = Math.sin(car.th), rx = -fz, rz = fx;
     hu.g.rotation.order = 'YZX'; // heading, then pitch, then roll around the car's axis
-    hu.g.position.set(car.x, carY, car.z); hu.g.rotation.set(vu.roll, -car.th, vu.pitch); hu.body.rotation.x = car.steer * Math.min(1, sp / TOP) * 0.07;
+    hu.g.position.set(car.x, carY, car.z); hu.g.rotation.set(vu.roll, -car.th, vu.pitch); carried(hu.g, car); mover(car); hu.body.rotation.x = car.steer * Math.min(1, sp / TOP) * 0.07;
     for (let i = 0; i < 4; i++) { const st = hu.wheels[i]; st.children[0].rotation.z -= car.vf * dt / rr; if (i > 1) st.rotation.y = -car.steer * 0.45; }
     brakeParts(hu.g, Math.max(inp.brake || 0, car.frA ? 0.5 : 0), sp, dt);
     // trails
@@ -1048,7 +1058,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     hist.unshift(lit);
     const bst = car.boost > 0, glow = Math.min(1, sp / 15) * (inp.brake || car.frA || bst ? 1 : 0.4) * Math.min(1, headlightsV / 0.4);
     for (let l = 0; l < 2; l++) for (let k = 0; k < TN; k++) {
-      const h = hist[Math.min(k, hist.length - 1)], p = h[l], o = h[1 - l], q = Math.min(1, Math.hypot(p.x - lit[l].x, p.z - lit[l].z) / back) / 2, x = p.x + (o.x - p.x) * q, z = p.z + (o.z - p.z) * q, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (1 - 2 * q) * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
+      const h = hist[Math.min(k, hist.length - 1)], p = h[l], o = h[1 - l], q = Math.min(1, Math.hypot(p.x - lit[l].x, REAL ? p.y - lit[l].y : 0, p.z - lit[l].z) / back) / 2, x = p.x + (o.x - p.x) * q, z = p.z + (o.z - p.z) * q, a = (l * TN + k) * 6, f = (1 - k / TN) ** 2 * (1 - 2 * q) * (hu.g.userData.dmgP.fe[l] && !bst ? 0 : glow); // a broken light leaves no trail
       P.set([x, p.y + 0.1, z, x, p.y - 0.1, z], a); // the two ribbons close in as they come toward the camera: parallel, perspective spread them wider than the car
       C.set(bst && !FIT ? [f * 0.2, f * 0.8, f, f * 0.2, f * 0.8, f] : [f, f * 0.08, f * 0.16, f, f * 0.08, f * 0.16], a);
     }
@@ -1060,10 +1070,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     if (inSnow(car) && (hit > 3 || car.rub && sp > 8)) { const s = S[car.idx], sg = Math.sign(car.d), v = hit > 3 ? 1 : 0.4; for (let i = 0; i < (hit > 3 ? 24 : 3); i++) damage.car.dust(car.x - s.tz * sg + jit(1.5), carY + 0.3 + Math.random() * 0.6, car.z + s.tx * sg + jit(1.5), car.vx * 0.6 + jit(9 * v), 1 + Math.random() * 5 * v, car.vz * 0.6 + jit(9 * v), SNOWBANK); }
     else if (hit > 3) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 16; i++) emit(car.x - s.tz * sg, carY + 0.5, car.z + s.tx * sg, car.vx * 0.5 + jit(14), 2 + Math.random() * 7, car.vz * 0.5 + jit(14), 0.5, 1, 0.75, 0.25, 22); }
     else if (car.rub && sp > 8) { const s = S[car.idx], sg = Math.sign(car.d); for (let i = 0; i < 3; i++) emit(car.x - s.tz * sg, carY + 0.4, car.z + s.tx * sg, car.vx * 0.6 + jit(5), 1 + Math.random() * 4, car.vz * 0.6 + jit(5), 0.35, 1, 0.75, 0.25, 22); } // continuous friction: finer spray than the impact
+    if (TEAM && TEAM.hit && hit > 3) TEAM.hit(hu.g, Math.min(1, hit / 12));
     if (TEAM && car.boost > 0 && !(hu.bo > 0)) TEAM.crack(hu.g);
     if (BOAT && car.boost > 0) for (let i = hu.bo > 0 ? +(Math.random() < dt * 40) : 14; i--;) { const x = car.x + fx * PIPES[0] + rx * PIPES[2], z = car.z + fz * PIPES[0] + rz * PIPES[2], u = 0.6 + Math.random() * 0.3; strokeLn(x, carY + PIPES[1], z, car.vx * u + jit(4), 1.5 + Math.random() * 3.5, car.vz * u + jit(4), 0.35 + Math.random() * 0.3, 9, 0.02, [1, 0.5, 0.12], carY + 0.03); } // embers: a burst when it lights, then a few
     hu.bo = car.boost; for (const fl of hu.fl) { fl.visible = car.boost > 0 && (!TEAM || TEAM.flames); fl.scale.y = (0.5 + Math.random() * 0.7) * Math.min(1, car.boost * 2) * (car.punch > 0 ? BOAT ? 1.5 : 2.5 : 1); } // nitro: two flickering exhaust flames, the trails turn blue
-    const gl = car.dd && sp > 10 && !car.air, [mx, mz] = FIT ? FIT.rear : [xr, zr]; if (TEAM && TEAM.drive) TEAM.drive(hu.g, car.boost > 0 ? car.punch > 0 ? 2 : 1 : 0, (car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air); // drive: its own nitro and slide instead of the flames and the tyre smoke
+    const gl = car.dd && sp > 10 && !car.air, [mx, mz] = FIT ? FIT.rear : [xr, zr]; if (TEAM && TEAM.drive) TEAM.drive(hu.g, car.boost > 0 ? car.punch > 0 ? 2 : 1 : 0, (car.slide > 0.3 || car.frA || car.dd) && sp > 10 && !car.air, car.load); // drive: its own nitro and slide instead of the flames and the tyre smoke
     if (TEAM && TEAM.act) { const q = S[(car.idx + Math.round(sp * 0.4 * N / T.len)) % N], a = Math.atan2(q.tz, q.tx) - car.th, jam = M.jams && M.jams[31 - Math.clz32(car.smash & ~hu.sm)]; hu.sm = car.smash; // act: an animal looks at the road 0.4 s ahead, flies, and strikes the jam it breaks (the near one: the rivals open theirs too)
       TEAM.act(hu.g, { air: car.air, look: Math.atan2(Math.sin(a), Math.cos(a)) }); if (jam && Math.hypot(car.x - jam[0] * M.sc, car.z - jam[1] * M.sc) < 20) TEAM.act(hu.g, car.smashed === 1 ? { smash: car.vx * rx + car.vz * rz > 0 ? 1 : -1 } : { stagger: 1 }); }
     if (gl && car.driftT > 0.6 && !BOAT) for (const sd of FIT ? [-mz, mz] : [-0.9, 0.9]) for (let k = 1 + (Math.random() < 0.5); k--;) groundDust(car, car.x + fx * mx + rx * sd, carY + 0.08, car.z + fz * mx + rz * sd, car.vx * 0.7 + rx * sd * 4 + jit(4), 1 + Math.random() * 2, car.vz * 0.7 + rz * sd * 4 + jit(4)); // slide plateau (the gauge fills at full flow): the ground flies, in the smoke
@@ -1071,19 +1082,19 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const on0 = trGround(T.verge && car.ground || T.surf[car.idx]), st = on0 === TR.sec && FIT && FIT.mark || on0; hu.launcher = (inp.gas || 0) > 0.8 && sp < 12 ? (hu.launcher || 0) + dt : 0;
     const k = Math.max(gl ? 1 : 0, (inp.brake || 0) > 0.6 && sp > 6 ? 1 : 0, hu.launcher > 0 && hu.launcher < 1.4 ? 1 - sp / 12 : 0), ga = st && !car.air && sp > 1 ? st.rolling + (st.a - st.rolling) * k : 0, on = ga > 0.04;
     // shortcut: placed at the car's height, without pitch; on a steep slope the tip may sink or float by a few centimeters
-    for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? mz : -mz, p = { x: car.x + fx * mx + rx * sd, y: carY + 0.04, z: car.z + fz * mx + rz * sd, rx, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 };
-      if (on) { if (!hu.gOn[l]) R.unshift({ ...p, a: 0 }); hu.gOn[l] = 1; if (!R[0].a || Math.hypot(p.x - R[1].x, p.z - R[1].z) > GD) R.unshift(p); else Object.assign(R[0], p); }
+    for (let l = 0; l < 2; l++) { const R = hu.gR[l], sd = l ? mz : -mz, p = { x: car.x + fx * mx + rx * sd, y: carY + 0.04, z: car.z + fz * mx + rz * sd, rx, ry: 0, rz, a: ga, c: st ? st.c : TR.sec.c, w: st ? st.w : 1 }; if (moving) [p.x, p.y, p.z, p.rx, p.ry, p.rz] = moved(p.x, p.y, p.z, rx, 0, rz);
+      if (on) { if (!hu.gOn[l]) R.unshift({ ...p, a: 0 }); hu.gOn[l] = 1; if (!R[0].a || Math.hypot(p.x - R[1].x, REAL ? p.y - R[1].y : 0, p.z - R[1].z) > GD) R.unshift(p); else Object.assign(R[0], p); }
       else if (hu.gOn[l]) { R.unshift({ ...R[0], a: 0 }); hu.gOn[l] = 0; }
       while (R.length > GN) R.pop();
       for (let k = 0; k < GN; k++) { const e = R[k], a = (l * GN + k) * 6, c = (l * GN + k) * 8; if (!e) { hu.gC.fill(0, c, c + 8); continue; } const w = tw / 2 * e.w;
-        hu.gP.set([e.x - e.rx * w, e.y, e.z - e.rz * w, e.x + e.rx * w, e.y, e.z + e.rz * w], a); hu.gC.set([...e.c, e.a, ...e.c, e.a], c); } }
-    hu.gGeo.attributes.position.needsUpdate = hu.gGeo.attributes.color.needsUpdate = true;
+        hu.gP.set([e.x - e.rx * w, e.y - e.ry * w, e.z - e.rz * w, e.x + e.rx * w, e.y + e.ry * w, e.z + e.rz * w], a); hu.gC.set([...e.c, e.a, ...e.c, e.a], c); } }
+    hu.gGeo.attributes.position.needsUpdate = hu.gGeo.attributes.color.needsUpdate = true; mover(null);
   }
   // whole-scene effects, once per frame: dust, particles, lightning, scenery life
   function fxFrame(dt, now) {
     const { lm, self: car } = VIEWS[0]; // the thunder is player 1's (a single sound, like SOUND.frame)
     if (WAKE) WAKE(race ? race.cars : [car]);
-    else if (TH.dust) { for (const c of race ? race.cars : [car]) { const q = T.surf[c.idx], v = Math.hypot(c.vx, c.vz), sd = (Math.random() < 0.5 ? -1 : 1) * (FIT ? FIT.rear[1] : 0.8), back = FIT ? -FIT.rear[0] : 1.6, x = c.x - Math.cos(c.th) * back - Math.sin(c.th) * sd, z = c.z - Math.sin(c.th) * back + Math.cos(c.th) * sd; // each car kicks up a plume behind it; in the ford, a spray of water. The dust leaves at the car's speed, then slows down: the plume stays in the chase camera's view
+    else if (TH.dust) { for (const c of race ? race.cars : [car]) { mover(c); const q = T.surf[c.idx], v = Math.hypot(c.vx, c.vz), sd = (Math.random() < 0.5 ? -1 : 1) * (FIT ? FIT.rear[1] : 0.8), back = FIT ? -FIT.rear[0] : 1.6, x = c.x - Math.cos(c.th) * back - Math.sin(c.th) * sd, z = c.z - Math.sin(c.th) * back + Math.cos(c.th) * sd; // each car kicks up a plume behind it; in the ford, a spray of water. The dust leaves at the car's speed, then slows down: the plume stays in the chase camera's view
         if (c.air) c.waterT = 0; // in the air, we are no longer in the water: landing a jump in a flooded zone repeats the bow hit (chapada thresholds)
         if (GRAIN) { const O = TH.dustBallistic, gr = T.grav * (O.grav || 0.4), up = O.up || 3.5, me = VIEWS.some(u => u.car === c), nb = f => (f | 0) + (Math.random() < f % 1); // th.dustBallistic: grains on parabolas instead of the plume; none on the clean floors
           const on = !c.out && regolith(c.idx), landed = c.grAir > 0.25 && !c.air; c.grAir = c.air ? (c.grAir || 0) + dt : 0;
@@ -1097,7 +1108,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
         if (insideWater) burst(c, v, dt, 1 + 2.5 * Math.max(0, 1 - c.waterT / 0.35) + (aq(4) ? 0 : 2)); // strong: the bow hit at entry, and the wave over the last 8 meters before exit; out of the water, nothing // the ford: a water spray on each side, only where the wet zone is full; on its muddy edges, neither spray nor dust (scenery-terre.js lays the sheet there), and nothing in its muddy edges
         else if (q.rollAmt > 0.25 && !q.aq) for (let k = 0; k < 2; k++) dust(x + jit(0.6), c.y + 0.15, z + jit(0.6), c.vx * 0.7 + jit(2), 0.3 + Math.random() * 1.2, c.vz * 0.7 + jit(2));
         else if (FIRE && !q.aq && !(T.tun && (c.idx - T.t0 + N) % N <= T.t1 - T.t0)) for (let k = Math.max(1, Math.round((c.drift ? 3 : 1.5) * dt * 60)); k--;) FIRE.emit(x + jit(2), c.y + 0.12, z + jit(2), c.vx * 0.85 + jit(6), 1.5 + Math.random() * 4.5, c.vz * 0.85 + jit(6)); } // they leave at the car's speed then slow down, like the dust: the wake stays in the chase camera's view
-      POUS.step(dt); if (GRAIN) GRAIN.step(dt); if (FIRE) FIRE.step(dt); if (BURST) { BURST.step(dt); FOAM.step(dt); } }
+      mover(null); POUS.step(dt); if (GRAIN) GRAIN.step(dt); if (FIRE) FIRE.step(dt); if (BURST) { BURST.step(dt); FOAM.step(dt); } }
     dmgFrame(dt); SMOKE.step(dt); dEch.value = RH / 2;
     for (const p of STMS) { for (p.t += dt; p.t > 0.12; p.t -= 0.12) p.f.emit(p.x + jit(0.6), p.y, p.z + jit(0.6), 0.3 + jit(0.4), 1 + Math.random() * 0.6, jit(0.4)); p.f.step(dt); } // steam: always, even far away (40 points per manhole)
     for (let i = 0; i < VN; i++) { const j = i * 6, s = i * VK; if (vS[s + 3] <= 0) { vLayer.fill(0, j, j + 6); continue; }
@@ -1129,6 +1140,11 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     const col = []; for (let j = 0; j <= N; j++) for (let e = 0; e < 2; e++) col.push(...(slows[j % N] ? [1, 0.13, 0] : [0, 0.85, 1])); m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.receiveShadow = false; return m;
   };
   const ghostM = box(ENCt.x, ENCt.y, ENCt.z, addMat(null, { color: 0x00f0ff, opacity: 0.4, polygonOffset: false }), 0, 0, 0); ghostM.visible = false; // ghost: a simple glowing silhouette
+  const ghostC = { idx: 0 }, ghostOn = (tr, g, f) => { // M.real: its place on the plan, followed along the lap (the plan may cross itself), then carried like a car
+    const c = ghostC, far = i => (S[(i + N) % N].x - c.x) ** 2 + (S[(i + N) % N].z - c.z) ** 2; if (Math.hypot(tr[g + 4] - tr[g], tr[g + 6] - tr[g + 2]) > 12) f = Math.round(f); // the seam of a closed section
+    ghostM.position.x = c.x = lerp(tr[g], tr[g + 4], f); ghostM.position.z = c.z = lerp(tr[g + 2], tr[g + 6], f); for (const d of [1, -1]) while (far(c.idx + d) < far(c.idx)) c.idx = (c.idx + d + N) % N;
+    if (far(c.idx) > (S[c.idx].w + 9) ** 2) for (let i = 0; i < N; i++) if (far(i) < far(c.idx)) c.idx = i;
+    const s = S[c.idx]; c.d = (c.z - s.z) * s.tx - (c.x - s.x) * s.tz; c.y = ghostM.position.y - ENCc.y; ghostM.rotation.x = ghostM.rotation.z = 0; carried(ghostM, c); };
   // race-mode opponents: copies of the player's car, one colour each (fixed wheels); [name, colour]
   // Split screen: one more model per player 2 to 4, in its livery (at the end of the list: c.k = 2 + player number). Each car in a race carries c.k = its rank in OPP and opps, -1 for player 1 (see start);
   // pierBuf(c) = [name, colour] of a car, for the labels, the minimap and the standings; model(c) = its model in the scene
@@ -1168,7 +1184,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // ---------- damage: destruction.js (materials, solver, fragments), damage-car.js, damage-scenery.js, damage-walls.js; here the shared context (DK here, K in those files) and the wiring ----------
   // Purely visual and sound: driving and times know nothing of it (what slows a car is computed apart, in sim.js); online, the blows shown are those of the host (dmgOnline), reset at each start.
   const DMGV = new Float32Array(32), LAMP = TEAM && TEAM.lamp, /* the vehicle's own lamp, given by its map file: { col, range, k: strength, at(model, out): where it hangs in the model's frame; returns how far it swings to the side } */ HCB = new THREE.Color(LAMP ? LAMP.col : 0xfff2d0).multiplyScalar(1.1 * BRIGHT_GAIN); let dmgT = 0; const broken = []; // broken: what broke or was struck during the frame, read by the sound, then emptied
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, dust: groundDust, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), DK = { mover, moved: (...a) => moving ? moved(...a) : a, calm, THREE, scene, fallbackScene, T, S, N, M, TH, cO, BREAKABLES, BRIGHTS, VO, carG, opps, ENC, ENCt, ENCc, SHDC, shdM, dEch, envMap: CUBE.texture, emit, dust: groundDust, jit, tex, gloss, illuminates: m => { illuminates(m); return m; }, model, portion: c => portion(c),
     OFF: (s, sd) => T.vert || T.verge || TH.wallH === 0 ? roadEdge(s, sd) : W, // half-width where the wall is (wallH 0: laid by the scenery, at the real width)
     ground: DESTRUCTION.groundUnder(T), sound: (m, force = 14, x, z) => { if (broken.length > 40) return; let d = 0, side = 0; // sound: a material of DESTRUCTION.MATERIALS, the speed of the blow and its place (none: on the player's car), heard from the nearest view
       if (x !== undefined) { d = 1e9; for (const { car: c } of VIEWS) { const dx = x - c.x, dz = z - c.z, l = Math.hypot(dx, dz); if (l < d) { d = l; side = (dz * Math.cos(c.th) - dx * Math.sin(c.th)) / Math.max(l, 4); } } }
@@ -1634,7 +1650,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const EQN = 20, EQR = 10, fft = new Uint8Array(32);
   // minimap: track drawn only once in an offscreen canvas (world x to the right, z downward = top view, not flipped)
   const MM = (() => {
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const S = REAL ? REAL.map(q => ({ x: q.p[0], z: q.p[2] })) : T.S; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
     const w = 84, h = 56, k = Math.min((w - 4) / (x1 - x0), (h - 4) / (z1 - z0)), c = document.createElement('canvas'), g = c.getContext('2d');
     const kx = Math.min((w - 4) / (x1 - x0), k * 2.5), kz = Math.min((h - 4) / (z1 - z0), k * 2.5); // a very elongated track (canal) is stretched up to 2.5 times on its short axis, otherwise it fits in a few pixels
     c.width = w; c.height = h;
@@ -1737,7 +1753,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (race) { const o = raceOrder(race), t1 = o[0].ending, mine = c => two() ? c.k < 0 || c.k >= 3 : c === me;
       return { ...m, title: two() ? 'ARRIVÉE' : (me.out ? (race.broken ? "HORS D'USAGE" : 'ÉLIMINÉ') : 'ARRIVÉE') + ' : ' + ord(me.pos), head: ['PLACE', race.broken ? 'POINTS' : 'TEMPS'],
         rows: o.map((c, i) => [!two() && c === me ? 'VOUS' : pierBuf(c)[0], race.broken ? brokenPts(c) + ' PTS' : c.ending ? (i ? '+' + (c.ending - t1).toFixed(2) : fmt(c.ending)) : c.out ? 'SORT À ' + fmt(c.out) : 'EN PISTE', mine(c)]),
-        foot: two() ? null : [[best], [race.broken ? 'TAKEDOWNS ' + me.ca.td : 'GLISSES ' + me.nDrift + '  MURS ' + me.nWall]] }; }
+        foot: two() ? null : [[best], [race.broken ? 'TAKEDOWNS ' + me.ca.td : (T.slides ? 'STYLE ' + me.sty : 'GLISSES ' + me.nDrift) + '  MURS ' + me.nWall]] }; }
     const md = gl && gl.valid ? medG(gl.score) : 0;
     return { ...m, title: 'GLISSE : ' + (gl ? gl.score : 0) + ' PTS', stats: [['TEMPS', fmt(ses.tRace)], ['RECORD', gl && gl.void ? 'NON COMPTÉ' : !gl || !gl.valid ? 'HORS DÉLAI' : gl.rec ? 'NOUVEAU RECORD' : ses.bestG + ' PTS'], ['DÉLAI', fmt(GLT)]],
       foot: [md ? ['MÉDAILLE ' + MEDN[md - 1], 3 - md] : ['PAS DE MÉDAILLE'], md < 3 ? ['VISE ' + MEDN[md] + ' ' + GLM[md] + ' PTS', 2 - md] : ['']] };
@@ -1774,6 +1790,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       panel(144, 6, 110, pointAt ? 55 : 41); txt('SCORE', 150, 11, 8, C); if (pointAt) { txt(pierBuf(pointAt)[0], 150, 48, 8, pierBuf(pointAt)[1]); txt(String(Math.round(pointAt.ending ? pointAt.pts : pointAt.score)), 248, 48, 8, pierBuf(pointAt)[1], 'right'); } txt('x' + car.mult, 248, 11, 8, car.mult > 1 ? Y : '#e8e8e4', 'right'); txt(String(Math.round(car.score)), 248, 25, 16, Y, 'right', 1);
       if (car.ongoing > 0) tag('GLISSE +' + Math.round(car.ongoing) + (car.mult > 1 ? '  x' + car.mult : ''), cx, warn ? 118 : 66, car.glD >= GL.min ? Y : '#e8e8e4'); // white while it is too short to count; below the corner sign when there is one
     }
+    if (T.slides && !finished) { // the freestyle: STYLE and its chain in the place of the drift score, then the trick under way, or the one just landed
+      if (!gl) { panel(144, 6, 110, 41); txt('STYLE', 150, 11, 8, C); txt('x' + car.styM, 248, 11, 8, car.styM > 1 ? Y : '#e8e8e4', 'right'); txt(String(car.sty), 248, 25, 16, Y, 'right', 1); }
+      const now = car.fly && car.styO > 0, half = Math.round(Math.abs(car.tS) / Math.PI), what = [half && 'VRILLE ' + half * 180, car.tF > 0 && (car.tF > 1 ? car.tF + ' ' : '') + 'SALTO', car.tG > 0.2 && 'GRAB', car.tE > 0.2 && 'RAIL', !now && half & 1 && 'SWITCH'].filter(Boolean).join(' ');
+      if (now || car.styT < 1.6 && car.styW) tag(what + ' +' + (now ? car.styO + (car.styM > 1 ? '  x' + car.styM : '') : car.styW), cx, warn ? 118 : 66, now ? '#e8e8e4' : Y); }
     // power gauge styled like an equaliser: the columns light up with the revs, dance with the sound, peaks falling back
     panel(6, HH - 78, 138, 72); if (TH.hud.gears) { txt(manu ? rpm > 0.92 && blink ? 'SHIFT' : 'MANU' : 'SOUFFLE', 12, HH - 73, 8, manu && rpm > 0.92 ? RD : C); txt(TH.hud.gears[vu.gear], 138, HH - 73, 8, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } /* th.hud.gears: a name for each gear (the gaits of a team), and no engine speed */ else { txt(String(Math.round(rpm * CARD.red / 100) * 100), 12, HH - 73, 8, C); if (manu && rpm > 0.92 && blink) txt('SHIFT', 54, HH - 73, 8, RD); else txt(manu ? 'MANU' : 'AUTO', 54, HH - 73, 8, manu ? Y : C); txt(String(vu.gear + 1), 138, HH - 75, 16, vu.shiftT > 0 ? '#ffffff' : Y, 'right', 1); } // revs in rpm, gear (white during the shift) txt('G' + (gear + 1), 136, HH - 73, 16, Y, 'right', 1);
     if (SOUND.ana) SOUND.ana.getByteFrequencyData(fft);
@@ -1789,16 +1809,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const mx = HW - 96, my = 12, dot = (x, z, c) => R(hg, c, mx + MM.px(x) - 1, my + MM.pz(z) - 1, 3, 3);
       panel(HW - 102, 6, 96, 68); hg.drawImage(MM.c, mx, my); // 96 wide: does not touch the central banners even in 4:3 (HW = 360)
       if (ghostM.visible) dot(ghostM.position.x, ghostM.position.z, GHOSTC[ses.ghostIdx]);
-      if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(c.x, c.z, pierBuf(c)[1])); // the other player has their colour, like a rival
-      R(hg, '#08080c', mx + MM.px(car.x) - 3, my + MM.pz(car.z) - 3, 7, 7); R(hg, blink ? pierBuf(car)[1] : '#ffffff', mx + MM.px(car.x) - 2, my + MM.pz(car.z) - 2, 5, 5); // the player: bigger, outlined in black, blinking
+      if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(spotOf(c).x, spotOf(c).z, pierBuf(c)[1])); const at = spotOf(car); // the other player has their colour, like a rival
+      R(hg, '#08080c', mx + MM.px(at.x) - 3, my + MM.pz(at.z) - 3, 7, 7); R(hg, blink ? pierBuf(car)[1] : '#ffffff', mx + MM.px(at.x) - 2, my + MM.pz(at.z) - 2, 5, 5); // the player: bigger, outlined in black, blinking
     }
     if (race && !finished && state === 'race') { const taken = warn ? warn.iceSurf ? [[cx, 62, 170]] : [60, 72, 84, 88].map(y => [cx, y, 42]) : []; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels
       cam.updateMatrixWorld(); const lab = vu.lab || (vu.lab = new WeakMap()), now = performance.now(); // lab: notch of each label in this view, per car
-      const far2 = c => (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2;
+      const far2 = c => { const p = spotOf(c); return (p.x - cam.position.x) ** 2 + (p.z - cam.position.z) ** 2; };
       race.cars.slice().sort((a, b) => far2(a) - far2(b)).forEach(c => { // nearest first: it keeps its place, the farther one, higher on screen, moves up
-        const dx = c.x - cam.position.x, dz = c.z - cam.position.z, f = dx * Math.cos(cth) + dz * Math.sin(cth);
+        const dx = c.x - cam.position.x, dz = c.z - cam.position.z, f = REAL ? -tmp.copy(spotOf(c)).applyMatrix4(cam.matrixWorldInverse).z : dx * Math.cos(cth) + dz * Math.sin(cth);
         if (c === car || f < 3 || f > 400 || c.out) return; // its own car, behind the camera, too far, or out of the race
-        tmp.set(c.x, model(c).position.y + ENC.max.y, c.z).project(cam); // the roof: the gap above it is in pixels, the same at any distance
+        (REAL ? tmp.set(0, ENC.max.y, 0).applyMatrix4(model(c).matrixWorld) : tmp.set(c.x, model(c).position.y + ENC.max.y, c.z)).project(cam); // the roof: the gap above it is in pixels, the same at any distance
         const [name, col] = pierBuf(c), x = Math.round((tmp.x + 1) / 2 * vu.w) - ox, y = Math.round((1 - tmp.y) / 2 * HH) - 5, w = name.length * 8 + 4; if (y > HH - 80) return; // alongside: the label would cover the bottom panels
         let ly = y - 14; while (taken.some(p => Math.abs(p[0] - x) < (p[2] + w) / 2 + 2 && Math.abs(p[1] - ly) < 12)) ly -= 12; // two labels in the same place: the second moves up a notch
         const L = lab.get(c) || {}, off = hold(L, y - 14 - ly, y - 14 - ly > (L.v || 0) ? 300 : 1500, now); // a notch up after 0.3 s of overlap, back down after 1.5 s clear: a brief overlap no longer leaves a gap
@@ -1817,6 +1837,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
     if (M.notices && state === 'race' && !finished) for (const [a, b, s] of M.notices) { const m = car.idx * T.len / N; if (m >= a && m < b) tag(s, cx, 28, Y); }
+    if (car.fall > 0 && !finished) tag('PAS ASSEZ VITE', cx, 28, HU.r);
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
     const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }
@@ -1857,7 +1878,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       const m = medG(glEnd.score);
       panel(cx - 150, 52, 300, 150); txt('GLISSE : ' + glEnd.score, cx, 60, 16, Y, 'center', 1);
       [[glEnd.valid ? glEnd.rec ? 'NOUVEAU RECORD' : 'RECORD ' + ses.bestG + ' PTS' : glEnd.void ? 'SCORE NON COMPTÉ' : 'HORS DÉLAI : SCORE NON COMPTÉ', glEnd.valid && glEnd.rec ? C : RD], ['TEMPS ' + fmt(ses.tRace) + '   DÉLAI ' + fmt(GLT), '#e8e8e4'],
-        !glEnd.valid ? ['', C] : m ? ['MÉDAILLE ' + MEDN[m - 1], MEDC[m - 1]] : ['BRONZE À ' + GLM[0] + ' PTS', MEDC[0]], ['GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, '#e8e8e4']].forEach(([s, c], i) => txt(s, cx, 90 + i * 16, 8, c, 'center'));
+        !glEnd.valid ? ['', C] : m ? ['MÉDAILLE ' + MEDN[m - 1], MEDC[m - 1]] : ['BRONZE À ' + GLM[0] + ' PTS', MEDC[0]], [(T.slides ? 'STYLE ' + car.sty : 'GLISSES ' + car.nDrift) + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, '#e8e8e4']].forEach(([s, c], i) => txt(s, cx, 90 + i * 16, 8, c, 'center'));
     }
     if (COM && race && race.timedOut && vu.finished && !ses.raceEnd && state === 'race') { // Glisse en duel, ce joueur a fini : son score, en attendant l'autre
       panel(cx - 130, 60, 260, 62); txt('SCORE ' + Math.round(self.pts), cx, 68, 16, Y, 'center', 1); txt(self.ending ? 'TEMPS ' + fmt(self.ending) : 'HORS DÉLAI : SCORE NUL', cx, 92, 8, self.ending ? '#e8e8e4' : RD, 'center'); txt("L'AUTRE JOUEUR ROULE ENCORE", cx, 106, 8, C, 'center');
@@ -1865,7 +1886,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (finished && race && state === 'race' && !ses.tnEnd && !endUI() && (alone || !ses.raceEnd && !self.out && !race.timedOut)) { // finish: standings, completed as the others cross the line (with two players: only in the view of the first to finish; then the end screen takes over)
       panel(cx - 150, 52, 300, 166); txt((car.out ? (race.broken ? "HORS D'USAGE : " : 'ÉLIMINÉ : ') : 'ARRIVÉE : ') + car.pos + (car.pos === 1 ? 'ER' : 'E'), cx, 60, 16, Y, 'center', 1); const t1 = raceOrder(race)[0].ending;
       raceOrder(race).forEach((c, i) => { const j = c !== car; txt((i + 1) + '. ' + (j ? pierBuf(c)[0] : 'VOUS'), cx - 138, 86 + i * 15, 8, j ? pierBuf(c)[1] : Y); txt(c.ending ? fmt(c.ending) : c.out ? 'SORT À ' + fmt(c.out) : 'EN PISTE', cx + (c.out ? 138 : 50), 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); if (race.broken) txt(brokenPts(c) + ' PTS', cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); else if (i && c.ending) txt('+' + (c.ending - t1).toFixed(2), cx + 138, 86 + i * 15, 8, j ? '#e8e8e4' : Y, 'right'); });
-      txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 152, 8, C, 'center'); txt(race.broken ? 'TAKEDOWNS ' + car.ca.td + '  POINTS ' + brokenPts(car) : 'GLISSES ' + car.nDrift + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, cx, 166, 8, race.broken ? Y : '#e8e8e4', 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 180, 8, '#e8e8e4', 'center');
+      txt('MEILLEUR TOUR ' + fmt(self.bl), cx, 152, 8, C, 'center'); txt(race.broken ? 'TAKEDOWNS ' + car.ca.td + '  POINTS ' + brokenPts(car) : (T.slides ? 'STYLE ' + car.sty : 'GLISSES ' + car.nDrift) + '  NITRO ' + car.nBoost + '  MURS ' + car.nWall, cx, 166, 8, race.broken ? Y : '#e8e8e4', 'center'); txt('NIVEAU ' + DIFF[diff].label, cx, 180, 8, '#e8e8e4', 'center');
       if (!ses.raceEnd) txt(VIEWS.length > 2 ? "D'AUTRES JOUEURS ROULENT ENCORE" : "L'AUTRE JOUEUR ROULE ENCORE", cx, 200, 8, C, 'center');
     }
     if (spike && state !== 'title' && (spike.T -= dt) > 0) { // a rival's line, radio-style: a line without background, black outline, name in its colour; fades out over the last half second
@@ -1883,8 +1904,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
 
   // the moon follows the car in steps of CELL_SIZE (64 shadow texels, 24 m): between two steps, the fixed scenery's shadow map does not change (see shadows)
   const LR = new V3().crossVectors(new V3(0, 1, 0), SD).normalize(), LU = new V3().crossVectors(SD, LR), TX = 2 * OCH / OTX, CELL_SIZE = TX * 64, tmp = new V3(), shdS = new THREE.Sphere();
-  function sunFollow(car) {
-    tmp.set(car.x, 0, car.z);
+  function sunFollow(car, y) {
+    tmp.set(car.x, y, car.z);
     const a = Math.round(tmp.dot(LR) / CELL_SIZE), b = Math.round(tmp.dot(LU) / CELL_SIZE), c = Math.round(tmp.dot(SD) / CELL_SIZE);
     sun.target.position.set(0, 0, 0).addScaledVector(LR, a * CELL_SIZE).addScaledVector(LU, b * CELL_SIZE).addScaledVector(SD, c * CELL_SIZE);
     sun.position.copy(sun.target.position).addScaledVector(SD, 400); return a + ':' + b + ':' + c;
@@ -1989,7 +2010,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
         if (!(online() && NET.still)) { tTraffic += H; const e = race.t - tTraffic; tTraffic += Math.abs(e) > 0.25 ? e : e * 0.05; } // (an online guest's race.t is corrected by the host, by a step or two at a time: the trucks shown slide to it)
       } else { if (state === 'race') backOnTrack(car, inp, T, trucks(), H); step(car, inp, T, H); if (M.traffic && state === 'race') hitTraffic(car, T, tTraffic); if (T.crocs && state === 'race' && !AUTO && !demo) bite(car, T, H); }
       dmgT += H; dmgL.forEach((c, i) => { if (state === 'race') damage.car.follow(c); // the impact messages of sim.js: the damage (in a race only), then the shake and the sound of the views that follow the car
-        for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race' && !(race && race.hits)) for (const D of DMGS) if (D.impact) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
+        for (const m of impacts(c, T, DMGV[i * 2], DMGV[i * 2 + 1])) { if (state === 'race' && !(race && race.hits)) for (const D of DMGS) if (D.impact && (!REAL || D === damage.car)) D.impact(m); for (const vu of VIEWS) if (vu.car === c) { vu.hit = Math.max(vu.hit, m.force); if (m.source === 'vehicle') vu.bump = Math.max(vu.bump, m.force); } } });
       for (const vu of VIEWS) vu.land = Math.max(vu.land, vu.car.land); // image jolts, per view (its shake) ; shortcut: a car-to-car impact reuses the wall-impact effects (sparks on the wall side), to split if it shows
       if (state === 'race' && !ses.raceEnd) { // end of race, lap completed, Drift over: the session decides, we show and play it
         if (!race) tTraffic += H; const ev = ses.stepSec(car, H);
@@ -2011,6 +2032,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       vu.up = drivetrain(vu, dt, vu.gas);
       { const [df, dr] = tilt(T, c), ax = Math.cos(c.th), az = Math.sin(c.th), q = (df * (c.vx * ax + c.vz * az) + dr * (c.vz * ax - c.vx * az)) * dt; if (q && !c.air) { vu.cy += q; vu.ly += q; } if (M.fallCam && c.air) { vu.cy += c.vy * dt; vu.ly += c.vy * dt; } } vu.carY = rideY(T, c, Math.max(0, SHOWN)); // q: the slope of craters (M.dents, M.bowls), zero on a map without them, added to the two smoothed heights of the camera (cy, ly), which lagged 1.7 m behind a car diving into a crater
       vu.pitch += (tg - vu.pitch) * Math.min(1, dt * 10); vu.roll += (rl - vu.roll) * Math.min(1, dt * 10); // pitch and roll (slope, wall, flight): on their own line, a comment had swallowed them
+      if (REAL) { if (vu.twC === c) vu.cth += (c.twist || 0) - vu.tw; vu.twC = c; vu.tw = c.twist || 0; } // the turn the road itself gives the car swings nothing
       if (state === 'title') vu.cth += dt * 0.22; else vu.cth += wrap(c.th - vu.cth) * Math.min(1, dt * 6); // in the menu, the camera orbits the car to show the map
       if ((vu.lookT -= dt) < 0) { const k = Math.exp(-dt * 5); vu.lookA *= k; vu.lookP *= k; } // mouse still for 2.5 s: the camera returns behind the car
       vu.nit = clamp(vu.nit + (c.boost > 0 ? dt / 0.7 : -dt / 1.1), 0, 1); vu.mg += ((c.punch > 0 ? 1 : 0) - vu.mg) * Math.min(1, dt * (c.punch > 0 ? 9 : 3)); // nitro: 0.7 s to enter, 1.1 s to exit; the mega boost opens the view at once
@@ -2022,7 +2044,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     opps.forEach((g, i) => {
       const c = race && race.cars.find(c => c.k === i); g.visible = !!c && !portion(c) && !((c.shield > 0 || c.out && race.t - c.out > 3) && now / 120 & 1); if (!c) return; // an eliminated car pulls over, blinks, then disappears; one just put back on the track blinks while protected
       const [t, ro] = attitude(c, Math.max(0, SHOWN)), y = rideY(T, c, Math.max(0, SHOWN));
-      g.rotation.order = 'YZX'; g.position.set(c.x, y, c.z); g.rotation.set(ro, -c.th, t);
+      g.rotation.order = 'YZX'; g.position.set(c.x, y, c.z); g.rotation.set(ro, -c.th, t); carried(g, c);
       if (i < 3) { const u = g.userData, v = c.vf || 0; u.dec = (u.dec || 0) + ((u.vf === undefined ? 0 : (u.vf - v) / Math.max(dt, 1e-3)) - (u.dec || 0)) * Math.min(1, dt * 6); u.vf = v; brakeParts(g, u.dec > 5 ? 1 : 0, v, dt); } // rivals do not expose their controls: the brake is read from the deceleration (engine braking and air drag make less than 5 m/s²)
       if (i < 3) for (let r = 1; r < 5; r++) { const st = g.children[r]; st.children[0].rotation.z -= (c.vf || 0) * dt / rr; if (r > 2) st.rotation.y = -(c.steer || 0) * 0.45; } // the rivals; the models of players 2 to 4 turn their wheels in fxCar
     });
@@ -2049,7 +2071,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (ideal && !idealM && state !== 'title') idealM = idealLine(); if (idealM) idealM.visible = ideal && state !== 'title';
     const gi = ses.tRace * 20, g0 = Math.floor(gi) * 4, gf = gi % 1, ghost = state === 'race' && mode === 'solo' && ses.traceF();
     ghostM.visible = !!ghost && g0 + 7 < ghost.length;
-    if (ghostM.visible) { ghostM.material.color.set(GHOSTC[ses.ghostIdx]); ghostM.position.set(lerp(ghost[g0], ghost[g0 + 4], gf), lerp(ghost[g0 + 1], ghost[g0 + 5], gf) + ENCc.y, lerp(ghost[g0 + 2], ghost[g0 + 6], gf)); ghostM.rotation.y = -(ghost[g0 + 3] + wrap(ghost[g0 + 7] - ghost[g0 + 3]) * gf); }
+    if (ghostM.visible) { ghostM.material.color.set(GHOSTC[ses.ghostIdx]); ghostM.position.set(lerp(ghost[g0], ghost[g0 + 4], gf), lerp(ghost[g0 + 1], ghost[g0 + 5], gf) + ENCc.y, lerp(ghost[g0 + 2], ghost[g0 + 6], gf)); ghostM.rotation.y = -(ghost[g0 + 3] + wrap(ghost[g0 + 7] - ghost[g0 + 3]) * gf); if (REAL) ghostOn(ghost, g0, gf); }
     fxFrame(dt, now);
     // sound: engine, gearbox and tyres per player (SE.cars, one entry per view; silent if the view looks at a car other than its player's, or at the car the first view already makes audible: after an elimination, in the two-player menu); the radio, the tunnel, the rain and the ambience follow the best-placed human still racing (alone, out of race, or everyone finished: player 1). Objects stay attached to the views: nothing is allocated per frame
     const SE = J.sound || (J.sound = { cars: [] }); let Jm = J; if (race) for (const vu of VIEWS) if (!vu.finished && (Jm.finished || vu.car.pos < Jm.car.pos)) Jm = vu;
@@ -2085,12 +2107,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (sceneryTick && sceneryTick.view) sceneryTick.view(car); // the scenery that depends on the followed car (wangan: the coaster moves forward from one lap to the next), set for each view before its render
     const sp = Math.hypot(car.vx, car.vz), r = Math.min(1, sp / TOP), fx = Math.cos(car.th), fz = Math.sin(car.th), air = car.y - yAt(car); // air: height above the ground
     const rc = vu.rc += (Math.min(1, sp * 3.6 / M.dial[1]) - vu.rc) * Math.min(1, dt * 3); // camera framing (setback, field): proportional to speed from standstill to the car's peak on the map (M.dial), smoothed over ~0.3 s, no threshold
-    const ru = vu.ru += ((state === 'race' && !calm.matches ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
+    const ru = vu.ru += ((state === 'race' && !calm.matches && !(T.stunts && T.real[car.idx].stunt) ? rush(M, sp) : 0) - vu.ru) * Math.min(1, dt * 3); // the speed effect: its strength follows the speedometer (rush in sim.js), smoothed over ~0.3 s; never with reduced motion
     const st = under(T, car), up = vu.climb = vu.climb + ((car.air ? 0 : clamp(st.sl * Math.sign(car.vx * st.tx + car.vz * st.tz), 0, 0.3)) - vu.climb) * Math.min(1, dt * 5); // the climb under the car (rise per metre), smoothed over 0.2 s
     const cx = Math.cos(cth + lookA), cz = Math.sin(cth + lookA), back = 6.4 - (M.steady ? 0.3 : 1) * (rc + ru) + 3.2 * up - (M.camBack || 0); // COM: half a metre higher in split screen, where the car hides more of a strip. Low, close camera: the ground scrolls in inverse proportion to its height, which is what gives the sense of speed. With speed it comes closer as the field widens: the car keeps its size instead of shrinking away
     let px = car.x - cx * back, pz = car.z - cz * back;
     const s = S[(car.idx - 4 + N) % N], nx = -s.tz, nz = s.tx, d = (px - s.x) * nx + (pz - s.z) * nz, o = Math.abs(d) - (roadEdge(s, d) - 0.8);
-    if (o > 0 && !insidePlace(T, px, pz)) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
+    if (o > 0 && !insidePlace(T, px, pz) && !s.closed) { px -= nx * Math.sign(d) * o; pz -= nz * Math.sign(d) * o; } // the camera stays between the walls (on a plaza where you drive everywhere, it follows)
     const vib = () => Math.random() * 2 - 1, shake = M.steady ? 0 : 0.035 * ru * ru, impact = stun > 0 ? stun * 0.35 : 0; // vibration drawn each frame (sines faster than 30 Hz fold back on screen as a slow roll); impact: brief, sharp. Nothing else shakes the camera
     // the camera follows the ground under it, without dropping into a pit the car flies over (±2.5 m around the car's ground), rises with the car in flight and leans with it on a wall
     const y0 = yAt(car), yGround = k => clamp(yAt(car, k), y0 - 2.5, y0 + 2.5) + air;
@@ -2104,18 +2126,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     // and the camera looks down the trajectory (vu.dive: the slope of the flight, eased in and out over ~0.3 s, so it comes back level after the landing). Other maps: dive stays 0
     const dive = vu.dive = (vu.dive || 0) + ((M.fallCam && car.air ? clamp(car.vy / Math.max(20, sp), -0.6, 0.15) : 0) - (vu.dive || 0)) * Math.min(1, dt * 3);
     cam.lookAt(car.x + cx * 10, yl + 4.3 - (M.camH || 3.2) - 0.4 * (rc + ru) - (COM ? 1 : 0) + 6 * dive, /* lower as the camera is higher or closer: the car stays whole in the frame */ car.z + cz * 10); cam.rotateZ(-0.6 * roll); cam.rotateX(vib() * shake * 0.12); cam.rotateY(vib() * shake * 0.08); // (the image itself jerks, by a quarter of a degree at most)
+    const mv = REAL && moveOf(car), at = mv ? vu.at = new V3(car.x, carY, car.z).applyMatrix4(mv) : car;
+    if (mv) { // the same picture, turned with the road: over 0.15 s, so that a fast change of the surface is seen as one
+      const q = new THREE.Quaternion().setFromRotationMatrix(mv), was = vu.mq; if (!was || was.c !== car || was.angleTo(q) > 1) vu.mq = q; else vu.mq = was.slerp(q, 1 - Math.exp(-dt / 0.15)); vu.mq.c = car;
+      cam.position.sub(tmp.set(car.x, carY, car.z)).applyQuaternion(vu.mq).add(at); cam.quaternion.premultiply(vu.mq);
+      const fw = vu.fw = (vu.fw || 0) + ((car.fall > 0 ? 1 : 0) - (vu.fw || 0)) * Math.min(1, dt * 6); // a car that falls off a stunt (M.stunts) is watched from behind, upright, 12 m away
+      if (fw > 0.01 && T.stunts && car.fallB) { const t = T.real[car.fallB].t, q0 = cam.quaternion.clone(); cam.position.lerp(tmp.set(at.x - t[0] * 12, at.y + 4, at.z - t[2] * 12), fw); cam.lookAt(at); cam.quaternion.slerp(q0, 1 - fw); } }
     const nitE = vu.nit * vu.nit * (3 - 2 * vu.nit); // nitro: smooth start and end (widened field and vignette)
     cam.fov = 62 + (M.steady ? 10 * rc + 2 * ru : 20 * rc + 12 * ru) + 3 * car.slide + 3 * nitE + 12 * vu.mg + 14 * vu.surge; // the wide angle of the speed effect: the tunnel effect
     const photo = window.__g.view; // shortcut: debug console only, __g.view = [angle° around the car, distance, height, field° (45 by default)] to inspect the model; replace with a real photo mode if one is wanted
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
-    else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); cam.fov = photo[3] || 45; }
+    else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); if (mv) cam.applyMatrix4(mv); cam.fov = photo[3] || 45; }
     cam.updateProjectionMatrix();
-    const stepL = sunFollow(car), kAft = afterLight(car), fogR = i => AF ? lerp(TH.fogD[i], AF.fogD[i], kAft) : TH.fogD[i];
+    const stepL = sunFollow(at, mv ? at.y : 0), kAft = afterLight(car), fogR = i => AF ? lerp(TH.fogD[i], AF.fogD[i], kAft) : TH.fogD[i];
     // fog and sky: neon night ↔ tunnel; lightning: double flash on the sky and the lighting (the thunder starts from fxFrame)
     scene.fog.color.copy(FOG_OUT).lerp(FOG_IN, lm); scene.fog.near = fogR(0) * FAR; scene.fog.far = fogR(1) * FAR * (HAZE ? HAZE[car.idx] : 1);
     let kBr = 0; for (const [z, n0, n1] of hazeZ) { const k = z(car.idx, 90); if (k > 0) { scene.fog.near = lerp(scene.fog.near, n0, k); scene.fog.far = lerp(scene.fog.far, n1, k); kBr = Math.max(kBr, k); } }
     const farOut = scene.fog.far; LUX.uFogOC.value.copy(FOG_OUT); LUX.uFogOR.value.set(scene.fog.near, farOut); scene.fog.near = lerp(scene.fog.near, 15, lm); scene.fog.far = lerp(farOut, 320, lm); // the outdoor fog, kept for what is outdoors (indoor mask); the camera's own slides to the tunnel's
-    { const far = Math.min(3000, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
+    { const far = Math.min(TH.isFar > 9000 ? TH.isFar : 3000 /* above 9000: a whole valley seen from a summit */, Math.max((INDOOR ? farOut : scene.fog.far) * 1.5, TH.isFar || 0)), kf = far * 0.95 / 2500; // the camera no longer draws beyond the fog; sky (2 500 m) and orb (2 000 m) are brought back within range; th.isFar: minimum range of the maps whose far objects outside the fog (fog: false: dam peaks, silhouettes and touge halo) exceed 1.5 × the fog
       if (far !== cam.far) { cam.far = far; cam.updateProjectionMatrix(); }
       sky.position.copy(cam.position); sky.scale.setScalar(kf); sunDisc.position.copy(cam.position).addScaledVector(SD, 2000 * kf); sunDisc.scale.set(TH.orb.imgSize * kf, TH.orb.imgSize * kf, 1); }
     headlightsV = Math.max(TH.headlights, (TH.headlightsHaze || 0) * kBr, (TH.headlightsTunnel || 0) * lm); nightV = headlightsV / 2.6;
@@ -2128,6 +2156,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     const cp = Math.cos(pitch);
     const dmgP = G.userData.dmgP, hs = (dmgP.ph[0] - dmgP.ph[1]) * 0.55; // one headlight broken: the beam comes from the other, at half strength; both: nothing
     LUX.uCam.value = cam.position; LUX.uHP.value.set(car.x + fx * 1.9 - fz * hs, carY + 0.62, car.z + fz * 1.9 + fx * hs); LUX.uHD.value.set(fx * cp, Math.sin(pitch), fz * cp); LUX.uHC.value.copy(HCB).multiplyScalar(headlightsV * (1 - (dmgP.ph[0] + dmgP.ph[1]) / 2));
+    if (mv) { LUX.uHP.value.applyMatrix4(mv); LUX.uHD.value.transformDirection(mv); }
     if (cones) { cones.visible = kBr > 0.02; cones.material.opacity = 0.14 * kBr * (1 - (dmgP.ph[0] + dmgP.ph[1]) / 2); cones.position.copy(LUX.uHP.value); cones.rotation.set(0, Math.atan2(fx, fz), 0); }
     G.updateMatrixWorld(); boxM.copy(G.matrixWorld).multiply(BOX).invert().toArray(LUX.uBox.value, 0); let nb = 1, no = 0; // G: the view's car model, first shadow box; the two nearest cars follow (below)
     LUX.uSunC.value.copy(SUNC); LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) * (1 - kAft) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
@@ -2135,20 +2164,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     let nl = 0; const hung = (g, k) => { const a = LAMP.at(g, tmp); g.localToWorld(tmp); put(tmp.x, tmp.y, tmp.z, LAMP.c, -LAMP.range, LAMP.k * k); return a; }; // the lamp of a vehicle: where it is this very frame
     const LP = LUX.uLP.value, LC = LUX.uLC.value, put = (x, y, z, c, r, k) => { if (nl < NL) { const m = k * BRIGHT_GAIN; const o = nl * 4; LP[o] = x; LP[o + 1] = y; LP[o + 2] = z; LP[o + 3] = r; LC[nl * 3] = c.r * m; LC[nl * 3 + 1] = c.g * m; LC[nl * 3 + 2] = c.b * m; nl++; } };
     if (LAMP) { const a = hung(G, 1); LUX.uHP.value.copy(tmp); LUX.uHD.value.applyAxisAngle(G.up, a); } // its glow all round, and the little it throws ahead turns with it
-    put(car.x - fx * 4.4, carY + 0.35, car.z - fz * 4.4, RED, -9, nightV * (inp.brake || car.frA ? 2.4 : 0.45) * (1 - (dmgP.fe[0] + dmgP.fe[1]) / 2)); // rear lights (minus the broken ones): they tint what follows, more so when braking
-    if (L.neon) put(car.x, carY + 0.3, car.z, NEONC, -5.5, nightV * (0.8 + 0.4 * pulse)); // underbody neon
+    const near = (c, x, y, z, ...a) => { if (mv) { tmp.set(x, y, z).applyMatrix4(c === car ? mv : moveOf(c)); x = tmp.x; y = tmp.y; z = tmp.z; } put(x, y, z, ...a); }; // a light that goes with c
+    near(car, car.x - fx * 4.4, carY + 0.35, car.z - fz * 4.4, RED, -9, nightV * (inp.brake || car.frA ? 2.4 : 0.45) * (1 - (dmgP.fe[0] + dmgP.fe[1]) / 2)); // rear lights (minus the broken ones): they tint what follows, more so when braking
+    if (L.neon) near(car, car.x, carY + 0.3, car.z, NEONC, -5.5, nightV * (0.8 + 0.4 * pulse)); // underbody neon
     // brief bursts, three slots at most taken from the fixed fixtures: the spark spray against a wall (orange, fades out in 0.2 s; placed between the body and the wall: inside the car's shadow box it would light nothing, behind the wall it would face away from its face; above the roof, the body does not hide the road), the nitro flame (blue, flickers), the storm flash (falls from above, covers everything)
     vu.ec = inSnow(car) ? 0 : Math.max((vu.ec || 0) - dt * 5, vu.hit > 3 ? 1.5 : car.rub && sp > 8 ? 0.8 + 0.4 * Math.random() : 0);
-    if (vu.ec > 0) { const s = S[car.idx], sg = Math.sign(car.d); const o = ENCt.z / 2 + 0.1; put(car.x - s.tz * sg * o, carY + 1.6, car.z + s.tx * sg * o, ETIN, 12, vu.ec * 4 * (0.5 + nightV)); }
+    if (vu.ec > 0) { const s = S[car.idx], sg = Math.sign(car.d); const o = ENCt.z / 2 + 0.1; near(car, car.x - s.tz * sg * o, carY + 1.6, car.z + s.tx * sg * o, ETIN, 12, vu.ec * 4 * (0.5 + nightV)); }
     // car lights (rear, neon, nitro): without the shadow box. Low and very close to it, they projected it as crisp rectangles onto the road and the walls around (especially the nitro while drifting, the box sideways)
-    if (car.boost > 0 && FIT) put(car.x + fx * FIT.fire[0], carY + FIT.fire[1], car.z + fz * FIT.fire[0], ETIN, 12, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
-    else if (car.boost > 0) put(car.x - fx * 3.2, carY + (BOAT ? 1.4 : 0.45), car.z - fz * 3.2, BOAT ? ETIN : BLUE, -10, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
+    if (car.boost > 0 && FIT) near(car, car.x + fx * FIT.fire[0], carY + FIT.fire[1], car.z + fz * FIT.fire[0], ETIN, 12, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
+    else if (car.boost > 0) near(car, car.x - fx * 3.2, carY + (BOAT ? 1.4 : 0.45), car.z - fz * 3.2, BOAT ? ETIN : BLUE, -10, (car.punch > 0 ? 6 : 2.5) * (0.5 + nightV) * (0.8 + 0.4 * Math.random()));
     if (fl) put(car.x + 30, carY + 70, car.z - 20, FLASH, 140, 2.2 * fl);
     // the two nearest vehicles (opponents, or traffic trucks): a headlight beam in front, red lights behind
     const d2 = c => (c.x - car.x) ** 2 + (c.z - car.z) ** 2;
     const veh = [...(race ? race.cars.filter(c => c !== car && !portion(c)) : []), ...trucks()];
     let nf = 0; veh.forEach(c => { if (d2(c) < 1600 || c.last === false) return; const i = nf++, ax = Math.cos(c.th), az = Math.sin(c.th), k = c.lane === undefined, ar = k ? ENCt.x / 2 + 0.05 : c.half + 0.2, l = k ? ENCt.z / 2 - 0.3 : 1; // on the rear of the body, or of the trailer
-      for (const s of [-1, 1]) lightsP.set(tmp.set(c.x - ax * ar - az * l * s, c.y + (k ? 0.7 : 1.3), c.z - az * ar + ax * l * s).lerp(cam.position, 0.01).toArray(), i * 6 + (s + 1) * 1.5); }); // 1 % towards the camera: from afar, depth no longer tells the light from the body
+      const m = mv && moveOf(c); for (const s of [-1, 1]) lightsP.set((tmp.set(c.x - ax * ar - az * l * s, c.y + (k ? 0.7 : 1.3), c.z - az * ar + ax * l * s), m ? tmp.applyMatrix4(m) : tmp).lerp(cam.position, 0.01).toArray(), i * 6 + (s + 1) * 1.5); }); // 1 % towards the camera: from afar, depth no longer tells the light from the body
     lightsGeo.setDrawRange(0, nf * 2); lightsGeo.attributes.position.needsUpdate = true;
     lights.material.size = (TH.headlightsHaze ? 1 + 0.6 * kBr : 1) * 0.5 / Math.tan(vu.cam.fov * Math.PI / 360) * RH / renderer.domElement.height * renderer.getPixelRatio(); // three.js measures points on the canvas (0.5 × its height / distance); we draw into the view's target, RH lines
     for (const c of veh.sort((a, b) => d2(a) - d2(b)).slice(0, 2)) {
@@ -2157,10 +2187,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       if (c.lane === undefined) { const g = model(c); g.updateMatrixWorld(); boxM.copy(g.matrixWorld).multiply(BOX); }
       else boxM.makeRotationY(-c.th).setPosition(c.x + ax * (av - ar) / 2, y + (c.carrier ? 0.7 : 2), c.z + az * (av - ar) / 2).scale(tmp.set((av + ar) / 2 - 0.2, c.carrier ? 0.5 : 1.8, 1.3)); // a truck: all the length between its lights, 3.8 m high; a carrier: its chassis only, or the car on its deck would drive in its shadow
       boxM.invert().toArray(LUX.uBox.value, 16 * nb++); // its shadow box, under the fixtures and in the view's headlights
-      if (kp > 0 && d2(c) < 22500) { const o = 3 * no++, m = 0.5 * headlightsV * kp; LUX.uOP.value.set([c.x + ax * av, y + 0.7, c.z + az * av], o); LUX.uOD.value.set([ax, 0, az], o); LUX.uOC.value.set([HCB.r * m, HCB.g * m, HCB.b * m], o); } // its beam, level with the road, where it points, at half the strength of the view's (three beams overlap on the road); beyond 150 m it reaches nothing in view
+      if (kp > 0 && d2(c) < 22500) { const o = 3 * no++, m = 0.5 * headlightsV * kp; LUX.uOP.value.set([c.x + ax * av, y + 0.7, c.z + az * av], o); LUX.uOD.value.set([ax, 0, az], o); LUX.uOC.value.set([HCB.r * m, HCB.g * m, HCB.b * m], o); if (mv) { const w = moveOf(c); tmp.fromArray(LUX.uOP.value, o).applyMatrix4(w).toArray(LUX.uOP.value, o); tmp.fromArray(LUX.uOD.value, o).transformDirection(w).toArray(LUX.uOD.value, o); } } // its beam, level with the road, where it points, at half the strength of the view's (three beams overlap on the road); beyond 150 m it reaches nothing in view
       if (LAMP && c.lane === undefined) hung(model(c), 0.7);
-      put(c.x - ax * ar, y + 0.7, c.z - az * ar, RED, 9, (c.lane === undefined && model(c).userData.fr ? 2.4 : 1.4) * nightV * kf);
-      if (L.neon && race && (c.k < 0 || c.k >= 3)) put(c.x, y + 0.3, c.z, NEONC, 5.5, nightV * (0.8 + 0.4 * pulse)); // the other player's car keeps its underbody neon (c.k: -1 player 1, 3 player 2)
+      near(c, c.x - ax * ar, y + 0.7, c.z - az * ar, RED, 9, (c.lane === undefined && model(c).userData.fr ? 2.4 : 1.4) * nightV * kf);
+      if (L.neon && race && (c.k < 0 || c.k >= 3)) near(c, c.x, y + 0.3, c.z, NEONC, 5.5, nightV * (0.8 + 0.4 * pulse)); // the other player's car keeps its underbody neon (c.k: -1 player 1, 3 player 2)
     }
     LUX.uNO.value = no;
     // fixed fixtures: the nearest along the track (those ahead count double), faded at the end of the list so that none lights up all at once
@@ -2172,7 +2202,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     LUX.uN.value = nl; LUX.uNB.value = nb;
     // rain: each drop recedes at the car's speed, its streak stretches by as much
     const NG = TH.snowSurf || 0, pl = (NG || rainAt(car.idx)) * (1 - lm), gl = NG ? 0.2 : 1.9 * Math.max(1, 0.4 + 0.6 * pl), nr = Math.min(RN, Math.round(400 * pl ** 1.5)); rain.visible = pl > 0.02; splash.visible = !NG && rain.visible; // th.snowSurf = strength of the flakes: the same particles, falling at 4 m/s, with no impact or rain noise
-    rainGeo.setDrawRange(0, 2 * nr); rain.position.set(car.x, carY, car.z); RU.uOp.value = Math.min(1, 0.6 + 0.15 * pl);
+    rainGeo.setDrawRange(0, 2 * nr); rain.position.set(at.x, mv ? at.y : carY, at.z); RU.uOp.value = Math.min(1, 0.6 + 0.15 * pl);
     // cumulative offset of the view, kept within the cube's period (80 m, 30 m high): the shader derives each drop's place from it
     rainO[0] = (rainO[0] + car.vx * dt) % 80; rainO[1] = (rainO[1] + (NG ? 4 : 55) * dt) % 30; rainO[2] = (rainO[2] + car.vz * dt) % 80;
     RU.uO.value.fromArray(rainO); RU.uV.value.set(car.vx, 0, car.vz); RU.uF.value.set(fx, fz); RU.uGl.value = gl;
@@ -2225,8 +2255,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       vu.eye += (outTarget - vu.eye) * (1 - Math.exp(-dt / (outTarget > vu.eye ? OE.clair ?? EYE_C : OE.blackM ?? EYE_N)));
       const gain = Math.exp(-vu.eye), U = post.uniforms; U.ex.value = Math.min(gain, OE.glare ?? GLARE); LUX.uInP.value.y = ST ? 1 : tunL * gain; LUX.uInP.value.z = ST ? 1 : U.ex.value; } // the outside is exposed by the final pass (capped: th.eye.glare), the indoors by its own materials (luEye): tunL from outside, 1 once adapted
     // the scene matrices once for the view's three renders (reflections, moving shadows, scene): each one recomputed them all
-    wheelsInst(); if (TEAM && !vu.n) TEAM.frame(state === 'pause' ? 0 : dt); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; if (!vu.n && !(vu.shadows && vu.shadows.cacheKey !== stepL)) refFace(); // not in the frame where the fixed scenery's shadow is redone (see shadows): the slice moves to the next frame
-    shades(vu, stepL, car, carY);
+    wheelsInst(); if (TEAM && TEAM.pose && !vu.n) for (const c of race ? race.cars : [car]) { const v = VIEWS.find(v => v.car === c); TEAM.pose(model(c), c, v && v.inp || undefined, !!c.on && /pipe|rail|box/.test(M.edges[c.on - 1][5]), !!v && v.finished); } /* what a team cannot read from the way its model moves */ if (TEAM && !vu.n) TEAM.frame(state === 'pause' ? 0 : dt); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; if (!vu.n && !(vu.shadows && vu.shadows.cacheKey !== stepL)) refFace(); // not in the frame where the fixed scenery's shadow is redone (see shadows): the slice moves to the next frame
+    shades(vu, stepL, at, mv ? at.y : carY);
     if (WATERS.length) waterFrame(vu, cam, now, lm);
     if (sceneryTick && sceneryTick.liveFeed && !vu.n) sceneryTick.liveFeed(renderer); // a scenery screen that shows the live race (stadium): its capture, before the scene that shows it
     renderer.setRenderTarget(vu.rt); renderer.render(scene, cam); scene.matrixWorldAutoUpdate = true;

@@ -4,9 +4,9 @@
 // An impact does two things: it wears the four zones (z = [front, rear, side z < 0, side z > 0], the model of sim.js, wear(), with its caps: engine, oil, fire), and it strikes the body where it lands (frame, fixings, paint, glass, wheels), without cap: hitting again always makes it worse. The bonnet and the bumpers only feel hard blows straight on (spared).
 // Per model (g.userData.dmgP): z, z0 = the zones at the start of the lap; ph / fe = headlight / light broken on each side [z < 0, z > 0]: its dynamic light goes out (viewFrame of game.js).
 window.DESTRUCTION.car = K => {
-  const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
+  const { THREE, scene, T, VO, carG, opps, model, ENC, ENCt, ENCc, SHDC, shdM, emit, jit, mover = () => {}, moved: onRoad = (...a) => a } = K, { fall, FALL, MATERIALS, KIND, N_PARTS, CAGE_GLSL } = DESTRUCTION, V3 = THREE.Vector3, Q4 = THREE.Quaternion, [xr, xf, zr, zf, rr, tw] = VO.wheels, plan = VO.plan;
   const { zones, parts: PARTS, cage, weight, pose, limit } = DESTRUCTION.breakable(THREE, VO), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V3(0, 1, 0);
-  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco|rex)$/.test(plan.K); // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
+  const nose = cage.lo[0] + cage.size[0], tail = cage.lo[0], roofY = Math.max(...plan.cab.map(q => q[1])), belt = Math.min(plan.cab[0][1], plan.cab[3][1]), calm = K.calm, TEAM = /^(quadriga|steamloco|rex|skier)$/.test(plan.K); // steamloco: its own smoke (loco-steam.js); calm: reduced motion, no roll; TEAM: horses, not an engine: neither smoke, fire nor oil
 
   // ---------- the shader: grafted onto the materials of each car ----------
   // uPq, uPp: rotation and position of each part; uPp.w: 0 hidden, 1 closed, 2 open (what is behind and its inner face show). uPane: [how far the cracks have spread, 1 = broken; the point they start from; draw of chance]
@@ -130,7 +130,7 @@ window.DESTRUCTION.car = K => {
     { p: [[0xfff4a8, 1, 0.3], [0xffc23a, 1, 0.28], [0xff6a14, 1, 0.24], [0xa61e0a, 0.9, 0.18]].map(([c, a, t]) => [PXH(c), a, t]), g: 3, fr: 2 }, // feu
     { p: [[null, 0.95, 0.1], [null, 0.85, 0.15], [null, 0.6, 0.2], [null, 0.3, 0.25]], g: -1.2, fr: 2.6 }]; // dust: the colour of the ground it was torn from (pxT)
   const pxT = new Float32Array(PXN * 3), dust = (x, y, z, vx, vy, vz, rgb) => { const k = 0.75 + 0.3 * (Math.random() * 3 | 0); pxT.set(rgb.map(v => v * k + 0.04), pxi % PXN * 3); pix(3, x, y, z, vx, vy, vz, 0.45 + Math.random() * 0.4); }; // three shades, darker and lighter than the ground: one alone would melt into it
-  const pix = (k, x, y, z, vx, vy, vz, vitality) => { const i = pxi++ % PXN; pxP.set([x, y, z], i * 3); pxV.set([vx, vy, vz], i * 3); pxL[i] = pxL0[i] = vitality; pxK[i] = k; };
+  const pix = (k, x, y, z, vx, vy, vz, vitality) => { [x, y, z, vx, vy, vz] = onRoad(x, y, z, vx, vy, vz); const i = pxi++ % PXN; pxP.set([x, y, z], i * 3); pxV.set([vx, vy, vz], i * 3); pxL[i] = pxL0[i] = vitality; pxK[i] = k; };
   function pixStep(dt) { for (let i = 0; i < PXN; i++) { if (pxL[i] <= 0) { if (pxA[i]) pxA[i] = 0; continue; } const j = i * 3, P = PXPAL[pxK[i]]; pxL[i] -= dt;
       const st = P.p[Math.min(3, Math.floor((1 - pxL[i] / pxL0[i]) * 4))], fr = Math.exp(-P.fr * dt); pxV[j] *= fr; pxV[j + 2] *= fr; pxV[j + 1] += P.g * dt;
       for (let q = 0; q < 3; q++) pxP[j + q] += pxV[j + q] * dt; if (st[0]) pxC.set(st[0], j); else for (let q = 0; q < 3; q++) pxC[j + q] = pxT[j + q]; pxA[i] = pxL[i] > 0 ? st[1] : 0; pxS[i] = st[2]; }
@@ -146,7 +146,7 @@ window.DESTRUCTION.car = K => {
   function oilFrame(c, dt) { const z = model(c).userData.dmgP.z[0]; if (TEAM || z < 0.6 || c.air) return; const sp = Math.hypot(c.vx, c.vz), dd = (hD.get(c) || 0) + sp * dt + dt * 0.4, stepSec = Math.max(0.35, 1.6 - (z - 0.6) * 4); // also when stopped, more slowly
     if (dd < stepSec) { hD.set(c, dd); return; } hD.set(c, 0);
     const fx = Math.cos(c.th), fz = Math.sin(c.th), xm = VO.wheels[1] * 0.6, x = c.x + fx * xm - fz * jit(0.4), zz = c.z + fz * xm + fx * jit(0.4), y = c.y + 0.02, w = 0.06 + Math.random() * 0.08 + (z - 0.6) * 0.15, a = Math.random() * 3.14, ca = Math.cos(a) * w, sa = Math.sin(a) * w, l = 1 + Math.random() * 0.8;
-    hP.set([x - ca * l - sa, y, zz - sa * l + ca, x - ca * l + sa, y, zz - sa * l - ca, x + ca * l - sa, y, zz + sa * l + ca, x + ca * l + sa, y, zz + sa * l - ca], hi * 12);
+    [[x - ca * l - sa, zz - sa * l + ca], [x - ca * l + sa, zz - sa * l - ca], [x + ca * l - sa, zz + sa * l + ca], [x + ca * l + sa, zz + sa * l - ca]].forEach(([u, v], j) => hP.set(onRoad(u, y, v, 0, 0, 0).slice(0, 3), hi * 12 + j * 3));
     hGeo.attributes.position.addUpdateRange(hi * 12, 12); hGeo.attributes.position.needsUpdate = true; hi = (hi + 1) % HN; }
   // ---------- each frame ----------
   // the angle a of a loose part: a spring toward what the wind and the turns ask for, shaken by the speed, stopped by its hinge
@@ -209,15 +209,15 @@ window.DESTRUCTION.car = K => {
       if (D.wear.dirty) { D.wear.dirty = 0; D.wear.needsUpdate = true; }
       if (!D.wreck) D.U.uSoot.value = c.ca ? clamp((D.z[0] - 0.7) * 1.6, 0, 0.5) : 0;
       const z = D.z[0]; if (TEAM || !shown || z < 0.45 || c.air || Math.random() > dt * 10 * (z - 0.35)) continue; // steam comes out of the front from 0.45 wear, denser after that
-      const a = ENC.max.x - 0.9; pix(0, c.x + fx * a + jit(0.5), g.position.y + 0.9, c.z + fz * a + jit(0.5), c.vx * 0.55 + jit(0.6), 0.8 + Math.random() * 0.8, c.vz * 0.55 + jit(0.6), 0.9 + Math.random() * 0.6); }
+      const a = ENC.max.x - 0.9; mover(c); pix(0, c.x + fx * a + jit(0.5), (T.real ? c.y : g.position.y) + 0.9, c.z + fz * a + jit(0.5), c.vx * 0.55 + jit(0.6), 0.8 + Math.random() * 0.8, c.vz * 0.55 + jit(0.6), 0.9 + Math.random() * 0.6); mover(null); }
     pixStep(dt);
     if (K.race && K.race.broken) // CASSE: smoke from engines at their limit (black and thick when out of use), dust from the rims
-      for (const c of cars) { const A = c.ca, sp = Math.hypot(c.vx, c.vz), fx = Math.cos(c.th), fz = Math.sin(c.th); if (K.portion(c)) continue;
+      for (const c of cars) { const A = c.ca, sp = Math.hypot(c.vx, c.vz), fx = Math.cos(c.th), fz = Math.sin(c.th); if (K.portion(c)) continue; mover(c);
         if (!TEAM && (A.dead || A.z[0] >= 0.7)) { const hx = c.x + fx * (ENC.max.x - 1.1), hz = c.z + fz * (ENC.max.x - 1.1), strong = A.dead ? 1.8 : A.z[0] >= 0.85 ? 1.1 : 0.6; // the fire comes out of the hood: it smoulders at 0.7, flares at 0.85, sets the car alight when out of use
           for (let n = Math.floor(dt * (A.dead ? 90 : 20 + 50 * (strong - 0.6)) + Math.random()); n-- > 0;) pix(2, hx + jit(0.7) * strong, c.y + 0.8 + Math.random() * 0.2, hz + jit(0.7) * strong, c.vx * 0.85 + jit(0.5), 0.8 + Math.random() * strong, c.vz * 0.85 + jit(0.5), 0.35 + Math.random() * 0.3 * strong);
           if (Math.random() < dt * (A.dead ? 22 : 8)) pix(1, hx + jit(0.4), c.y + 1.4, hz + jit(0.4), c.vx * 0.3 + jit(0.8), 1 + Math.random(), c.vz * 0.3 + jit(0.8), 1.6 + Math.random()); } // black smoke above the flames
         if (sp > 4 && !c.air) A.pops.forEach((v, i) => { if (!v || Math.random() > dt * 30) return; const x = i >= 2 ? xf : xr, zs = (i & 1 ? 1 : -1) * (i >= 2 ? zf : zr); K.dust(c, c.x + fx * x - fz * zs, c.y + 0.05, c.z + fz * x + fx * zs, c.vx * 0.4 + jit(2), Math.random() * 1.5, c.vz * 0.4 + jit(2)); }); }
-    for (const c of cars) if (!c.out) oilFrame(c, dt);
+    for (const c of cars) if (!c.out) { mover(c); oilFrame(c, dt); } mover(null);
   }
   reset();
   return { impact, follow, hit, frame, reset, level, flips, dust, get debris() { return CARS.reduce((s, D) => s + D.down, 0); }, get oil() { return hi; } };
