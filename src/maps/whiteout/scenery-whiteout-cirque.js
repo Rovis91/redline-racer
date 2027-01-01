@@ -2,7 +2,7 @@
 // c: the context made by scenery-whiteout.js.
 (window.WHITEOUT_ZONES = window.WHITEOUT_ZONES || []).push(c => {
   const { h, put, prop, along, folk, yard, tracks, rnd, hash, edgeAt, at, STANDS, TY, P, tree, mesh, outAt, surface } = c, { PI, cos, sin, floor } = Math, BOTH = [-1, 1], n = k => floor(rnd() * k), D2 = h.THREE.DoubleSide;
-  const TROD = h.mat('yardWhiteout', { side: D2, c: 0xdce4ee }, 0), beside = (id, u, v) => { const q = STANDS[id]; return [q.x + u * cos(q.ry) + v * sin(q.ry), q.z - u * sin(q.ry) + v * cos(q.ry), q.ry]; }, by = (id, u, v, label, args, r, turn = 0, o) => { const [x, z, ry] = beside(id, u, v); return prop(label, args, x, z, r, ry + turn, o); }, round = (id, r, e = 0.7, v = 4) => { const [x, z, ry] = beside(id, 0, v); yard(x, z, r, TROD, e, ry); };
+  const TROD = h.mat('yardWhiteout', { side: D2, c: 0xdce4ee }, 0), { beside, by } = c, round = (id, r, e = 0.7, v = 4) => { const [x, z, ry] = beside(id, 0, v); yard(x, z, r, TROD, e, ry); };
 
   // ---------- the tarn: skaters, a bench, the snow they pushed aside ----------
   { const X = P.TARN.reduce((a, p) => a + p[0] / P.TARN.length, 0), Z = P.TARN.reduce((a, p) => a + p[1] / P.TARN.length, 0), dark = c.paint(0x9fc0d4, { side: D2 }); for (const [x, z, r, s] of [[0, 0, 14, 1], [6, -4, 9, 1.5], [-10, 5, 7, 0.7], [2, 8, 11, 1.8]]) { const pos = [], ix = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * 2 * PI; for (const e of [0, 0.16]) pos.push(X + x + cos(a) * (r + e), TY + 0.1, Z + z + sin(a) * (r + e) / s); if (k) ix.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k, 2 * k - 1, 2 * k + 1); } mesh(pos, { ix }, dark, 'tracks on the tarn'); } // what the skates left

@@ -346,6 +346,9 @@
         "src/maps/whiteout/scenery-whiteout-pines.js",
         "src/maps/whiteout/scenery-whiteout-gorge.js",
         "src/maps/whiteout/scenery-whiteout-cirque.js",
+        "src/maps/whiteout/scenery-whiteout-park.js",
+        "src/maps/whiteout/scenery-whiteout-village.js",
+        "src/maps/whiteout/scenery-whiteout-arena.js",
         "src/maps/whiteout/scenery-whiteout.js"
       ],
       "speedland": [

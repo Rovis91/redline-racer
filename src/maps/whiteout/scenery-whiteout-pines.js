@@ -3,7 +3,7 @@
 (window.WHITEOUT_ZONES = window.WHITEOUT_ZONES || []).push(c => {
   const { h, put, prop, along, folk, guest, yard, strips, rnd, pick, hash, edgeAt, at, STANDS, surface, outAt, tree } = c, { PI, cos, sin, floor } = Math, BOTH = [-1, 1], n = k => floor(rnd() * k);
   const TROD = h.mat('yardWhiteout', { side: h.THREE.DoubleSide, c: 0xd8e2f0 }, 0), BARK = h.mat('yardWhiteout', { side: h.THREE.DoubleSide, c: 0xd0c4b8 }, 1); // trodden snow; snow with bark and sawdust in it
-  const round = (id, u, v) => { const q = STANDS[id]; return [q.x + u * cos(q.ry) + v * sin(q.ry), q.z - u * sin(q.ry) + v * cos(q.ry), q.ry]; }, by = (id, u, v, label, args, r, turn = 0, o) => { const [x, z, ry] = round(id, u, v); return prop(label, args, x, z, r, ry + turn, o); }; // beside a volume: u along it, v towards its front
+  const round = c.beside, by = c.by;
 
   // ---------- the start: the yard of the refuge on the right, the skiers who wait on the left ----------
   { const [x, z, ry] = round('S01_REFUGE', 2, 2); yard(x, z, 30, TROD, 0.8, ry); const m = STANDS.S01_MARQUEE; yard(m.x, m.z, 16, TROD); const q = edgeAt(at(-8), -1, 11); yard(q.x, q.z, 20, TROD, 0.5, q.way); }

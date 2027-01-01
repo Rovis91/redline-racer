@@ -6,7 +6,7 @@
   const sculpted = n => memo[n] = memo[n] || SHAPES.sculpt(M[n], { tile: tiles(n) }), size = {}; // size[name]: the box of the rock itself, without the snow at its foot
   const boxOf = n => size[n] = size[n] || (() => { const lo = [1e9, 0, 1e9], hi = [-1e9, 0, -1e9]; for (const [z, { v }] of Object.entries(M[n].z)) if (z !== 'snow' || n.startsWith('stone') || n.startsWith('moraine') || n.startsWith('knoll')) for (let i = 0; i < v.length; i++) { const a = v[i] / M[n].u, k = i % 3; if (a < lo[k]) lo[k] = a; if (a > hi[k]) hi[k] = a; } return [hi[0] - lo[0], hi[1], hi[2] - lo[2]]; })();
   // a rock brought to L x H x W, its foot `foot` metres under the ground
-  const rock = (n, L, H, W, foot) => { const b = boxOf(n); foot ??= 0.35 * (H || b[1]); return SHAPES.sculpt(M[n], { s: [L ? L / b[0] : 1, H ? H / b[1] : 1, W ? W / b[2] : 1], foot: max(1, foot), tile: tiles(n, n.startsWith('headwall') ? 3 : 1) }); };
+  const rock = (n, L, H, W, foot) => { const b = boxOf(n); foot ??= 0.35 * (H || b[1]); const G = SHAPES.sculpt(M[n], { s: [L ? L / b[0] : 1, H ? H / b[1] : 1, W ? W / b[2] : 1], foot: max(1, foot), tile: tiles(n, n.startsWith('headwall') ? 3 : 1) }); ['rockDark', 'rockLight'].forEach((z, i) => G[z] && G[z].translate(0.012 * (i + 1), 0.008 * (i + 1), 0.012 * (i + 1))); return G; }; // a centimetre between the tones: two blocks may have a side in one plane, and would flicker
   const KEYS = [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]];
   Object.assign(SHAPES, {
     // ---------- rocks: L along X, H high, W along Z, whole all round; left out, a size is that of the model ----------
@@ -54,6 +54,7 @@
   Object.assign(SHAPES, {
     // k = 0 to 11, the twelve of FOLK. pose: rest, pocket, cheer, wave, clap, mug, phone, poles (on his skis, waiting), shovel, camera, flag, pull
     personWhiteout: (k = 0, pose = 'rest', far) => shape(bodyOf(k, pose), far), seatedWhiteout: (k = 0, pose = 'sit', far) => shape(bodyOf(k, pose, 1), far), // on a bench 0.46 m high, not included
+    ghostWhiteout: () => SHAPES.personWhiteout(1, 'poles'), // the ghost of the time trial (th.ghost)
     bellRingerWhiteout: (k = 0, far) => shape(bodyOf(k, 'cheer', 0, {}, ['cowbell']), far), childWhiteout: (k = 0, pose = 'cheer', far) => shape(kid(k, pose), far),
     groupWhiteout: (k = 0, far) => shape(TALK[k % 4].flatMap((w, i, L) => { const a = i / L.length * 2 * PI + k; return put(bodyOf(w, ['mug', 'rest', 'pocket', 'mug'][(i + k) % 4]), cos(a) * 0.72, sin(a) * 0.72, PI - a + 0.25 * sin(i * 7)); }), far), // three or four people talking, 2 m across
     patrollerWhiteout: (pose = 'rest', far) => shape([...bodyOf(1, pose, 0, RED), ['badge', 0, 0, 0, 0, 1.03]], far), patrolSledgeWhiteout: thing('akja'), // the rescue sledge, 4 m with its shafts
@@ -72,7 +73,7 @@
     snowGunWhiteout: thing('snowGun'), generatorWhiteout: thing('generator'), casesWhiteout: thing('cases'), tvCameraWhiteout: thing('tvCamera'), letterBoxWhiteout: thing('letterBox'), laundryWhiteout: thing('laundry'), flowerBoxWhiteout: thing('flowerBox'), hayBaleWhiteout: thing('hayBale'), snowHeapWhiteout: thing('snowHeap'), benchWhiteout: thing('bench'),
     lanternPostWhiteout: thing('lanternPost'), lanternWallWhiteout: thing('lanternWall'), lanternLowWhiteout: thing('lanternLow'), // 3.6 m; on a wall at z = 0, its lamp 0.3 m under the origin; on the ground or a low wall
     swissFlagWhiteout: (drop = 0, far) => shape([[drop ? 'flagDrop' : 'flagCloth']], far), flagMastWhiteout: (flag = 1, far) => shape([['flagMast'], ...(flag ? [['flagCloth', 0.05, 8.1]] : [])], far), // drop = 1: hung under a balcony, 1.2 x 3.4 m; the cloth on its mast blows to +X
-    pennantsWhiteout: thing('pennants'), whipFlagWhiteout: (c = 0, far) => shape([['whip', 0, 0, 0, 0, 1, c ? { sail: 0xb9e83f, sail2: 0xff632c } : {}]], far), // 8 m along X, origin in the middle at the height of the ends; feather flag, 3.4 m
+    pennantsWhiteout: thing('pennants'), whipFlagWhiteout: (c = 0, far) => shape([['whip', 0, 0, 0, 0, 1, [{}, { sail: 0xb9e83f, sail2: 0xff632c }, { sail2: 0xf4f1ea }][c]]], far), // 8 m along X, origin in the middle at the height of the ends; feather flag, 3.4 m, c = 2 without lime
     fenceWhiteout: (n = 4, far) => shape(Array.from({ length: n + 1 }, (_, i) => [['fencePost', i * 4], ...(i < n ? [['fence', i * 4 + 2]] : [])]).flat(), far), // n bays of 4 m along X from the origin
     anchorWhiteout: thing('anchor'), cableWhiteout: (L = 10) => join([['cable', 0, 0, 0, 0, [L, 1, 1]]]), // plate on a rock face at z = 0; L m along X, its middle at the origin
     bannerMarkWhiteout: thing('mark'), // the painted mark: same origin and turn as bannerRockWhiteout

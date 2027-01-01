@@ -2,7 +2,7 @@
 // c: the context made by scenery-whiteout.js.
 (window.WHITEOUT_ZONES = window.WHITEOUT_ZONES || []).push(c => {
   const { h, put, prop, along, folk, guest, yard, line, rnd, pick, hash, edgeAt, at, STANDS, surface, outAt, tree, free, take, face, metre, sheet, paint, P } = c, { PI, cos, sin, floor, hypot, atan2, min, max } = Math, BOTH = [-1, 1], n = k => floor(rnd() * k);
-  const TROD = h.mat('yardWhiteout', { side: h.THREE.DoubleSide, c: 0xbccfe4 }, 0), beside = (id, u, v) => { const q = STANDS[id]; return [q.x + u * cos(q.ry) + v * sin(q.ry), q.z - u * sin(q.ry) + v * cos(q.ry), q.ry]; }, by = (id, u, v, label, args, r, turn = 0, o) => { const [x, z, ry] = beside(id, u, v); return prop(label, args, x, z, r, ry + turn, o); };
+  const TROD = h.mat('yardWhiteout', { side: h.THREE.DoubleSide, c: 0xbccfe4 }, 0), { beside, by } = c;
 
   // ---------- the pipe: half out of the bank between the places where one can ride on it ----------
   const PIPE = [[1146, 1170, 1], [1170, 1202, -1], [1286, 1420, -1], [1420, 1438, 1], [1514, 1600, 1], [1600, 1618, -1], [1694, 1786, -1]];
