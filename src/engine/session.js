@@ -24,7 +24,7 @@
     S.chooseF = f => { S.ghostIdx = f; };
     // Bronze and silver: the reference lap's trace slowed to the medal's ratio. Gold: the map's trace in gold-laps.js, brought back to the gold threshold time.
     S.traceF = () => { const f = S.ghostIdx, i = f - 2; if (f < 2) return f ? ghost : null; if (f === 5) return CHALLENGE_DEF.trace; if (medF[i]) return medF[i];
-      const gold = i === 2 ? G.challengeRead((G.TRACES_GOLD || {})[M.id]) : { err: 1 }; return medF[i] = gold.err ? G.stretch(ref.trace, MED[i]) : G.stretch(gold.trace, REF * MED[2] / gold.t); };
+      const gold = i === 2 ? G.challengeRead((G.TRACES_GOLD || {})[M.id]) : { err: 1 }; return medF[i] = gold.err ? G.stretch(ref.trace, MED[i], G.seamOf(M)) : G.stretch(gold.trace, REF * MED[2] / gold.t, G.seamOf(M)); };
     // Tournaments: the one in progress under each key, { handle: races run, pts }; trophy per key, best final place from 1 to 3
     S.trophy = key => { const r = trophies()[key]; return r >= 1 && r <= 3 ? r : 0; };
     S.tn = tour => { const t = tns(tour)[tour.key]; return t && t.handle > 0 && t.handle < tour.n && Array.isArray(t.pts) && t.pts.length === 4 && t.pts.every(Number.isFinite) ? t : null; }; // a damaged save is ignored

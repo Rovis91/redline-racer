@@ -126,6 +126,65 @@
   const floorAt = (T, x, z) => { for (const [px, pz, a, b, w] of T.plates || []) { const dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > a * a && q < b * b) return [-w * dz, w * dx, w, a > 0]; } return null; };
   const AGAINST = 4; // m: on a floor that turns against the bend, the ideal line stays this far outside the axis, off the floor
 
+  // ---------- Turned surfaces (M.real): walls, ceilings, loops, tubes one rides all the way round ----------
+  // The simulation goes on driving the flat plan (pts): the road unrolled, its half-width = the half arc across the section, c.d = the arc from the axis. M.real says where that strip really is:
+  // [[x, y, z, nx, ny, nz, k = 0, closed = 0], …], points evenly spaced along the lap from the start [0], any number of them, in metres (sc: 1, a closed lap): axis, normal, curvature of the section (+ hollow, - round: ridden
+  // on its outside), and whether it closes on itself (then the half-width is pi / |k| and has no edge). Where the real road is the plan (flat, banked, climbing), pts and real hold the same points.
+  // M.pull: share of the weight along the surface, in place of the force of the slope: 0, no climb and no sideways pull; 1, all of it. Absent: the slope of pts.
+  // M.rail = [[[s, a], …], …]: lines (metres from the start, arc) the autopilot and the rivals follow instead of their own. On a closed section a may pass the half arc: the same place, a girth away.
+  // T.real[i], per sample: place p of the axis, tangent t, normal n, right r, k, closed, kg and kn (bending of the axis in the surface, + right, and towards the driver), pk (bending of the plan; S[i].k is then kg), ptx ptz ps (direction and slope of the plan),
+  //   lip: the edge guides and costs nothing. Set here where a closed section opens, a map may set more of them.
+  function realOf(S, M) {
+    const n = S.length, R = M.real, m = R.length, cum = [0], add = (a, b, f) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f], at = (A, i) => A[(i + n) % n];
+    for (let i = 0; i < n; i++) cum.push(cum[i] + Math.hypot(at(S, i + 1).x - S[i].x, at(S, i + 1).z - S[i].z));
+    const Q = S.map((s, i) => { const u = cum[i] / cum[n] * m, j = Math.floor(u), f = u - j, [a, b, c, d] = [-1, 0, 1, 2].map(o => R[(j + o + m) % m]), v = q => b[q] + 0.5 * f * (c[q] - a[q] + f * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q] + f * (3 * (b[q] - c[q]) + d[q] - a[q])));
+      const k = lerp(b[6] || 0, c[6] || 0, f), closed = b[7] && c[7] && k ? 1 : 0, p = [v(0), v(1), v(2)], A = at(S, i - 1), B = at(S, i + 1), l = Math.hypot(B.x - A.x, B.z - A.z);
+      s.closed = closed; if (closed) s.w = s.a = s.pl = Math.PI / Math.abs(k); if (M.jumps && Math.hypot(p[0] - s.x, p[2] - s.z) < 1 && Math.abs(k) < 1e-6 && v(4) > 0.9) p[1] = s.y; // on a plain road the profile of the jumps is that of the plan, to the sample
+      return { p, n: [v(3), v(4), v(5)], k, closed, lip: 0, s: cum[i], ptx: (B.x - A.x) / l, ptz: (B.z - A.z) / l, ps: (B.y - A.y) / l }; });
+    Q.forEach((q, i) => { q.t = unit3(add(at(Q, i + 1).p, at(Q, i - 1).p, -1)); q.n = unit3(add(q.n, q.t, -dot(q.n, q.t))); q.r = cross(q.t, q.n); });
+    const bend = Q.map((q, i) => { const a = at(Q, i - 2), b = at(Q, i + 2), l = Math.hypot(...add(b.p, a.p, -1)), d = add(b.t, a.t, -1); return [dot(d, q.r) / l, dot(d, q.n) / l]; });
+    Q.forEach((q, i) => { q.kg = q.kn = 0; for (let j = -2; j <= 2; j++) { q.kg += at(bend, i + j)[0] / 5; q.kn += at(bend, i + j)[1] / 5; } q.pk = S[i].k; });
+    Q.forEach((q, i) => { if (q.closed) for (const d of [-1, 1]) for (let j = d; Math.abs(j) < n; j += d) { const o = at(Q, i + j); if (o.closed || o.lip || Math.abs(o.k) < 1e-5) break; o.lip = 1; } });
+    return Q;
+  }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit3 = a => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
+  // the point of the surface q (an entry of T.real, or what realAt gives) at arc a from its axis, height o over it
+  function realPoint(q, a, o = 0) { const k = q.k, sn = Math.sin(k * a), cs = Math.cos(k * a), X = (k ? sn / k : a) - o * sn, Y = (k ? (1 - cs) / k : 0) + o * cs; return [0, 1, 2].map(j => q.p[j] + q.r[j] * X + q.n[j] * Y); }
+  // the surface under c (x, z of the plan, idx: a sample near it), between two samples: p, t, n, r, k of its axis, d the arc of c, ptx ptz ps as above
+  function realAt(T, c) {
+    const { S, n, real } = T, off = i => (c.x - S[i].x) * real[i].ptx + (c.z - S[i].z) * real[i].ptz; let i = c.idx, g = off(i), j = i, h = g; const d = g < 0 ? -1 : 1;
+    for (let q = 0; q < 12 && h * d >= 0; q++) { i = j; g = h; j = (j + d + n) % n; h = off(j); } // the two samples on either side
+    const u = clamp(g / (g - h), 0, 1), a = real[i], b = real[j], mix = (p, q) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u), lerp(p[2], q[2], u)], t = unit3(mix(a.t, b.t)), v = mix(a.n, b.n), m = dot(v, t), nn = unit3([v[0] - m * t[0], v[1] - m * t[1], v[2] - m * t[2]]), tx = lerp(a.ptx, b.ptx, u), tz = lerp(a.ptz, b.ptz, u), l = Math.hypot(tx, tz);
+    return { p: mix(a.p, b.p), t, n: nn, r: cross(t, nn), k: lerp(a.k, b.k, u), ptx: tx / l, ptz: tz / l, ps: lerp(a.ps, b.ps, u), d: ((c.z - lerp(S[i].z, S[j].z, u)) * tx - (c.x - lerp(S[i].x, S[j].x, u)) * tz) / l };
+  }
+  // The rigid move that carries what stands round c from the plan to the real road: a column-major matrix (THREE.Matrix4.fromArray). Everything drawn near a car is worked out in the plan, as on any map, then carried by it: nothing where the two are the same
+  function realCarry(T, c, out = []) {
+    const q = realAt(T, c), sn = Math.sin(q.k * q.d), cs = Math.cos(q.k * q.d), P = realPoint(q, q.d), l = Math.hypot(1, q.ps), y = ground(T, c);
+    const A = [[q.ptx / l, q.ps / l, q.ptz / l], [-q.ptx * q.ps / l, 1 / l, -q.ptz * q.ps / l], [-q.ptz, 0, q.ptx]], B = [q.t, [0, 1, 2].map(j => q.n[j] * cs - q.r[j] * sn), [0, 1, 2].map(j => q.r[j] * cs + q.n[j] * sn)];
+    for (let j = 0; j < 3; j++) { for (let i = 0; i < 3; i++) out[i * 4 + j] = B[0][j] * A[0][i] + B[1][j] * A[1][i] + B[2][j] * A[2][i]; out[12 + j] = P[j] - out[j] * c.x - out[4 + j] * y - out[8 + j] * c.z; out[j * 4 + 3] = 0; }
+    out[15] = 1; return out;
+  }
+  // What the real shape adds to a car that has just driven dt on the plan: the metres it covers along the road, the turn of the road under it, and the weight across. A metre of axis is m metres of surface where it stands, mv on the plan
+  function onSurface(c, T, dt) {
+    const s = T.S[c.idx], q = T.real[c.idx], a = c.d, k = q.k, sn = Math.sin(k * a), cs = Math.cos(k * a), X = k ? sn / k : a, Y = k ? (1 - cs) / k : 0;
+    const m = Math.max(0.4, 1 - q.kg * X - q.kn * Y), mv = Math.max(0.3, 1 - q.pk * a), v = c.vx * s.tx + c.vz * s.tz, e = v * (mv / m - 1) * dt, side = -9.81 * (T.mapDef.pull || 0) * (q.r[1] * cs + q.n[1] * sn);
+    const w = (v / m * (q.pk - q.kg * cs - q.kn * sn) + side * Math.sign(v) / Math.max(6, Math.hypot(c.vx, c.vz))) * dt, cw = Math.cos(w), sw = Math.sin(w), vx = c.vx;
+    c.x += s.tx * e; c.z += s.tz * e; c.th += w; c.twist = (c.twist || 0) + w; c.vx = vx * cw - c.vz * sw; c.vz = vx * sw + c.vz * cw; // c.twist: all it was turned by, for the camera
+  }
+  // On a closed section the same place comes back every girth: arc a of sample i, brought to the side of d. roomy: the half-width the autopilot has there (no end where there is no edge)
+  const nearD = (T, i, a, d) => { const g = T.real && T.real[i].closed ? 2 * T.S[i].w : 0; return g ? a + g * Math.round((d - a) / g) : a; }, roomy = (T, i) => T.real && T.real[i].closed ? 1e3 : T.S[i].pl;
+  // what two cars do to each other, f: b is brought to the side of a for it, and nothing happens where only the unrolled plan crosses itself
+  function meet(T, a, b, f) { if (Math.abs(ahead(a, b, T.n)) > 20) return; const s = T.S[b.idx], g = nearD(T, b.idx, b.d, a.d) - b.d; b.x -= s.tz * g; b.z += s.tx * g; f(); b.x += s.tz * g; b.z -= s.tx * g; }
+  // the line of the autopilot on the real road: the rails, then what the wheel has to do (kl) once the shape and the weight (at a common speed, 46 m/s) have done their part
+  function lineOn(S, M, real) {
+    const n = S.length, on = new Uint8Array(n), D = S.map(s => s.dl), ds = real[n - 1].s / (n - 1);
+    for (const r of M.rail || []) real.forEach((q, i) => { if (q.s < r[0][0] || q.s > r[r.length - 1][0]) return; let j = 0; while (r[j + 1][0] < q.s) j++; D[i] = lerp(r[j][1], r[j + 1][1], (q.s - r[j][0]) / (r[j + 1][0] - r[j][0])); on[i] = 1; });
+    if (M.rail) for (let p = 0; p < 30; p++) { const e = D.slice(); for (let i = 0; i < n; i++) { const a = e[(i - 1 + n) % n], b = e[(i + 1) % n]; if (Math.abs(a - b) < 12) D[i] = (a + 2 * e[i] + b) / 4; } } // (12 m in two samples: the line goes on a girth away)
+    const met = [], psi = S.map((s, i) => { const q = real[i], a = D[i], k = q.k; let da = (D[(i + 1) % n] - D[(i - 1 + n) % n]) / 2 / ds; if (Math.abs(da) > 3) da = 0; met.push(Math.max(0.4, 1 - q.kg * (k ? Math.sin(k * a) / k : a) - q.kn * (k ? (1 - Math.cos(k * a)) / k : 0))); return Math.atan2(da, met[i]); });
+    S.forEach((s, i) => { const q = real[i], a = s.dl = D[i], sn = Math.sin(q.k * a), cs = Math.cos(q.k * a), kg = (q.kg * cs + q.kn * sn) / met[i];
+      s.kl = (on[i] ? ((psi[(i + 3) % n] - psi[(i - 3 + n) % n]) / 6 / ds / met[i] + kg) * Math.cos(psi[i]) : s.kl - s.k + kg) + 9.81 * (M.pull || 0) * (q.r[1] * cs + q.n[1] * sn) / 2116; s.k = q.kg; });
+  }
+
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
   function buildTrack(THREE, M) {
     const W = M.W, CARD = M.car, SC = M.sc, HGT = M.pts.map(p => p[2]), PTS = M.pts.map(p => [p[0] * SC, p[1] * SC]), KT = { ...KT0 };
@@ -168,6 +227,7 @@
     for (const [p, L, h, F = 0, P = 0, E] of M.jumps || []) { const i0 = at(p), nl = Math.round(L / 2), nf = Math.round(F / 2), out = k => { const f = Math.min(1, (nf - k) / (E / 2 || 8)); return E ? f * f * (3 - 2 * f) : f; };
       for (let k = 1; k <= nl; k++) S[(i0 - nl + k + n) % n].y += h * (k / nl) ** 2;
       for (let k = 1; k <= nf; k++) S[(i0 + k) % n].y -= P * out(k); }
+    const real = M.real ? realOf(S, M) : null;
     const vert = !!(M.jumps || M.trough);
     // M.evenJump = [speed (m/s), power, floor]: a car that takes off at v falls at grav × clamp(v / speed, floor, 1.3) ^ power. At power 2 the jump length no longer depends on v; at 0 nothing changes
     // M.bowls = [[x, z, floor radius, rim radius, height, power, r1, lipX, lipZ, halfWidth], …]: the ground rises round a flat floor like the inside of a crater, height × ((r - floor) / (rim - floor)) ^ power.
@@ -196,7 +256,7 @@
       const m = 4, N = Math.floor(n / m), D = new Float64Array(N), pt = (i, d) => { const s = S[(i + n) % n]; return [s.x - s.tz * d, s.z + s.tx * d]; };
       // 6000 passes over all the points: loop with no allocation (flat arrays), it was most of the loading time of a mapDef. Same operations in the same order: identical result to the bit.
       const X = new Float64Array(N), Z = new Float64Array(N), TX = new Float64Array(N), TZ = new Float64Array(N), LIM = new Float64Array(N);
-      for (let j = 0; j < N; j++) { const s = S[j * m]; X[j] = s.x; Z[j] = s.z; TX[j] = s.tx; TZ[j] = s.tz; LIM[j] = s.pl - 3.2; }
+      for (let j = 0; j < N; j++) { const s = S[j * m]; X[j] = s.x; Z[j] = s.z; TX[j] = s.tx; TZ[j] = s.tz; LIM[j] = (real ? Math.min(s.pl, 16) : s.pl) - 3.2; } // shortcut: on a wide turned surface the path keeps within 13 m of the axis, a map that wants it on the walls gives its line (M.rail)
       // the limits of the path on each side. The boxes (M.obst) limit it too: of each outline (a point every 2 m) the part within 6 m along the road gives its extent across the road, d0 to d1, widened by 2.1 m (M.clear);
       // the path keeps to the gap between them that holds the axis of the road, or the nearest to it
       const LO = LIM.map(v => -v), HI = LIM.slice();
@@ -221,6 +281,7 @@
       S.forEach((s, i) => { const a = pt(i - m, S[(i - m + n) % n].dl), b = pt(i, s.dl), c = pt(i + m, S[(i + m) % n].dl), ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1];
         s.kl = 2 * (ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(c[0] - a[0], c[1] - a[1])); });
     }
+    if (real) lineOn(S, M, real);
     if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; s.turn = s.carry * s.k / (1 - s.k * s.dl); } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend; and how fast it turns the car (rad/s)
     const t0 = at(TUN[0]), t1 = at(TUN[1]);
     // rain (th.rainFx): 1 = everywhere, or zones [point a, point b, strength] blended over 60 samples (120 m). T.rainFx = strength per sample (the image); T.surf = the road (see SURF)
@@ -237,7 +298,7 @@
     const TK = { ...TRUCK, ...M.truck };
     // truck in double file: M.lorry = [point, offset in m]; parked against the kerb, on one side on odd laps, the other on even laps (see lorry())
     const cam = M.lorry && { i: (at(M.lorry[0]) + Math.round(M.lorry[1] / 2) + n) % n, d: W - 1.6 };
-    return { S, n, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
+    return { S, n, real, W, len, seam, fin, fit, tun: !!M.tun, t0, t1, tau, cam, h0: at(M.hotList[0]), h1: at(M.hotList[1]), sp: M.sect.map(at), rainFx, surf, surfDry, surfL: SURF[sf.wide], verge: M.shoulder ? SURF[M.shoulder[1] || 'verge'] : null, vert, grav: M.grav || GRAV, even: M.evenJump, softLand: !!M.softLand, loft: M.loft, dent, plates, racingLine: M.racingLine && M.racingLine.map(at), obst, crocs: M.crocs && M.crocs.map(([p, sd, d]) => ({ i: at(p), d: sd * d })), mapDef: M, car: CARD, kt: KT,
       ramps: TK.ramp && straights(S, n, M.tun ? [t0, t1] : null),
       trucks: Array.from({ length: M.traffic || 0 }, (_, i) => ({ ...TK, ramp: 0, carrier: !!TK.ramp && i % TK.ramp === 0, rank: i % TK.cars, last: i % TK.cars === TK.cars - 1, lane: TK.ramp && i % TK.ramp === 0 ? 0 : TK.lanes[((i / TK.cars | 0) * 2) % TK.lanes.length], x: 0, y: 0, z: 0, th: 0, sl: 0, idx: 0, d: 0, vx: 0, vz: 0 })) }; // see traffic()
   }
@@ -325,7 +386,7 @@
     if (c.nitro <= 0) c.sec = 1; else if (c.nitro >= NI.sec) c.sec = 0; // dry gauge: nitro waits for a segment (NI.sec); otherwise drift, slipstream or the wall would make it push endlessly on a net, with the gauge shown empty
     if (c.stun > 0) { c.stun -= dt; if (acc > 0) acc *= 0.2; }
     vf += acc * dt;
-    const s0 = S[c.idx]; if (Math.abs(vf) > 1) vf -= 9.81 * s0.sl * (fx * s0.tx + fz * s0.tz) * dt; // the slope pushes or holds back
+    const s0 = S[c.idx], sl = T.real && T.mapDef.pull != null ? T.mapDef.pull * T.real[c.idx].t[1] : s0.sl; if (Math.abs(vf) > 1) vf -= 9.81 * sl * (fx * s0.tx + fz * s0.tz) * dt; // the slope pushes or holds back
     if (inp.brake) vf -= (vf > 0.5 ? 18 : 12) * (1 - Q.brakes) * inp.brake * dt;
     if (vf > 0) vf -= ((c.frA ? KT.brakeRear * (1 - Q.brakes) : 0) + (c.dd ? KT.scrub * Math.abs(c.sa) / KT.angMax : 0)) * dt; // rear brake; drifting uses up a little speed
     if (vf < -12) vf = -12;
@@ -363,7 +424,7 @@
       if (!inp.brake && c.vx * Math.cos(c.th) + c.vz * Math.sin(c.th) < 0) { const k = Math.max(0, 1 - 10 * dt / Math.hypot(c.vx, c.vz)); c.vx *= k; c.vz *= k; } // slipping back on the floor: the tyres hold, and the floor takes the car along
       rolling(c, inp, T, dt); c.vx += fl[0]; c.vz += fl[1]; c.x += fl[0] * dt; c.z += fl[1] * dt; c.th += fl[2] * dt;
       const fx = Math.cos(c.th), fz = Math.sin(c.th); c.vf = c.vx * fx + c.vz * fz; c.vl = c.vz * fx - c.vx * fz; } // the speed over the ground again
-    else rolling(c, inp, T, dt);
+    else { rolling(c, inp, T, dt); if (T.real) onSurface(c, T, dt); }
     // position on the track + walls (impossible to cut: a completed lap is always valid)
     let b = c.idx, bd = 1e9;
     // on the plaza you cut where you like: we search for the nearest sample well further ahead
@@ -374,11 +435,15 @@
     c.idx = b;
     const s = S[b], nx = -s.tz, nz = s.tx, e = roadEdge(s, (c.x - s.x) * nx + (c.z - s.z) * nz), [HR, HO] = T.car.hull || [CR, CO], L = e - HR / Math.hypot(1, slope(s, e)); // at the top of a rollable wall the car leans: its half-width counts along the slope, it climbs to the very edge
     c.d = (c.x - s.x) * nx + (c.z - s.z) * nz; c.hit = 0; c.rub = 0; c.wallT = (c.wallT || 0) - dt; c.truckT = (c.truckT || 0) - dt;
-    const o = Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
+    const Z = T.real && T.real[b]; if (Z && Z.closed && Math.abs(c.d) > s.w) { const g = -2 * s.w * Math.sign(c.d); c.d += g; c.x += nx * g; c.z += nz * g; } // all the way round: the same place, a girth across the plan
+    const o = Z && Z.closed ? -9 : Math.abs(c.d) - L, P = T.mapDef.place, pr = P ? Math.hypot(c.x - P.c[0], c.z - P.c[1]) - (P.r - 1.1) : Infinity; // pr > 0: outside the plaza circle
     const tube = o > 0 && inTube(T, c, s.y);
     if (o > 0 && (pr > 0 || tube)) { // off the road and off the plaza: the nearest wall
       // P.gap: the circle is only a wall beyond gap m from the road, where the scenery draws it; closer, the road wall continues straight (a gap between the two, at the join)
       if (!tube && pr < o && o > (P.gap || 0)) { const dx = (c.x - P.c[0]) / (pr + P.r - 1.1), dz = (c.z - P.c[1]) / (pr + P.r - 1.1), t = c.vx * -dz + c.vz * dx > 0 ? 1 : -1; intoWall(c, dx, dz, pr, -dz * t, dx * t, -t, 1 / P.r, dt); }
+      else if (Z && Z.lip) { // it guides: back on the lip, speed and nose along it, nothing lost
+        const sg = Math.sign(c.d), v = Math.hypot(c.vx, c.vz), h = Math.atan2(s.tz, s.tx) + sg * (Math.atan((S[(b + 1) % n].w - s.w) / 2) - 0.02), f = c.vx * s.tx + c.vz * s.tz < 0 ? -1 : 1, out = (c.vx * nx + c.vz * nz) * sg;
+        c.x -= nx * sg * o; c.z -= nz * sg * o; c.d = sg * L; if (out > 0) { c.vx = Math.cos(h) * v * f; c.vz = Math.sin(h) * v * f; c.th += wrap(h - c.th) * Math.min(1, 12 * dt); } }
       else { const sg = Math.sign(c.d); c.d = sg * L; intoWall(c, nx * sg, nz * sg, o, s.tx, s.tz, sg, -s.k * sg, dt); }
       c.edge = 1; // the last wall touched is the edge of the road, not something solid standing on it (see impacts)
     }
@@ -504,32 +569,32 @@
       const s = S[c.idx], x = s.x - s.tz * s.dl, z = s.z + s.tx * s.dl;
       if (P && c.jams > 2 && others.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 5)) { c.jams = c.rev = c.vx = c.vz = 0; c.x = x; c.z = z; c.th = Math.atan2(s.tz, s.tx); } }
     if (c.rev > 0) { const la = S[(c.idx + 6) % n]; return { steer: -clamp(wrap(Math.atan2(la.z - c.z, la.x - c.x) - c.th) * 3, -1, 1), gas: 0, brake: 1, hand: false }; }
-    const line = P ? P.line : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; const lim = T.mapDef.truck && T.mapDef.truck.cars > 1 ? S[c.idx].pl - 1.8 : 5.5; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
+    const li = (c.idx + look) % n, line = P ? nearD(T, li, P.line, c.d) : T.real ? nearD(T, li, S[li].dl, c.d) : 0, roomOf = o => o.half ? 3.8 : P ? P.room : 3.4; const lim = T.real ? roomy(T, c.idx) - 1.8 : T.mapDef.truck && T.mapDef.truck.cars > 1 ? S[c.idx].pl - 1.8 : 5.5; let off = 0, vcap = 1e9, best = 1e9, bestT = 1e9, capT = 1e9; // the nearest car and the nearest truck of the traffic are looked at apart: the truck decides of the side, whatever car is closer
     for (const o of T.cam ? [...others, lorry(T, c)] : others) {
       if (o === c) continue;
-      const g = ahead(c, o, n), so = Math.hypot(o.vx, o.vz), near = o.half ? 5 : 3, room = roomOf(o); // near: samples between the two centres while they are side by side; a truck of the traffic is longer, and seen from further
+      const g = ahead(c, o, n), so = Math.hypot(o.vx, o.vz), near = o.half ? 5 : 3, room = roomOf(o), od = nearD(T, o.idx, o.d, c.d); // near: samples between the two centres while they are side by side; a truck of the traffic is longer, and seen from further
       if (g < -near || g > 8 + sp * (o.half ? 1.2 : 0.7) || g >= (o.half ? bestT : best) || (g > near && so >= sp)) continue;
       if (o.half) bestT = g; else best = g;
-      let side = Math.abs(c.d - o.d) > 1 ? Math.sign(c.d - o.d) : o.d > 0 ? -1 : 1; // already on one side: stay there; otherwise pass where there is room
-      if (g > near && Math.abs(o.d + side * room) > lim) side = -side; // not enough room on this side and still behind: pass on the other
-      const want = o.d + side * room; // stay on the trajectory, unless closer than room to it: then move away by as much
+      let side = Math.abs(c.d - od) > 1 ? Math.sign(c.d - od) : od > 0 ? -1 : 1; // already on one side: stay there; otherwise pass where there is room
+      if (g > near && Math.abs(od + side * room) > lim) side = -side; // not enough room on this side and still behind: pass on the other
+      const want = od + side * room; // stay on the trajectory, unless closer than room to it: then move away by as much
       const to = clamp(side > 0 ? Math.max(line, want) : Math.min(line, want), -lim, lim); if (o.half) off = to || 1e-6; else if (bestT === 1e9) off = to; // (0 would read as nothing to avoid)
       // tight against the wall at its height: give way; stuck behind it: brake in time and match its speed
-      const cap = g > 0 && Math.abs(want) > lim ? so * 0.9 : g > 0 && Math.abs(c.d - o.d) < (o.half ? 2.7 : 2.4) && g * 2 - (o.half ? 12 : 7) < (sp * sp - so * so) / 28 ? so : 1e9; if (o.half) capT = cap; else vcap = cap;
+      const cap = g > 0 && Math.abs(want) > lim ? so * 0.9 : g > 0 && Math.abs(c.d - od) < (o.half ? 2.7 : 2.4) && g * 2 - (o.half ? 12 : 7) < (sp * sp - so * so) / 28 ? so : 1e9; if (o.half) capT = cap; else vcap = cap;
     }
     vcap = Math.min(vcap, capT);
     if (P) vcap = Math.max(vcap, 4); // a rival keeps creeping: stopped behind a parked truck, it would wait for good, off the gas, and never count as pinned
-    const la = S[(c.idx + look) % n];
+    const la = S[li], dl = nearD(T, li, la.dl, c.d);
     // at the start, keep its grid lane and rejoin the trajectory only within 300 m: otherwise all the cars dive together towards the same line (often against a wall)
-    const base = P ? line : la.dl; let tgt = off || (c.file ? base + (c.file - base) * clamp(1 - c.dist / 150, 0, 1) : base);
+    const base = P ? line : dl; let tgt = off || (c.file ? base + (c.file - base) * clamp(1 - c.dist / 150, 0, 1) : base);
     if (P) { // a rival leaves room for every car alongside, whatever its line wants (aiming further when it is already too close: in a bend the car runs outside its target); between two cars, the middle; never into the wall
-      const max = la.pl - 1.6; let lo = -max, hi = max;
-      for (const o of others) if (o !== c && Math.abs(ahead(c, o, n)) <= (o.half ? 5 : 3)) { const room = roomOf(o), m = room + 2 * Math.max(0, room - Math.abs(c.d - o.d)); if (c.d > o.d) lo = Math.min(max, Math.max(lo, o.d + m)); else hi = Math.max(-max, Math.min(hi, o.d - m)); }
+      const max = roomy(T, li) - 1.6; let lo = -max, hi = max;
+      for (const o of others) if (o !== c && Math.abs(ahead(c, o, n)) <= (o.half ? 5 : 3)) { const od = nearD(T, o.idx, o.d, c.d), room = roomOf(o), m = room + 2 * Math.max(0, room - Math.abs(c.d - od)); if (c.d > od) lo = Math.min(max, Math.max(lo, od + m)); else hi = Math.max(-max, Math.min(hi, od - m)); }
       tgt = lo > hi ? (lo + hi) / 2 : clamp(tgt, lo, hi); }
     const e = wrap(Math.atan2(la.z + la.tx * tgt - c.z, la.x - la.tz * tgt - c.x) - c.th);
     // below level 1, the peak drops too: on a map where the car hits the limiter (Paris, the arena), the level only mattered in bends and the rivals held together in a procession
     const C = T.car, vg = T.vg || (T.vg = C.red / 60 * 2 * Math.PI * C.wheel / (C.ratios[C.ratios.length - 1] * C.final)); // vg: the peak at the limiter, on the last gear
-    const va = vAllowed(T, c.idx, P ? P.brk : 40), vt = Math.min(vcap, va * lvl * ((P ? P.slow || Math.abs(tgt - la.dl) > 1 : off) ? 0.9 : 1), lvl < 1 ? vg * lvl : 1e9); // slower off the trajectory
+    const va = vAllowed(T, c.idx, P ? P.brk : 40), vt = Math.min(vcap, va * lvl * ((P ? P.slow || Math.abs(tgt - dl) > 1 : off) ? 0.9 : 1), lvl < 1 ? vg * lvl : 1e9); // slower off the trajectory
     const st = clamp(e * 3, -1, 1);
     return { steer: st, gas: sp < vt && (Math.abs(st) < 1 || sp < 20) ? lvl : 0, brake: sp > vt + 3 ? 1 : 0, hand: false, tgt, nitro: sp < vt - (!P ? 20 : c.boost ? 3 : 12) && Math.abs(st) < (P && c.boost ? 0.6 : 0.25) && (c.boost > 0 || c.nitro > (P ? P.gauge : 0.3)) }; // nitro: on a straight, far from the next braking (a rival, which refills by drifting, spends it sooner), in full bursts (it waits until it has a third of the gauge; an attacker keeps it for the car ahead, see plan())
   }
@@ -606,7 +671,7 @@
   // SLIDE, for the rivals: lvl = level in a drift, start, hold = entr, holdFrac above, room = metres kept from the inner edge, which a drift closes on, aim = how hard it comes back to its line.
   const SLIDE = { lvl: 1.05, start: 0.9, hold: 0.3, room: 7, aim: 3 };
   function slides(c, T, a, entr, holdFrac, tgt, may = true) {
-    const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, la.pl - SLIDE.room) : la.dl;
+    const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), li = (c.idx + 3 + Math.floor(sp * 0.1)) % n, la = S[li], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, roomy(T, li) - SLIDE.room) : nearD(T, li, la.dl, c.d);
     const need = s => s.kl * sp - (s.turn || 0), dmd = s => need(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
     const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
     if (!retain) return null;
@@ -641,7 +706,7 @@
   // From the strongest to the weakest: room for a car alongside, then avoiding a car (both in autopilot), solid objects (ideal line), a mistake, a covered bend, the ideal line.
   const BEND = 1 / 150; // curvature (1/m) from which a bend is worth defending, or going wide in
   function plan(c, T, circuit, st, D, dt) {
-    const { S, n } = T, y = c.sty, sp = Math.hypot(c.vx, c.vz), i = (c.idx + 3 + Math.floor(sp * 0.1)) % n, dl = S[i].dl, max = S[i].pl - 3.2, k0 = S[c.idx].k, bend = Math.abs(k0) > BEND;
+    const { S, n } = T, y = c.sty, sp = Math.hypot(c.vx, c.vz), i = (c.idx + 3 + Math.floor(sp * 0.1)) % n, dl = S[i].dl, max = roomy(T, i) - 3.2, k0 = S[c.idx].k, bend = Math.abs(k0) > BEND;
     let close = false, chased = false, beside = false, hunt = false, line = dl;
     if (c.dist > 150) for (const o of circuit) { if (o === c || o.ending) continue; const g = ahead(c, o, n); // (the first 300 m, everybody is close to everybody: see c.file)
       if (g < 0 && g >= -6) close = true; if (g < -3 && g >= -12) chased = true; if (Math.abs(g) <= 3) beside = true; if (st.hunt && g > 0 && g <= 15) hunt = true; }
@@ -676,12 +741,13 @@
     for (const c of cars) c.bump = 0; ins.forEach((p, i) => { const c = cars[i]; if (c.ending && ia[i]) p.nitro = false; if (c.ending && ia[i] && Math.hypot(c.vx, c.vz) > 28) { p.gas = 0; p.brake = Math.max(p.brake, 0.3); } }); // cool-down lap at 100 km/h
     cars.forEach((c, i) => { if (ia[i] || c.out || c.ending) c.back = 0; else backOnTrack(c, inps[i], T, around, dt); });
     // car-to-car impacts first, then step(): walls have the last word, no car can be pushed off track
-    for (let i = 0; i < circuit.length; i++) for (let j = i + 1; j < circuit.length; j++) collide(circuit[i], circuit[j]);
+    for (let i = 0; i < circuit.length; i++) for (let j = i + 1; j < circuit.length; j++) if (T.real) meet(T, circuit[i], circuit[j], () => collide(circuit[i], circuit[j])); else collide(circuit[i], circuit[j]);
     for (const c of circuit) if (c.bump > 2) { c.ongoing = 0; c.glD = 0; c.mult = 1; } // Drift: a car-to-car impact breaks the chain, like a wall (see points(); the score does not touch the physics)
     // slipstream: c.asp = 1 stuck behind a launched car, 0 at NI.ad metres or outside the cone (the strongest wins)
     for (const c of cars) { c.asp = 0; const fx = Math.cos(c.th), fz = Math.sin(c.th);
-      for (const o of circuit) { const dx = o.x - c.x, dz = o.z - c.z, lon = dx * fx + dz * fz;
-        if (o !== c && lon > 3 && lon < NI.ad && Math.abs(dz * fx - dx * fz) < 1 + NI.ac * lon && o.vx * fx + o.vz * fz > 20 && Math.abs(o.y - c.y) < 1.5) c.asp = Math.max(c.asp, 1 - lon / NI.ad); } }
+      const sucks = o => { const dx = o.x - c.x, dz = o.z - c.z, lon = dx * fx + dz * fz;
+        if (o !== c && lon > 3 && lon < NI.ad && Math.abs(dz * fx - dx * fz) < 1 + NI.ac * lon && o.vx * fx + o.vz * fz > 20 && Math.abs(o.y - c.y) < 1.5) c.asp = Math.max(c.asp, 1 - lon / NI.ad); };
+      for (const o of circuit) if (T.real) meet(T, c, o, () => sucks(o)); else sucks(o); }
     cars.forEach((c, i) => {
       const vx0 = c.vx, vz0 = c.vz;
       step(c, ins[i], T, dt); if (!c.out) hitTraffic(c, T, R.t, dt, trucks); if (T.crocs && i < R.h && !ia[i]) bite(c, T, dt);
@@ -741,7 +807,7 @@
   }
   // the BOTS in CASSE mode seeks contact: a car beside or ahead (players first), it steers towards it and floors it to ram it (aggr: 0.8, the hothead 1.4)
   function seek(c, circuit, p, aggr, R) { const fx = Math.cos(c.th), fz = Math.sin(c.th); let best = null, bd = 1e9, blon = 0;
-    for (const o of circuit) { if (o === c || o.out) continue; const dx = o.x - c.x, dz = o.z - c.z, lon = dx * fx + dz * fz, lat = dz * fx - dx * fz; if (lon < -4 || lon > 18 || Math.abs(lat) > 8) continue;
+    for (const o of circuit) { if (o === c || o.out || R.T.real && Math.abs(ahead(c, o, R.T.n)) > 20) continue; const dx = o.x - c.x, dz = o.z - c.z, lon = dx * fx + dz * fz, lat = dz * fx - dx * fz; if (lon < -4 || lon > 18 || Math.abs(lat) > 8) continue;
       const d = Math.hypot(lon, lat) * (circuit.indexOf(o) < R.h ? 0.5 : 1); if (d < bd) { bd = d; best = lat; blon = lon; } }
     if (best === null) return; p.steer = clamp(p.steer + clamp(best * 0.25, -0.6, 0.6) * aggr, -1, 1);
     if (blon > 2) { p.gas = 1; p.brake = 0; if (blon < 10 && aggr > 1) p.nitro = true; } } // behind it: full throttle (the hothead uses nitro)
@@ -819,9 +885,10 @@
 
   // --- ghosts ---
   // A trace = [x, y, z, heading, …] at a fixed rate (20 Hz in the game). stretch(trace, k): the same, k times slower (k < 1: faster), at the same rate; the heading turns the shortest way.
-  function stretch(tr, k) {
+  // jump: two points further apart than that (m) are not joined, the car passed the seam of a closed section (M.real).
+  function stretch(tr, k, jump = 1e9) {
     const n = tr.length / 4, o = []; if (n < 2) return tr.slice();
-    for (let j = 0; j / k <= n - 1 + 1e-9; j++) { const p = Math.min(n - 1, j / k), i = Math.min(n - 2, Math.floor(p)) * 4, f = p - i / 4;
+    for (let j = 0; j / k <= n - 1 + 1e-9; j++) { const p = Math.min(n - 1, j / k), i = Math.min(n - 2, Math.floor(p)) * 4, g = p - i / 4, f = Math.hypot(tr[i + 4] - tr[i], tr[i + 6] - tr[i + 2]) > jump ? Math.round(g) : g;
       for (let q = 0; q < 3; q++) o.push(tr[i + q] + (tr[i + 4 + q] - tr[i + q]) * f); o.push(tr[i + 3] + wrap(tr[i + 7] - tr[i + 3]) * f); }
     return o;
   }
@@ -849,6 +916,7 @@
     const headEl = CHALLENGE_V + '.' + mapDef + '.', s = checksum(headEl, B, B.length); B.push(s & 255, s >> 8);
     return headEl + btoa(String.fromCharCode(...B)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
+  const seamOf = M => M && M.real ? 28 : 1e9; // shortcut: 5 points a second are 28 m apart at 500 km/h, so a tube of less than 28 m round would show its ghost crossing it once
   // Returns { mapDef, t, trace at 20 Hz }, or { err: message } for a link that is unreadable, from another version or damaged: never an exception.
   function challengeRead(link) {
     const m = /^(\d+)\.([a-z0-9]+)\.([A-Za-z0-9_-]+)$/.exec(typeof link === 'string' ? link : ''); if (!m) return { err: CHALLENGE_ERR[0] };
@@ -859,7 +927,7 @@
     const vi = () => { let v = 0, k = 1, b; do { if (i >= ending) { ok = false; return 0; } b = B[i++]; v += (b & 127) * k; k *= 128; } while (b > 127); return v % 2 ? -(v + 1) / 2 : v / 2; };
     while (i < ending && ok) { for (let k = 0; k < 2; k++) { d[k] += vi(); p[k] += d[k]; } p[2] += vi(); if (i >= ending) { ok = false; break; } p[3] = (p[3] + B[i++]) & 255; tr.push(p[0] / 10, p[2] / 10, p[1] / 10, p[3] * Math.PI / 128); }
     const t = (B[0] + B[1] * 256 + B[2] * 65536) / 1000;
-    return ok && tr.length >= 8 && t > 0 && Math.abs((tr.length / 4 - 1) / 5 - t) < 1.5 ? { mapDef: m[2], t, trace: stretch(tr, 4) } : { err: CHALLENGE_ERR[2] };
+    return ok && tr.length >= 8 && t > 0 && Math.abs((tr.length / 4 - 1) / 5 - t) < 1.5 ? { mapDef: m[2], t, trace: stretch(tr, 4, seamOf(MAPS.find(x => x.id === m[2]))) } : { err: CHALLENGE_ERR[2] };
   }
 
   // ---------- Car wear ----------
@@ -878,5 +946,5 @@
     }
     return du;
   }
-  Object.assign(G, { bite, crocAt, RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, floorAt, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, LAUNCH, launch, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
+  Object.assign(G, { realAt, realPoint, realCarry, nearD, seamOf, bite, crocAt, RAMP_TRUCK: { half: TRUCK.half, ...RAMP }, WEAR, wear, impacts, brokenFresh, brokenImpact, lightImpact, CHALLENGE_V, CHALLENGE_ERR, challengeCode, challengeRead, stretch, lapRef, vAllowed, alertCorner, bendAngle, floorAt, ground, under, rideY, roadEdge, wallFace, slope, tilt, insidePlace, buildTrack, newCar, step, backOnTrack, autopilot, driveSkid, newRace, LAUNCH, launch, stepRace, dry, MO, raceOrder, tourAll, SCORING, traffic, hitTraffic, AI_LVL, DIFF, TOP, dialKmh, rush, shownGear, shownRpm, vturn, omega, SURF, GL });
 })(typeof window !== 'undefined' ? window : globalThis);
