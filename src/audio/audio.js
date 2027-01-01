@@ -37,6 +37,7 @@
   const MENUS = [{ file: 'plastic-night', bpm: 112, bars: 48 }, { file: 'klow', bpm: 104, bars: 48 }, { file: 'turbina-3', bpm: 104, bars: 48 }], MENU = MENUS[Math.random() * MENUS.length | 0];
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
+    whiteout: [['bandpass', 480, 0.6, 0.018, 0.08, 0.7], ['lowpass', 160, 0.7, 0.04, 0.05, 0.5]], // the air of the mountain (+ the beds of each zone: AMBZ; the crowds, the saw, the lift, the train and the icefall are placed by the scenery)
     extravaganza: [['bandpass', 420, 0.6, 0.02, 0.07, 0.6], ['lowpass', 130, 0.7, 0.05, 0.05, 0.4]], // the evening air and the far rumour of a city (+ the beds of each zone: AMBZ; the floors, the crowds, the orchestras, the sea and the trains are placed by the scenery: SOUND.spots)
     ville: [['highpass', 6000, 0.5, 0.012], ['bandpass', 1400, 0.6, 0.03, 0.13, 0.3], ['lowpass', 110, 0.7, 0.2, 0.07, 0.4]], // pluie, rumeur de ville
     touge: [['bandpass', 700, 0.5, 0.03, 0.1, 0.6], ['lowpass', 180, 0.7, 0.05, 0.05, 0.5]], // foliage, night air (+ crickets)
@@ -64,6 +65,10 @@
   // Beds per zone, in addition to the map's bed: de, a = fractions of the lap between which the bed sounds (open air); tun = the vault's bed, which sounds in a tunnel. c = layers, as AMB.
   // A map with zones keeps its events under the vault (ambEvent chooses by location).
   const AMBZ = {
+    whiteout: [{ de: 0, a: 0.158, c: [['bandpass', 760, 0.5, 0.022, 0.1, 0.6]] }, // the larches
+      { de: 0.158, a: 0.307, c: [['bandpass', 380, 3, 0.03, 0.13, 0.8], ['lowpass', 140, 0.7, 0.06, 0.07, 0.5]] }, // the wind moans in the gorge
+      { de: 0.307, a: 0.502, c: [['bandpass', 620, 0.8, 0.055, 0.17, 0.8], ['bandpass', 1500, 3, 0.012, 0.23, 0.9]] }, // open wind over the cirque, the blown snow
+      { de: 0.502, a: 0.722, c: [['voices', 0, 0, 0.05]] }, { de: 0.722, a: 0.867, c: [['voices', 0, 0, 0.07]] }, { de: 0.867, a: 1, c: [['voices', 0, 0, 0.09]] }], // the park, the streets, the stadium
     extravaganza: [{ de: 0, a: 0.194, c: [['highpass', 5200, 0.7, 0.004, 0.13, 0.9], ['highpass', 2600, 0.5, 0.006, 0.3, 0.5]] }, // the estate: crickets in the lawns, water on the terraces
       { de: 0.194, a: 0.34, c: [['lowpass', 380, 0.7, 0.05, 0.22, 0.7], ['voices', 0, 0, 0.05]] }, // the sea front: the wash on the quay, people
       { de: 0.34, a: 0.44, c: [['bandpass', 140, 0.8, 0.05, 0.4, 0.5], ['bandpass', 2000, 1, 0.008, 1.1, 0.9]] }, { de: 0.44, a: 0.523, c: [['bandpass', 500, 0.6, 0.05, 0.09, 0.6]] }, // the docks at work, then the wind on the bridge
@@ -698,6 +703,12 @@
   const gustB = (t, dur, v, d, type, f, q = 0.7) => { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = nbuf; s.loop = true; s.connect(filt(type, f, q, g)); g.connect(d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02); };
   const noteL = (t, dur, v, d, type, f, f1) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.linearRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.04, dur * 0.3)); g.gain.setValueAtTime(v, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur); o.start(t); o.stop(t + dur + 0.02); };
   const HITS = {
+    // whiteout: the snow that slides off a roof, ice that splits, the slab that breaks at the foot of the fall, the avalanche, a paper gun
+    slideWhiteout: (t, d) => { gustB(t, 1.5, 0.7, d, 'bandpass', 620, 0.8); gustB(t + 1, 0.7, 1.3, d, 'lowpass', 170); },
+    crackWhiteout: (t, d) => { for (const [q, v] of [[0, 0.6], [0.07, 0.3], [0.3, 0.5]]) { nz(t + q, 0.09, v, d, 'highpass', 1800); osc('triangle', 240, t + q, 0.2, v * 0.7, d); } noteL(t + 0.02, 0.5, 0.16, d, 'sine', 1900, 260); },
+    iceFallWhiteout: (t, d) => { osc('sine', 52, t, 0.7, 0.7, d); gustB(t, 1.1, 1.1, d, 'lowpass', 300); for (let i = 0; i < 14; i++) osc('sine', 1500 + Math.random() * 2600, t + 0.03 + Math.random() ** 2 * 1.3, 0.12, 0.13, d); },
+    avalancheWhiteout: (t, d) => { gustB(t, 7.5, 1.7, d, 'lowpass', 120); gustB(t + 0.5, 6.5, 0.7, d, 'lowpass', 420); gustB(t + 1.5, 6, 0.16, d, 'bandpass', 1500); },
+    popWhiteout: (t, d) => { osc('sine', 130, t, 0.12, 0.9, d); nz(t, 0.09, 0.6, d, 'bandpass', 900, 0.8); gustB(t + 0.03, 0.5, 0.16, d, 'highpass', 3200); },
     honk: (t, d) => { const lp = filt('lowpass', 1700, 1, d); for (const f of [277, 370]) noteL(t, 1.4, 0.22, lp, 'sawtooth', f * 1.05, f * 0.95); }, // a locomotive horn; its pitch drops as it passes (Doppler effect)
     horn: (t, d) => { const lp = filt('lowpass', 520, 1, d); for (const f of [82, 123]) noteL(t, 2.8, 0.4, lp, 'sawtooth', f); }, // corne de brume
     cheer: (t, d) => { take(Math.random() < 0.6 ? 'cheer' : 'clap', t, 2.5, d); }, // a few people shout or clap
@@ -839,6 +850,11 @@
   }
   function ambEvent(t) { // events of the place, spaced at random; returns the delay before the next
     const id = M.id, rnd = (a, b) => a + Math.random() * (b - a);
+    if (id === 'whiteout') { const p = ambPos, D = ambEvG; // fractions of the run, as AMBZ.whiteout
+      if (p < 0.158) { const f = rnd(3300, 3900); for (let i = 0; i < 3; i++) for (const q of [0, 0.13]) osc('sine', q ? f * 0.78 : f, t + i * 0.3 + q, 0.1, 0.014, D); return rnd(3, 7); } // a tit: two notes, three times
+      if (p < 0.307) { for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) osc('sine', rnd(1500, 2500), t + i * rnd(0.18, 0.4), 0.16, 0.022, D); return rnd(1, 3); } // drips from the icicles
+      if (p < 0.502) { const f = rnd(2300, 2700); for (const q of [0, 0.24]) { const o = osc('triangle', f, t + q, 0.2, 0.02, D); o && o.frequency.exponentialRampToValueAtTime(f * 0.6, t + q + 0.18); } return rnd(4, 9); } // a chough
+      return 6; } // the park, the village and the stadium have their crowds and their bells
     if (id === 'extravaganza') { const p = ambPos, D = ambEvG; // fractions of the lap, as AMBZ.extravaganza
       if (p < 0.194 || p > 0.84) { for (let i = 0; i < 3; i++) osc('sine', [1047, 1319, 1568][Math.random() * 3 | 0] * 2, t + i * rnd(0.08, 0.2), 0.14, 0.012, D); return rnd(2, 6); } // glasses that touch
       if (p < 0.34) { const f = rnd(1600, 2000), bp = filt('bandpass', 1500, 1.5, D); for (let i = 0; i < 3; i++) { const o = osc('sawtooth', f, t + i * 0.3, 0.22, 0.035, bp); o && o.frequency.exponentialRampToValueAtTime(f * 0.55, t + i * 0.3 + 0.2); } return rnd(6, 13); } // a gull
@@ -977,6 +993,7 @@
   const MOTOR = {
     hooves: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1 }, // a team of horses: the engine sleeps, its beats are played by hooves()
     steam: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1, chuff: 1 }, // a steam engine: the piston engine sleeps too, chuffs() beats in its place
+    skis: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5, hoof: 1, ski: 1 }, // no engine at all: the edges on the snow, written by skis()
     l4: { n: 4, ign: 0.016, irr: 0.2, int: 100, exh: 100, ext: 100, str: 128, muf: [10, 15, 20, 25], out: 5 },
     l5: { n: 5, ign: 0.016, irr: 0.25, int: 90, exh: 110, ext: 90, str: 140, muf: [12, 17, 23, 29], out: 6 },
     l6: { n: 6, ign: 0.024, irr: 0.08, int: 110, exh: 125, ext: 110, str: 165, muf: [13, 19, 26, 33], out: 8, pitch: 0.7, body: 2, lv: 0.6 }, // straight six (ville): soft and round, well under the music
@@ -1011,6 +1028,7 @@
     autoroute: { slap: 0.05, sl: 0.25, intoWall: 0.9, rv: 0.1, dur: 1.5, lp: 3600, spots: [[0.669, 0.703, 3.5], [0.898, 0.935, 4.5]] }, // facades both sides: a quick slap; a longer room in the cave and in the tram stop (the covered trench takes the tunnel reverb)
     mekong: { slap: 0.12, sl: 0.08, intoWall: 0.4, rv: 0.04, dur: 1.4, lp: 3000 }, // open water, houses and trees that answer softly
     lune: { slap: 0.012, sl: 0.03, intoWall: 0.15, rv: 0.01, dur: 0.5, lp: 1400 }, // no air: no echo at all outside, only the cabin; the hall and the tunnel take the tunnel reverb
+    whiteout: { slap: 0.19, sl: 0.08, intoWall: 0.3, rv: 0.04, dur: 2.2, lp: 2600, spots: [[0.158, 0.307, 4]] }, // the snow absorbs; only the walls of the gorge answer
     extravaganza: { slap: 0.04, sl: 0.16, intoWall: 0.7, rv: 0.07, dur: 1.5, lp: 3400, spots: [[0, 0.194, 0.4], [0.44, 0.523, 0.5], [0.523, 0.713, 1.7], [0.865, 0.877, 5]] }, // facades; the open estate and the bridge answer less, the streets between the towers more, the hall of the palace like a hall
     attempt: { slap: 0.04, sl: 0.1, intoWall: 0.5, rv: 0.05, dur: 1, lp: 3000 },
   };
@@ -1127,8 +1145,20 @@ registerProcessor('engine', Moteur);`;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.04); g.gain.setValueAtTime(0.05, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.2); o.start(t); o.stop(t + dur + 0.25); }
   }
   const HIT = 0.35, LAND = 0.7, NITRO = 0.45; // levels of the recordings, set against the engine and the music
+  const skier = () => (MOTOR[M.car.engine] || {}).ski;
+  // What skis say: a hiss of the edges that grows with speed and turns rough in a slide, nothing in the air, and on an edge to ride (M.edges, its last column) the voice of what it is made of. They fill the same voice as the tyres
+  const RINGS = [1180, 1870, 2740], ring = (t, vol, d) => osc('sine', RINGS[Math.random() * 3 | 0] * (0.98 + Math.random() * 0.04), t, 0.35, vol, d);
+  function skis(v, dt, t, c, j, k) {
+    const on = c.on && M.edges ? M.edges[c.on - 1][5] : '', wood = /log|box|roof/.test(on), steel = /pipe|rail/.test(on), stone = on === 'wall', snow = !c.air && !on, sv = Math.min(1, j.sp / 25), cut = snow ? clamp(Math.abs(c.vl) / 12, 0, 1) * sv : 0, deep = (c.ground || SEC).rollAmt > 0.5;
+    k(v.rollAmt.gain, snow ? 0.11 * j.r ** 1.2 : stone ? 0.13 * sv : 0, 0.06); k(v.rl.frequency, stone ? 1700 : 450 + 500 * j.r, 0.06);
+    k(v.limp.gain, snow ? 0.07 * j.r * sv + 0.06 * cut : steel || on === 'ice' ? 0.05 * sv : 0, 0.06); k(v.looseG.gain, snow ? (deep ? 0.12 : 0.045) * sv : 0, 0.08); k(v.mf.frequency, 700, 0.2);
+    k(v.spray.gain, 0.28 * cut, 0.08); k(v.cobble.gain, wood ? 0.3 * sv : 0, 0.04); k(v.po.frequency, 6 + j.sp * 0.8, 0.1); k(v.g.gain, 0, 0.05);
+    if (on && !v.rides) { if (steel || on === 'ice') for (let i = 0; i < 3; i++) ring(t + i * 0.012, 0.07, v.vp); else take('wood', t, HIT * 0.5, v.vp, 1.25); } v.rides = on; // the clack of getting on
+    if (steel && Math.random() < dt * 14) ring(t, 0.022 * sv, v.vp);
+  }
+  function gale(t, d, len) { const b = nz(t, len, NITRO * 1.2, d, 'bandpass', 480, 3, nbuf, len * 0.3); b && b.frequency.exponentialRampToValueAtTime(1700, t + len * 0.7); } // the nitro of a skier: a wind that whistles up
   function landing(l, t = AC.currentTime, d = V.impact) { // landing a jump: the tyres and suspension absorb it; beyond that, the body bottoms out
-    const v = Math.min(1, 0.25 + (l - 3) * 0.08); take('land', t, LAND * v, d); if (l > 8) take('wallSoft', t + 0.01, LAND * 0.5 * v, d, 0.85);
+    const v = Math.min(1, 0.25 + (l - 3) * 0.08); take('land', t, LAND * v, d); if (skier()) nz(t, 0.3, 0.25 * v, d, 'lowpass', 380); /* into snow */ else if (l > 8) take('wallSoft', t + 0.01, LAND * 0.5 * v, d, 0.85);
   }
   // setParam: the target of a setting, sent only if it moved (0.1%): 87% of the sends per frame repeated the previous one, and each send can wait for the audio thread (up to 2 ms)
   // every setTargetAtTime of a setting aimed at each frame goes through here, otherwise the value kept would no longer be the right one
@@ -1256,7 +1286,7 @@ registerProcessor('engine', Moteur);`;
   let snowBank = false; // the edge of the road is a snowdrift (givre): the car sinks into it, no sheet metal against concrete
   function snowHit(hit, t = AC.currentTime) { const v = Math.min(1, hit * 0.06); take('land', t, HIT * v, V.impact, 0.9); } // the car sinking into the drift: a muffled thump under the packed snow (breakFx)
   const hull = () => (MOTOR[M.car.engine] || {}).hull;
-  function impact(hit, t = AC.currentTime) { if (hull()) { const v = Math.min(1, 0.3 + hit * 0.045); take('wood', t, HIT * v, V.impact, 0.8); take('land', t, HIT * v, V.impact, 0.8); return; } // a wall: the car's own sheet metal, a knock when it is light, a crumple when it is hard (what the wall is made of: damage-walls.js, through breakFx). No glass here: a lamp or a window that breaks says so itself
+  function impact(hit, t = AC.currentTime) { if (skier()) return snowHit(hit, t); if (hull()) { const v = Math.min(1, 0.3 + hit * 0.045); take('wood', t, HIT * v, V.impact, 0.8); take('land', t, HIT * v, V.impact, 0.8); return; } // a wall: the car's own sheet metal, a knock when it is light, a crumple when it is hard (what the wall is made of: damage-walls.js, through breakFx). No glass here: a lamp or a window that breaks says so itself
     const v = Math.min(1, 0.2 + hit * 0.045), hard = clamp((hit - 5) / 10, 0, 1); take('wallSoft', t, HIT * v * Math.sqrt(1 - hard), V.impact); take('wallHard', t, HIT * v * Math.sqrt(hard), V.impact);
   }
   // What breaks: one sound per material of destruction.js (its `sound`): a recording (take: its name, level), or, for the others, two buffers written when the map loads. A break costs one source, whatever its sound is made of.
@@ -1280,14 +1310,14 @@ registerProcessor('engine', Moteur);`;
     if (R.take) { s = take(R.take, t, BREAK * R.level * v, pan, rate); if (!s) return; s.out = pan; } else { s = AC.createBufferSource(); s.buffer = BREAKS[m][Math.random() * 2 | 0]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); s.connect(gain(BREAK * v, pan)); s.out = pan; s.start(t); }
     pan.pan.value = side * 0.8; pan.connect(V.impact); RINGING.push(t + s.buffer.duration / s.playbackRate.value);
   }
-  function contact(bump, t = AC.currentTime) { if (hull()) return void take('wood', t, HIT * (0.2 + 0.5 * Math.min(1, bump / 10)), V.impact, 1.1); // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
+  function contact(bump, t = AC.currentTime) { if (hull() || skier()) return void take('wood', t, HIT * (0.2 + 0.5 * Math.min(1, bump / 10)), V.impact, 1.1); // car against car: two hollow bodies knocking together, lower and rounder than a wall; a light tap is just a 'tok' of the bumper
     const k = Math.min(1, bump / 10); take('bump', t, HIT * (0.2 + 0.5 * k), V.impact, 1.1 - 0.2 * k); if (k > 0.6) take('wallHard', t, HIT * 0.5 * k, V.impact, 1.05);
   }
   function boostFx(t = AC.currentTime, d = V.impact) { // nitro start: the gas bursts out
-    if (M.car.engine === 'hooves') return whipFx(t); if (M.car.engine === 'steam') whistle(t, d, 0.35, 0.07, 587); take('ignite', t, NITRO, d);
+    if (M.car.engine === 'hooves') return whipFx(t); if (skier()) return gale(t, d, 1.1); if (M.car.engine === 'steam') whistle(t, d, 0.35, 0.07, 587); take('ignite', t, NITRO, d);
   }
   function megaFx(t = AC.currentTime, d = V.impact) { // mega boost: a sonic boom, in place of the burst of gas
-    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else take('sonic', t, NITRO * 1.1, d); if (M.car.engine === 'steam') whistle(t, d, 1.1, 0.09, 440);
+    if (M.car.engine === 'hooves') { whipFx(t); whipFx(t + 0.16); } else if (skier()) { gale(t, d, 1.9); gale(t + 0.12, d, 1.3); osc('sine', 60, t, 0.5, 0.5, d); } else take('sonic', t, NITRO * 1.1, d); if (M.car.engine === 'steam') whistle(t, d, 1.1, 0.09, 440);
   }
   const megaReady = (t = AC.currentTime) => [659, 880, 1319].forEach((f, i) => osc('triangle', f, t + i * 0.07, 0.16, 0.12, V.impact)); // the mega boost is charged: three rising notes
   const pop = (t, d, v) => { nz(t, 0.03, v, d, 'lowpass', 700 + Math.random() * 900); osc('sine', 60 + Math.random() * 30, t, 0.05, v * 0.3, d); }; // a bang in the exhaust
@@ -1322,8 +1352,8 @@ registerProcessor('engine', Moteur);`;
       if (!push && v.push) { v.nitEnd = t; if (racing && !c.air && !P.hoof && t - v.nitOn > 0.2) take('flameOut', t, NITRO, v.blow); }
       v.push = push;
       if ((j.up || j.down) && !P.hoof && !P.hull) (c.manual ? lever : clack)(j.down, t, v.motorFam, spent); // manual gearbox: the lever; automatic: the transmission
-      if (P.chuff && racing && j.sp > 0.8) chuffs(v, dt, t, j.sp, load, (0.24 + 0.2 * load) * (CARD.chuff ?? 1), v.motorFam); else if (P.hoof && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.42 + 0.2 * load, v.motorFam); }
-      if (P.hoof && !P.chuff) { const gone = racing && !v.off, hurt = racing && (j.hit > 8 || j.bump > 6); v.off = racing; v.voice = (v.voice ?? 1.5) - dt; // the horses' voices: they paw and snort on the grid, whinny when let go and when hurt, then now and then
+      if (P.chuff && racing && j.sp > 0.8) chuffs(v, dt, t, j.sp, load, (0.24 + 0.2 * load) * (CARD.chuff ?? 1), v.motorFam); else if (P.hoof && !P.ski && racing && !c.air && j.sp > 0.8) { const G = c.ground || SEC; hooves(v, dt, t, Math.min(3, j.gear || 0), rpm, clamp(G.rollAmt / 0.35, 0, 1), 0.42 + 0.2 * load, v.motorFam); }
+      if (P.hoof && !P.chuff && !P.ski) { const gone = racing && !v.off, hurt = racing && (j.hit > 8 || j.bump > 6); v.off = racing; v.voice = (v.voice ?? 1.5) - dt; // the horses' voices: they paw and snort on the grid, whinny when let go and when hurt, then now and then
         if (gone || hurt && v.voice < 12) { whinny(t + 0.05, v.motorFam, 0.9); v.voice = 14 + Math.random() * 12; } else if (v.voice < 0) { if (racing && Math.random() < 0.6) whinny(t, v.motorFam, 0.7); else snort(t, v.motorFam); v.voice = racing ? 9 + Math.random() * 12 : 1.2 + Math.random() * 1.6; } }
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; v.body.gain.value = P.body || 0; } k(v.node.parameters.get('rpm'), tuned(P, rpm, topGear(j)) * CARD.red, 0.02); k(v.node.parameters.get('load'), load, 0.03); k(v.node.parameters.get('dmg'), j.dmgP || 0, 0.2); } // the pitch follows the rpm shown, brought down by heard() and tuned()
       k(v.eng.gain, 0.5 + 0.5 * load, 0.05);
@@ -1334,7 +1364,7 @@ registerProcessor('engine', Moteur);`;
       if (v.gas && !j.gas && racing && !P.hoof) { if (rpm > 0.55 && j.spool > 0.5 && !spent) backfire(j.spool, t, v.motorFam); if (tb > 0.4 && !spent) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
       if (j.gas || !racing || P.hoof) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second
       v.gas = j.gas;
-      if (racing && j.dmgP > 0.3 && j.sp > 3 && Math.random() < dt * (3 + 12 * j.r) * (j.dmgP - 0.3)) nz(t + Math.random() * 0.02, 0.012, 0.03 * j.dmgP, v.motorFam, 'bandpass', 2500 + Math.random() * 2500, 6, mbuf, 0.001); // rattle: a loose part knocking
+      if (racing && !P.ski && j.dmgP > 0.3 && j.sp > 3 && Math.random() < dt * (3 + 12 * j.r) * (j.dmgP - 0.3)) nz(t + Math.random() * 0.02, 0.012, 0.03 * j.dmgP, v.motorFam, 'bandpass', 2500 + Math.random() * 2500, 6, mbuf, 0.001); // rattle: a loose part knocking
       // rolling: depending on the ground under the car (c.ground, see SURF in sim.js), cut in the air
       const Q = c.ground || SEC, air = c.air ? 0 : 1, loose = clamp((Q.gripCoef - 0.35) / 0.25, 0, 1) * clamp(Q.rollAmt / 0.2, 0, 1), snowAmt = clamp(Q.corner / 0.3, 0, 1) * loose, ice = clamp((Q.corner - 0.3) / 0.3, 0, 1), pv = clamp(Q.rollAmt / 0.15, 0, 1) * (1 - loose), we = clamp(Q.aq / 0.1, 0, 1), sv = Math.min(1, j.sp / 25);
       k(v.rollAmt.gain, air * RL * j.r ** 1.3 * (1 - 0.7 * loose) * (1 - 0.5 * ice), 0.1); k(v.rl.frequency, 600 + 500 * j.r, 0.1); // the rolling peak rises with speed, toward 1.1 kHz
@@ -1344,6 +1374,7 @@ registerProcessor('engine', Moteur);`;
       const slip = Math.abs(c.vl), a = air * (j.sp > 8 ? clamp((slip - 4) / 14, 0, 1) : 0), dur = (1 - loose) * (1 - 0.6 * ice);
       k(v.g.gain, GL * a * dur, a > (v.sk || 0) ? 0.1 : 0.05); v.sk = a; if (v.skid.s) k(v.skid.s.playbackRate, 0.92 + 0.16 * a, 0.1); // they let go quickly: nothing marks the end of a slide but the grip coming back
       k(v.spray.gain, loose * (0.5 * a + 0.25 * clamp(slip / 12, 0, 1) * j.r), 0.1);
+      if (P.ski) skis(v, dt, t, c, j, k);
       if (P.hull) { const wash = air * (0.35 * j.r + clamp(slip / 14, 0, 1) * sv); // the water: a rush along the hull, louder when the boat slides, and slaps under the bow
         k(v.rollAmt.gain, air * 0.06 * j.r ** 1.2, 0.1); k(v.rl.frequency, 350 + 450 * j.r, 0.1); k(v.looseG.gain, 0, 0.1); k(v.cobble.gain, 0, 0.1); k(v.limp.gain, 0.09 * wash, 0.12); k(v.g.gain, 0, 0.05); k(v.spray.gain, 0, 0.05);
         if (racing && air && j.sp > 8 && Math.random() < dt * (2 + 5 * j.r)) nz(t + Math.random() * 0.03, 0.1, 0.16 * j.r * (0.5 + Math.random()), v.vp, 'lowpass', 220 + 200 * Math.random(), 1); }
@@ -1351,10 +1382,10 @@ registerProcessor('engine', Moteur);`;
       hit = Math.max(hit, j.hit || 0); bump = Math.max(bump, j.bump || 0); rub = rub || !!c.rub;
     }
     const w = still ? 0 : clamp((r - 0.2) / 0.8, 0, 1) * (1 - tun) * (TH.vacuum ? 0 : 1); // th.vacuum (lune): no air, no wind roar
-    const ru = e.ru || 0; k(windL.gain, 0.05 * w * w * (1 + ru), 0.2); k(windG.gain, 0.035 * w ** 3 * (1 + 2 * ru), 0.2); k(windF.frequency, 500 + 1300 * r + 600 * ru, 0.3); // wind: rises with speed, cut in a tunnel; r is full long before the peak of a fast map, the speed effect (e.ru) carries it on
+    const ru = e.ru || 0, bare = skier() ? 2 + (car.air ? 3 : 0) + (car.boost > 0 ? 2 : 0) : 1; /* no body around a skier: the wind at his ears, alone in the air */ k(windL.gain, 0.05 * w * w * (1 + ru) * bare, 0.2); k(windG.gain, 0.035 * w ** 3 * (1 + 2 * ru) * bare, 0.2); k(windF.frequency, 500 + 1300 * r + 600 * ru, 0.3); // wind: rises with speed, cut in a tunnel; r is full long before the peak of a fast map, the speed effect (e.ru) carries it on
     rainFrame(state === 'title' ? 0 : (e.rainFx != null ? e.rainFx : T.rainFx ? T.rainFx[car.idx] : 0) * (1 - tun), r, still ? 0 : car.aq || 0, k);
     rubT = still ? 0 : rubT - dt; if (bump > 0.3) rubT = 0.35; // two cars touching: a small impact, then they scrape for a moment
-    k(scrapeF.frequency, hull() ? 900 : snowBank && !(rubT > 0) ? 600 : 20000, 0.05); // wood on wood is dull; along a snowdrift: a muffled hiss, not metal
+    k(scrapeF.frequency, hull() ? 900 : (snowBank || skier()) && !(rubT > 0) ? 600 : 20000, 0.05); // wood on wood is dull; along a snowdrift: a muffled hiss, not metal
     k(scrapeG.gain, rub || rubT > 0 ? 0.1 + 0.2 * r : 0, 0.05);
     if ((hit > 3 || bump > 0.3) && t - lastHit > 0.15) { lastHit = t; if (hit > 3) { if (snowBank) { breakFx('snow', hit * 2, 0, 0, t); snowHit(hit, t); } else impact(hit, t); } else contact(bump, t); // a wall: the impact; another car: its own contact
       if (racing && t - lastMus > 4 && e.hit > 6) { lastMus = t; dip = 1; } } // the music barely reacts: a 1 dB dip, on a wall impact only, at most every 4 s. Pitch, tempo, notes and timbre never change
@@ -1410,12 +1441,12 @@ registerProcessor('engine', Moteur);`;
       if (!o || still) { k(v.g.gain, 0, 0.15); k(v.wh.gain, 0, 0.15); sleep(v, 1); continue; }
       const P = o.lorry ? TRUCK : MOTOR[CARD.engine] || MOTOR.l6, d = Math.max(3, o.dist), dop = clamp(343 / (343 - clamp(o.vr, -150, 150)), 0.7, 1.5), a = 1 - Math.exp(-dt / 0.12);
       v.dop = v.dop ? v.dop + (dop - v.dop) * a : dop; v.oc = (v.oc || 0) + ((o.occ || 0) * (0.4 + 0.6 * (ACOUSTICS[M.id] || ACOUSTICS.attempt).intoWall) - (v.oc || 0)) * (1 - Math.exp(-dt / 0.25)); // Doppler and occlusion smoothed (the closing speed jumps from one frame to the next); on open ground, nothing really masks
-      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (hoof && racing && d < 60 && P.chuff) chuffs(v, dt, t, o.sp || 30, 0.6, 0.6 * (CARD.chuff ?? 1), v.lp); else if (hoof && racing && d < 60) { if (o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 9, v.lp); if (d < 30 && (v.voice = (v.voice ?? 6) - dt) < 0) { whinny(t, v.lp, 10); v.voice = 12 + Math.random() * 16; } } // 9: these voices are turned down with the distance, like an engine
+      const hoof = P.hoof && !o.lorry; k(v.eng.gain, hoof ? 0 : 1, 0.05); if (hoof && racing && d < 60 && P.chuff) chuffs(v, dt, t, o.sp || 30, 0.6, 0.6 * (CARD.chuff ?? 1), v.lp); else if (hoof && !P.ski && racing && d < 60) { if (o.rpm > CARD.idle * 1.05) hooves(v, dt, t, clamp(Math.floor((o.sp || 30) / 14), 0, 3), 0.5, clamp(((car && car.ground || SEC).rollAmt) / 0.35, 0, 1), 9, v.lp); if (d < 30 && (v.voice = (v.voice ?? 6) - dt) < 0) { whinny(t, v.lp, 10); v.voice = 12 + Math.random() * 16; } } // 9: these voices are turned down with the distance, like an engine
       sleep(v, hoof || (o.lorry ? 0.2 : 0.18) / d < 1.2e-3); // beyond 150 to 200 m, -64 dB under the music: the physical engine stops computing
       if (v.node) { if (v.typ !== P) { v.node.port.postMessage(P); v.typ = P; } k(v.node.parameters.get('rpm'), (o.lorry ? o.rpm : tuned(P, o.rpm / CARD.red) * CARD.red) * v.dop, 0.04); k(v.node.parameters.get('load'), o.lorry ? 0.6 : 0.85, 0.1); }
       k(v.g.gain, (o.lorry ? 0.2 : 0.18) / d * (1 - 0.55 * v.oc), 0.05); k(v.lp.frequency, 9000 / (1 + d / 25) * (1 - 0.88 * v.oc), 0.1);
       if (v.pan.positionX) { k(v.pan.positionX, o.lat, 0.05); k(v.pan.positionZ, -o.fwd, 0.05); } else v.pan.setPosition(o.lat, 0, -o.fwd);
-      k(v.wh.gain, 0.12 * clamp(o.vrel / 30, 0, 1) * clamp(1 - d / 14, 0, 1) ** 2 * (1 - v.oc), 0.04);
+      k(v.wh.gain, (0.12 * clamp(o.vrel / 30, 0, 1) * clamp(1 - d / 14, 0, 1) ** 2 + (P.ski && racing ? 0.07 * clamp(1 - d / 32, 0, 1) ** 2 : 0)) * (1 - v.oc), 0.04); // a rival on skis: the hiss of his edges, all there is to hear of him
       if (o.lorry && racing) { if (v.pf > 0 && o.fwd <= 0 && Math.abs(o.lat) < 8 && t - (AU.kt || 0) > 4) { AU.kt = t; klaxon(t + 0.12, gain(clamp(10 / d, 0.4, 1), v.pan)); } v.pf = o.fwd; } else v.pf = 0; } // we just overtook a truck: it honks
   }
 

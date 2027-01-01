@@ -32,7 +32,7 @@
 (function (G) {
   const _ = null;
   // car: up / down = shift points of the automatic gearbox; trac = maximum acceleration the tyres put down on the ground (m/s²);
-  // rwd = rear-wheel drive (0: 4WD), a note only: nothing reads it; sound = engine pitch; engine = architecture (l4 l5 l6 l6b v8 v10 rot, timbre: MOTOR in audio.js), turbo = whistle and valve; look = silhouette (type: the model of shapes-cars.js, gtr by default);
+  // rwd = rear-wheel drive (0: 4WD), a note only: nothing reads it; sound = engine pitch; engine = architecture (l4 l5 l6 l6b v8 v10 rot, timbre: MOTOR in audio.js; skis: none), turbo = whistle and valve; look = silhouette (type: the model of shapes-cars.js, gtr by default);
   // grip = the car's grip (default 1, see KT0 in sim.js): multiplies what it can take in corners and the speed at which it gets back on line;
   // lock = more steering lock (default 1, sim.js): tighter at low speed, unchanged flat out
   const car = (o) => Object.assign({ up: o.red * 0.94, down: o.red * 0.775, eff: 0.88, trac: 8.5, rwd: 1, sound: 1 }, o);
@@ -1503,14 +1503,14 @@
         segs: [[0, 'S01 LARCH FOREST'], [1030, 'S02 ICE GORGE'], [2000, 'S03 WHITE CIRQUE'], [3270, 'S04 FREESTYLE PARK'], [4700, 'S05 VALBRUNE'], [5640, 'S06 STADIUM']],
         pts: WHITEOUT.pts, len: WHITEOUT.len, bends: WHITEOUT.bends, pipe: WHITEOUT.pipe, edges: WHITEOUT.edges, shapes: WHITEOUT.shapes, obst: WHITEOUT.solid, jumps: [], grav: 15, loft: [1, 1], softLand: 1, fallCam: 1, slides: WHITEOUT.slides, kicks: WHITEOUT.kicks, trough: WHITEOUT.trough, climb: [1, 5], lip: 1, surf: { backdrop: 'snowSurf' }, shoulder: [4, 'snowDeep'],
         // a skier, as the engine sees a car: one gear, a small push, and the slope does the rest
-        car: car({ label: 'DOUBLE SPATULE', ratios: [1], final: 6, wheel: 0.33, mass: 600, idle: 300, red: 10500, up: 99999, down: 10, cd: 0.4, area: 2.67, tq: [200, 200, 200, 200, 180, 93, 53, 33, 27], trac: 9, rwd: 0, grip: 0.95, lock: 1.1, hull: [0.6, 0.5], sound: 0.05, engine: 'l4', look: { type: 'skier', team: 'skierWhiteout', col: 0xff6a1c } }),
+        car: car({ label: 'DOUBLE SPATULE', ratios: [1], final: 6, wheel: 0.33, mass: 600, idle: 300, red: 10500, up: 99999, down: 10, cd: 0.4, area: 2.67, tq: [200, 200, 200, 200, 180, 93, 53, 33, 27], trac: 9, rwd: 0, grip: 0.95, lock: 1.1, hull: [0.6, 0.5], engine: 'skis', look: { type: 'skier', team: 'skierWhiteout', col: 0xff6a1c } }),
         radio: [RADIO.ville[1], RADIO.piliers[1], RADIO.givre[2]], /* shortcut: borrowed stations, until the map has its own */ rivals: ['NILS', 'SÉRAINA', 'TIMÉO'], rivalInks: ['#a4dc28', '#3cb4f0', '#d8243c'],
         notices: [[15, 120, 'LA VALLÉE DES PINS'], [330, 392, 'VISE LE TREMPLIN VERT'], [1190, 1300, 'LA GORGE DE GLACE'], [2030, 2170, 'LE CIRQUE BLANC'], [3280, 3400, 'LE SNOWPARK'], [4850, 4940, 'LE VILLAGE'], [5670, 5790, 'LE STADE']],
         th: { small: [], scenery: 'whiteout', ghost: 'ghostWhiteout', bevel: 1, gloss: 0.05, fog: 0xc6d5e6, fogD: [350, 5200], isFar: 9500, sky: [[0, '#3f70ae'], [0.28, '#5f94c8'], [0.42, '#a8c4dc'], [0.47, '#f3cfa6'], [0.495, '#ffd7a0'], [0.5, '#c6d5e6'], [1, '#c6d5e6']], stars: 0,
           orb: { dir: [-0.72, 0.33, 0.61], col: '#fff0c8', shadows: '#ffe0a0', imgSize: 130 }, hemi: [0x9cc0ec, 0xdce6f4, 0.8], sun: [0xffdcae, 0.85], headlights: 0, bloom: 0.03,
           after: { from: 4300, to: 5200, sky: [[0, '#1d3060'], [0.25, '#3a4b80'], [0.38, '#7a6c9c'], [0.45, '#c98ca6'], [0.495, '#f0ac86'], [0.5, '#8796bd'], [1, '#8796bd']], fog: 0x8796bd, fogD: [250, 4200], hemi: [0x7088c4, 0x8c86a8, 0.72], sun: [0xff9c78, 0.2] }, scan: 0.05, dust: [0.94, 0.96, 1],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#a9bfd8', '#b8cce2', '#c8d8ea', '#c8d8ea', '#a9bfd8', '#a9bfd8', false], intoWall: ['#e6eef6', '#f4f8ff', '#c4d0e4', '#a9bfd8'], startLine: [0xff632c, 0x264563, '#f4f1ea', 'startLineWhiteout'],
-          hud: { y: '#ffffff', c: '#88c3e5', r: '#ff632c', backdrop: 'rgba(24,33,43,.9)', edge: { top: 'snow', frame: '#88c3e5', round: 1 }, gauge: 'aurora', split: 0, jp: null, over: [null, 'VALBRUNE · 1912 M'], heading: ['WHITE', 'OUT'] } } },
+          hud: { y: '#ffffff', c: '#88c3e5', r: '#ff632c', backdrop: 'rgba(24,33,43,.9)', edge: { top: 'net', frame: '#88c3e5' }, gauge: 'skis', mark: 'mountain', split: 0, jp: null, over: [null, 'VALBRUNE · 1912 M'], heading: ['WHITE', 'OUT'] } } },
       { id: 'speedland', label: 'SPEEDLAND 1975', W: 12, laps: 2, camH: 4.2, prow: 0.35, dial: [112, 205], grip: 21, sc: 1, tun: null, hotList: [6268, 7168].map(SPEEDLAND.point), sect: [2460, 5162].map(SPEEDLAND.point), amb: [], lookAhead: 1, pull: 0.85, softLand: 1,
         segs: [[0, 'S01 LAUNCH BOULEVARD'], [1050, 'S02 THE BOWL'], [2460, 'S03 SPIRAL TOWER'], [3900, 'S04 BIG DARE'], [5162, 'S05 SKYWAY'], [6268, 'S06 VICTORY'], [7188, 'S01 LAUNCH BOULEVARD']],
         pts: SPEEDLAND.pts, real: SPEEDLAND.real, stunts: SPEEDLAND.stunts, belts: SPEEDLAND.belts, strips: SPEEDLAND.strips, launchers: SPEEDLAND.launchers, jumps: [SPEEDLAND.jump],

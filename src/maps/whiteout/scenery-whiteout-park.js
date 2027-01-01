@@ -14,13 +14,14 @@
 
   // ---------- the half-pipe: who watches from its deck ----------
   for (const sd of BOTH) {
+    along(P0 + 36, P1, 92, [sd], 4.4, q => [4.4, 5.4, 3.5, 4.4, 5.4, 4.4, 5.4, 6.6].some((o, j) => { const p = edgeAt(q.i + j * 2, sd, o); return prop('snowGun', [], p.x, p.z, 1.2, q.in + PI / 2, { s: 0.85 }); })); // five on each side, loaded with paper: scenery-whiteout-events.js
     along(P0 - 4, P1 + 6, 5.6, [sd], k => 2.1 + hash(k, sd) * 0.7, q => { const t = hash(q.k, sd, 41); // people on benches, with what they came with
       if (t < 0.5) { if (prop('bench', [], q.x, q.z, 0.95, q.in)) for (const u of t < 0.34 ? [-0.5, 0.45] : [0]) put('seated', [(q.k * 5 + (u > 0 ? 7 : 0)) % 12, t < 0.2 ? 'cheer' : 'mug'], q.x + cos(q.in) * u, surface(q.x, q.z) + 0.03, q.z - sin(q.in) * u, q.in - PI / 2); }
       else if (t < 0.6) prop('skisPlanted', [q.k % 3], q.x, q.z, 0.7, q.in); else if (t < 0.68) prop('sledge', [], q.x, q.z, 0.8, q.in); else if (t < 0.74) prop('photographer', [1], q.x, q.z, 0.7, q.in - PI / 2); else if (t < 0.8) prop('cases', [], q.x, q.z, 1.1, q.in); else if (t < 0.86) prop('child', [q.k % 4, 'cheer'], q.x, q.z, 0.4, q.in - PI / 2); else prop('snowHeap', [], q.x, q.z, 1.2, q.way, { s: [1.1, 0.55, 0.8] }); });
     along(P0, P1, 2.9, [sd], k => 3.9 + hash(k, sd, 42) * 1.7, q => { if (hash(q.k, sd, 43) < 0.78) folk(q.x, q.z, q.in, 0.22); }); // and those who stand behind them
     along(P0 + 8, P1, 23, [sd], 1.25, q => prop('whipFlag', [2], q.x, q.z, 0.2, q.way, { gap: 0.3, s: 1.05 }));
     along(P0 + 30, P1, 96, [sd], 4.4, q => { if (prop('tvCamera', [], q.x, q.z, 1, q.in - PI / 2)) folk(q.x + cos(q.way) * 1.5, q.z - sin(q.way) * 1.5, q.in, 0); });
-    along(P0 + 62, P1, 118, [sd], 4.6, q => prop('snowGun', [], q.x, q.z, 1.6, q.way, { s: 0.9 })); along(P0 + 14, P1, 84, [sd], 3.2, q => prop('shaper', [q.k % 3], q.x, q.z, 0.8, q.in));
+    along(P0 + 14, P1, 84, [sd], 3.2, q => prop('shaper', [q.k % 3], q.x, q.z, 0.8, q.in));
   }
   seats('S04_STAND', 6, [1.3, 1.2, 4.1, 1.6], 6, 0.97); { const q = STANDS.S04_STAND; for (const e of BOTH) { const [x, z] = beside('S04_STAND', e * (q.l / 2 + 4), 3); yard(x, z, 8, TROD); for (let k = 0; k < 6; k++) folk(x + rnd() * 9 - 4.5, z + rnd() * 9 - 4.5, q.ry + rnd() - 0.5, 0.5); } }
   round('S04_JUDGES', 9, 0); by('S04_JUDGES', 3, 6, 'patroller', [], 0.6, -PI / 2); by('S04_JUDGES', -4, 6.5, 'cases', [], 1.2); power('S04_JUDGES', 7.5, -3, 4, -2);

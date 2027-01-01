@@ -33,5 +33,5 @@
   for (const m of [6262, 6300, 6340, 6380, 6418]) for (const sd of BOTH) { const a = edgeAt(at(m - 14), sd, 2.4), b = edgeAt(at(m + 14), sd, 2.4), up = q => [q.x, surface(q.x, q.z) + 5.4, q.z]; for (const q of [a, b]) prop('flagMast', [0], q.x, q.z, 0.25, q.way, { gap: 0.3, s: [1, 0.68, 1] }); garland(up(a), up(b), { lamp: 1, flags: [0xff632c, 0xf4f1ea], sag: 1 }); }
 
   // ---------- the quay ----------
-  for (const [x, z, a] of [[120, 5318, 0.15], [268, 5330, -0.1], [-150, 5335, 0.3]]) if (lake(x, z) > 12) put('bargePlace', [], x, P.LAKE, z, a); // the barges of the fireworks
+  for (const [x, z, a] of [[120, 5318, 0.15], [268, 5330, -0.1], [-150, 5335, 0.3]]) if (lake(x, z) > 12) { put('bargePlace', [], x, P.LAKE, z, a); (c.BARGES = c.BARGES || []).push([x, P.LAKE, z]); } // the barges of the fireworks
 });

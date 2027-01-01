@@ -8,7 +8,7 @@ const node = kind => new Proxy({ kind }, { get: (o, k) => { if (k in o) return o
 const AC = new Proxy({ currentTime: 1, sampleRate: 8000, state: 'running', destination: node('out'), createBuffer: (c, n, sr) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { duration: n / sr, length: n, getChannelData: i => d[i], copyToChannel() { } }; }, resume: () => Promise.resolve(), decodeAudioData: b => Promise.resolve({ duration: 1, is: Buffer.from(b).toString() }) },
   { get: (o, k) => k in o ? o[k] : typeof k === 'string' && k.startsWith('create') ? () => node(k) : undefined, set: (o, k, v) => { o[k] = v; return true; } });
 global.INS = {}; require('../src/audio/audio.js');
-const map = id => MAPS.find(m => m.id === id), S = Array.from({ length: 100 }, (_, i) => ({ x: i * 4, y: 0, z: 0, k: 0, tx: 1, tz: 0, w: 8 }));
+const map = id => [...MAPS, ...DRAFTS].find(m => m.id === id), S = Array.from({ length: 100 }, (_, i) => ({ x: i * 4, y: 0, z: 0, k: 0, tx: 1, tz: 0, w: 8 }));
 const frame = (x, state = 'race') => { AC.currentTime += 0.05; SOUND.frame(0.05, { state, car: { x, y: 0, z: 0, th: 0, idx: 5, dist: 5, vx: 0, vz: 0, vl: 0 }, T: { n: 100, S, h0: 50, h1: 70 }, hot: 0, tun: 0, amb: 0, r: 0, sp: 0, hit: 0, bump: 0, rpm: 0.3, load: 0, gas: 0, lapRun: 0, lapCount: 3, intoWall: 0, otherCars: [] }); };
 
 // a start never brings back the station just heard, and every station comes up
@@ -38,6 +38,9 @@ const wall = id => { SOUND.mapDef(map(id)); frame(0); return plays(() => SOUND.f
   assert.strictEqual(plays(() => { e.car.boost = e.car.punch = 1; SOUND.frame(0.05, e); }), 'sonic'); e.car.punch = 0; plays(end);
   const two = [0, 0].map(() => ({ ...E({ sp: 40 }) })); plays(() => SOUND.frame(0.05, { ...e, cars: two })); assert.strictEqual(plays(() => { two[1].car.boost = 1; SOUND.frame(0.05, { ...e, cars: two }); }), 'ignite', 'split screen: the nitro of the second player is heard'); SOUND.frame(0.05, e);
   e.car.mega = 1; started = 0; SOUND.frame(0.05, e); const ready = started; started = 0; SOUND.frame(0.05, e); assert(ready >= started + 3, 'the mega boost says once that it is charged: ' + [ready, started]); }
+// a skier (whiteout) has nothing of a car: snow takes him with a thump, his nitro and the end of it play none of the gas, and he clacks once as he gets on a trunk
+{ assert.strictEqual(wall('whiteout'), 'land'); const e = E({ sp: 40, r: 1 }), go = n => { for (let k = 0; k < n; k++) { AC.currentTime += 0.05; SOUND.frame(0.05, e); } }; assert.strictEqual(plays(() => { e.car.boost = 1; e.car.vl = 15; e.gas = 1; go(9); e.car.boost = 0; e.gas = 0; go(9); }), '');
+  assert.strictEqual(plays(() => { e.car.on = 1; go(5); }), 'wood'); assert.strictEqual(plays(() => go(5)), ''); e.car.on = 0; go(1); SOUND.mapDef(map('canal')); frame(0); }
 // the crowd rises when the followed car overtakes, not when it is overtaken, and only within range
 { SOUND.spots('canal'); SOUND.spots('canal', [{ p: { x: 0, y: 0, z: 0 }, sound: 'crowd', r: 100, vol: 1 }]); const c = { x: 0, y: 0, z: 0, th: 0, idx: 5, dist: 5, vl: 0, pos: 3 }, go = (pos, x = 0, n = 20) => plays(() => { for (let k = 0; k < n; k++) { AC.currentTime += 0.05; c.pos = pos; c.x = x; SOUND.frame(0.05, E({ car: c })); } });
   go(3); go(3); assert.strictEqual(go(4), ''); assert.strictEqual(go(3), 'roar'); assert.strictEqual(go(2, 0, 4), '', 'a place held for a moment is no overtake'); go(3); assert.strictEqual(plays(() => SOUND.arrival(3)), 'roar', 'nobody cheers the finish'); go(3, 500, 60); assert.strictEqual(go(2, 500), ''); }

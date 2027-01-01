@@ -2,6 +2,7 @@
 // A map picks pieces by name in th.hud (maps.js): the edge says the place, the rev counter says the car or the place's one idea; how to choose is in docs/ART-STYLE.md.
 //   edge { top, bottom: FRIEZES; ends: colour of the knobs of a rod; bolt, frame: colours; scan; round }   the panel stays inside its rectangle, the texts keep their rows
 //   gauge: a name of BARS (columns lit one by one) or of DIALS (rays lit by sector, rings lit from the centre out, or a needle)
+//   mark: a name of MARKS, for a vehicle with one gear and no engine: this drawing stands in place of the gear, and no engine speed is written
 // Every fixed drawing is painted once in a canvas; a frame costs a few copies, and what moves: needle, water, signal. HU: th.hud · calm: reduced motion · all sizes in HUD units (270 lines).
 (function (G) {
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PALE = '#e8e8e4', PI = Math.PI;
@@ -26,6 +27,7 @@
     fret: [['ssssssssssss', 'sddddsssddds', 'sdssdsssdsds', 'sdsdddddddss'], { s: '#8a8468', d: '#4a4a38' }],
     stripes: [['y', 'o', 'b'], { y: '#e8b030', o: '#e8702a', b: '#a03a1e' }],
     deco: [['       ii       ', ' g   iiggii   g ', 'gggggggdggggdggg', 'dddddddddddddddd'], { i: '#f4e6ca', g: '#d4af57', d: '#7a5c24' }], // stepped fans
+    net: [['Looooooooooo', 'L.o.o.o.o.o.', 'Lo.o.o.o.o.o', 'L.o.o.o.o.o.'], { L: '#b9e83f', o: '#ff632c' }], // a safety net and its poles
   };
   function edge(g, E, w, h) {
     const F = E.frame; if (E.scan) for (let j = 1; j < h; j += 2) R(g, E.scan, 0, j, w, 1);
@@ -133,6 +135,10 @@
     rainbow: { ...HALF, paint: (g, d) => { stripes(g, d, ['#5e4426', '#5a3a26', '#4e2c22'], '#74302c'); rows(g, VACUUM, { d: '#983a58', h: '#e08aa0', w: '#f3e9d1', o: '#f08a24', s: '#b85a18', k: '#22140e' }, d.x - 16, d.y - VACUUM.length + 2, 33); },
       lit: (g, d, k) => stripes(g, d, ['#ffd23c', '#ffa02c', '#f47820'], k.r), over: (g, d, v, k) => { for (let q = 24; q < 46; q++) put(g, d, v.f, q, '#fff8e4', 3); for (const x of [-12, 9]) R(g, v.f > RED ? k.r : '#fff0a8', d.x + x, d.y - 6, 4, 3); } },
   };
+  // a pair of skis seen from above, tips up: they fill from the tail to the shovel, and the marks on both sides with them
+  DIALS.skis = { rings: 24, paint: (g, d, k, n) => { const to = n === d.rings ? 1 : n / (d.rings - 1) * RED, ink = (f, off) => f < to ? f > RED ? k.r : f > 0.56 ? '#b9e83f' : k.c : f > RED ? '#74302c' : off;
+    for (let y = 1; y < H; y++) { const f = (H - 1 - y) / (H - 2), w = f > 0.84 ? Math.round(7 * Math.sqrt((1 - f) / 0.16)) : Math.round(5 + 9 * (f - 0.42) ** 2), c = ink(f, '#2b4058'); for (const x of [50, 76]) { R(g, c, x - w, y, w * 2 + 1, 1); R(g, 'rgba(255,255,255,.4)', x - w, y, 1, 1); R(g, 'rgba(0,0,0,.4)', x + w, y, 1, 1); if (f > 0.3 && f < 0.5) R(g, '#18212b', x - 3, y, 7, 1); else if (f < 0.84) R(g, 'rgba(0,0,0,.22)', x, y, 1, 1); } // the binding, the groove
+      if (y % 4 === 1) for (const s of [-1, 1]) { const l = 6 + Math.round(24 * f); R(g, ink(f, '#223246'), s < 0 ? 36 - l : 91, y, l, 2); } } } };
   const PIT = ['#d07a24', '#d88428', '#e0902e', '#e89c36', '#f0a840', '#f6b64e', '#fcc660', '#ffd878'], DEVIL = ['.k..........k.', 'kk..........kk', 'kkk.kkkkkk.kkk', '.kkkkkkkkkkkk.', '..kkeekkeekk..', '..kkkekkekkk..', '...kkkkkkkk...', '....kkkkkk....'];
   // 13 feathers round the pivot: [vane, eye near the tip, quill] by feather, and those of the red zone
   const crest = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, i = Math.min(12, Math.floor(a / PI * 13)), l = Math.abs(q * Math.sin(a - (i + 0.5) * PI / 13)), t = (q - 20) / (i % 2 ? 22 : 26);
@@ -156,6 +162,7 @@
     bend: ['.......#.....', '.......##....', '..########...', '.##########..', '.#########...', '.###...##....', '.###...#.....', '.###.........', '.###.........', '.###.........', '.###.........', '.###.........'],
     hairpin: ['..#######....', '.#########...', '.##########..', '.###....###..', '.###....###..', '.###....###..', '.###..#######', '.###...#####.', '.###....###..', '.###.....#...', '.###.........', '.###.........'],
   };
+  const MARKS = { mountain: [['.......w.........', '......www........', '......wwb........', '.....wwwbb.......', '....wwwbwbb..w...', '....wcwbbbb.www..', '...wcccbbcbbwwbb.', '..wccccbcccbbcbb.', '.wccccccccccbccbb', 'wcccccccccccccccc'], { w: '#ffffff', b: '#5a7cb0', c: '#88c3e5' }] }; // HU.mark: drawn instead of the gear of a vehicle that has none
   const SIGN = { w: 28, h: 26 }; // the arrow alone, outlined in black; game.js writes the distance under it
   const sign = (kind, left, col) => sheet(SIGN.w, SIGN.h, g => { for (const [c, o] of [['#08080c', 1], [col, 0]]) ICONS[kind].forEach((r, j) => { for (let i = 0; i < 13; i++) if (r[left ? 12 - i : i] === '#') R(g, c, 1 + i * 2 - o, 1 + j * 2 - o, 2 + 2 * o, 2 + 2 * o); }); });
 
@@ -185,7 +192,8 @@
       g.restore(); });
     const words = new Map(), label = (g, s, right, y) => { let c = words.get(s); if (c === undefined) words.set(s, c = drawn(s) ? sheet(s.length * 6, 7, q => letters(q, s, s.length * 6 - 1, 0, HU.c)) : null); if (c) g.drawImage(c, right + 1 - c.width, y); return !!c; }; // false: the text is for a font
     const signs = new Map(), corner = (g, x, y, left, hairpin, close) => { const k = +left + 2 * hairpin + 4 * close; let c = signs.get(k); if (!c) signs.set(k, c = sign(hairpin ? 'hairpin' : 'bend', left, close ? HU.r : HU.y)); g.drawImage(c, x, y); }; // close: the last metres, in the alert colour
-    return { panel, gauge, label, corner };
+    const M = MARKS[HU.mark], mark = M && (c => (g, right, y) => g.drawImage(c, right + 1 - c.width, y))(sheet(M[0][0].length, M[0].length, g => rows(g, M[0], M[1], 0, 0, M[0][0].length)));
+    return { panel, gauge, label, corner, mark };
   }
-  G.HUDKIT = { make, drawn, FRIEZES, BARS, DIALS, SIGN };
+  G.HUDKIT = { make, drawn, FRIEZES, BARS, DIALS, MARKS, SIGN };
 })(typeof window !== 'undefined' ? window : globalThis);
