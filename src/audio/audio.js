@@ -18,7 +18,7 @@
   let AC, live = true, timer, readyMs = Promise.resolve(), ana, master, masterComp, musComp, musTrim, musicG, tuneG, drumG, hatG, musF, duckG, swF, busDry, busDrv, acid, fuzz, kdrv, bsat, dly, dlyFb, eqL, eqM, eqH, mrevG, drumRv, revIn, echoIn, choIn, mbuf, secG, drumF, dipG, hpF, rev, musSend, motorSend, nbuf, outG, vu;
   let t0 = 0, nextT = 0, stp = 0, musicOn = true, lastHit = 0, lastMus = -9, lastN = 0, lastB = 0, menu = true;
   const vol = { mus: 1, motorFam: 1, tire: 1, wind: 1, amb: 1, impact: 1, ui: 1, rainFx: 1 }, V = {}; // volume per family (listening bench) and their nodes
-  const MIX = { berlin: { amb: 0.45, impact: 0.6, tire: 0.65, motorFam: 0.75, wind: 0.6 }, london: { motorFam: 0.45, tire: 0.45, impact: 0.55 } }, famLevel = k => vol[k] * ((MIX[M.id] || 0)[k] || 1); // a map where a war goes on around the car: everything but the music steps back; or whose vehicle would tire the ear
+  const MIX = { berlin: { amb: 0.45, impact: 0.6, tire: 0.65, motorFam: 0.75, wind: 0.6 }, london: { motorFam: 0.45, tire: 0.45, impact: 0.55 }, extravaganza: { motorFam: 0.5, tire: 0.55, impact: 0.7 } }, famLevel = k => vol[k] * ((MIX[M.id] || 0)[k] || 1); // a map where a war goes on around the car: everything but the music steps back; or whose vehicle would tire the ear
   // musical state driven by the race: mix = hot sector, inten = speed, driftL = skid, drums = drums, fin = last sector
   const MX = { b: 1, d: 1.6, c: 2, g: 2, a: 2, l: 1.6 }; // level of each slice: the mids and highs must not disappear under the bass
   let tens = 0, glisse = false, acquired = false, acqSaid = false, boostL = false; // skid: tension (0..1), in progress, boost earned, plateau already played, boost in progress
@@ -37,6 +37,7 @@
   const MENUS = [{ file: 'plastic-night', bpm: 112, bars: 48 }, { file: 'klow', bpm: 104, bars: 48 }, { file: 'turbina-3', bpm: 104, bars: 48 }], MENU = MENUS[Math.random() * MENUS.length | 0];
   // place ambience: filtered noise beds [type, frequency, Q, level, speed and depth of the swell]; type 'crowd' or 'voices': the recording of that name, at that level
   const AMB = {
+    extravaganza: [['bandpass', 420, 0.6, 0.02, 0.07, 0.6], ['lowpass', 130, 0.7, 0.05, 0.05, 0.4]], // the evening air and the far rumour of a city (+ the beds of each zone: AMBZ; the floors, the crowds, the orchestras, the sea and the trains are placed by the scenery: SOUND.spots)
     ville: [['highpass', 6000, 0.5, 0.012], ['bandpass', 1400, 0.6, 0.03, 0.13, 0.3], ['lowpass', 110, 0.7, 0.2, 0.07, 0.4]], // pluie, rumeur de ville
     touge: [['bandpass', 700, 0.5, 0.03, 0.1, 0.6], ['lowpass', 180, 0.7, 0.05, 0.05, 0.5]], // foliage, night air (+ crickets)
     chapada: [['bandpass', 800, 0.5, 0.03, 0.09, 0.6], ['highpass', 6200, 0.7, 0.008, 55, 0.9], ['highpass', 5200, 0.7, 0.006, 0.13, 0.9]], // forest foliage, cicadas (a chopped high breath at 55 Hz) swelling and fading (+ the beasts of each sector: evChapada)
@@ -63,6 +64,11 @@
   // Beds per zone, in addition to the map's bed: de, a = fractions of the lap between which the bed sounds (open air); tun = the vault's bed, which sounds in a tunnel. c = layers, as AMB.
   // A map with zones keeps its events under the vault (ambEvent chooses by location).
   const AMBZ = {
+    extravaganza: [{ de: 0, a: 0.194, c: [['highpass', 5200, 0.7, 0.004, 0.13, 0.9], ['highpass', 2600, 0.5, 0.006, 0.3, 0.5]] }, // the estate: crickets in the lawns, water on the terraces
+      { de: 0.194, a: 0.34, c: [['lowpass', 380, 0.7, 0.05, 0.22, 0.7], ['voices', 0, 0, 0.05]] }, // the sea front: the wash on the quay, people
+      { de: 0.34, a: 0.44, c: [['bandpass', 140, 0.8, 0.05, 0.4, 0.5], ['bandpass', 2000, 1, 0.008, 1.1, 0.9]] }, { de: 0.44, a: 0.523, c: [['bandpass', 500, 0.6, 0.05, 0.09, 0.6]] }, // the docks at work, then the wind on the bridge
+      { de: 0.523, a: 0.713, c: [['lowpass', 220, 0.7, 0.09, 0.07, 0.4], ['voices', 0, 0, 0.05]] }, { de: 0.713, a: 0.82, c: [['voices', 0, 0, 0.11], ['lowpass', 180, 0.7, 0.06]] }, // the city, the avenue and its crowd
+      { de: 0.82, a: 1, c: [['voices', 0, 0, 0.06], ['highpass', 2600, 0.5, 0.006, 0.3, 0.5]] }], // the gardens of the exhibition
     perse: [{ de: 0.632, a: 0.72, c: [['highpass', 3200, 0.5, 0.02], ['bandpass', 1500, 0.8, 0.03, 0.9, 0.4]] }, // the garden: running water from the cascades and the canal
       { tun: 1, c: [['voices', 0, 0, 0.12], ['lowpass', 160, 0.7, 0.05]] }, // the covered bazaar: the hubbub under the vault
       { de: 0.872, a: 0.994, c: [['voices', 0, 0, 0.09]] }], // the bazaar street: the same, drier, in the open air
@@ -639,6 +645,8 @@
     iceWindDante: d => { noiseV('bandpass', 520, 3, 0.7, d, 0.13, 0.7); noiseV('bandpass', 1150, 7, 0.4, d, 0.21, 0.9); noiseV('lowpass', 160, 0.7, 0.5, d, 0.09, 0.4); }, // the wind over the frozen lake: it moans, in slow gusts
     turbine: d => { const lp = filt('lowpass', 520, 0.7, d); for (const [f, v] of [[50, 0.5], [100, 0.3], [150, 0.14], [300, 0.05]]) oscV('sawtooth', f, v, lp); noiseV('bandpass', 950, 6, 0.12, d); }, // 50 Hz and its harmonics, alternator whine
     transformer: d => { for (const [f, v] of [[100, 0.5], [200, 0.2], [400, 0.06]]) oscV('sine', f, v, d); }, // the hum of a transformer
+    floorExtravaganza: d => { oscV('sine', 50, 0.5, d); oscV('sine', 100, 0.25, d, 0.3, 1); noiseV('bandpass', 180, 1.2, 0.35, d, 0.5, 0.4); noiseV('bandpass', 1900, 6, 0.12, d, 2.2, 1); }, // extravaganza: a floor that turns: the hum of its motors, a soft tick of the teeth
+    bandExtravaganza: d => { const lp = filt('lowpass', 1500, 0.7, d); for (const [f, r] of [[196, 0.5], [247, 0.37], [294, 0.61], [392, 0.83]]) { const g = gain(0.1, lp); oscV('triangle', f, 1, g, 5, 2); lfo(r, 0.09, g.gain); } noiseV('bandpass', 3800, 1, 0.05, d, 2.1, 1); }, // extravaganza: a dance band heard from the road, soft chords that swell in turn and a brush
     train: d => { noiseV('lowpass', 220, 0.7, 0.8, d, 3.2, 0.5); noiseV('bandpass', 2400, 2, 0.1, d, 6.4, 0.9); }, // rolling, rail clatter
     crusher: d => { noiseV('lowpass', 300, 0.8, 0.9, d, 1.7, 0.6); noiseV('bandpass', 2000, 1, 0.08, d, 9, 0.9); },
     chainsaw: d => { oscV('sawtooth', 96, 0.4, filt('bandpass', 900, 1.2, d), 7, 6); },
@@ -723,6 +731,7 @@
     bellVolcan: (t, d) => { for (const [k, v] of [[1, 0.6], [2, 0.28], [2.76, 0.2], [5.4, 0.07]]) osc('sine', 440 * k, t, 3.2 / Math.sqrt(k), v, d); }, // volcan: the bell of the village church, one stroke
     lungeMekong: (t, d) => { for (let k = 0; k < 13; k++) gustB(t + k / 15, 0.075, 1.6 * Math.sin(Math.PI * (k + 1) / 14), d, 'bandpass', 150 + Math.random() * 50, 2.5); noteL(t, 0.85, 0.35, filt('lowpass', 260, 1, d), 'sawtooth', 58, 44); gustB(t + 0.15, 0.7, 0.35, d, 'highpass', 1800); }, // mekong: a crocodile launches itself, a rattling growl and the water it throws
     snapMekong: (t, d) => { gustB(t, 0.03, 1.8, d, 'bandpass', 1300, 1.2); noteL(t, 0.09, 0.9, d, 'sine', 190, 90); gustB(t + 0.04, 0.5, 0.9, d, 'lowpass', 900); gustB(t + 0.06, 0.6, 0.35, d, 'highpass', 2600); }, // mekong: its jaws close, then the splash
+    chimeExtravaganza: (t, d) => { [659, 523, 587, 392].forEach((f, k) => { for (const [q, v] of [[1, 0.3], [2.76, 0.1]]) osc('sine', f * q, t + k * 0.34, 1.6 / q, v, d); }); }, // extravaganza: the chime of a clock, when the first floor comes under the wheels
     whistleSteam: (t, d) => { whistle(t, d, 0.5, 0.5, 466); whistle(t + 0.85, d, 1.5, 0.5, 466); }, // steam: a short and a long, the call of a train
     hornSteam: (t, d) => { const lp = filt('lowpass', 480, 1.5, d); for (const [f, v] of [[73, 0.4], [74.2, 0.3], [147, 0.12]]) noteL(t, 3.2, v, lp, 'sawtooth', f * 0.96, f); }, // steam: the long horns of a monastery, two monks never quite in tune
     burstSteam: (t, d) => { noteL(t, 0.3, 0.9, d, 'sine', 120, 45); gustB(t, 0.35, 0.8, d, 'lowpass', 900); gustB(t + 0.12, 0.7, 0.12, d, 'highpass', 3500); }, // steam: a paper cannon of coloured powder, a rocket in the sky
@@ -830,6 +839,11 @@
   }
   function ambEvent(t) { // events of the place, spaced at random; returns the delay before the next
     const id = M.id, rnd = (a, b) => a + Math.random() * (b - a);
+    if (id === 'extravaganza') { const p = ambPos, D = ambEvG; // fractions of the lap, as AMBZ.extravaganza
+      if (p < 0.194 || p > 0.84) { for (let i = 0; i < 3; i++) osc('sine', [1047, 1319, 1568][Math.random() * 3 | 0] * 2, t + i * rnd(0.08, 0.2), 0.14, 0.012, D); return rnd(2, 6); } // glasses that touch
+      if (p < 0.34) { const f = rnd(1600, 2000), bp = filt('bandpass', 1500, 1.5, D); for (let i = 0; i < 3; i++) { const o = osc('sawtooth', f, t + i * 0.3, 0.22, 0.035, bp); o && o.frequency.exponentialRampToValueAtTime(f * 0.55, t + i * 0.3 + 0.2); } return rnd(6, 13); } // a gull
+      if (p < 0.523) { for (const k of [1, 2.76]) osc('sine', 410 * k, t, 1.6 / k, 0.03 / k, D); return rnd(4, 9); } // a ship's bell
+      for (const q of [0, 0.19]) { const o = osc('sawtooth', rnd(300, 340), t + q, 0.13, 0.022, filt('bandpass', 900, 2, D)); o && o.frequency.linearRampToValueAtTime(280, t + q + 0.12); } return rnd(3, 8); } // the bulb horn of a cab
     if (id === 'chapada') return evChapada(t);
     if (id === 'touge') { const f = Math.random() < 0.7 ? 4300 : 5100; for (let i = 0; i < 6; i++) osc('sine', f, t + i * 0.03, 0.014, 0.05, ambBed); return rnd(0.6, 1.4); } // grillons
     if (id === 'steam') { const p = ambPos, D = ambEvG; // the place decides the event (fractions of the lap, as AMBZ.steam)
@@ -968,6 +982,7 @@
     l6: { n: 6, ign: 0.024, irr: 0.08, int: 110, exh: 125, ext: 110, str: 165, muf: [13, 19, 26, 33], out: 8, pitch: 0.7, body: 2, lv: 0.6 }, // straight six (ville): soft and round, well under the music
     l6b: { n: 6, ign: 0.018, irr: 0.22, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, pitch: 0.6, body: 4, lv: 1.25 }, // big straight six (wangan): long pipes, heard deep
     v8: { n: 8, ign: 0.012, irr: 0.3, int: 120, exh: 140, ext: 120, str: 180, muf: [14, 20, 27, 35], out: 8, off: [0, 0.14, 0.24, 0.395, 0.5, 0.61, 0.76, 0.855] },
+    l8: { n: 8, ign: 0.02, irr: 0.1, int: 130, exh: 150, ext: 130, str: 200, muf: [15, 21, 28, 36], out: 9, pitch: 0.6, body: 4, lv: 0.9, whine: 1 }, // straight eight (extravaganza): even and deep; whine: a supercharger, whose whistle follows the revs and the load
     v10: { n: 10, ign: 0.01, irr: 0.18, int: 90, exh: 100, ext: 90, str: 150, muf: [11, 16, 22, 28], out: 6 },
     longtail: { n: 4, ign: 0.009, irr: 0.3, int: 80, exh: 70, ext: 60, str: 90, muf: [6, 9, 13, 17], out: 3, pitch: 0.95, lv: 0.85, hull: 1 }, // a car engine on a pole, four short open pipes: raw and uneven
     rot: { n: 4, ign: 0.03, irr: 0.1, int: 60, exh: 50, ext: 60, str: 100, muf: [8, 12, 16, 20], out: 4 },
@@ -996,6 +1011,7 @@
     autoroute: { slap: 0.05, sl: 0.25, intoWall: 0.9, rv: 0.1, dur: 1.5, lp: 3600, spots: [[0.669, 0.703, 3.5], [0.898, 0.935, 4.5]] }, // facades both sides: a quick slap; a longer room in the cave and in the tram stop (the covered trench takes the tunnel reverb)
     mekong: { slap: 0.12, sl: 0.08, intoWall: 0.4, rv: 0.04, dur: 1.4, lp: 3000 }, // open water, houses and trees that answer softly
     lune: { slap: 0.012, sl: 0.03, intoWall: 0.15, rv: 0.01, dur: 0.5, lp: 1400 }, // no air: no echo at all outside, only the cabin; the hall and the tunnel take the tunnel reverb
+    extravaganza: { slap: 0.04, sl: 0.16, intoWall: 0.7, rv: 0.07, dur: 1.5, lp: 3400, spots: [[0, 0.194, 0.4], [0.44, 0.523, 0.5], [0.523, 0.713, 1.7], [0.865, 0.877, 5]] }, // facades; the open estate and the bridge answer less, the streets between the towers more, the hall of the palace like a hall
     attempt: { slap: 0.04, sl: 0.1, intoWall: 0.5, rv: 0.05, dur: 1, lp: 3000 },
   };
   const MOTOR_JS = `
@@ -1314,7 +1330,7 @@ registerProcessor('engine', Moteur);`;
       v.airS = c.air ? (v.airS || 0) + dt : 0; const fly = TH.vacuum && v.airS > 0.25; // th.vacuum (lune): after a quarter of a second in the air the cabin falls silent, the engine drops to a murmur (the tyres are already cut in the air)
       k(v.out.gain, P.hoof ? 0 : (0.045 + 0.04 * load + 0.023 * rpm) * (P.lv || 1) * (fly ? 0.1 : 1), fly ? 0.07 : 0.04); // level with the music
       const li = j.gas && rpm > 0.985 && !topGear(j) ? 0.5 : 0; /* no stutter flat out in top gear: some maps hold it for most of the lap */ k(v.lim.gain, 1 - li, 0.01); k(v.limD.gain, li, 0.01);
-      const tb = CARD.turbo ? j.spool : 0; k(v.tw.frequency, (900 + 2600 * tb) * (P.pitch || 1), 0.1); k(v.twG.gain, 0.005 * tb * tb * (0.25 + 0.75 * load), 0.1);
+      const tb = CARD.turbo ? j.spool : P.whine ? rpm * load : 0; k(v.tw.frequency, (900 + 2600 * tb) * (P.pitch || 1), 0.1); k(v.twG.gain, 0.005 * tb * tb * (0.25 + 0.75 * load), 0.1);
       if (v.gas && !j.gas && racing && !P.hoof) { if (rpm > 0.55 && j.spool > 0.5 && !spent) backfire(j.spool, t, v.motorFam); if (tb > 0.4 && !spent) hiss(tb, t, v.motorFam); v.crk = rpm > 0.5 ? 1 : 0; }
       if (j.gas || !racing || P.hoof) v.crk = 0; else if (v.crk > 0) { v.crk -= dt; if (rpm > 0.4 && Math.random() < dt * 9 * v.crk) pop(t + Math.random() * 0.03, v.motorFam, 0.06 * v.crk); } // the engine holding back crackles for a second
       v.gas = j.gas;

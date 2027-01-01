@@ -1122,7 +1122,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
   // race-mode opponents: copies of the player's car, one colour each (fixed wheels); [name, colour]
   // Split screen: one more model per player 2 to 4, in its livery (at the end of the list: c.k = 2 + player number). Each car in a race carries c.k = its rank in OPP and opps, -1 for player 1 (see start);
   // pierBuf(c) = [name, colour] of a car, for the labels, the minimap and the standings; model(c) = its model in the scene
-  const OPP = [['KENJI', '#00c8ff'], ['REI', '#ff8a00'], ['JUN', '#40ff80']].map(([n, c], i) => [M.rivals ? M.rivals[i] : n, c]).concat([['J2', '#ff4fd8'], ['J3', '#b070ff'], ['J4', '#ff4040']]);
+  const OPP = [['KENJI', '#00c8ff'], ['REI', '#ff8a00'], ['JUN', '#40ff80']].map(([n, c], i) => [M.rivals ? M.rivals[i] : n, M.rivalInks ? M.rivalInks[i] : c]).concat([['J2', '#ff4fd8'], ['J3', '#b070ff'], ['J4', '#ff4040']]);
   const opps = OPP.map(([, col]) => {
     const g = carG.clone(), m = reflects(livery(new THREE.Color(col).getHex())), b = brakeMat.clone(), u = { fire: b, wheelPart: wheelMat.clone(), ground: groundMat.clone() }; m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; // slightly luminous: readable at night and from afar
     g.traverse(o => { if (o.material === carMat) o.material = m; else if (o.material === brakeMat) o.material = b; else if (o.material === wheelMat) o.material = u.wheelPart; else if (o.material === groundMat) o.material = u.ground; });
@@ -1806,6 +1806,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
       for (let i = 0; i < 10; i++) R(hg, fro && i === Math.min(n, 9) ? '#ffffff' : i >= n ? '#30303c' : punch || i < mg ? PINK : car.boost > 0 ? C : full ? '#ffffff' : fro ? '#fff2a0' : Y, HW - 120 + i * 11, HH - 17 - (fro && i === Math.min(n, 9)), 9, 7 + 2 * (fro && i === Math.min(n, 9)));
     }
     if (vu.brokenMsg && (vu.brokenMsg.T -= dt) > 0) tag(vu.brokenMsg.t, cx, 124, vu.brokenMsg.c); // CASSE: takedown inflicted or received
+    if (M.notices && state === 'race' && !finished) for (const [a, b, s] of M.notices) { const m = car.idx * T.len / N; if (m >= a && m < b) tag(s, cx, 28, Y); }
     if (splitMsg && (splitMsg.T -= dt) > 0) tag('S' + (splitMsg.i + 1) + ' ' + (splitMsg.d == null ? fmt(splitMsg.t) : (splitMsg.d <= 0 ? '-' : '+') + Math.abs(splitMsg.d).toFixed(2)), cx, 102, splitMsg.d == null ? Y : splitMsg.d <= 0 ? C : RD); // gap to the record at each sector
     const wrong = car.wrongT > 1, lost = (wrong || car.slow > 1.5) && state === 'race' && !finished && !vu.spec && !car.out; if (lost) { // driving against the track, or pushing without moving: the way out, on this player's device
       if (wrong) { R(hg, RD, cx - 112, 76, 224, 24); txt('MAUVAIS SENS', cx, 80, 16, '#08080c', 'center'); }

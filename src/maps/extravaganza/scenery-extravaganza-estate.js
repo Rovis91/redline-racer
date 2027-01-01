@@ -44,10 +44,10 @@
     for (let k = 0; k < n; k++) { if (!free(X(k + 0.5), Z(k + 0.5), 4.6)) { y = g.hAt(X(k + 1), Z(k + 1)) + 0.35; continue; } const next = Math.min(y - 0.3, g.hAt(X(k + 1), Z(k + 1)) + 0.35); put('cascadePlaceExtravaganza', [], X(k), y, Z(k), a, [0.9, (y - next) / 4, l / n / 10]); for (const q of BOTH) for (const f of [0.2, 0.7]) { const px = X(k + f) + cos(a) * q * 6, pz = Z(k + f) - sin(a) * q * 6; f < 0.5 ? prop('yew', [3], px, pz, 0.7) : prop('lanternLow', [], px, pz, 0.4); } y = next; }
     for (let k = 0; k < n; k++) take(X(k + 0.5), Z(k + 0.5), 5.5); const [hx, hz] = [x0 - sin(a) * 3, z0 - cos(a) * 3]; put('culvertPlaceExtravaganza', [], hx, g.hAt(hx, hz) - 0.2, hz, a, [0.8, 0.62, 1]); } // the arch its water comes out of
 
-  // ---------- the hundred jets ----------
+  // ---------- the jets: low before the start, they rise one after the other ahead of the car ----------
   const F = P.VOLUMES.find(v => v[0] === 'S01_FOUNTAIN'), fy = S[c.near(h, F[1], F[2])].y - 0.05, jets = []; for (let k = 0; k < 30; k++) jets.push([19, k / 30 * 2 * PI, 6.5, 1.3]); for (let k = 0; k < 14; k++) jets.push([14, (k + 0.5) / 14 * 2 * PI, 10, 1.6]);
   const [, jet] = Object.entries(h.zones('jetPlaceExtravaganza', skin))[0], J = new THREE.InstancedMesh(jet, skin.spray, jets.length), m = new THREE.Matrix4(); J.userData.dyn = 1; J.name = 'jets'; J.renderOrder = 3; h.scene.add(J);
-  const play = t => { jets.forEach(([r, a, ht, w], k) => { const e = ht * (0.78 + 0.22 * sin(t * 1.3 + (r > 15 ? a * 3 : -a * 2))); m.makeScale(w, e, w).setPosition(F[1] + cos(a) * r, fy + 0.5, F[2] + sin(a) * r); J.setMatrixAt(k, m); }); J.instanceMatrix.needsUpdate = true; }; play(0); J.computeBoundingSphere();
+  const play = (t, gone = 999) => { jets.forEach(([r, a, ht, w], k) => { const e = ht * (0.1 + 0.9 * c.ss(0, 24, gone - 16 - (k % 30) * 5.2)) * (0.78 + 0.22 * sin(t * 1.3 + (r > 15 ? a * 3 : -a * 2))); m.makeScale(w, e, w).setPosition(F[1] + cos(a) * r, fy + 0.5, F[2] + sin(a) * r); J.setMatrixAt(k, m); }); J.instanceMatrix.needsUpdate = true; }; play(0); J.computeBoundingSphere();
   for (let k = 0; k < 8; k++) { const a = k * PI / 4; h.emis(c.near(h, F[1] + cos(a) * 30, F[2] + sin(a) * 30), F[1] + cos(a) * 17, fy + 3, F[2] + sin(a) * 17, 0xffe0b0, 24, 0.7); }
-  return () => play(h.time());
+  return (dt, now, car) => { const gone = car ? c.metre(car.idx) : 0; if (J.visible = gone < 1500) play(h.time(), gone); };
 });

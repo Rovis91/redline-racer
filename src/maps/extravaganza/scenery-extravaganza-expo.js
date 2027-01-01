@@ -48,5 +48,5 @@
     for (let r = 0; r < 5; r++) for (let k = 0; k < 16; k++) { const u = (k - 7.5) * 1.15 + (k > 7 ? 0.9 : -0.9), v = 12 + r * 1.9; lay('chair', [], u, v, PI / 2); if (c.hash(r, k) < 0.75) lay(k & 1 ? 'man' : 'woman', [(k * 5 + r) % 6, 3], u, v, PI / 2); }
     for (let v = 24, r = 0; v < far; v += 6.6, r++) for (const q of BOTH) { lay('parterre', [(r + (q > 0)) % 4], q * 6.4, v); lay('rosebed', [(r + 2) % 4], q * 11.6, v, PI / 2); lay('lanternPost', [], q * 2.9, v + 3.3, 0, 1, 0); lay(r % 2 ? 'couple' : 'group', [(r + (q > 0)) % 4], q * 1.5, v + (q > 0 ? 1.6 : -1), r * 2 + q); lay(r % 2 ? 'stoneBench' : 'statue', r % 2 ? [] : [r % 3, 1], q * 15, v, r % 2 ? -q * PI / 2 : 0, 1, 0); }
     for (let v = 10, r = 0; v < far - 2; v += 6, r++) for (const q of BOTH) { lay('yew', [[3, 1][r % 2]], q * 18, v, 0, 1, 0); lay('supper', [r % 4, 1], q * 21.5, v + 2, r); lay(r % 3 ? 'man' : 'waiter', r % 3 ? [r % 6, 0] : [1], q * 19.9, v + 3.6, r * 2); lay('plane', [2 + r % 2], q * (26 + r % 2 * 2), v, r * 2, 0.75, 0); lay('hydrangea', [r % 4], q * 30.5, v + 3, r); } }
-  return () => play(h.time() + 7);
+  return (dt, now, car) => { if (J.visible = !car || metre(car.idx) > 6300) play(h.time() + 7); };
 });
