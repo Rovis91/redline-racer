@@ -1,5 +1,6 @@
 // Extinction '66, the last escape: slabs and mounds under ash, badlands, pines burnt to the heart, the rim, the pillar and its boulder, then the last ridge, black against the glow.
 (window.EXTINCTION_ZONES = window.EXTINCTION_ZONES || []).push(c => {
+  c.late = 1; // what stands here within sight of the first lap also has its state before the impact (scenery-extinction.js)
   const { put, rnd, surface, roadAway, grade } = c, { PI, max, round } = Math, W = ['Ash'], R = v => Math.round(v * 2) / 2, B = [-60, 420, 950, 1180];
   const block = (x, z, k, l, ht, w, ry, d) => put(k % 4 === 3 ? '+rockSlab' : '+rockBlock', [k % (k % 4 === 3 ? 3 : 5), R(l), R(ht), R(w), 1], x, surface(x, z) - 0.3, z, ry, 1, grade(d));
   const burnt = (x, z, ht) => { const k = rnd() * 4 | 0, d = grade(roadAway(x, z)), y = surface(x, z) - 0.2; k < 3 ? put('burntPine', [k, 0], x, y, z, rnd() * 6.3, ht / [17, 12, 20][k], d) : put('deadTree', [2, 2], x, y, z, rnd() * 6.3, ht / 17, d); };

@@ -667,7 +667,7 @@ gl_FragColor.rgb = mix(mix(inC0, uFogOC, smoothstep(uFogOR.x, uFogOR.y, vFogDept
     pose(TH.startLine[3] || 'startLine', { // th.startLine[3]: other gantry shape, same zones (chapada: bamboo); without it, the steel gantry
       ground: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 1), checker: mat('checkerStripe', { emis: 1, net: 1 }, TH.startLine[2], 0.45),
       concretePart: mat('concretePart'), steelMat: mat('steelMat', { c: TH.startLine[1] }), lattice: mat('latticeGantry', { alphaTest: 0.5, side: THREE.DoubleSide }, framework),
-      label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), light0: LIGHTS[0] = mat('paint', { emis: 1 }), light1: LIGHTS[1] = mat('paint', { emis: 1 }), light2: LIGHTS[2] = mat('paint', { emis: 1 }), lampObj: mat('lampObj', { emis: 1 }),
+      label: mat('bannerLabel', { emis: 1, net: 1 }, acc, M.label, TH.startLine[2]), casing: mat('matGray'), ...Object.fromEntries([0, 1, 2].map(i => ['light' + i, LIGHTS[i] = mat('paint', { emis: 1, vertexColors: !!TH.startLine[4] })])), lampObj: mat('lampObj', { emis: 1 }),
     }, g, [0, 0, 0], T.fit ? s.a : WS);
     emis(0, s.x, s.y + 8, s.z, 0xfff2d0, 18, 0.5); // gantry lighting: subdued, otherwise the start dazzles
   }
@@ -1906,11 +1906,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
 
   // the moon follows the car in steps of CELL_SIZE (64 shadow texels, 24 m): between two steps, the fixed scenery's shadow map does not change (see shadows)
   const LR = new V3().crossVectors(new V3(0, 1, 0), SD).normalize(), LU = new V3().crossVectors(SD, LR), TX = 2 * OCH / OTX, CELL_SIZE = TX * 64, tmp = new V3(), shdS = new THREE.Sphere();
-  function sunFollow(car, y) {
-    tmp.set(car.x, y, car.z);
-    const a = Math.round(tmp.dot(LR) / CELL_SIZE), b = Math.round(tmp.dot(LU) / CELL_SIZE), c = Math.round(tmp.dot(SD) / CELL_SIZE);
-    sun.target.position.set(0, 0, 0).addScaledVector(LR, a * CELL_SIZE).addScaledVector(LU, b * CELL_SIZE).addScaledVector(SD, c * CELL_SIZE);
-    sun.position.copy(sun.target.position).addScaledVector(SD, 400); return a + ':' + b + ':' + c;
+  const LD = new V3(); // LD: where the light comes from: the sun, or the glare of the scenery (see glare)
+  function sunFollow(car, y, g) {
+    tmp.set(car.x, y, car.z); LD.copy(g ? g.dir : SD); LR.crossVectors(LU.set(0, 1, 0), LD).normalize(); LU.crossVectors(LD, LR);
+    const a = Math.round(tmp.dot(LR) / CELL_SIZE), b = Math.round(tmp.dot(LU) / CELL_SIZE), c = Math.round(tmp.dot(LD) / CELL_SIZE);
+    sun.target.position.set(0, 0, 0).addScaledVector(LR, a * CELL_SIZE).addScaledVector(LU, b * CELL_SIZE).addScaledVector(LD, c * CELL_SIZE);
+    sun.position.copy(sun.target.position).addScaledVector(LD, 400); return (g ? 'g' : '') + a + ':' + b + ':' + c;
   }
   // Shadows in two stages. The fixed scenery (layer 0) is drawn into the shadow map only when the moon changes step, then kept in the view's targets (vu.shadows);
   // each frame, the map reuses this copy (depth included: SHD writes gl_FragDepth) and only the moving objects that cast a shadow (layer SHDD: cars, debris, dyn scenery) are redrawn into it.
@@ -1934,7 +1935,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (!vu.shadows) vu.shadows = { C: new THREE.WebGLRenderTarget(W, S.mapSize.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), map: null, cacheKey: null, b: null };
     const O = vu.shadows; S.map = O.map; // one shadow map per view: shared, everything outside this view's square kept the shadows of the other view, around another car
     const fixed = O.cacheKey !== cacheKey || !S.map;
-    if (fixed) { renderer.shadowMap.needsUpdate = true; S.camera.layers.set(0); S.camera.layers.enable(SHDF); /* r18x takes the layers of the shadow camera (if they exceed layer 0) instead of those of the render: it is set back on the fixed scenery */ renderer.setRenderTarget(shadeNul); renderer.render(scene, shadeFixed); gameCopy(S.map.depthTexture, O.C, SHDS); O.map = S.map; O.cacheKey = cacheKey; O.b = null; } // fixed scenery only, then kept
+    if (fixed) { renderer.shadowMap.needsUpdate = true; S.camera.layers.set(cacheKey[0] === 'g' ? 29 /* nobody: a glare only throws the shadows of what moves */ : 0); if (cacheKey[0] !== 'g') S.camera.layers.enable(SHDF); /* r18x takes the layers of the shadow camera (if they exceed layer 0) instead of those of the render: it is set back on the fixed scenery */ renderer.setRenderTarget(shadeNul); renderer.render(scene, shadeFixed); gameCopy(S.map.depthTexture, O.C, SHDS); O.map = S.map; O.cacheKey = cacheKey; O.b = null; } // fixed scenery only, then kept
     else S.updateMatrices(sun); // (the previous view may have left its map and its matrices)
     tmp.set(car.x, y, car.z).applyMatrix4(S.matrix); const r = SHDR / TX, b = [tmp.x * W - r, tmp.y * W - r, tmp.x * W + r, tmp.y * W + r].map(v => clamp(Math.round(v), 0, W)), p = O.b || b;
     const bx = Math.min(b[0], p[0]), by = Math.min(b[1], p[1]); S.map.scissorTest = true;
@@ -1994,7 +1995,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     }
     if (goT > 0) goT -= dt;
     if (demo) { if (!outTarget && (demo.t += dt) > DEMO_DUR) demoNext(); } else if (demoPossible() && (inactive += dt) > DEMO_WAITING) demoLaunch(); else if (state !== 'title') inactive = 0;
-    LIGHTS.forEach((m, i) => m.color.setHex(goT > 0 ? 0x30ff60 : state === 'count' && shown && shown <= 3 - i ? 0xff2030 : 0x3a0810)); // countdown 3, 2, 1: one more light at each digit; green at GO
+    LIGHTS.forEach((m, i) => m.color.setHex((TH.startLine[4] || [0x3a0810, 0xff2030, 0x30ff60])[goT > 0 ? 2 : state === 'count' && shown && shown <= 3 - i ? 1 : 0])); // th.startLine[4]: [off, lit, go], over the colours of the shape itself (extinction: amber) // countdown 3, 2, 1: one more light at each digit; green at GO
     for (const c of PER.poll({ menu: home || state === 'title' || state === 'pause' || leaving >= 0 || ses.raceEnd, home, two: two(), zones: touchZones() })) command(c); if (ins) inscription(); else if (two()) gamepads2();
     for (const vu of VIEWS) { // each player's input, read from their device; the autopilot drives in ?auto and once the player has arrived (its input then only serves the brake lights and the sound)
       const k = PER.entering(vu.periph, Math.hypot(vu.car.vx, vu.car.vz), dt); if (demo && (k.gas || k.brake || k.hand || k.nitro || k.back || k.steer)) { if (!outTarget) demoEnd(); } // in demo: touching the wheel or pedals returns control
@@ -2140,7 +2141,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (photo && photo.p) { cam.position.set(...photo.p); cam.lookAt(...photo.l); cam.fov = photo.f || 45; } // or { p: position, l: point looked at, f: field° } in the world: tools/build-menu-previews.js flies over the track
     else if (photo) { const a = car.th + photo[0] * Math.PI / 180; cam.position.set(car.x + Math.cos(a) * photo[1], carY + photo[2], car.z + Math.sin(a) * photo[1]); cam.lookAt(car.x, carY + 0.7, car.z); if (mv) cam.applyMatrix4(mv); cam.fov = photo[3] || 45; }
     cam.updateProjectionMatrix();
-    const stepL = sunFollow(at, mv ? at.y : 0), kAft = afterLight(car), fogR = i => AF ? lerp(TH.fogD[i], AF.fogD[i], kAft) : TH.fogD[i];
+    // tick.glare(car): for an instant another light takes the place of the sun and throws the shadows of what moves its own way: { k: 0..1, sun: the share the sun has found again, dir, col }, null the rest of the time (extinction: the flash of the impact)
+    const glare = sceneryTick && sceneryTick.glare ? sceneryTick.glare(car) : null, stepL = sunFollow(at, mv ? at.y : 0, glare && glare.k > 0 ? glare : null), kAft = afterLight(car), fogR = i => AF ? lerp(TH.fogD[i], AF.fogD[i], kAft) : TH.fogD[i];
     // fog and sky: neon night ↔ tunnel; lightning: double flash on the sky and the lighting (the thunder starts from fxFrame)
     scene.fog.color.copy(FOG_OUT).lerp(FOG_IN, lm); scene.fog.near = fogR(0) * FAR; scene.fog.far = fogR(1) * FAR * (HAZE ? HAZE[car.idx] : 1);
     let kBr = 0; for (const [z, n0, n1] of hazeZ) { const k = z(car.idx, 90); if (k > 0) { scene.fog.near = lerp(scene.fog.near, n0, k); scene.fog.far = lerp(scene.fog.far, n1, k); kBr = Math.max(kBr, k); } }
@@ -2153,6 +2155,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     skyMat.color.copy(WHITE); // the sky keeps its colour under the tunnel: daylight is seen through the mouth and the openings
     const fl = flashT > 0 && lm < 0.5 ? ((flashT * 14 | 0) & 1 ? 1 : 0.3) : 0;
     hemi.intensity = Math.PI * ((AF ? lerp(TH.hemi[2], AF.hemi[2], kAft) : TH.hemi[2]) + 3 * fl); // sun and sky no longer fade with the camera: the indoor mask darkens what is under the tunnel, pixel by pixel (th.tun.day: share kept there) // × π: three r155+ no longer has "inherited" intensities // in a tunnel, sky and orb fade: only the fixtures remain skyMat.color.multiplyScalar(1 + 2.5 * fl); scene.fog.color.lerp(FLASH, 0.45 * fl);
+    LUX.uSunD.value = LD; if (glare) { const k = glare.k; if (k > 0) sun.color.copy(glare.col); sun.intensity = k > 0 ? Math.PI * 5.5 * k : sun.intensity * glare.sun; hemi.intensity *= 1 + 0.5 * k; skyMat.color.lerp(glare.col, 0.5 * k).multiplyScalar(1 + 0.5 * k); scene.fog.color.lerp(glare.col, 0.55 * k); }
     beams.forEach((b, i) => b.rotation.set(0, Math.atan2(cam.position.x - b.position.x, cam.position.z - b.position.z), Math.sin(now * 0.0004 * (i % 3 + 1) + i) * 0.5)); // the spotlight beams face the camera
     // dynamic light: headlights, the car's shadow box, reflections, then the list of fixtures
     const cp = Math.cos(pitch);
@@ -2161,7 +2164,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (mv) { LUX.uHP.value.applyMatrix4(mv); LUX.uHD.value.transformDirection(mv); }
     if (cones) { cones.visible = kBr > 0.02; cones.material.opacity = 0.14 * kBr * (1 - (dmgP.ph[0] + dmgP.ph[1]) / 2); cones.position.copy(LUX.uHP.value); cones.rotation.set(0, Math.atan2(fx, fz), 0); }
     G.updateMatrixWorld(); boxM.copy(G.matrixWorld).multiply(BOX).invert().toArray(LUX.uBox.value, 0); let nb = 1, no = 0; // G: the view's car model, first shadow box; the two nearest cars follow (below)
-    LUX.uSunC.value.copy(SUNC); LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) * (1 - kAft) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
+    LUX.uSunC.value.copy(SUNC); if (glare) { if (glare.k > 0) LUX.uSunC.value.copy(glare.col).multiplyScalar(5.5 * glare.k); else LUX.uSunC.value.multiplyScalar(glare.sun); } LUX.uHz.value.copy(ORB).sub(FOG_OUT).multiplyScalar(FOG_OUT.g > 0.4 ? Math.min(1.25, 5 * (1 - SD.y) ** 2) * (1 - lm) * (1 - kBr) * (1 - kAft) : 0); // only a daylight haze takes the tint: the night fogs (and the moon's black one) are all under 0.25
     LUX.uSky.value.copy(scene.fog.color); LUX.uRes.value.set(TRB ? vu.rw / 2 / TRB : 0, RH / 2 / TRB);
     let nl = 0; const hung = (g, k) => { const a = LAMP.at(g, tmp); g.localToWorld(tmp); put(tmp.x, tmp.y, tmp.z, LAMP.c, -LAMP.range, LAMP.k * k); return a; }; // the lamp of a vehicle: where it is this very frame
     const LP = LUX.uLP.value, LC = LUX.uLC.value, put = (x, y, z, c, r, k) => { if (nl < NL) { const m = k * BRIGHT_GAIN; const o = nl * 4; LP[o] = x; LP[o + 1] = y; LP[o + 2] = z; LP[o + 3] = r; LC[nl * 3] = c.r * m; LC[nl * 3 + 1] = c.g * m; LC[nl * 3 + 2] = c.b * m; nl++; } };

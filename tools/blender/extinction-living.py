@@ -237,20 +237,30 @@ def tubeIn(L, r, y, n): # the inside of a hollow trunk, seen from its ends
     bm = bmesh.new(); A, B = ([bm.verts.new((x, y + sin(i / n * TAU) * r, cos(i / n * TAU) * r)) for i in range(n)] for x in (-L / 2, L / 2 - .1)); [bm.faces.new((A[i], B[i], B[(i + 1) % n], A[(i + 1) % n])[::-1]) for i in range(n)]; bm.normal_update(); f = next(iter(bm.faces)); c = f.calc_center_median() - Vector((0, y, 0)); c.x = 0
     if f.normal.dot(c) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     return bm
-def root(K, k): # roots coming out of a bank: an arch, a hand of them
-    [raw(K, 'bark', hose(P, R, 5)) for P, R in ((([(-1.6, -.3, 0), (-1.0, .7, .2), (0, 1.05, .1), (1.0, .6, -.2), (1.5, -.3, -.1)], [.16, .2, .19, .15, .1]), ([(0, 1.0, .1), (.5, .5, .7), (.7, -.3, 1.1)], [.13, .1, .06])) if k == 0 else [([(0, .5, -.3), (cos(a) * 1.0, .4 + .25 * hsh(i), .3 + sin(a) * .5), (cos(a) * 2.0, -.25, .8 + sin(a))], [.2, .13, .04]) for i, a in enumerate((0, .6, 1.3, 2.0, 2.6, 3.14))])]
+def root(K, k): # roots at the surface, along X, never further than .7 to a side: 0 a low arch, 1 a long one that dives and comes up, 2 two that part, 3 the stub of a snapped one
+    L = ([([(-1.6, -.25, 0), (-1.0, .32, .12), (0, .5, .1), (1.0, .28, -.15), (1.6, -.25, -.1)], [.13, .2, .19, .15, .1]), ([(.1, .46, .1), (.6, .2, .45), (.95, -.2, .6)], [.12, .09, .05])],
+        [([(-2.3, -.2, .25), (-1.6, .14, .1), (-.9, .1, -.15), (-.3, -.16, -.2), (.3, .12, .05), (1.1, .18, .25), (1.9, .04, .1), (2.5, -.2, -.1)], [.1, .17, .19, .17, .16, .14, .09, .04]), ([(1.0, .16, .22), (1.5, .1, .5), (1.9, -.12, .62)], [.1, .07, .03])],
+        [([(-1.4, -.2, -.2), (-.7, .22, -.1), (.2, .2, .15), (1.1, .1, .45), (1.9, -.15, .6)], [.16, .24, .19, .12, .05]), ([(-.6, .2, -.1), (.2, .16, -.3), (1.2, .2, -.45), (2.2, -.14, -.4)], [.17, .15, .1, .04])],
+        [([(-1.1, -.3, .1), (-.5, .2, .05), (.1, .52, 0), (.42, .62, -.05)], [.2, .25, .24, .19]), ([(-.4, .2, .05), (-.1, .02, .45), (.5, -.2, .62)], [.13, .1, .04])])[k]
+    [raw(K, 'bark', hose(P, R, 6)) for P, R in L]; k == 3 and raw(K, 'bark', spike((.4, .6, -.05), (.72, .84, -.02), .1, 4))
 
 # ---------- rocks, clay and earth, each fitted into 1 x 1 x 1 ----------
 def shelf(K, side, top, bm, t=.7): # what looks up takes another matter than the faces
     bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); o = bm.copy(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > t], context='FACES'); bmesh.ops.delete(o, geom=[f for f in o.faces if f.normal.y <= t], context='FACES'); raw(K, side, bm); raw(K, top, o)
 def rough(n, seed, rx, rz, amp=.22): return [(cos(a) * rx * q, sin(a) * rz * q) for i in range(n) for a, q in [((i + .35 * (hsh(seed, i) - .5)) / n * TAU, (1 - amp + 2 * amp * hsh(seed, i, 1)) * min(1.25, 1 / max(abs(cos(i / n * TAU)), abs(sin(i / n * TAU)))) * .88)]] # an uneven outline, between an oval and a rectangle
-def step(K, k): # bedrock in beds: three or four thick slabs, each set back from the one below
-    n = (3, 4, 3)[k]; L, W, H = 14, 7, 5; y = 0
-    for i in range(n): # each bed is split by a joint into two blocks that have slipped apart
-        h = H / n * (.7 + .6 * hsh(k, i)); f = 1 - .17 * i * (.8 + .4 * hsh(i, k)); cut = L * f * (.3 + .4 * hsh(k, i, 3)); x = -L / 2 * f + (hsh(k, i, 7) - .5) * 3
-        for j, l in enumerate((cut, L * f - cut)): bm = moved(extrude('y', rough(less(7, 5), k * 9 + i * 2 + j, l / 2 * 1.06, W / 2 * f * (.8 + .25 * hsh(i, j, k)), .14), -(1 if i == 0 else .2), h * (.74 + .3 * hsh(j, i, k)), 2, .14), x + l / 2, y, -.6 * i + (hsh(i, j, k, 2) - .5) * 1.3, (hsh(j, k, i) - .5) * .3, (hsh(i, k, j) - .5) * .07); shelf(K, 'sandstone', 'sandstoneTop', bm); x += l
-        y += h * .8
-    if not london.LOW: [shelf(K, 'sandstone', 'sandstoneTop', moved(extrude('y', rough(6, k * 7 + j, .9, .7), -.5, .8, 2, .15), x, 0, z, j, .2)) for j, (x, z) in enumerate(((5.2, 3.0), (-4.4, 3.3), (1.2, 3.7)))]
+def step(K, k): # bedrock worn by the weather: three to five beds in one mass, each rounded at its lip and eaten back unevenly from the one below, notched where a joint runs through; it dips and dies into the ground at one end, blocks fallen from it lie at the foot
+    N = (4, 3, 5, 3, 4)[k]; n = less(22, 12); L, W, H = 14, 7, 5; low = (.4, 2.7, 3.6, 5.6, .1)[k]; O = []; T = [.55 + .9 * hsh(k, i, 5) for i in range(N)]; T = [t / sum(T) for t in T]
+    wave = lambda a, s: .5 + .5 * noise.noise(Vector((cos(a) * 1.3 + s * 3.7, sin(a) * 1.3 + k * 9.1, s * 1.9))) * 1.6; out = lambda a: 1 / (abs(cos(a)) ** 2.6 + abs(sin(a)) ** 2.6) ** (1 / 2.6) * (.86 + .2 * wave(a, 7))
+    for i in range(N + 1):
+        y = H * sum(T[:i]); h = H * T[i] if i < N else 0
+        for d, e in ((.95, 0), (1, .42), (.93, .9)) if i < N else ((.5, 0), (.1, .03)): # d: how far out, e: how high in the bed
+            R = []
+            for j in range(n):
+                a = -(j + .5 * (hsh(k, j) - .5)) / n * TAU; back = sum((.03 + .2 * max(0, wave(a, q + 1)) ** 1.6) * (1.9 if cos(a - low) > .55 else 1) for q in range(1, min(i, N - 1) + 1)); r = max(.1, 1 - back) * d * (1 - .09 * hsh(k, i, j) - (.11 if hsh(i, j, k, 3) < .2 else 0)) * out(a); x, z = cos(a) * L / 2 * r, sin(a) * W / 2 * r
+                R.append((x + .12 * i * sin(k), (y + h * e) * (1 - .09 * cos(a - low) * r) + .16 * (hsh(j, i, k, int(e * 9)) - .5) * (i > 0 or e > 0) if i or e else -1, z))
+            O.append(R)
+    shelf(K, 'sandstone', 'sandstoneTop', solid(O), .74)
+    if not london.LOW: [shelf(K, 'sandstone', 'sandstoneTop', moved(ball(s, (1.25, .75, 1), (0, 0, 0), .24, 1.1, k * 5 + j, 1), cos(a) * 7.1, .15 * s, sin(a) * 3.9, j * 2, .3 * (hsh(j, k) - .5)), .86) for j, (a, s) in enumerate([(.9 + 1.7 * j + .9 * hsh(k, j, 8), .55 + .75 * hsh(j, k, 4)) for j in range(4)])]
 def slabs(K, k): # thin plates of sandstone: 0 one tilted on another, 1 three standing on edge, 2 broken flat
     S = (((0, .6, 0, .1, 5, 3, .7), (.8, 1.7, -.3, .32, 4.2, 2.6, .6), (-3.2, .3, 1.5, -.3, 1.8, 1.4, .5)), ((-2.2, 1.3, 0, 1.1, 2.4, 2.6, .55), (.2, 1.6, -.2, 1.25, 2.9, 2.8, .6), (2.5, 1.0, .2, .95, 2.2, 2.2, .5)), ((-2.3, .4, .2, .08, 2.6, 2.6, .7), (1.5, .45, -.4, -.1, 3.0, 2.4, .8), (3.9, .3, 1.3, .25, 1.4, 1.3, .6)))[k]
     for i, (x, y, z, r, l, w, h) in enumerate(S): shelf(K, 'sandstone', 'sandstoneTop', moved(extrude('y', rough(less(7, 5), k * 5 + i, l, w, .18), -h / 2, h / 2, 3, .12), x, y, z, .3 * (i - 1), r), t=.6)
@@ -301,8 +311,8 @@ V = lambda fn, n, name: {name + str(k): (lambda K, k=k: fn(K, k)) for k in range
 TREES = {**V(cedarOld, 5, 'cedarOld'), **V(cedar, 4, 'cedar'), **V(pine, 4, 'pine'), **V(twisted, 3, 'twisted'), 'lastPine': lastPine, **V(cypress, 3, 'cypress'), 'twinCypress': twinCypress, **V(broad, 4, 'broad'), **V(lambda K, k: broad(K, k + 1, 1), 2, 'magnolia'), **V(dead, 3, 'dead'), **V(burnt, 5, 'burnt'), **V(burntPine, 3, 'burntPine')}
 PLANTS = {'magnoliaBush': magnoliaBush, **V(bush, 2, 'bush'), **V(fern, 4, 'fern'), **V(treeFern, 3, 'treeFern'), **V(palm, 4, 'palm'), **V(reed, 3, 'reed'), **V(grass, 2, 'grass'), **V(stump, 2, 'stump'), 'rootPlate': rootPlate, **V(snag, 3, 'snag'), **V(log, 3, 'log'), 'knees': lambda K: knees(K, .4, 2.6, 7, 9)}
 SMALL = {'skull': skull, **V(skullSmall, 2, 'skullSmall'), 'eggs': eggs, 'pebbles0': lambda K: pebbles(K, 0), 'pebbles1': lambda K: pebbles(K, 5), 'pteroSmall': pteroSmall, 'pteroPerch': lambda K: pteroSmall(K, 1)}
-TINY = {**V(root, 2, 'root'), 'cones': cones, 'feathers': feathers, 'print': print3, 'shell': shellOnly, 'bird': bird} # light as they are
-STONES = {**V(step, 3, 'rockStep'), **V(slabs, 3, 'rockSlab'), **V(terrace, 3, 'rockTerrace'), **V(badland, 3, 'rockBadland'), **V(lambda K, k: badland(K, k + 3, 1), 3, 'rockMound'), **V(bank, 3, 'rockBank'), **V(clod, 3, 'rockClod'), **V(gravelBar, 2, 'rockBar')}
+TINY = {**V(root, 4, 'root'), 'cones': cones, 'feathers': feathers, 'print': print3, 'shell': shellOnly, 'bird': bird} # light as they are
+STONES = {**V(step, 5, 'rockStep'), **V(slabs, 3, 'rockSlab'), **V(terrace, 3, 'rockTerrace'), **V(badland, 3, 'rockBadland'), **V(lambda K, k: badland(K, k + 3, 1), 3, 'rockMound'), **V(bank, 3, 'rockBank'), **V(clod, 3, 'rockClod'), **V(gravelBar, 2, 'rockBar')}
 def fitted(parts): # all the zones of a stone in one box of 1 x 1 x 1, its foot a little under the ground
     A = [v for _, o in parts for v in o.data.vertices]; lo, hi = ([f(v.co[i] for v in A) for i in range(3)] for f in (min, max))
     for v in A: v.co = Vector(((v.co.x - lo[0]) / (hi[0] - lo[0]) - .5, (v.co.y - lo[1]) / (hi[1] - lo[1]) - .5, -.05 if v.co.z < -.01 else v.co.z / hi[2]))

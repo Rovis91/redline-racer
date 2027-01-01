@@ -684,6 +684,17 @@
       track('bandoneon-140', 'BANDONEON 140', '98.3', 'TANGO TRANCE', 140, 44),
       track('champagne-128', 'CHAMPAGNE 128', '104.3', 'ART DECO HOUSE', 128, 40),
     ],
+    extinction: [
+      // stone age house: pan flute over log drums and toms; the kick keeps the house, the toms run like the herd. No metal but the hi-hat: skin, wood, breath
+      raceTheme({ name: 'SILEX 138', mx: { l: 1.35, p: 0.75 }, fq: '88.1', genre: 'STONE AGE HOUSE', bpm: 138, scl: 'mineur', key: 62, kit: 'k909', eq: [2, 2200, 1, 2], rev: 0.16, echo: [3, 0.2], pump: 0.36, cO: -12,
+        prog: ['Dm C Bb C Dm C Gm Am', 'Bb C Dm Dm'], k: ['x...x...x...x...', 'x...x...x...x.x.'], s: ['....c.......c...', '....c..c....c.cc'], h: ['..x...x...x...x.', 'x.x.x.x.x.x.x.xx'], p: ['3..2..3.1..2..1.', '3.32.13.3.32.211', '3..3..1.3..3.11.'],
+        b: ['bFM', '0 - . 0 . . 0 - . 0 . . 0 - 7 -', '0 . 0 0 . 0 12 . 0 . 0 0 . 0 7 .'], d: ['choir', 0], c: ['pluck', 'x..x..x...x..x..', '..x..x..x..x..x.'], a: ['pizzSeq', '0..2..4.2..0..2.', '0.2.4.2.0.2.5.4.'],
+        l: ['panFluteLd', '12 . 12 10 - 7 - . 10 - 7 - 5 3 0 - | 10 . 10 12 - 10 - . 14 - 10 - 5 - - - | 8 . 12 15 - 12 - . 15 - 12 - 8 - - - | 10 . 14 17 - 14 - . 17 - 14 - 10 - 14 - | 12 . 12 10 - 7 - . 10 - 12 - 15 - 12 - | 14 . 14 17 - 14 - . 19 - 17 - 14 - - - | 12 . 17 20 - 17 - . 20 - 17 - 12 - - - | 19 . 14 10 - 14 - . 19 - - - 14 - 7 -',
+          '20 - - - 15 - - - 12 - 15 - 20 - - - | 22 - - - 17 - - - 14 - 17 - 22 - - - | 24 - - - 19 - - - 15 - 12 - 7 - - - | 12 . 12 . 15 . 12 . 19 . 19 . 12 . . .'],
+        sec: { i: 'k0 s0 h0 p0 b0 l0', a: 'k0 s0 h0 p0 b0 c0 a0', b: 'k0 s0 h1 p1 b1 c1 a1', c: 'k0 s1 h1 p0 b1 c0 l0 d', x: 'k0 s0 h0 p2 b0 a1 l1 d P1', u: 'k1 s1 h1 p1 b1 c1 a1 roll P1', e: 'k0 s1 h1 p1 b1 c0 l1 d P1' }, form: 'iabcxuceabcc' }),
+      track('tyran-133', 'TYRAN 133', '96.6', 'PREDATOR PHONK', 133, 32),
+      track('troupeau-145', 'TROUPEAU 145', '100.1', 'STAMPEDE PSYTRANCE', 145, 32),
+    ],
   };
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
 
@@ -1459,12 +1470,12 @@
         segs: [[0, 'S01 RIDGE OF GIANTS'], [436, 'S02 FIRST FOREST'], [1630, 'S03 DELTA'], [3250, 'S04 CLIFFS'], [4102, 'S05 LAST MORNING'], [5012, 'S06 TORN RIVER'], [6150, 'S07 FOREST ON FIRE'], [7640, 'S08 LAST WAY OUT'], [8898, 'S09 RIDGE OF GIANTS']],
         pts: EXTINCTION.pts, obst: EXTINCTION.obst, jams: EXTINCTION.jams, cuts: EXTINCTION.cuts, surf: { backdrop: 'terre', zones: [[164, 172, 'damp', 1], [258, 267, 'damp', 1], [319, 397, 'sec', 0.4], [610, 764, 'snowSurf', 0.4]] }, // the two fords, dry clay, ash
         car: car({ label: 'TYRANNOSAURUS REX', ratios: [3, 1.9, 1.35, 0.98], final: 2.9, wheel: 0.31, mass: 2200, idle: 700, red: 5600, cd: 1.3, area: 2.4, tq: [0, 700, 860, 960, 980, 940, 820, 620, 240], trac: 12, rwd: 0, grip: 0.66, lock: 1.25, hull: [1.3, 1.7], sound: 0.7, engine: 'rex', look: { type: 'rex', team: 'rexExtinction', col: 0x80593a } }),
-        radio: [...RADIO.chapada, ...RADIO.volcan].filter(s => ['JAGUAR 150', 'BATUQUE 135', 'ERUPTION 134'].includes(s.name)), rivals: ['BALAFRÉ', 'OCRE', 'MOUSSE'], rivalInks: ['#9c968e', '#d2a056', '#8fae6a'], // shortcut: borrowed stations, its own come with the sound of the map
+        radio: RADIO.extinction, rivals: ['BALAFRÉ', 'OCRE', 'MOUSSE'], rivalInks: ['#9c968e', '#d2a056', '#8fae6a'],
         notices: [[20, 150, 'LA CRÊTE DES GÉANTS'], [560, 690, 'LA FORÊT PRIMITIVE'], [800, 930, 'ENTRE EN DÉRIVE POUR TOUT CASSER'], [1660, 1790, 'LE DELTA'], [3260, 3390, 'LES FALAISES'], [4750, 4900, 'LE PASSAGE EST COUPÉ'], [5150, 5290, 'LE FLEUVE ÉVENTRÉ'], [6160, 6300, 'LA FORÊT EN FLAMMES'], [7660, 7800, 'LA DERNIÈRE ÉCHAPPÉE']],
         th: { small: [], scenery: 'extinction', bevel: 1, gloss: 0.02, shadows: { soft: 1 }, fog: 0xb8c8bc, fogD: [300, 2850], isFar: 3800, sky: [[0, '#4583bc'], [0.3, '#7fb0d2'], [0.43, '#b4d0d6'], [0.5, '#d2dcca'], [1, '#b8c8bc']], stars: 0,
-          after: { from: 4480, to: 4930, sky: [[0, '#2b2521'], [0.25, '#463c39'], [0.38, '#66524a'], [0.45, '#8a6450'], [0.49, '#a87450'], [0.5, '#8a6e5c'], [1, '#7d6a5c']], fog: 0x7d6a5e, fogD: [180, 2000], hemi: [0xb0a69c, 0x6c6058, 0.95], sun: [0xe0a070, 0.3], dust: [0.21, 0.155, 0.125], warm: { from: 2128, to: 4200, k: 0.25, col: 0xe08a4c } }, clods: [[0, 0x7a5c3c], [436, 0x5c4630], [1630, 0xa88e62], [3250, 0xa07c50], [4102, 0x7a5c3c], [4712, 0x56443a], [5012, 0x54402f], [6150, 0x453b36], [7640, 0x645c56], [8898, 0x56483e]],
+          after: { from: 4480, to: 4720, sky: [[0, '#2b2521'], [0.25, '#463c39'], [0.38, '#66524a'], [0.45, '#8a6450'], [0.49, '#a87450'], [0.5, '#8a6e5c'], [1, '#7d6a5c']], fog: 0x7d6a5e, fogD: [180, 2000], hemi: [0xb0a69c, 0x6c6058, 0.95], sun: [0xe0a070, 0.3], dust: [0.21, 0.155, 0.125], warm: { from: 2128, to: 4200, k: 0.25, col: 0xe08a4c } }, clods: [[0, 0x7a5c3c], [436, 0x5c4630], [1630, 0xa88e62], [3250, 0xa07c50], [4102, 0x7a5c3c], [4712, 0x56443a], [5012, 0x54402f], [6150, 0x453b36], [7640, 0x645c56], [8898, 0x56483e]],
           orb: { dir: [0.73, 0.62, 0.3], col: '#fff0c8', shadows: '#ffe8b8', imgSize: 130 }, hemi: [0xc4d4e0, 0x8e7c58, 0.9], sun: [0xffe2b0, 0.95], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.6, 0.52, 0.4],
-          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#a98a5e', '#b39a70', '#c4b083', '#c4b083', '#a98a5e', '#a98a5e', false], intoWall: ['#a98a5e', '#8a6e4a', '#5f4c36', '#3a3026'], startLine: [0x8a6a44, 0xe8dcc0, '#f2e6c8', 'startExtinction'],
+          chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#a98a5e', '#b39a70', '#c4b083', '#c4b083', '#a98a5e', '#a98a5e', false], intoWall: ['#a98a5e', '#8a6e4a', '#5f4c36', '#3a3026'], startLine: [0x8a6a44, 0xe8dcc0, '#f2e6c8', 'startExtinction', [0x7c5230, 0xffb848, 0xc8ff78]],
           hud: { y: '#f2e6c8', c: '#a9b97e', r: '#e0562c', backdrop: 'rgba(38,38,37,.9)', style: 'rally', split: 0, jp: null, gears: ['PAS', 'TROT', 'FOULÉE', 'CHARGE'], edge: { top: 'strata' }, gauge: 'jaws', over: [null, 'HELL CREEK · LE DERNIER JOUR'], heading: ['EXTINCTION', "'66"] } } },
       { id: 'whiteout', label: 'WHITEOUT', W: 9, laps: 1, sprint: WHITEOUT.sprint, camH: 2.5, camBack: 1.2, dial: [100, 157], grip: 21, sc: 1, tun: null, hotList: [3585, 4021].map(WHITEOUT.point), sect: [2000, 4700].map(WHITEOUT.point), amb: [], lookAhead: 1,
         segs: [[0, 'S01 LARCH FOREST'], [1030, 'S02 ICE GORGE'], [2000, 'S03 WHITE CIRQUE'], [3270, 'S04 FREESTYLE PARK'], [4700, 'S05 VALBRUNE'], [5640, 'S06 STADIUM']],
