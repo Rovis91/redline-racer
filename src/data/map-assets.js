@@ -380,6 +380,9 @@
         "src/maps/extinction/scenery-extinction-forest.js",
         "src/maps/extinction/scenery-extinction-delta.js",
         "src/maps/extinction/scenery-extinction-cliffs.js",
+        "src/maps/extinction/scenery-extinction-torn.js",
+        "src/maps/extinction/scenery-extinction-fire.js",
+        "src/maps/extinction/scenery-extinction-ash.js",
         "src/maps/extinction/scenery-extinction-far.js",
         "src/maps/extinction/scenery-extinction.js"
       ],

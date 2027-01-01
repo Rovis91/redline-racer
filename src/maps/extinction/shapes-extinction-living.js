@@ -106,6 +106,9 @@
 
   // ---------- what grows ----------
   const grown = (name, n = 1, tree = 0) => (k = 0, state = 0, far) => shape([[n > 1 || M[name + 0] ? name + k % n : name, 0, 0, 0, 0, 1, STATE[state]]], far, tree);
+  // a pine the fire climbed half-way: below that, its bark is char and its needles are brown; each triangle goes to its side of the line
+  const scorched = (k = 0) => { const O = SHAPES.pineExtinction(k), line = [13, 11, 15, 9][k % 4], V = [g => g, g => g.userData.far, g => g.userData.afar].map(v => { const Z = {}; for (const z in O) { const g = v(O[z]); if (!g) continue; const p = g.attributes.position.array, green = GREEN.includes(z); for (let i = 0; i < p.length; i += 9) { const q = Z[(p[i + 1] + p[i + 4] + p[i + 7]) / 3 > line ? z : green ? 'singed' : 'char'] ||= { position: [], normal: [], uv: [], color: [] }; for (const [a, n] of ATTR) for (let j = i / 3 * n; j < (i / 3 + 3) * n; j++) q[a].push(g.attributes[a].array[j]); } }
+    return Object.fromEntries(Object.entries(Z).map(([z, q]) => { const g = new THREE.BufferGeometry(); for (const [a, n] of ATTR) g.setAttribute(a, new THREE.Float32BufferAttribute(q[a], n)); g.userData.shadows = 1; return [z, g]; })); }); for (const z in V[0]) Object.assign(V[0][z].userData, { far: V[1][z] || empty(), afar: V[2][z] || empty() }); return V[0]; };
   const inside = (L, W, n, seed, f) => Array.from({ length: n }, (_, i) => { const u = hash(seed, i, 1), v = hash(seed, i, 2); return f(i, (((i + 0.2 + 0.6 * u) / n) - 0.5) * L, (v - 0.5) * W, hash(seed, i, 3)); });
   const FLAT = () => 0;
   const KINDS = { // trees of a wood: [model, height it was drawn at], the more often written the more there are
@@ -118,6 +121,7 @@
     palmExtinction: grown('palm', 4), // 3: young, no trunk
     treeFernExtinction: grown('treeFern', 3), fernExtinction: grown('fern', 4), reedExtinction: grown('reed', 3), grassExtinction: grown('grass', 2), // reed 2: horsetails
     deadTreeExtinction: grown('dead', 3, 1), burntTrunkExtinction: (k = 0, lit = 1, far) => shape([['burnt' + k % 5, 0, 0, 0, 0, 1, { ember: lit ? 'ember' : 'char' }]], far, 1), burntPineExtinction: grown('burntPine', 3, 1), // burnt trunks 3 and 4 are giants; lit: embers in their cracks
+    pineScorchedExtinction: scorched, // (k), for Z05_TALLPINES and the edge of the fires
     stumpExtinction: grown('stump', 2), rootPlateExtinction: grown('rootPlate'), snagExtinction: grown('snag', 3), logExtinction: grown('log', 3), rootExtinction: grown('root', 2), // lying along X; log 2 is hollow
 
     // a length of undergrowth, L along X and W deep, H the height of its tallest; at(x, z): the ground under it, in its own frame
