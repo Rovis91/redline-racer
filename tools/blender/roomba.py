@@ -361,4 +361,67 @@ for s in (-1, 1): # eyes set deep between brow and cheek: a dark rim, two rings 
 bm = lathe([(.0425, -.0065), (.0452, -.004), (.0452, .004), (.0425, .0065)], 24); m4 = Matrix.Translation(g3((0, .287, .188))) @ Matrix.Rotation(.5, 4, 'X')
 for v in bm.verts: v.co = m4 @ v.co
 C100('collar', bm); C100('bell', ball(.0105, (1, 1, 1), g3((0, .262, .2335)), sub=2))
+# ---------- the fireside on the landing ----------
+model('fireplace'); A('stone', cream, lathe([(.7, 0), (.7, .2), (.67, .23), (.5, .23)], 26)); A('matter', burnt, lathe([(.7, .07), (.71, .08), (.71, .13), (.7, .14)], 26)) # an enamelled hood hung over a round hearth, its flue up to the roof
+A('matter', black, lathe([(.52, .22), (.52, .27), (.46, .27), (.38, .15), (0, .14)], 22)); A('lit', orange, lathe([(.32, .15), (.2, .185), (0, .2)], 12))
+for i in range(5): a = i * 2 * pi / 5; A('wood', dark, pipe([(cos(a) * .29, sin(a) * .29, .18), (cos(a + 2.7) * .1, sin(a + 2.7) * .1, .36)], .042, 7))
+A('matter', 'c1', lathe([(.53, .9), (.57, .9), (.585, .94), (.55, 1.03), (.33, 1.36), (.17, 1.58), (.12, 1.72)], 26)); A('matter', black, lathe([(0, 1.5), (.28, 1.32), (.53, .9)], 26)); A('chrome', brass, lathe([(.12, 1.7), (.135, 1.71), (.135, 1.76), (.1, 1.77)], 16)); A('matter', black, lathe([(.095, 1.75), (.095, 2.64)], 14))
+model('flame'); A('lit', orange, lathe([(0, 0), (.1, .03), (.135, .12), (.09, .26), (.035, .38), (0, .46)], 7)); A('lit', mustard, lathe([(.07, .0), (.145, .1), (.09, .2), (0, .3)], 5))
+model('piano'); A('wood', dark, box(1.5, .56, .1, (0, .02, .05))); A('wood', walnut, soft(1.5, .32, 1.04, 0, .14, .1, .02, 2)); A('wood', walnut, soft(1.5, .58, .1, 0, -.01, .58, .015, 2)); [A('wood', walnut, soft(.08, .36, .5, s * .71, -.1, .09, .01)) for s in (-1, 1)]
+A('matter', ivory, box(1.32, .15, .02, (0, -.2, .69))); [A('matter', black, box(.019, .09, .022, (-.642 + i * .0367, -.165, .708))) for i in range(36) if i % 7 not in (2, 6)]; A('matter', burnt, box(1.34, .012, .12, (0, -.022, .76)))
+A('wood', dark, panel(.62, .26, 0, -.03, .84, .03)); [A('matter', cream, box(.2, .006, .24, (s * .11, -.066, .97)), ry=s * .03) for s in (-1, 1)]; mushroom(-.52, .14, 1.14, .36, mustard); vase(.5, .14, 1.14, .3, burgundy); [A('matter', c, soft(.3, .22, .02, .08 + i * .01, .14, 1.14 + i * .02, .003), rz=i * .07) for i, c in enumerate((olive, orange, cream))]
+# ---------- the suite ----------
+model('ballChair'); A('matter', ivory, lathe([(.3, 0), (.3, .016), (.2, .04), (.06, .07), (.05, .2)], 18)); R = .5; T = [i / 9 * 2.2 for i in range(10)] # a globe to curl up in, cut open in front
+A('matter', ivory, lathe([(sin(t) * R, -cos(t) * R) for t in T] + [(sin(2.2) * (R - .035), -cos(2.2) * (R - .035))], 24), (0, 0, .68), rx=1.1); A('cloth', 'c1', lathe([(sin(t) * (R - .035), -cos(t) * (R - .035)) for t in T[::-1]], 24), (0, 0, .68), rx=1.1)
+A('cloth', 'c1', cush(.72, .62, .2, 0, -.02, .3, 2.8, 3, .03)); A('cloth', mustard, cush(.4, .14, .34, .08, .2, .46, 3, 3), rz=.1)
+def lava(x, y, z, h, c): A('chrome', brass, lathe([(.2 * h, 0), (.2 * h, .02 * h), (.12 * h, .18 * h), (.17 * h, .34 * h)], 10, (x, y, z))); A('lit', c, lathe([(.17 * h, .33 * h), (.18 * h, .42 * h), (.1 * h, .86 * h)], 10, (x, y, z))); A('chrome', brass, lathe([(.11 * h, .85 * h), (.06 * h, h), (0, h)], 10, (x, y, z))); [A('lit', orange, orb(r * h, x + a * h, y - b * h, z + q * h, 7, 1.3)) for a, b, q, r in ((.03, .1, .5, .09), (-.04, .08, .66, .065), (.02, .06, .78, .05))]
+def bulbs(r, x, y, z): A('chrome', brass, ring(r, r * .2, x, y, z, .04, 26)); A('chrome', 'dff0ee', disc(r * .82, x, y - .01, z, .006, 26)); [A('lit', warm, orb(.03, x + cos(i * pi / 6) * r * .9, y - .05, z + sin(i * pi / 6) * r * .9, 6)) for i in range(12)] # a round mirror in its ring of bulbs
+model('dresser'); A('wood', dark, box(1.64, .44, .08, (0, .01, .04))); A('matter', ivory, soft(1.7, .46, .68, 0, .02, .08, .05, 3))
+for j in range(3): doors(2, 1.56, .2, .11 + j * .21, -.21, [orange, burnt] if j & 1 else [burnt, orange], 'bar')
+bulbs(.42, 0, .2, 1.2); A('chrome', brass, box(.06, .05, .12, (0, .17, .8))); lava(-.66, .02, .76, .46, mustard); [A('glass', amber, lathe([(.03, 0), (.045, .05), (.02, .1), (.02, .14), (0, .15)], 8, (x, -.05, .76))) for x in (.5, .6)]; vase(.7, .06, .76, .2, burgundy)
+model('tv'); A('matter', ivory, lathe([(.26, 0), (.26, .012), (.16, .03), (.05, .08), (.035, .26), (.06, .4), (.16, .46)], 18)); A('matter', ivory, orb(.35, 0, .02, .76, 20)); A('matter', black, soft(.5, .2, .4, 0, -.24, .56, .06, 3)) # a globe on a tulip foot, a test card on its screen
+for i, c in enumerate((cream, mustard, '6fb7a8', green, orange, burgundy)): A('lit', c, box(.07, .006, .22, (-.175 + i * .07, -.345, .81)))
+A('lit', cream, box(.42, .006, .07, (0, -.345, .655))); [A('chrome', white, pipe([(s * .03, .05, 1.1), (s * .2, .1, 1.45)], .007, 5)) for s in (-1, 1)]
+model('arcLamp'); A('stone', ivory, soft(.3, .4, .14, 0, 0, 0, .02)); P = [(0, .1, .13), (0, .1, .9), (0, .02, 1.45), (0, -.25, 1.8), (0, -.65, 1.95), (0, -1.05, 1.85), (0, -1.2, 1.62)]; A('chrome', white, pipe(P, .018, 6, 2)) # its steel bow leans 1.2 m out over what it lights
+A('matter', orange, lathe([(.24, 1.42), (.25, 1.43), (.23, 1.55), (.14, 1.65), (.03, 1.68), (0, 1.68)], 18, (0, -1.2, 0))); A('lit', warm, lathe([(0, 1.46), (.23, 1.43)], 18, (0, -1.2, 0)))
+# ---------- the bathroom ----------
+model('tub'); R = .95; A('mosaic', 'c1', lathe([(R, 0), (R, .46)], 32)); A('matter', ivory, lathe([(R, .46), (R, .5), (R - .025, .53), (.76, .53), (.72, .5), (.66, .25), (0, .22)], 32)); A('matter', '8fd0c4', lathe([(.7, .44), (0, .44)], 30)); rnd = random.Random(4)
+A('matter', ivory, fused([ball(rnd.uniform(.09, .17), (1, 1, .7), (cos(a) * r, sin(a) * r, .45)) for a, r in [(i * .33 + 1, rnd.uniform(.42, .56)) for i in range(11)]], .03, 700)); A('chrome', brass, pipe([(.5, .68, .52), (.5, .68, .74), (.42, .58, .8), (.34, .47, .72)], .024, 7, 2)); [A('chrome', brass, orb(.04, x, y, .57, 8)) for x, y in ((.35, .78), (.64, .58))]
+for i, c in enumerate((orange, cream, burnt)): A('cloth', c, cush(.34, .24, .07, -.62, .56, .53 + i * .062, 6, 2), rz=0)
+model('shower'); A('mosaic', 'c1', box(1, 1, .26, (0, 0, .13))); A('matter', ivory, slab(.86, .86, [(0, .26), (.03, .264)], 20, 6, caps=2)); [A('chrome', white, box(.035, .035, 1.94, (x, y, 1.23))) for x, y in ((-.48, -.48), (.48, -.48), (-.48, .48))]
+for z in (.275, 2.18): A('chrome', white, box(.96, .03, .03, (0, -.48, z))); A('chrome', white, box(.03, .96, .03, (-.48, 0, z)))
+A('glass', 'bfe3dc', box(.92, .012, 1.9, (0, -.48, 1.23))); A('glass', 'bfe3dc', box(.012, .92, 1.9, (-.48, 0, 1.23))); A('chrome', white, pipe([(.2, .46, .9), (.2, .46, 2), (.2, .36, 2.08), (.2, .15, 2.08)], .018, 6, 2)); A('chrome', white, lathe([(.14, 2.02), (.14, 2.035), (.03, 2.08)], 14, (.2, .15, 0))); A('chrome', brass, disc(.05, .2, .45, 1.1, .04, 10))
+model('basins'); A('wood', dark, box(1.64, .5, .08, (0, .04, .04))); A('matter', ivory, soft(1.7, .56, .56, 0, .02, .08, .03, 2)); doors(4, 1.6, .46, .13, -.26, [orange, mustard], 'disc'); A('stone', cream, soft(1.7, .6, .06, 0, 0, .64, .015, 2))
+for s in (-1, 1): A('matter', avocado, slab(.56, .4, [(.05, .69), (.005, .72), (0, .78), (.02, .79), (.05, .78), (.12, .72), (.18, .71)], 22, 2.4, s * .42, -.02)); A('chrome', white, pipe([(s * .42, .24, .69), (s * .42, .24, .92), (s * .42, .1, .94), (s * .42, .07, .87)], .016, 6, 2)); bulbs(.34, s * .42, .3, 1.42)
+vase(0, .1, .7, .26, burnt); [A('glass', c, lathe([(.035, 0), (.035, .09), (.014, .11), (.014, .14), (0, .15)], 8, (x, -.12, .7))) for x, c in ((-.05, amber), (.05, '8fd0c4'))]
+model('hamper'); A('cloth', mustard, lathe([(.25, 0), (.25, .05), (.27, .3), (.25, .52)], 18)); [A('wood', walnut, lathe([(.255 + .012 * (z == .28), z), (.268 + .012 * (z == .28), z + .012), (.255 + .012 * (z == .28), z + .024)], 18)) for z in (.03, .28, .5)]; A('cloth', orange, cush(.44, .44, .16, 0, 0, .46, 2.4, 3))
+model('rug'); [A('carpet', c, lathe([(r, 0), (r * .985, .004 + i * .001), (0, .004 + i * .001)], 32)) for i, (c, r) in enumerate(((burnt, 1), (cream, .8), (mustard, .58), ('c1', .34)))]
+# ---------- upstairs, on the walls and from the ceiling ----------
+model('headboard') # a rising sun of padded velvet on the wall behind the round bed
+for k in range(9): A('cloth', (orange, mustard, burnt)[k % 3], cush(.36, .12, .78, 0, -.065, .44, 4, 3), (0, 0, Z), ry=(k - 4) * pi / 9)
+A('cloth', cream, mod(prism([(cos(i / 12 * pi) * .43, sin(i / 12 * pi) * .43) for i in range(13)], -.15, -.01), ('BEVEL', dict(width=.03, segments=2, limit_method='ANGLE', angle_limit=.6))), (0, 0, Z))
+model('beads') # strings of wooden beads over a doorway 1.7 m wide, longer at the sides: one drives under them
+for i in range(18):
+    x = -.84 + i * 1.68 / 17; l = 1.15 + .55 * abs(x / .84) ** 1.6; n = int(l / .11); A('wood', dark, pipe([(x, 0, Z), (x, 0, Z - l)], .004, 3))
+    for j in range(n): r = .03 if (i + j) % 3 else .042; A('matter', (orange, mustard, burgundy, cream, burnt)[(j + abs(i * 2 - 17) // 2) % 5], lathe([(0, -r), (r, -r * .4), (r, r * .4), (0, r)], 6), (x, 0, Z - (j + 1) * .11))
+A('wood', walnut, soft(1.74, .05, .07, 0, 0, Z - .03, .01))
+model('macrame'); rnd = random.Random(11); [A('cloth', cream, pipe([(0, 0, Z), (cos(a) * .02, sin(a) * .02, Z - .5), (cos(a) * .19, sin(a) * .19, Z - .84), (cos(a) * .1, sin(a) * .1, Z - 1.07), (0, 0, Z - 1.12)], .011, 4, 1)) for a in (.4, 1.97, 3.54, 5.11)] # a pot in a net of knotted cord, its plant hanging over
+A('cloth', cream, lathe([(.045, -1.32), (.03, -1.14), (0, -1.1)], 7, (0, 0, Z))); A('matter', burnt, lathe([(.09, -1.08), (.16, -.98), (.185, -.82), (.17, -.8), (0, -.82)], 16, (0, 0, Z)))
+for i in range(16): a = i * 2.4; A('leaf', leafB if i % 3 == 0 else leafA, blade(rnd.uniform(.3, .55), .045, rnd.uniform(1.1, 2), 5), (cos(a) * .08, sin(a) * .08, Z - .82), rz=a - pi / 2)
+model('towels'); [A('chrome', white, pipe([(s * .28, -.06, Z - .55), (s * .28, -.06, Z + .55)], .014, 6)) for s in (-1, 1)]; [A('chrome', white, pipe([(-.28, -.06, Z + z), (.28, -.06, Z + z)], .011, 6)) for z in (-.45, -.15, .15, .45)] # a warm rail on the wall
+for z, c, l, x, w in ((.45, orange, .5, -.02, .46), (-.15, cream, .42, .03, .4)): A('cloth', c, cush(w, .07, l, x, -.075, Z + z - l + .03, 8, 2)); A('cloth', burnt, box(w + .004, .075, .05, (x, -.075, Z + z - l + .12)))
+# ---------- the hall at the foot of the stairs ----------
+def arch(r, y, z=1): return [(-r, y, .42), (-r, y, z)] + [(-cos(i * pi / 12) * r, y, z + sin(i * pi / 12) * r) for i in range(1, 12)] + [(r, y, z), (r, y, .42)]
+model('jukebox'); A('wood', dark, box(1, .6, .1, (0, 0, .05))); A('wood', walnut, prism([(-.5, .1), (.5, .1), (.5, 1)] + [(cos(i * pi / 14) * .5, 1 + sin(i * pi / 14) * .5) for i in range(1, 14)] + [(-.5, 1)], -.2, .3)) # an arched cabinet edged with tubes of light
+for r, c in ((.455, mustard), (.385, orange), (.315, burgundy)): A('lit', c, pipe(arch(r, -.215), .03, 7))
+A('matter', black, prism([(-.27, .8), (.27, .8), (.27, 1)] + [(cos(i * pi / 10) * .27, 1 + sin(i * pi / 10) * .27) for i in range(1, 10)] + [(-.27, 1)], -.215, -.2)); [A('matter', c, disc(.085, x, -.225, z, .012, 14)) for x, z, c in ((-.13, 1.08, orange), (.06, 1.12, mustard), (-.03, .96, green), (.15, .97, cream))]
+A('chrome', white, soft(.72, .2, .05, 0, -.24, .7, .012)); [A('lit', cream if i % 2 else mustard, box(.085, .012, .07, (-.3 + i * .1, -.235, .795))) for i in range(7)]; [A('matter', burnt, box(.05, .05, .02, (-.27 + i * .09, -.29, .758))) for i in range(7)]
+A('grille', orange, box(.56, .02, .44, (0, -.21, .42))); [A('chrome', white, pipe([(x, -.225, .18), (x * .4, -.235, .42), (x, -.225, .66)], .014, 6, 2)) for x in (-.24, -.12, .12, .24)]; [A('chrome', white, soft(.12, .12, .5, s * .43, -.19, .1, .03)) for s in (-1, 1)]
+model('catTree'); A('carpet', burgundy, soft(1.1, .85, .08, 0, 0, 0, .015)) # posts bound in sisal, carpeted landings, a house with a round door: as high as a man
+def post(x, y, z0, z1): A('cloth', cream, lathe([(.055, z0), (.055, z1)], 10, (x, y, 0))); [A('cloth', amber, lathe([(.055, z), (.062, z + .012), (.055, z + .024)], 10, (x, y, 0))) for z in [z0 + .05 + k * .085 for k in range(int((z1 - z0 - .06) / .085))]]
+post(-.38, .22, .08, 1.18); post(.36, .2, .08, 1.72); post(.34, -.22, .08, .58); post(-.3, -.24, .08, .4)
+A('carpet', cream, soft(.56, .5, .05, .28, -.06, .58, .012)); A('carpet', mustard, soft(.5, .46, .05, -.3, -.12, .4, .012)); A('carpet', cream, soft(.56, .46, .05, -.3, .12, 1.18, .012))
+A('carpet', green, soft(.5, .46, .4, -.3, .1, .78, .03)); A('matter', black, disc(.145, -.3, -.13, .98, .008, 18)); A('carpet', mustard, ring(.175, .035, -.3, -.13, .98, .02, 18)); A('cloth', cream, lathe([(.055, .45), (.055, .78)], 10, (-.38, .22, 0)))
+A('carpet', mustard, lathe([(.1, 1.7), (.26, 1.74), (.3, 1.84), (.27, 1.86), (.2, 1.79), (0, 1.77)], 18, (.34, .1, 0))); A('cloth', dark, pipe([(.5, -.28, .58), (.5, -.28, .3)], .006, 4)); A('matter', orange, orb(.05, .5, -.28, .26, 8)); A('cloth', burgundy, cush(.36, .3, .09, .28, -.06, .625, 2.6, 2))
+model('catBasket'); A('cloth', amber, lathe([(.3, 0), (.34, .05), (.36, .16), (.33, .2), (.29, .17), (.26, .07), (0, .06)], 20)); A('cloth', burgundy, cush(.52, .52, .12, 0, 0, .06, 2.4, 3)); A('cloth', orange, orb(.06, .14, -.16, .22, 9))
 export(SETS, 'roomba')

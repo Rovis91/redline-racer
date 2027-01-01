@@ -58,11 +58,15 @@
       const cars = [0, 1, 2, 3].map(i => { const w = group(g); i ? piece(w, 'wagon', 0, 0, 0, { c1: [C.orange, C.mustard, C.avocado][i - 1] }) : piece(w, 'loco'); return w; }); let s = 0;
       TICK.push(dt => { s += dt * 0.42; cars.forEach((w, i) => { const [x, z, q] = at(s - i * 0.19); w.position.set(x, 0.015, z); w.rotation.y = q; }); }); }
 
+    // ---------- the landing: the fire burns under its hood ----------
+    { const g = group(root, 21, UP + 0.17, -16.2), tongues = [[0, 0, 1], [0.17, 0.06, 0.7], [-0.13, 0.13, 0.75], [-0.05, -0.17, 0.65]].map(([x, z, s]) => [piece(group(g, x, 0, z), 'flame'), s]); let t = 0; SEEN.push([g, () => 21, () => 16.2, UP, 7]);
+      TICK.push(dt => { t += dt; tongues.forEach(([o, s], i) => { o.scale.set(s, s * (0.95 + 0.22 * Math.sin(t * 9 + i * 2) + 0.14 * Math.sin(t * 15.7 + i)), s); o.rotation.y = t * 1.5 + i; }); }); }
+
     // ---------- bathroom: soap bubbles rise from the bath, a duck bobs in it ----------
-    { const n = 26, m = many(k => { k.ball('glass', 0xdff2f0, 1, 0, 0, 0, 12); k.ball('glass', C.white, 0.22, -0.4, 0.5, 0.5, 6); }, 'glass', n, thin(0.45)), r = i => { const v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); }; let t = 0; SEEN.push([m, () => 12, () => 16, UP, 6]); const duck = piece(group(root, 11.85, UP + 0.47, -18.45), 'duck');
+    { const n = 26, m = many(k => { k.ball('glass', 0xdff2f0, 1, 0, 0, 0, 12); k.ball('glass', C.white, 0.22, -0.4, 0.5, 0.5, 6); }, 'glass', n, thin(0.45)), r = i => { const v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); }; let t = 0; SEEN.push([m, () => 12, () => 16, UP, 6]); const duck = piece(group(root, 10.66, UP + 0.47, -17.92), 'duck');
       SEEN.push([duck, () => 12, () => 16, UP, 6]);
-      TICK.push(dt => { t += dt; duck.position.y = UP + 0.47 + Math.sin(t * 1.9) * 0.012; duck.position.x = 11.85 + Math.sin(t * 0.23) * 0.5; duck.rotation.set(Math.sin(t * 1.7) * 0.07, t * 0.3, Math.sin(t * 2.1) * 0.06);
-        for (let i = 0; i < n; i++) { const u = (t * (0.07 + r(i) * 0.05) + r(i + 40)) % 1, s = (0.03 + r(i + 80) * 0.06) * Math.min(1, u * 8, (1 - u) * 30); D.position.set(10.95 + r(i + 9) * 2 + Math.sin(t * 0.6 + i) * 0.16, UP + 0.55 + u * 1.7, -18.6 + u * (0.5 + r(i + 20) * 2.2) + Math.cos(t * 0.5 + i * 2) * 0.12); D.rotation.set(0, 0, 0); D.scale.setScalar(Math.max(1e-4, s)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); } m.instanceMatrix.needsUpdate = true; }); }
+      TICK.push(dt => { t += dt; duck.position.y = UP + 0.47 + Math.sin(t * 1.9) * 0.012; duck.position.x = 10.66 + Math.sin(t * 0.23) * 0.25; duck.rotation.set(Math.sin(t * 1.7) * 0.07, t * 0.3, Math.sin(t * 2.1) * 0.06);
+        for (let i = 0; i < n; i++) { const u = (t * (0.07 + r(i) * 0.05) + r(i + 40)) % 1, s = (0.03 + r(i + 80) * 0.06) * Math.min(1, u * 8, (1 - u) * 30); D.position.set(10.2 + r(i + 9) * (0.9 + u * 1.6) + Math.sin(t * 0.6 + i) * 0.16, UP + 0.55 + u * 1.7, -18.4 + r(i + 20) * (0.9 + u * 1.4) + Math.cos(t * 0.5 + i * 2) * 0.12); D.rotation.set(0, 0, 0); D.scale.setScalar(Math.max(1e-4, s)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); } m.instanceMatrix.needsUpdate = true; }); }
 
     // ---------- kitchen: the toaster on the island, the kettle on the cooker ----------
     { const g = piece(group(root, 16.35, 0.9, -10.85), 'toaster'), toast = [-1, 1].map(s => piece(group(g, 0, 0, s * 0.035), 'toast')); let t = 0; SEEN.push([g, () => 16.3, () => 10.8, 0, 6]);

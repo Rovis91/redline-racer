@@ -22,6 +22,14 @@ assert.deepStrictEqual(M.obst, VILLA_ROOMBA.obst(), old); assert.deepStrictEqual
 { const c = newCar(T), lips = new Set(); let t = 0, longest = 0, high = 0; while (c.dist < 2 * n && t < 200) { step(c, autopilot(c, T), T, H); t += H; if (!c.air) continue; longest = Math.max(longest, c.airT); high = Math.max(high, c.y - S[c.idx].y); if (c.airT > 0.3) lips.add(Math.round((c.idx - c.airT * 17) / 40)); }
   assert(lips.size >= 3 && longest < 0.8 && high < 2.5, `${lips.size} jumps, ${longest.toFixed(2)} s, ${high.toFixed(1)} m high`); console.log(`OK  roomba: the longest jump lasts ${longest.toFixed(2)} s, ${high.toFixed(1)} m over the floor`); }
 
+// what hangs on a wall has that wall behind its whole width and height, and a lamp beside the stairs hangs above the steps
+{ const { ON, UP, DEEP } = VILLA_ROOMBA, LOOK = [[0, -1], [1, 0], [0, 1], [-1, 0]]; for (const [shape, x, z, y, turn, w, h] of ON) { const [a, b] = { sconce: [0.1, 0.31], clock: [0.5, 0.5], print: [w / 2, h / 2], headboard: [1.21, 0.1], towels: [0.3, 0.55] }[shape] || []; if (!a) continue; const q = LOOK[turn];
+  const wall = WALLS.some(([x0, z0, x1, z1, y0, ht, t, door]) => { const along = z0 === z1; if (door || along !== !q[0]) return false; const [m, at, lo, hi, mid, s] = along ? [x, z, x0, x1, z0, q[1]] : [z, x, z0, z1, x0, q[0]], gap = (at - mid) * s - t / 2; return m - a >= lo && m + a <= hi && gap > -0.005 && gap < 0.03 && y - b >= y0 && y + b <= y0 + ht; });
+  assert(wall, `${shape} at ${x}, ${z}: no wall behind it`); if (shape === 'sconce' && y < UP && z > 10) assert(y - b > (z - 9.98) / 0.27 * UP / 17 + 0.4, `the lamp at ${x}, ${z} is down in the stairs`); } }
+
+// in the kitchen the arrow says right, round the island then out of the room, at the speed of a careful driver
+assert(T.calls.length === 2 && T.calls.every(i => [24, 12, 2].every(j => alertCorner(T, i - j, 25) === 2 * j)), 'the arrow of the kitchen');
+
 // before the climb nothing invisible stops the cars: on the outside of the hairpin the floor is open up to the walls
 S.forEach((s, i) => { if (s.y > 0.1 || s.x < 21.2 * K || s.z < -5.4 * K || s.z > 0) return; const far = 90, wall = far * Math.min(1, ...VILLA_ROOMBA.SOLID.filter(b => b.kind === 'wall' && Math.abs(b.o[5]) < 4).map(b => VILLA_ROOMBA.cross(b, s.x, s.z, s.x - s.tz * far, s.z + s.tx * far))); assert(s.wr >= wall, `an invisible wall at sample ${i}: ${s.wr.toFixed(0)} m of ${wall.toFixed(0)}`); });
 
