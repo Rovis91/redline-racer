@@ -94,7 +94,7 @@
     const enters = s => { send(s.c, { t: 'start', c: countdown() }); if (NET.R) send(s.c, state(NET.R)); }; // a race already under way
     // connection received: nothing is read from it before a valid hello. held: the queue of a player who is only a candidate for now (see takeover)
     function greet(c, held) {
-      let s = null;
+      let s = null, up = false; c.on('open', () => { up = true; }); trash({ destroy: () => { if (!up) env.relay(); } }, 2.5); // no direct link: the guest calls again after 4 s, and finds the relay at this end too
       wire(c, m => { if (s) { if (s.c === c) fromGuest(s, m); } else if (m.t === 'hello') { if (held && !host()) held.push(() => { if (c.open) s = admit(c, m); }); else if (host()) s = admit(c, m); else c.close(); } },
         () => { if (s && s.c === c) drops(s); });
     }
@@ -188,17 +188,18 @@
     }
     // s: 8 the old host answered, leave it time to be joined; 4 someone else has just taken the address; 3 per player who comes before
     const claims = (L, t) => !L.join && !env.hidden() && t - L.alive > 8 && t - L.rival > 4 && t - L.t0 >= L.rank * 3;
-    const answered = L => L.calls.some(c => !c.gone && c.peerConnection && c.peerConnection.remoteDescription); // someone holds this address and replied, even if the direct link is not up yet
+    const holds = c => !c.gone && c.peerConnection && c.peerConnection.remoteDescription, answered = L => L.calls.some(holds); // someone holds this address and replied, even if the direct link is not up yet
     function tries() {
       const L = NET.lost, t = now(); trash(L.peer); L.calls = []; L.held = []; L.tTry = t; L.tOpen = 0; L.claim = claims(L, t);
       const p = L.peer = env.peer(L.claim ? slot(term + 1) : undefined), mine = () => NET.lost === L && L.peer === p;
       p.on('open', () => { if (!mine()) return; L.tOpen = L.online = now();
-        if (L.join) for (let k = 0; k < MAXJ; k++) call(p, k, 0); else { if (!L.dead) call(p, term, term); if (!L.claim) call(p, term + 1, term); } });
+        if (L.join) for (let k = 0; k < MAXJ; k++) { if (!L.relay || k === L.at) call(p, k, 0); } else { // (at: the address that answered, the only one worth places on the relay)
+        if (!L.dead) call(p, term, term); if (!L.claim) call(p, term + 1, term); } });
       if (L.claim) p.on('connection', c => greet(c, L.held));
       p.on('error', e => { if (mine() && e.type === 'unavailable-id') { L.rival = now(); L.tTry = -99; } });
     }
     function lostTick(t) {
-      const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen; L.met = L.met || a; // met: the host has answered at least once; a direct link can then take a while
+      const L = NET.lost, a = answered(L), wait = L.tOpen && t - L.tOpen; L.met = L.met || a; if (a && !L.claim && !L.relay && L.tOpen && t - L.tOpen > 4) { L.relay = true; L.at = L.calls.findIndex(holds); env.relay(); tries(); return; } // met: the host has answered at least once; a direct link can then take a while
       if (t - L.t0 > (L.join ? L.met ? 15 : 7 : BACK)) { fails((L.join ? L.met : a) ? 'CONNEXION IMPOSSIBLE : ESSAYEZ UN AUTRE RÉSEAU' : !L.online ? 'RÉSEAU INDISPONIBLE' : L.join ? 'SALON INTROUVABLE' : 'CONNEXION PERDUE'); return; }
       if (L.join) { if (t - L.tTry > 0.5 && L.calls.some(c => c.gone)) tries(); return; } // turned away: the host has not yet noticed that this player had left
       if (L.claim && L.tOpen) { if (a) { L.alive = t; tries(); } else if (L.dead || wait > 1.2) takesOver(); } // having obtained the address proves this player is online: if the old host does not answer, it is the one that is gone
@@ -304,13 +305,14 @@
   }
 
   // the page's own: PeerJS (downloaded at the first room, not at game start: 26 kB and its evaluation skipped for anyone playing alone), a timer that also runs in a hidden tab
-  // RELAY: carries the messages when two players cannot reach each other directly (PeerJS's own relays are gone). host: 'name:port'; empty: direct links only.
-  // shortcut: a static site cannot hide this password, so anyone could spend the quota; short-lived ones need a server, if that ever happens
-  const RELAY = { host: '', username: '', credential: '' };
-  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...(RELAY.host ? [{ urls: ['turn:' + RELAY.host, 'turn:' + RELAY.host + '?transport=tcp'], username: RELAY.username, credential: RELAY.credential }] : [])] };
+  // RELAY: carries the messages when two players cannot reach each other directly (PeerJS's own relays are gone): the author's coturn server, shared with their game Canton. host: 'name:port'; empty: direct links only.
+  // shortcut: a static site cannot hide this password, so anyone could use it: the limits set on the server protect it; to replace by short-lived ones if it is abused
+  const RELAY = { host: 'srv705363.hstgr.cloud:3478', username: 'canton', credential: 'aa1fc220b28d74c34b9dfc8ae99f184b' };
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }; // one object for every Peer, which reads it at each new connection: relay() serves the next ones
   let pjs = null, timer = 0;
   const env = {
     now: () => performance.now() / 1000, hidden: () => document.hidden, peer: id => new Peer(id, { config: ICE }),
+    relay: () => { if (RELAY.host && ICE.iceServers.length < 2) ICE.iceServers.push({ urls: ['turn:' + RELAY.host, 'turn:' + RELAY.host + '?transport=tcp'], username: RELAY.username, credential: RELAY.credential }); }, // only once a direct link has failed: a browser takes places on the relay for every connection, even one that does without
     load: (ok, fail) => (pjs || (pjs = new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = yes; s.onerror = no; document.head.appendChild(s); }))).then(ok, () => { pjs = null; fail(); }),
     wake: () => { timer = timer || setInterval(() => { if (!G.NET.tick()) { clearInterval(timer); timer = 0; } }, 100); },
   };

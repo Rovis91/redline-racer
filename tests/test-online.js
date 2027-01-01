@@ -8,7 +8,7 @@ const H = 1 / 120; let T = buildTrack(THREE, MAP_DEF); // the track of the rooms
 function room(n, seed = +process.env.SEED || 1) {
   const net = fakeNet({ seed }), P = [];
   const player = tok => { const p = { m: net.machine(), log: [], R: null, on: false, inp: null, hidden: false, slow: 0, laps: 3 };
-    p.NET = freshNet({ now: () => net.t, peer: id => p.m.peer(id), hidden: () => p.hidden, tok, load: f => f(), wake() { } });
+    p.NET = freshNet({ now: () => net.t, peer: id => p.m.peer(id), hidden: () => p.hidden, tok, load: f => f(), wake() { }, relay() { p.m.relayed = true; } });
     p.ev = e => { p.log.push({ ...e, at: net.t }); // what game.js does
       if (e.t === 'go') { p.R = null; p.on = false; p.build = { t: net.t + p.slow, n: e.n }; }
       if (e.t === 'stop') { p.R = null; p.on = false; p.build = null; } };
@@ -36,6 +36,13 @@ const hosts = w => w.P.filter(p => !p.m.dead && p.NET.role === 'hostRole'), orde
   w.wait(2); assert(Math.abs(w.P[2].R.t - w.P[0].R.t) < 0.7, 'the late one is in the same race');
   } // (34: a state of the first race still unread when the second is launched)
   console.log('OK  online: start when everyone is ready, a late player joins the running race');
+}
+
+{ // the relay: taken at both ends once the direct link has failed, never otherwise
+  const w = room(2); assert(w.P.every(p => !p.m.relayed), 'direct link: no place taken on the relay'); w.net.walled = true;
+  const c = w.add('joueur02'); c.NET.joinLounge(w.P[0].NET.code, c.ev); const s = w.until(() => c.NET.self === 2, 12, 'joining through the relay'); assert(w.P[0].m.relayed && c.m.relayed && !w.P[1].m.relayed);
+  race(w, 3); assert(Math.abs(c.R.t - w.P[0].R.t) < 0.7, 'same race');
+  console.log(`OK  online: no direct link, joined through the relay after ${s.toFixed(1)} s; a direct one leaves it alone`);
 }
 
 { // a whole race on a bad network, one guest cut off for 5 s: same ranking everywhere; the steering answers at once

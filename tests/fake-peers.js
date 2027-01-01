@@ -1,6 +1,7 @@
 // Simulated network for test-online.js: the part of PeerJS that network.js uses, on a clock the test advances. Seeded, so a failure can be replayed.
 //   net = fakeNet({ latency, jitter, loss })    one-way delay (s), extra random delay (s), share of packets lost
 //   m = net.machine()                           a player's browser: m.peer(id) = new Peer(id); m.cutUntil = time its network comes back; m.close() = tab closed; m.crash() = vanishes without a word; m.unplug() = loses the signalling server, its links stay up
+//   net.walled = true                           no direct link opens: both ends need the relay (m.relayed) when the connection is made
 //   net.run(until, frame)                       advances the clock; frame() is called 60 times per second
 // Signalling behaves like peerjs-server: an id belongs to one peer at a time, an offer to an unknown id waits 5 s before "peer-unavailable".
 function fakeNet({ latency = 0.15, jitter = 0.05, loss = 0.05, seed = 1 } = {}) {
@@ -14,7 +15,7 @@ function fakeNet({ latency = 0.15, jitter = 0.05, loss = 0.05, seed = 1 } = {}) 
   const emitter = o => { const L = {}; o.on = (e, f) => { (L[e] = L[e] || []).push(f); return o; }; o.emit = (e, x) => (L[e] || []).slice().forEach(f => f(x)); return o; };
 
   function conn(m, peer) {
-    const c = emitter({ open: false, peer: peer.id, m, lane: {}, peerConnection: { remoteDescription: null, createDataChannel: () => {
+    const c = emitter({ open: false, relayed: m.relayed, peer: peer.id, m, lane: {}, peerConnection: { remoteDescription: null, createDataChannel: () => {
       const d = c.fast = { get readyState() { return c.open ? 'open' : 'closed'; }, onmessage: null, close() { }, send(s) {
         if (typeof s !== 'string') throw new Error('text only'); const o = c.other;
         if (!online(m) || !o || rnd() < loss) return; at(net.t + delay(), () => { if (o.open && online(o.m) && o.fast && o.fast.onmessage) o.fast.onmessage({ data: s }); }); } };
@@ -26,7 +27,7 @@ function fakeNet({ latency = 0.15, jitter = 0.05, loss = 0.05, seed = 1 } = {}) 
   }
   const offer = (p, c, id) => { const q = ids.get(id); if (!q || q.destroyed) return false;
     const o = conn(q.m, q); o.other = c; c.other = o; q.emit('connection', o);
-    reliable(q.m, p.m, {}, () => { c.peerConnection.remoteDescription = {}; reliable(p.m, q.m, {}, () => { if (c.shut || o.shut) return; c.open = o.open = true; o.emit('open'); c.emit('open'); }); });
+    reliable(q.m, p.m, {}, () => { c.peerConnection.remoteDescription = {}; reliable(p.m, q.m, {}, () => { if (c.shut || o.shut || net.walled && !(c.relayed && o.relayed)) return; c.open = o.open = true; o.emit('open'); c.emit('open'); }); });
     return true; };
 
   net.machine = () => {
