@@ -133,13 +133,4 @@
       return tick;
     }
   });
-
-  // the bin, as a plain stand-in of its real size: the finished model (shapes-orbital-vehicle.js), loaded before this file, takes its place
-  window.TEAMS = window.TEAMS || {}; TEAMS.binOrbital = TEAMS.binOrbital || Object.assign(({ models, mat }) => {
-    const COLORS = [[0x69747a, 0xf47a1a], [0xa39f94, 0x85837c], [0xe8b420, 0x3c444a], [0x5c9470, 0x487c5c], [0xe6eef2, 0xf4f6f4]], skin = {}, ink = c => skin[c] || (skin[c] = mat('paint', { c })), add = (g, geo, c, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, ink(c)); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; o.userData.dyn = 1; g.add(o); return o; };
-    const all = models.map(([g], i) => { for (const o of g.children[0].children) o.layers.mask = 0; for (const o of g.children) if (o.isInstancedMesh) o.count = 0; // the simple body and its wheels stay for the damage, never drawn
-      const [body, lid] = COLORS[min(i, 4)], G = new THREE.Group(); G.userData.dyn = 1; g.add(G); add(G, new THREE.CylinderGeometry(0.86, 0.68, 1.3, 12), body, 0, 1.07, 0); add(G, new THREE.CylinderGeometry(0.9, 0.9, 0.12, 12), lid, 0, 1.7, 0); add(G, new THREE.CylinderGeometry(0.8, 0.8, 0.08, 12), 0x2b3238, 0, 1.75, 0); add(G, new THREE.CylinderGeometry(0.88, 0.88, 0.1, 12), lid, 0.55, 2.2, -1.1, -0.9, -0.5);
-      add(G, new THREE.BoxGeometry(0.4, 0.7, 0.6), 0xa8b0b8, -0.12, 1.95, 0); add(G, new THREE.SphereGeometry(0.24, 10, 8), 0xf0ece0, -0.08, 2.3, 0); for (const s of SIDES) { add(G, new THREE.CylinderGeometry(0.17, 0.2, 0.8, 8), 0xa4abae, 0, 0.87, s * 0.98, 0, PI / 2); for (const x of SIDES) add(G, new THREE.CylinderGeometry(0.16, 0.2, 0.1, 8), 0xdcecf4, x * 0.4, 0.25, s * 0.4); } return { g, G }; });
-    return { crack() { }, drive() { }, frame() { for (const { g, G } of all) { G.position.copy(g.children[0].position); G.quaternion.copy(g.children[0].quaternion); } } };
-  }, { box: new THREE.Box3(new THREE.Vector3(-0.92, 0.02, -1.15), new THREE.Vector3(0.92, 2.5, 1.15)), fit: { rear: [-0.4, 0.4], front: [0.4, 0.4], tail: [-0.6, 0.53, 0.43], fire: [-0.38, 0.87], mark: { c: [0.05, 0.06, 0.08], a: 0.4, rolling: 0, w: 1 } } });
 })();

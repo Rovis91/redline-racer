@@ -335,6 +335,8 @@
       "orbital": [
         "src/maps/orbital/textures-orbital.js",
         "src/maps/orbital/plan-orbital.js",
+        "src/maps/orbital/shapes-orbital-vehicle-blender.js",
+        "src/maps/orbital/shapes-orbital-vehicle.js",
         "src/maps/orbital/scenery-orbital.js"
       ],
       "extravaganza": [
