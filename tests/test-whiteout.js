@@ -47,5 +47,7 @@ for (const [a, b, , , side] of M.trough.slice(1)) { const i = Math.round((a + b)
 // nobody gets stuck: any place, any heading against an edge, then back on track
 for (const m of [30, 1250, 2300, 3700, 5200, 6100]) for (const turn of [Math.PI, 1.5, -1.5]) { const c = go(put(m, 0, 5, turn), 2); for (let k = 0; k < 70; k++) backOnTrack(c, { back: 1 }, T, [], H); const i = c.idx; go(c, 6, c => autopilot(c, T)); assert(c.idx > i + 50, `stuck at ${m} m`); }
 for (const [m, turn, inp] of [[0, Math.PI, {}], [0, 0, { gas: 0, brake: 1 }], [M.len + 60, 0, {}]]) { let out = -1e9; const c = put(0, 0, 5, turn), i = m ? T.fin + 60 : 0, s = S[i]; if (m) Object.assign(c, { x: s.x, y: s.y, z: s.z, th: Math.atan2(s.tz, s.tx), idx: i, dist: i, vx: s.tx * 30, vz: s.tz * 30 }); go(c, 9, inp, c => { const q = S[c.idx]; out = Math.max(out, Math.hypot(c.x - q.x, c.z - q.z) - q.w); }); assert(out < 0, `the run is open at one end, ${out.toFixed(0)} m out`); }
+// the way of the train, the chairs and the deer: metres along a broken line, and no further than its ends
+require('../src/maps/whiteout/scenery-whiteout-life.js'); { const way = WHITEOUT_WAY([[0, 0, 0], [10, 2, 0], [10, 2, 30]]); assert.deepStrictEqual([way.len, way(5), way(25), way(40)], [40, [5, 1, 0], [10, 2, 15], [10, 2, 30]]); }
 // another map has none of this
 { const U = buildTrack(THREE, MAPS.find(m => m.id === 'givre')); assert(!U.slides && newCar(U).on === undefined && newCar(U).sty === undefined, 'the freestyle is on elsewhere'); }
