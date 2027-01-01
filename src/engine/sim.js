@@ -121,9 +121,9 @@
     const ry = a.y + (b.y - a.y) * u; return ry + wallFace(S[c.idx], c.d) + (T.dent && !inTube(T, c, ry) ? T.dent(c.x, c.z) : 0);
   }
 
-  // M.plates = [[x, z, r inside, r outside, turn], …]: floors that turn under the wheels (rings, or discs with r inside 0), in map metres like pts; turn in rad/s, + = clockwise seen from above. The road is level on them.
-  // floorAt: [vx, vz, turn] of the floor at a place, or null. A function of the place only: same inputs, same run, for ghosts and online play; the scenery turns the drawing by the race clock.
-  const floorAt = (T, x, z) => { for (const [px, pz, a, b, w] of T.plates || []) { const dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > a * a && q < b * b) return [-w * dz, w * dx, w]; } return null; };
+  // M.plates = [[x, z, r inside, r outside, turn], …]: floors that turn under the wheels (rings, or discs with r inside 0), in map metres like pts; turn in rad/s, + = clockwise seen from above. The road is level on them. A ring is meant to go round the centre of a bend.
+  // floorAt: [vx, vz, turn, ring or not] of the floor at a place, or null. A function of the place only: same inputs, same run, for ghosts and online play; the scenery turns the drawing by the race clock.
+  const floorAt = (T, x, z) => { for (const [px, pz, a, b, w] of T.plates || []) { const dx = x - px, dz = z - pz, q = dx * dx + dz * dz; if (q > a * a && q < b * b) return [-w * dz, w * dx, w, a > 0]; } return null; };
   const AGAINST = 4; // m: on a floor that turns against the bend, the ideal line stays this far outside the axis, off the floor
 
   // M = the map (one entry of MAPS). Control points (x,z) in metres, clockwise = bends toward rightDir. Start at [0]. HGT = altitude of each point.
@@ -185,6 +185,7 @@
     // y (altitude of its foot): given where the track passes over or under itself, the box only counts for the samples within 4 m of that altitude. T.obst[i] = the boxes within reach of sample i
     // (the impact is in step(), the autopilot's path keeps 2.1 m clear of them below). No map without M.obst is affected.
     const OB = (M.obst || []).map(([x, z, hx, hz, ry = 0, y, , , rx, rz]) => ({ x: x * SC, z: z * SC, rx: rx === undefined ? null : rx * SC, rz: rz * SC, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y, r: Math.hypot(hx, hz) }));
+    const clear = M.clear || 2.1; // m: what the path leaves beside a box
     const rails = M.truck && M.truck.cars > 1 && M.truck.lanes, before = rails ? 26 : 6; // a map with trains: fast and wide, the path makes room for a box from further away (m along the road)
     const plates = M.plates ? M.plates.map(([x, z, a, b, w]) => [x * SC, z * SC, a * SC, b * SC, w]) : null;
     const obst = M.obst ? S.map(s => OB.filter(o => (o.y == null || Math.abs(o.y - s.y) < 4) && Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.w + before - 2)) : null;
@@ -195,14 +196,14 @@
       // 6000 passes over all the points: loop with no allocation (flat arrays), it was most of the loading time of a mapDef. Same operations in the same order: identical result to the bit.
       const X = new Float64Array(N), Z = new Float64Array(N), TX = new Float64Array(N), TZ = new Float64Array(N), LIM = new Float64Array(N);
       for (let j = 0; j < N; j++) { const s = S[j * m]; X[j] = s.x; Z[j] = s.z; TX[j] = s.tx; TZ[j] = s.tz; LIM[j] = s.pl - 3.2; }
-      // the limits of the path on each side. The boxes (M.obst) limit it too: of each outline (a point every 2 m) the part within 6 m along the road gives its extent across the road, d0 to d1, widened by 2.1 m;
+      // the limits of the path on each side. The boxes (M.obst) limit it too: of each outline (a point every 2 m) the part within 6 m along the road gives its extent across the road, d0 to d1, widened by 2.1 m (M.clear);
       // the path keeps to the gap between them that holds the axis of the road, or the nearest to it
       const LO = LIM.map(v => -v), HI = LIM.slice();
       if (obst) for (let j = 0; j < N; j++) { const I = []; for (const o of obst[j * m]) { let d0 = 1e9, d1 = -1e9;
         for (let e = 0; e < 4; e++) { const [u0, v0, u1, v1] = [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]][e], q = Math.ceil((e & 1 ? o.hz : o.hx) + 1);
           for (let i = 0; i < q; i++) { const u = (u0 + (u1 - u0) * i / q) * o.hx, v = (v0 + (v1 - v0) * i / q) * o.hz, qx = o.x + u * o.c + v * o.s - X[j], qz = o.z - u * o.s + v * o.c - Z[j];
             if (Math.abs(qx * TX[j] + qz * TZ[j]) < before) { const d = -qx * TZ[j] + qz * TX[j]; d0 = Math.min(d0, d); d1 = Math.max(d1, d); } } }
-        if (d0 <= d1) I.push([d0 - 2.1, d1 + 2.1]); }
+        if (d0 <= d1) I.push([d0 - clear, d1 + clear]); }
         if (I.length && rails) for (const l of rails) I.push([l - 3.5, l + 3.5]); // beside something solid, the track of the trains is no way through
         let lo = LO[j], best = null; const gap = (a, b) => { if (b > a && (!best || Math.max(a, -b, 0) < Math.max(best[0], -best[1], 0))) best = [a, b]; };
         for (const [a, b] of I.sort((p, q) => p[0] - q[0])) { gap(lo, Math.min(a, HI[j])); lo = Math.max(lo, b); } gap(lo, HI[j]);
@@ -219,7 +220,7 @@
       S.forEach((s, i) => { const a = pt(i - m, S[(i - m + n) % n].dl), b = pt(i, s.dl), c = pt(i + m, S[(i + m) % n].dl), ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1];
         s.kl = 2 * (ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(c[0] - a[0], c[1] - a[1])); });
     }
-    if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend
+    if (plates) for (const s of S) { const f = floorAt({ plates }, s.x - s.tz * s.dl, s.z + s.tx * s.dl); s.carry = f ? f[0] * s.tx + f[1] * s.tz : 0; s.turn = s.carry * s.k / (1 - s.k * s.dl); } // what a floor gives along the road, on the ideal line (m/s): added to the speed of its bend; and how fast it turns the car (rad/s)
     const t0 = at(TUN[0]), t1 = at(TUN[1]);
     // rain (th.rainFx): 1 = everywhere, or zones [point a, point b, strength] blended over 60 samples (120 m). T.rainFx = strength per sample (the image); T.surf = the road (see SURF)
     const span = (a0, a1, r) => i => { const a = (i - a0 + n) % n, L = (a1 - a0 + n) % n; return a < L ? 1 : Math.max(0, 1 - (a - L) / r, 1 - (n - a) / r); };
@@ -353,10 +354,10 @@
     { const s = S[c.idx], w = c.vx * s.tx + c.vz * s.tz < -3 && Math.cos(c.th) * s.tx + Math.sin(c.th) * s.tz < 0; c.wrongT = w && !(Math.abs(c.d) > roadEdge(s, c.d) && insidePlace(T, c.x, c.z)) ? c.wrongT + dt : 0; } // (not while reversing: the nose must point back too; off the road, on a plaza, you go round as you like)
     c.rev = c.rev > 0 ? c.rev - dt : 0; c.slow = inp.gas > 0 && Math.abs(c.vf) < 2 && !c.rev ? (c.slow || 0) + dt : 0; // for the autopilot: time spent pushing without moving, and backing up left
     points(c, dt); // (before the step: c.hit still carries the impact of the previous step, trucks included)
-    const fl = c.air ? null : floorAt(T, c.x, c.z);
+    const fl = c.air ? null : floorAt(T, c.x, c.z); if (fl && fl[3]) { const s = S[c.idx], v = fl[0] * s.tx + fl[1] * s.tz; fl[0] = s.tx * v; fl[1] = s.tz * v; fl[2] = v * s.k / (1 - s.k * c.d); } // a ring carries a car along the road and turns it as the road turns: exactly its own motion in the bend it goes round. Before and after, where the road is straight, its true motion pulled the car across into the inner wall
     if (c.air) flies(c, inp, T.car, dt, T.softLand);
     else if (fl) { // on a floor that turns (M.plates): the tyres work against it, and it carries and turns the car. Its edge needs no blending: the tyres bring the car to the new speed in a few tenths
-      const s = S[c.idx], sg = Math.sign(c.d), p = (fl[1] * s.tx - fl[0] * s.tz) * sg; if (c.wallT > 0 && p > 0) { fl[0] += s.tz * sg * p; fl[1] -= s.tx * sg * p; } // held by the edge of the road, the car lets slip what the floor gives towards it: the tyres would turn that into speed along the nose, without end
+      const s = S[c.idx], sg = Math.sign(c.d), p = (fl[1] * s.tx - fl[0] * s.tz) * sg; if (c.wallT > 0 && p > 0) { fl[0] += s.tz * sg * p; fl[1] -= s.tx * sg * p; } // (a disc) held by the edge of the road, the car lets slip what the floor gives towards it: the tyres would turn that into speed along the nose, without end
       c.vx -= fl[0]; c.vz -= fl[1];
       if (!inp.brake && c.vx * Math.cos(c.th) + c.vz * Math.sin(c.th) < 0) { const k = Math.max(0, 1 - 10 * dt / Math.hypot(c.vx, c.vz)); c.vx *= k; c.vz *= k; } // slipping back on the floor: the tyres hold, and the floor takes the car along
       rolling(c, inp, T, dt); c.vx += fl[0]; c.vz += fl[1]; c.x += fl[0] * dt; c.z += fl[1] * dt; c.th += fl[2] * dt;
@@ -605,10 +606,10 @@
   const SLIDE = { lvl: 1.05, start: 0.9, hold: 0.3, room: 7, aim: 3 };
   function slides(c, T, a, entr, holdFrac, tgt, may = true) {
     const { S, n } = T, KT = T.kt, Q = surfAt(T, c), sp = Math.hypot(c.vx, c.vz), la = S[(c.idx + 3 + Math.floor(sp * 0.1)) % n], ks = (1 - Q.corner) * (1 - Q.aq * (c.aq || 0)), om = omega(sp, KT) * ks, d = c.dd || Math.sign(la.kl), rival = tgt !== undefined, to = rival ? d * Math.min(d * tgt, la.pl - SLIDE.room) : la.dl;
-    const rel = s => sp - (s.carry || 0), dmd = s => s.kl * rel(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
+    const need = s => s.kl * sp - (s.turn || 0), dmd = s => need(s) / om, err = wrap(Math.atan2(la.z + la.tx * to - c.z, la.x - la.tz * to - c.x) - Math.atan2(c.vz, c.vx)); // err: heading offset of the speed from the trajectory
     const retain = c.dd ? (dmd(la) * d > holdFrac || dmd(S[c.idx]) * d > holdFrac) && Q.corner < 0.5 : may && Math.abs(dmd(la)) > entr && sp > 15 && err * d > -0.05 && Q.corner < 0.5; // (no drift started on ice)
     if (!retain) return null;
-    const k = d * (la.kl * rel(la) + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
+    const k = d * (need(la) + (rival ? SLIDE.aim : 1) * err) / Math.max(om, 1e-3), sd = k >= KT.kN ? (k - KT.kN) / (yawIn(c, KT) - KT.kN) : -(KT.kN - k) / (KT.kN - KT.kOut); // the wheel that gives this yaw
     return { ...a, steer: d * clamp(c.dd ? sd : 1, -1, 1), hand: true, nitro: false };
   }
 

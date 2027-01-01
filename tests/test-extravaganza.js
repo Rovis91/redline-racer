@@ -8,7 +8,7 @@ const put = (T, i, d = 0) => { const c = newCar(T), s = T.S[i]; return Object.as
 
 // the road: bends that link up from the first seconds, real changes of width, no edge that jumps sideways, two stretches never side by side
 assert(Math.max(...S.slice(0, T.fin).map(s => Math.abs(s.k))) < 1 / 36, 'a bend is too tight'); M.bends.slice(1, 7).forEach((b, i) => assert(b[1] - M.bends[i][2] < 180, `${b[1] - M.bends[i][2]} m of straight before ${b[0]}`));
-{ const w = S.slice(0, T.fin).map(s => s.wl + s.wr).sort((a, b) => a - b); assert(w[0] > 20 && w[0] < 24 && w.at(-1) > 46 && w[Math.round(w.length * 0.9)] - w[Math.round(w.length * 0.1)] > 4, `widths from ${w[0]} to ${w.at(-1)}`);
+{ const w = S.slice(0, T.fin).map(s => s.wl + s.wr).sort((a, b) => a - b); assert(w[0] > 17 && w[0] < 19 && w.at(-1) > 46 && w[Math.round(w.length * 0.9)] - w[Math.round(w.length * 0.1)] > 4, `widths from ${w[0]} to ${w.at(-1)}`);
   for (let i = 1; i < T.fin; i++) assert(Math.abs(S[i].wl - S[i - 1].wl) < 1.2 && Math.abs(S[i].wr - S[i - 1].wr) < 1.2, `the edge jumps at sample ${i}`);
   for (let i = 0; i < T.fin; i += 5) for (let j = i + 120; j < T.fin; j += 5) assert(Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) > S[i].w + S[j].w + 40, `the road comes back beside itself at samples ${i} and ${j}`); }
 
@@ -32,12 +32,19 @@ for (const [name, m0, m1] of M.bends.filter(b => /cab rank|exchange/.test(b[0]))
   const out = run(5), inside = run(-8); assert(!out.hits && out.part < inside.part - 0.8, `${name}: ${out.part.toFixed(1)} s outside, ${inside.part.toFixed(1)} s inside`); console.log(`OK  extravaganza: ${name}, ${out.part.toFixed(1)} s by the outside, ${inside.part.toFixed(1)} s on the floor that turns against it`); }
 
 // a car at rest is carried at the speed of the floor and turned with it; left there, it is never wedged against an edge; off the floors, and on a map without any, nothing moves
-let carried = 0; M.plates.forEach(([x, z, a, b, w], k) => { const park = { steer: 0, gas: 0, brake: 0 }, [p] = S.flatMap((_, i) => [0, -7, 7].map(d => put(T, i, d))).filter(c => { const e = Math.hypot(c.x - x, c.z - z); return e > a + 3 && e < b - 3; });
+let carried = 0; M.plates.forEach(([x, z, a, b, w], k) => { const park = { steer: 0, gas: 0, brake: 0 }, [p] = S.flatMap((_, i) => [0, -7, 7].map(d => put(T, i, d))).filter(c => { const e = Math.hypot(c.x - x, c.z - z); return e > a + 3 && e < b - 3 && (!a || Math.abs(S[c.idx].k) > 0.018); }); // on a ring, in the bend it goes round: there the motion of the floor is the true one
   assert(p, `floor ${k + 1} is not under the road`); { const f = floorAt(T, p.x, p.z); if (f[0] * Math.cos(p.th) + f[1] * Math.sin(p.th) < 0) p.th += Math.PI; } const t0 = p.th; /* nose in the sense of the floor: the other way it slides under wheels that roll */ for (let j = 0; j < 30; j++) step(p, park, T, H); assert(Math.abs(p.th - t0 - w * 0.25) < 0.03, `floor ${k + 1} turns a car by ${(p.th - t0).toFixed(3)}`);
   for (let j = 0; j < 130; j++) step(p, park, T, H); const f = floorAt(T, p.x, p.z); if (f && f[2] === w && p.wallT < -1.2) { carried++; const v = (p.vx * f[0] + p.vz * f[1]) / (f[0] ** 2 + f[1] ** 2); assert(v > 0.7 && v < 1.4, `floor ${k + 1} carries a car at ${v.toFixed(2)} of its speed`); }
   let top = 0; for (let j = 0; j < 3600; j++) { step(p, park, T, H); top = Math.max(top, kmh(p)); } assert(top < 90, `a car nobody drives reaches ${top.toFixed(0)} km/h from floor ${k + 1}`); const d0 = p.dist; let t = 0; while (p.dist < d0 + 60 && t < 40) { step(p, autopilot(p, T), T, H); t += H; } assert(p.dist >= d0 + 60, `a car left on floor ${k + 1} stays stuck at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`); });
 assert(carried > 5, `only ${carried} floors measured`);
 { const park = { steer: 0, gas: 0, brake: 0 }, c = put(still, at(300)), x = c.x, z = c.z; for (let j = 0; j < 240; j++) step(c, park, still, H); assert(Math.hypot(c.x - x, c.z - z) < 0.01 && !still.plates && floorAt(still, x, z) === null, 'a car moves on a floor at rest'); }
+
+// drifting, the way the map is meant to be driven: the floors pay there too, and no more than a brush against a wall per two kilometres; what throws the car at the inner balustrade shows here
+for (const a of [[1, 1, 0.9, 0.3], [1, 1.05, 0.9, 0.3], [1, 1.15, 0.8, 0.3]]) { const run = T => { const c = newCar(T), drive = driveSkid(T, ...a); let t = 0, hits = 0, worst = 0; while (c.dist < T.fin - 3 && t < 400) { step(c, drive(c), T, H); t += H; if (c.hit > 1) { hits++; worst = Math.max(worst, c.hit); } } return { t, hits, worst }; }, r = run(T), q = run(still);
+  assert(r.hits <= 4 && r.worst < 12 && r.t < q.t - 1.5, `drifting ${a}: ${r.hits} contacts up to ${r.worst.toFixed(0)} m/s, ${r.t.toFixed(1)} s, ${q.t.toFixed(1)} s with the floors at rest`); console.log(`OK  extravaganza: drifting ${r.t.toFixed(1)} s, ${q.t.toFixed(1)} s with the floors at rest, ${r.hits} contacts`); }
+
+// the rivals, at the three difficulties, stay off the walls
+for (const D of DIFF) { const R = newRace(T, 1, AI_LVL.map(l => l * D.k), D.el, { launch: true, diff: D }), hits = R.cars.map(() => 0); let t = 0; while (t < 200 && !R.cars.slice(1).every(c => c.ending)) { stepRace(R, null, H); t += H; R.cars.forEach((c, i) => { if (i && !c.ending && c.hit > 1) hits[i]++; }); } assert(Math.max(...hits) < 3, `${D.label}: the rivals touch the walls ${hits.slice(1)} times`); }
 
 // a whole race: everyone arrives and stops before the end of the terrace
 { const R = newRace(T, M.laps, [0.95, 0.92, 0.9], 0, { launch: true, diff: DIFF[1] }), idle = { steer: 0, gas: 0, brake: 0 }; let t = 0; while (t < 300 && !R.cars.every(c => c.ending && Math.hypot(c.vx, c.vz) < 1)) { stepRace(R, R.cars.map((c, i) => i ? idle : autopilot(c, T)), H); t += H; } assert(t < 300, 'a car does not arrive'); console.log(`OK  extravaganza: a race of four, all parked at ${t.toFixed(0)} s`); }
