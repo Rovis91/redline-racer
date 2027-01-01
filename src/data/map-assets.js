@@ -391,6 +391,8 @@
         "src/maps/orbital/scenery-orbital-greenhouse.js",
         "src/maps/orbital/scenery-orbital-reactor.js",
         "src/maps/orbital/scenery-orbital-driver.js",
+        "src/maps/orbital/scenery-orbital-hull.js",
+        "src/maps/orbital/scenery-orbital-life.js",
         "src/maps/orbital/scenery-orbital.js"
       ],
       "extravaganza": [

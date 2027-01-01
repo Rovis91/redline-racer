@@ -29,6 +29,7 @@
     bulbs: [['rrrrrrr', 'rrywyrr', 'rrywyrr', ' r r r '], { r: '#b73a35', y: '#f4c54e', w: '#fff4d0' }], // the lit edge of a funfair sign
     deco: [['       ii       ', ' g   iiggii   g ', 'gggggggdggggdggg', 'dddddddddddddddd'], { i: '#f4e6ca', g: '#d4af57', d: '#7a5c24' }], // stepped fans
     strata: [['oooooooooooooooooopppooooo', 'pppppopppppppppppppppppppp', 'kkkkkkkkkkkkkkkkkkkkkkkkkk', 'bbgbbbbbbbggbbbbbb.bbbbgbb'], { o: '#c8925a', p: '#f0dcb0', k: '#1c1614', b: '#8a6a48', g: '#6e7c4c' }], // beds of sediment, and the thin dark line of one day
+    ribs: [[' ww '.repeat(6) + ' oo ', 'wwws'.repeat(6) + 'ooop', 'wsss'.repeat(6) + 'oppp'], { w: '#cfd9dc', s: '#8a949a', o: '#ff962e', p: '#b8641a' }], // the ribs of a pipe, every seventh painted
     net: [['Looooooooooo', 'L.o.o.o.o.o.', 'Lo.o.o.o.o.o', 'L.o.o.o.o.o.'], { L: '#b9e83f', o: '#ff632c' }], // a safety net and its poles
   };
   function edge(g, E, w, h) {
@@ -148,6 +149,9 @@
   DIALS.skis = { rings: 24, paint: (g, d, k, n) => { const to = n === d.rings ? 1 : n / (d.rings - 1) * RED, ink = (f, off) => f < to ? f > RED ? k.r : f > 0.56 ? '#b9e83f' : k.c : f > RED ? '#74302c' : off;
     for (let y = 1; y < H; y++) { const f = (H - 1 - y) / (H - 2), w = f > 0.84 ? Math.round(7 * Math.sqrt((1 - f) / 0.16)) : Math.round(5 + 9 * (f - 0.42) ** 2), c = ink(f, '#2b4058'); for (const x of [50, 76]) { R(g, c, x - w, y, w * 2 + 1, 1); R(g, 'rgba(255,255,255,.4)', x - w, y, 1, 1); R(g, 'rgba(0,0,0,.4)', x + w, y, 1, 1); if (f > 0.3 && f < 0.5) R(g, '#18212b', x - 3, y, 7, 1); else if (f < 0.84) R(g, 'rgba(0,0,0,.22)', x, y, 1, 1); } // the binding, the groove
       if (y % 4 === 1) for (const s of [-1, 1]) { const l = 6 + Math.round(24 * f); R(g, ink(f, '#223246'), s < 0 ? 36 - l : 91, y, l, 2); } } } };
+  // a pipe seen from inside: its sixteen coils, the far ones small in the middle, lit from the far end towards the eye
+  DIALS.coils = { rings: 16, paint: (g, d, k, n) => { const size = i => 0.2 * 5 ** (i / 15); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = (Math.abs((x - 62.5) / 62.5) ** 2.6 + Math.abs((y - 24) / 24.5) ** 2.6) ** (1 / 2.6); if (q > 1) continue; const s = Math.log(q / 0.2) / Math.log(5) * 15, i = Math.max(0, Math.ceil(s)), lit = i < n, edge = q / size(i); if (q < 0.17) { R(g, '#05070c', x, y, 1, 1); continue; }
+    R(g, s - i < -0.62 ? '#101820' : n === d.rings && i > 12 ? k.r : lit ? i > 12 ? '#ff962e' : i > 6 ? k.c : k.y : i > 14 ? '#74302c' : edge > 0.99 ? '#56666f' : '#33424c', x, y, 1, 1); } } };
   const PIT = ['#d07a24', '#d88428', '#e0902e', '#e89c36', '#f0a840', '#f6b64e', '#fcc660', '#ffd878'], DEVIL = ['.k..........k.', 'kk..........kk', 'kkk.kkkkkk.kkk', '.kkkkkkkkkkkk.', '..kkeekkeekk..', '..kkkekkekkk..', '...kkkkkkkk...', '....kkkkkk....'];
   // 13 feathers round the pivot: [vane, eye near the tip, quill] by feather, and those of the red zone
   const crest = (g, d, tint, red) => { for (let y = 0; y <= d.y; y++) for (let x = 0; x < W; x++) { const u = x - d.x, v = y - d.y, q = Math.hypot(u, v), a = Math.atan2(v || -0.01, u) + PI, i = Math.min(12, Math.floor(a / PI * 13)), l = Math.abs(q * Math.sin(a - (i + 0.5) * PI / 13)), t = (q - 20) / (i % 2 ? 22 : 26);
