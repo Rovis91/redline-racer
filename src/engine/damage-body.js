@@ -65,7 +65,7 @@
     // the flat pieces of a cell become one polygon again, cut in as few triangles as it takes: the diagonals of the model, sliced, left ten times too many
     const slab = (l, v) => { let i = 0; while (i < l.length && l[i] < v) i++; return i; };
     const tidy = (tris, L) => { const cells = new Map(), out = [], sorted = L.map(l => [...l].sort((a, b) => a - b));
-      for (const t of tris) { const c = [0, 1, 2].map(i => (t.p[i] + t.p[i + 3] + t.p[i + 6]) / 3), n = t.n, k = [...n.map(v => Math.round(v * 200)), Math.round((n[0] * c[0] + n[1] * c[1] + n[2] * c[2]) * 500), ...c.map((v, i) => slab(sorted[i], v))].join(); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
+      for (const t of tris) { const c = [0, 1, 2].map(i => (t.p[i] + t.p[i + 3] + t.p[i + 6]) / 3), n = t.n, k = [...n.map(v => Math.round(v * 200)), Math.round((n[0] * c[0] + n[1] * c[1] + n[2] * c[2]) * 500), ...c.map((v, i) => slab(sorted[i], v)), ...(p.palette ? t.u.slice(0, 2) : [])].join(); /* palette: one colour per facet, two of them merged would smear one into the other */ if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
       for (const l of cells.values()) { const next = new Map(), uv = new Map(), pos = new Map(); let ok = l.length > 1;
         for (const t of l) for (let i = 0; i < 3; i++) { const a = key(t.p, i * 3), b = key(t.p, (i + 1) % 3 * 3); pos.set(a, t.p.slice(i * 3, i * 3 + 3)); uv.set(a, t.u.slice(i * 2, i * 2 + 2)); if (a === b) continue; if (next.has(b + '|' + a)) next.delete(b + '|' + a); else next.set(a + '|' + b, [a, b]); }
         const from = new Map(); for (const [a, b] of next.values()) { if (from.has(a)) ok = false; from.set(a, b); }

@@ -282,9 +282,10 @@
     },
     // robot vacuum cleaner (Roomba Rush), the shape the physics and the damage read; on the map, drawn with the detailed shell of src/maps/roomba/shapes-roomba-base.js (see painted)
     robovac: {
-      above: [[1.5, 0.3], [1.56, 0.6], [1.35, 0.9], [-1.35, 0.9], [-1.56, 0.6], [-1.5, 0.3]], low: 0.3, w: 2.4, arches: [],
-      cab: [[0.7, 0.9], [0.6, 1.3], [0.2, 1.3], [0, 0.9]], wc: 0.7, wheels: [-0.75, 0.75, 0.28, 0.2, -0.1, -0.1], doors: [-1, -1.5], plate: 0.5,
-      pieces: (B, B2) => [B('headlight', 0.06, 0.1, 0.42, 0.82, 1.15, 0), B2('fire', 0.05, 0.16, 0.16, -1.62, 0.6, 0.5), B('blackM', 1.6, 0.06, 1.4, 0, 0.24, 0)] // eye, tail lamps, belly
+      above: [[1.33, 0.2], [1.33, 0.6], [1.25, 0.73], [-1.25, 0.73], [-1.33, 0.6], [-1.33, 0.2]], low: 0.2, w: 2.4, arches: [],
+      cab: [[0.7, 0.73], [0.6, 0.83], [-0.6, 0.83], [-0.7, 0.73]], wc: 0.7, wheels: [-0.75, 0.75, 0.28, 0.2, -0.1, -0.1], doors: [-1, -1.5], plate: 0.5,
+      wheel: () => new THREE.BoxGeometry(0.02, 0.02, 0.02), // inside the disc
+      pieces: (B, B2) => [B('headlight', 0.02, 0.05, 0.28, 1.4, 0.385, 0), B2('fire', 0.08, 0.1, 0.2, -1.265, 0.4, 0.4), B('blackM', 1.6, 0.06, 1.4, 0, 0.24, 0)] // camera, tail lamps, belly
     },
     // racing long-tail boat (Mekong Rush), the shape the physics and the damage read; on the map, drawn with the detailed boat of shapes-mekong-boats.js (see painted): slender hull at the waterline, upswept prow with its ribbons, engine on its pivot, long shaft, pilot at the stern. No wheels: those the physics needs are a speck inside the hull
     longtail: {

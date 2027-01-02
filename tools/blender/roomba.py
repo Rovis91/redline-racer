@@ -285,27 +285,22 @@ for m in range(2): # umbrella pines, 10 m: a leaning trunk that forks under a fl
     for i in range(5): a = i * 1.26 + rnd.random() * .5; q = rnd.uniform(1.7, 2.4); crowns.append((cos(a) * q, sin(a) * q, rnd.uniform(7.1, 7.9), rnd.uniform(1.25, 1.65)))
     for x, y, z, r in crowns: limbs.append(pipe([tuple(top * .9), (b * .7 + x * .45, top.y + y * .45, 6.9), (b + x, y, z)], [.11, .09, .05], 5, 1))
     A('wood', walnut, join(limbs)); [A('leaf', ('4e6c2c', leafA)[i & 1], mod(ball(r, (1.2, 1.2, .42), (b + x, y, z), .22, .9, m * 9 + i, 3), ('DECIMATE', dict(ratio=.085)))) for i, (x, y, z, r) in enumerate(crowns)]
-# ---------- the vacuum cleaner the player drives, in metres of the game, front towards +X ----------
-model('vacuum'); L, W = 3.12, 2.6
-def hull(P, c, caps=0, n=28): A('robot', c, slab(L, W, P, n, 2.25, caps=caps))
-hull([(.22, .2), (.09, .26), (.06, .33)], black, 1); hull([(.05, .32), (.01, .38), (0, .46), (.004, .62), (.04, .74), (.11, .83), (.2, .885)], orange); hull([(.005, .5), (-.022, .515), (-.022, .555), (.005, .57)], steel)
-hull([(.2, .88), (.21, .92), (.235, .935), (.4, .935), (.43, .9)], cream); hull([(.43, .9), (.5, .955), (.66, .995), (.9, 1.02)], orange, 2)
-arc = [((L / 2 + .02) * cos(a) * 1.02, (W / 2 + .02) * sin(a) * 1.02) for a in (-1.2, -.9, -.6, -.3, 0, .3, .6, .9, 1.2)]; A('robot', steel, pipe([(x, y, .43) for x, y in arc], [.03] + [.085] * 7 + [.03], 6)); A('robot', black, pipe([(x * 1.045, y * 1.045, .43) for x, y in arc[1:-1]], .032, 4)) # chrome bumper and its rubber
-A('robot', steel, lathe([(.5, .97), (.5, 1.05), (.46, 1.09), (.41, 1.08)], 14, (.42, 0, 0))); A('robot', '6a3a1c', lathe([(.42, 1.06), (.4, 1.17), (.32, 1.27), (.18, 1.33), (0, 1.345)], 14, (.42, 0, 0))); A('robot', warm, pipe([(.8, -.24, 1.13), (.86, -.1, 1.14), (.86, .1, 1.14), (.8, .24, 1.13)], .045, 6)) # smoked dome, its eye
-A('robot', cream, soft(.34, .62, .07, -.28, 0, .99, .025)); [A('robot', c, soft(.17, .13, .05, -.28, i * .18, 1.05, .015)) for i, c in ((-1, green), (0, mustard), (1, burgundy))]
-B = [(.95, .5, .44), (1.02, .74, .66), (1.16, .86, .8), (1.24, .87, .81), (1.36, .87, .8), (1.48, .8, .73), (1.62, .6, .56), (1.71, .3, .28), (1.735, .1, .1)] # the dust bag: swollen, creased towards its neck
-bagR = [[(x * (1 + c) - .88 - (z - .95) * .18, y * 1.5 * (1 + c), z) for i, (x, y) in enumerate(ov(l, w, 18, 2.4)) for c in [(.035 if i & 1 else -.02) * max(0, (z - 1.3) * 2.2)]] for z, l, w in B]
-A('robot', burgundy, rings(bagR[:4], 1)); A('robot', cream, rings([[(x * 1.012 + .01, y * 1.015, z) for x, y, z in r] for r in bagR[3:5]], 0)); A('robot', burgundy, rings(bagR[4:], 2)); A('robot', dark, lathe([(.09, 0), (.1, .03), (.09, .06), (0, .07)], 8, (-1.02, 0, 1.715)))
-A('robot', steel, pipe([(-.6, -.76, .9), (-.72, -.76, 1.4), (-.86, -.7, 1.84), (-.88, 0, 1.88), (-.86, .7, 1.84), (-.72, .76, 1.4), (-.6, .76, .9)], .042, 6, 1))
-H = []; Pt = [Vector(p) for p in ((.86, .56, .98), (.95, .6, 1.2), (.62, .74, 1.42), (.1, .74, 1.42), (-.3, .52, 1.36), (-.56, .3, 1.3))] # the ribbed hose, from the deck into the bag
-for k in range(27): t = k / 26 * 5; i = min(4, int(t)); f = t - i; a, b, c, d = Pt[max(0, i - 1)], Pt[i], Pt[i + 1], Pt[min(5, i + 2)]; H.append(tuple(.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3)))
-A('robot', '3a322c', pipe(H, [.082 if k & 1 else .06 for k in range(27)], 6)); A('robot', steel, lathe([(.12, .95), (.12, 1.0), (.1, 1.03)], 10, (.86, .56, 0)))
-A('robot', cream, soft(.1, 1.36, .37, -1.5, 0, .41, .035, 2)); [A('robot', dark, box(.04, .5, .034, (-1.555, 0, .48 + i * .056))) for i in range(5)]
-for s in (-1, 1):
-    A('robot', steel, lathe([(.175, 0), (.17, .04), (.13, .05)], 14), (-1.53, s * .49, .6), ry=-pi / 2); A('robot', 'c8281c', lathe([(.135, .02), (.12, .055), (.06, .075), (0, .08)], 12), (-1.53, s * .49, .6), ry=-pi / 2)
-    A('robot', dark, lathe([(.2, 0), (.2, .05), (.16, .075), (0, .08)], 12), (.1, s * 1.27, .66), rx=-s * pi / 2); A('robot', steel, lathe([(.07, .07), (.06, .1), (0, .105)], 9), (.1, s * 1.27, .66), rx=-s * pi / 2) # side knobs
-    for i in range(3): A('robot', dark, box(.3, .03, .05, (0, 0, 0)), (-.62 - i * .02, s * 1.262, .5 + i * .1 + .12))
-    A('robot', black, lathe([(.12, .14), (.12, .2), (0, .21)], 9, (1.0, s * .98, 0))); [A('robot', cream, pipe([(1.0 + cos(a) * .1, s * .98 + sin(a) * .1, .17), (1.0 + cos(a) * .42, s * .98 + sin(a) * .42, .1)], [.035, .015], 4)) for a in (s * .1, s * .55, s * 1.0, s * 1.45)] # rotary brushes
+# ---------- the vacuum cleaner the player drives, in metres of the game, front towards +X: the disc of a modern robot in the colours of 1973, its wheels out of sight. What is `orange` takes the colour of each rival (shapes-cars.js) ----------
+model('vacuum'); K = .95; E, RIM = 'e9ddc2', 1.3 # K: from the drawing to the footprint of the car (HULLS, maps.js)
+def rob(c, bm, at=(0, 0, 0), **k): A('robot', c, bm, tuple(q * K for q in at), s=K, **k)
+def arc(r, a, n): return [(r * cos(a * (2 * i / n - 1)), r * sin(a * (2 * i / n - 1))) for i in range(n + 1)]
+def skin(L, c): # quads between lines of points, seen from outside
+    bm = bmesh.new(); V = [[bm.verts.new(q) for q in l] for l in L]; [bm.faces.new((a[i], a[i + 1], b[i + 1], b[i])) for a, b in zip(V, V[1:]) for i in range(len(a) - 1)]; rob(c, bm)
+def ribbon(r0, r1, c, z=.76, t=.022): # from the back edge, round the button, to the back edge again
+    f = lambda r, h: [(-math.sqrt(RIM ** 2 - r * r), -r, h)] + [(x, y, h) for x, y in arc(r, pi / 2, 14)] + [(-math.sqrt(RIM ** 2 - r * r), r, h)]
+    skin([f(r1, z), f(r1, z + t), f(r0, z + t), f(r0, z)], c)
+rob(black, lathe([(0, .03), (1.26, .03), (1.34, .08), (1.34, .18)], 36)); rob(E, lathe([(1.34, .16), (1.4, .2), (1.4, .66), (1.37, .73), (1.31, .76)], 36)); rob(steel, lathe([(1.33, .74), (1.31, .775), (1.27, .775)], 36)); rob(E, lathe([(1.285, .76), (1.27, .765), (0, .765)], 36))
+skin([[(x, y, z) for x, y in arc(r, 1.5, 22)] for r, z in ((1.38, .16), (1.45, .2), (1.45, .58), (1.43, .63), (1.38, .64))], walnut); rob(black, soft(.05, .62, .15, 1.44, 0, .33, .015)) # the bumper, the window of its camera
+for r0, r1, c in ((.42, .6, mustard), (.64, .82, orange), (.86, 1.04, '6a3420')): ribbon(r0, r1, c)
+rob(steel, lathe([(.34, .765), (.34, .8), (.306, .815), (.272, .795), (0, .795)], 24)); rob(orange, lathe([(.252, .785), (.245, .835), (.204, .85), (0, .85)], 20)); rob(E, lathe([(.082, .845), (.075, .875), (0, .875)], 12))
+rob(steel, soft(.06, .4, .12, -1.39, 0, .5, .02)); rob(black, box(.03, .26, .035, (-1.425, 0, .56))) # the latch of the dust bin
+for s in (-1, 1): rob(black, box(.05, .06, .48, (1.41 * cos(1.53), s * 1.41 * sin(1.53), .4))); rob(black, box(.03, .035, .42, (-1.19, s * .74, .42))) # joints of the bumper and of the bin
+for a in (.3, 2.4, 4.5): rob(cream, pipe([(.98 + cos(a) * .08, -1 + sin(a) * .08, .1), (.98 + cos(a) * .5, -1 + sin(a) * .5, .03)], [.05, .02], 4)) # the side brush
 # ---------- the cat: a Siamese, 26 cm at the shoulder, standing straight in one piece; its bones and its colours are in cat-roomba.js, at the same joints ----------
 # Points are given as in the game: x to its left, y up, z forward. Exported 100 times larger: the smooth shading shows a tenth of a millimetre
 def g3(p): return (p[0], -p[2], p[1])
