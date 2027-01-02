@@ -196,6 +196,7 @@
   // The simulation goes on driving the flat plan (pts): the road unrolled, its half-width = the half arc across the section, c.d = the arc from the axis. M.real says where that strip really is:
   // [[x, y, z, nx, ny, nz, k = 0, closed = 0], …], points evenly spaced along the lap from the start [0], any number of them, in metres (sc: 1, a closed lap): axis, normal, curvature of the section (+ hollow, - round: ridden
   // on its outside), and whether it closes on itself (then the half-width is pi / |k| and has no edge). Where the real road is the plan (flat, banked, climbing), pts and real hold the same points.
+  // M.spin: 1, a ring that turns on itself (orbital): the height of the plan, its jumps, is laid along the normal of the real road.
   // M.pull: share of the weight along the surface, in place of the force of the slope: 0, no climb and no sideways pull; 1, all of it. Absent: the slope of pts.
   // M.rail = [[[s, a], …], …]: lines (metres from the start, arc) the autopilot and the rivals follow instead of their own. On a closed section a may pass the half arc: the same place, a girth away.
   // T.real[i], per sample: place p of the axis, tangent t, normal n, right r, k, closed, kg and kn (bending of the axis in the surface, + right, and towards the driver), pk (bending of the plan; S[i].k is then kg), ptx ptz ps (direction and slope of the plan),
@@ -204,11 +205,11 @@
     const n = S.length, R = M.real, m = R.length, cum = [0], add = (a, b, f) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f], at = (A, i) => A[(i + n) % n];
     for (let i = 0; i < n; i++) cum.push(cum[i] + Math.hypot(at(S, i + 1).x - S[i].x, at(S, i + 1).z - S[i].z));
     const Q = S.map((s, i) => { const u = cum[i] / cum[n] * m, j = Math.floor(u), f = u - j, [a, b, c, d] = [-1, 0, 1, 2].map(o => R[(j + o + m) % m]), v = q => b[q] + 0.5 * f * (c[q] - a[q] + f * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q] + f * (3 * (b[q] - c[q]) + d[q] - a[q])));
-      const k = lerp(b[6] || 0, c[6] || 0, f), closed = b[7] && c[7] && k ? 1 : 0, p = [v(0), v(1), v(2)], A = at(S, i - 1), B = at(S, i + 1), l = Math.hypot(B.x - A.x, B.z - A.z);
-      s.closed = closed; if (closed) s.w = s.a = s.pl = Math.PI / Math.abs(k); if (M.jumps && Math.hypot(p[0] - s.x, p[2] - s.z) < 1 && Math.abs(k) < 1e-6 && v(4) > 0.9) p[1] = s.y; // on a plain road the profile of the jumps is that of the plan, to the sample
-      return { p, n: [v(3), v(4), v(5)], k, closed, lip: 0, s: cum[i], ptx: (B.x - A.x) / l, ptz: (B.z - A.z) / l, ps: (B.y - A.y) / l }; });
+      const k = lerp(b[6] || 0, c[6] || 0, f), closed = b[7] && c[7] && k ? 1 : 0, p = [v(0), v(1), v(2)], low = p.slice(), A = at(S, i - 1), B = at(S, i + 1), l = Math.hypot(B.x - A.x, B.z - A.z);
+      s.closed = closed; if (closed) s.w = s.a = s.pl = Math.PI / Math.abs(k); if (M.spin) { for (let e = 0; e < 3; e++) p[e] += v(3 + e) * s.y; } else if (M.jumps && Math.hypot(p[0] - s.x, p[2] - s.z) < 1 && Math.abs(k) < 1e-6 && v(4) > 0.9) p[1] = s.y; // on a plain road the profile of the jumps is that of the plan, to the sample
+      return { p, n: [v(3), v(4), v(5)], k, closed, lip: 0, s: cum[i], ptx: (B.x - A.x) / l, ptz: (B.z - A.z) / l, ps: M.spin ? 0 : (B.y - A.y) / l, low }; });
     for (const [a, , edge] of M.launchers || []) Q.forEach((q, i) => { if (q.s > a && q.s < edge + 4) { q.p[1] = S[i].y; q.n = [0, 1, 0]; } }); // a launcher, its flight and the edge of its deck: the plan itself, however steep
-    Q.forEach((q, i) => { q.t = unit3(add(at(Q, i + 1).p, at(Q, i - 1).p, -1)); q.n = unit3(add(q.n, q.t, -dot(q.n, q.t))); q.r = cross(q.t, q.n); });
+    Q.forEach((q, i) => { const e = M.spin ? 'low' : 'p'; q.t = unit3(add(at(Q, i + 1)[e], at(Q, i - 1)[e], -1)); /* on a ring the way is that of its floor: a ramp and its drop are heights, as on a plan */ q.n = unit3(add(q.n, q.t, -dot(q.n, q.t))); q.r = cross(q.t, q.n); });
     const bend = Q.map((q, i) => { const a = at(Q, i - 2), b = at(Q, i + 2), l = Math.hypot(...add(b.p, a.p, -1)), d = add(b.t, a.t, -1); return [dot(d, q.r) / l, dot(d, q.n) / l]; });
     Q.forEach((q, i) => { q.kg = q.kn = 0; for (let j = -2; j <= 2; j++) { q.kg += at(bend, i + j)[0] / 5; q.kn += at(bend, i + j)[1] / 5; } q.pk = S[i].k; });
     Q.forEach((q, i) => { if (q.closed) for (const d of [-1, 1]) for (let j = d; Math.abs(j) < n; j += d) { const o = at(Q, i + j); if (o.closed || o.lip || Math.abs(o.k) < 1e-5) break; o.lip = 1; } });

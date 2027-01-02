@@ -1663,7 +1663,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
   const EQN = 20, EQR = 10, fft = new Uint8Array(32);
   // minimap: track drawn only once in an offscreen canvas (world x to the right, z downward = top view, not flipped)
   const MM = (() => {
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const S = REAL ? REAL.map(q => ({ x: q.p[0], z: q.p[2] })) : T.S; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const S = REAL && !M.spin /* a ring is drawn as its plan, a loop */ ? REAL.map(q => ({ x: q.p[0], z: q.p[2] })) : T.S; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
     const w = 84, h = 56, k = Math.min((w - 4) / (x1 - x0), (h - 4) / (z1 - z0)), c = document.createElement('canvas'), g = c.getContext('2d');
     const kx = Math.min((w - 4) / (x1 - x0), k * 2.5), kz = Math.min((h - 4) / (z1 - z0), k * 2.5); // a very elongated track (canal) is stretched up to 2.5 times on its short axis, otherwise it fits in a few pixels
     c.width = w; c.height = h;
@@ -1821,8 +1821,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSaleC, saleM * 0.88);`;
     if (state === 'race' || state === 'count') { // minimap, under the radio; one dot per car: dot(x, z, colour)
       const mx = HW - 96, my = 12, dot = (x, z, c) => R(hg, c, mx + MM.px(x) - 1, my + MM.pz(z) - 1, 3, 3);
       panel(HW - 102, 6, 96, 68); hg.drawImage(MM.c, mx, my); // 96 wide: does not touch the central banners even in 4:3 (HW = 360)
-      if (ghostM.visible) dot(ghostM.position.x, ghostM.position.z, GHOSTC[ses.ghostIdx]);
-      if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(spotOf(c).x, spotOf(c).z, pierBuf(c)[1])); const at = spotOf(car); // the other player has their colour, like a rival
+      const onMap = c => M.spin ? c : spotOf(c), gp = M.spin ? ghostC : ghostM.position; if (ghostM.visible) dot(gp.x, gp.z, GHOSTC[ses.ghostIdx]);
+      if (race) race.cars.forEach(c => c !== car && !portion(c) && dot(onMap(c).x, onMap(c).z, pierBuf(c)[1])); const at = onMap(car); // the other player has their colour, like a rival
       R(hg, '#08080c', mx + MM.px(at.x) - 3, my + MM.pz(at.z) - 3, 7, 7); R(hg, blink ? pierBuf(car)[1] : '#ffffff', mx + MM.px(at.x) - 2, my + MM.pz(at.z) - 2, 5, 5); // the player: bigger, outlined in black, blinking
     }
     if (race && !finished && state === 'race') { const taken = warn ? warn.iceSurf ? [[cx, 62, 170]] : [60, 72, 84, 88].map(y => [cx, y, 42]) : []; // the central banners are already taken; marker above each opponent: at 270 lines, a distant car is only a few pixels

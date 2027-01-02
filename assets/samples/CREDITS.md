@@ -2,6 +2,8 @@
 
 The recordings of `effects/` and `crowd/` are cut from digitised tapes of the University of Southern California's sound libraries (USC Cinematic Arts, Sunset Editorial), given by Craig Smith and published on archive.org in the public domain, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as each item's page states. They were cut, filtered, levelled and mixed down to mono.
 
+`effects/rexRoar1.ogg` is no recording: `tools/rex-roar.py` computes it.
+
 The drums beside them have their own notice, `TR808.TXT`.
 
 | File | archive.org item | Original recording | Cut (s) |
