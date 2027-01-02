@@ -12,7 +12,7 @@
   const teeth = (x, p) => (x % p) / p; // 0→1 ramp that repeats
   const SC = {
     menu: ['mus', 'Musique de menu', 'calm tracks shared by every map, one drawn at each opening', ['mus'], 0, () => ({ state: 'title' })],
-    st0: ['mus', '', '', ['mus'], 0, () => music()], st1: ['mus', '', '', ['mus'], 0, () => music()], st2: ['mus', '', '', ['mus'], 0, () => music()], st3: ['mus', '', '', ['mus'], 0, () => music()],
+    st0: ['mus', '', '', ['mus'], 0, () => music()], st1: ['mus', '', '', ['mus'], 0, () => music()], st2: ['mus', '', '', ['mus'], 0, () => music()], st3: ['mus', '', '', ['mus'], 0, () => music()], st4: ['mus', '', '', ['mus'], 0, () => music()],
     idleCase: ['motorFam', 'Idle', 'idle, no load', ['motorFam'], 24, () => raceCase({ r: 0, sp: 0, rpm: 0.12, load: 0, gas: 0 })],
     mi: ['motorFam', 'Half speed under load', '4 500 tr/min, plein gaz', ['motorFam'], 11, () => raceCase({ rpm: 0.55 })],
     high: ['motorFam', 'High speed under load', '7 500 tr/min, plein gaz', ['motorFam'], 10, () => raceCase({ rpm: 0.94 })],
@@ -202,7 +202,7 @@
   const headingDe = (c, id) => /^st\d$/.test(id) ? c.radio[+id[2]].genre.toLowerCase() : SC[id][1];
   async function measureOne(mapDef) {
     const L = [];
-    for (const id of Object.keys(SC)) { if (id === 'radio' || id === 'adjustable' || id === 'skidR' || (/^st\d$/.test(id) && +id[2] >= mapDef.radio.length)) continue; // st3: only for a map with four stations
+    for (const id of Object.keys(SC)) { if (id === 'radio' || id === 'adjustable' || id === 'skidR' || (/^st\d$/.test(id) && +id[2] >= mapDef.radio.length)) continue; // st3, st4: only for a map with that many stations
       if (/^st\d$/.test(id) || id === 'everything') for (const full of [false, true]) { u.full = full; u.glisse = id === 'everything' && full; const l = await renderClip(mapDef, id); l.source += full ? ', plein' : ', light'; L.push(l); }
       else L.push(await renderClip(mapDef, id)); }
     u.full = $('full').checked; u.glisse = $('glisse').checked; return L;

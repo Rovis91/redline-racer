@@ -42,7 +42,7 @@
     delorean: [2.2, 1], sw22: [2.25, 1], delta: [2.05, 1], molab: [2.05, 1.15], bison: [2.7, 1.05], quadriga: [2.5, 1.25], longtail: [2.65, 0.8], sherman: [2.4, 1.15], steamloco: [2.4, 1.1], robovac: [1.52, 1.4, 1.4], rex: [3, 1.3, 1.3], skier: [1.1, 0.6, 0.6] };
   const car = (o) => { const [l, w, r = 0.2] = HULLS[o.look.type]; return Object.assign({ up: o.red * 0.94, down: o.red * 0.775, eff: 0.88, trac: 8.5, rwd: 1, sound: 1, hull: [l, w, r] }, o); };
 
-  // ---------- radio: three stations per map (four on touge), each with its own instrumentation and form (original compositions, played by audio.js; or from a file, see track() below) ----------
+  // ---------- radio: three to five stations per map, each with its own instrumentation and form (original compositions, played by audio.js; or from a file, see track() below) ----------
   // A station: name, fq, vol (level, set by measurement in listen.html), genre, bpm, sw (swing, as a fraction of a sixteenth note), key (tonic of the themes) ·
   //   drum kit (KIT in audio.js) · eq [low dB, mid Hz, mid dB, high dB] · rev reverb · echo [steps, feedback] · pump depth of the
   //   pump under the kick (1 = none) · sweep filter swept over 8 bars · drive saturation of the whole bus ·
@@ -108,6 +108,7 @@
         sec: { i: 'h0 b0 lo', a: 'k0 s0 h0 b0', b: 'k0 s0 b0 c0', c: 'k1 s0 h0 b1 l0', x: 'b0 l1 lo', u: 'k2 h1 b0 roll', e: 'k2 s1 h1 b1 c0' }, form: 'iabcaxucebcc' }),
       track('neon-167', 'NEON 167', '91.4', 'DRUM AND BASS', 167, 32),
       track('redline-146', 'REDLINE 146', '98.7', 'DARKSYNTH', 146, 40),
+      track('horizon-150', 'HORIZON 150', '90.2', 'SYNTHWAVE', 150, 48),
     ],
     touge: [
       // eurobeat: four-on-the-floor kick, continuous octave bass, open hi-hat on the offbeat, clap, brass and sawtooth theme; no slow pad
@@ -124,11 +125,13 @@
           '14 - - 12 - - 12 - 12 - - - 14 - 16 - | 16 - - 14 - - 11 - 9 - - - 11 - 11 - | 14 - - 16 - - 16 - 16 - - - 14 - 12 - | 16 - - - - - - - . - - - - - - -'],
         sec: { i: 'l0 d lo', a: 'k0 h0 b0 d', b: 'k0 s0 h0 b0 d', c: 'k0 s1 h0 b1 l0', x: 'l1 d P1', u: 'k0 h1 b0 c1 roll P1', e: 'k0 s1 h0 b1 l1 P1' }, form: 'iabcxucceabc' }),
       track('descent-150', 'DESCENT 150', '106.3', 'MINOR EUROBEAT', 150, 48),
+      track('satellite-150', 'SATELLITE 150', '89.6', 'EUROBEAT', 150, 48),
     ],
     wangan: [
       track('eurobeat', 'TURBO 160', '96.5', 'ITALO EUROBEAT', 160, 40),
       track('shuto-154', 'SHUTO 154', '88.2', 'EUROBEAT', 154, 40),
       track('bayline-150', 'BAYLINE 150', '102.5', 'HANDS UP', 150, 32),
+      track('phares-136', 'PHARES 136', '105.8', 'MELODIC TECHNO', 136, 40),
     ],
     paris: [
       // filtered house: pumping 909 kick, filtered disco loop, funk bass, clap, open hi-hat on the offbeat; no pad
@@ -151,6 +154,7 @@
         sec: { i: 'b1 c1 lo', a: 'k0 s0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s1 h1 b0 l0', x: 'h1 b1 l1 P1', e: 'k1 s1 h1 b0 l1 P1', q: 'k0 s0 h1 b0 c0' }, form: 'iabcqxecabcc' }),
       track('lowride-131', 'LOWRIDE 131', '94.0', 'ELECTRO G-FUNK', 131, 40),
       track('breaker-135', 'BREAKER 135', '102.9', 'ELECTRO BREAKS', 135, 36),
+      track('poursuite-172', 'POURSUITE 172', '89.4', 'SEVENTIES DNB', 172, 48),
     ],
     stade: [
       // stadium hard rock: drums played in their room (open hi-hat and ride), overdriven guitars in riffs, simple bass, keyboards in the chorus; no clap, no 808
@@ -167,6 +171,7 @@
         l: ['ldSax', '21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - 14 - 16 - | 21 - - - - - 19 - 16 - - - - - - - | 14 - - - - - - - . - - - 16 - 19 - | 21 - - - 23 - - - 24 - - - 23 - 21 - | 19 - - - - - - - . - - - 16 - 19 - | 21 - - - 19 - - - 16 - - - 14 - - - | 16 - - - - - - - . - - - - - - -', '19 - - - - - 21 - 19 - - - 16 - - - | 16 - - - - - - - 14 - - - 16 - - - | 19 - - - 21 - - - 23 - - - 21 - 19 - | 16 - - - - - - - . - - - - - - -'],
         sec: { i: 'h2 c1', a: 'k0 s1 h0 b1 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h1 b1 l0', x: 'h2 l1 d0 P1', e: 'k2 s1 h2 b1 l1 P1' }, form: 'iabccxecabcc' }),
       track('tifo-172', 'TIFO 172', '91.9', 'HAPPY HARDCORE', 172, 32),
+      track('envol-170', 'ENVOL 170', '107.2', 'DANCEFLOOR DNB', 170, 48),
     ],
     givre: [
       // dub techno: muffled four-on-the-floor kick, offbeat hi-hat, block chord drowned in echo, discreet bass, hiss; no theme, no clap
@@ -176,6 +181,7 @@
         sec: { i: 'k0 c0 lo', a: 'k0 h0 b0 c0', b: 'k0 s0 h0 b0 c0', c: 'k1 s0 h0 b1 c1', x: 'c0 P1', u: 'k0 h0 b0 c1 roll P1', e: 'k1 s0 h1 b0 c1 P1' }, form: 'iabcbxucecbc' }),
       track('aurora-154', 'AURORA 154', '94.4', 'SYNTH-POP', 154, 44),
       track('sleigh-140', 'SLEIGH 140', '101.2', 'ICE TRANCE', 140, 32),
+      track('boreal-140', 'BOREAL 140', '91.7', 'VIOLIN TRANCE', 140, 32),
     ],
     terre: [
       // punk rock: overdriven guitars, eighth-note bass, fast drums (snare, eighth-note hi-hat); no keyboards, no pad, no clap
@@ -280,6 +286,7 @@
     }),
       track('valve-146', 'VALVE 146', '92.7', 'HARD TRANCE', 146, 32),
       track('turbine-146', 'TURBINE 146', '66.4', 'INDUSTRIAL TECHNO', 146, 32),
+      track('toundra-146', 'TOUNDRA 146', '97.4', 'NORDIC TRANCE', 146, 44),
     ],
     chapada: [
       // Electro-reggaeton remix of QUINTA FM: original melody over a quicker, denser dembow.
@@ -355,6 +362,7 @@
       }),
       track('jaguar-150', 'JAGUAR 150', '101.8', 'DRIFT PHONK', 150, 36),
       track('batuque-135', 'BATUQUE 135', '95.6', 'BRAZILIAN HOUSE', 135, 32),
+      track('condor-150', 'CONDOR 150', '101.0', 'PAN FLUTE EUROBEAT', 150, 32),
     ],
     plage: [
       // SWEET RALLY: F sharp minor at 129, a back-and-forth of two chords (F sharp minor, C sharp minor, one per bar), strong swing (0.25 to 0.6),
@@ -367,6 +375,7 @@
       sec: { i: 'h0 c0 lo', a: 'k0 s0 h0 b0 c0', b: 'k0 s0 h1 b1 c1 g0', c: 'k0 s0 h1 b0 c0 g0 l0 d', x: 'g0 l1 d P1', u: 'k0 h1 b1 c1 roll P1', e: 'k0 s1 h1 b1 c0 g0 l1 P1' }, form: 'iabcbcxcce' }),
       track('mirror-133', 'MIRROR 133', '104.1', 'DISCO HOUSE', 133, 46),
       track('marea-147', 'MAREA 147', '98.1', 'BEACH EURODANCE', 147, 32),
+      track('marimba-132', 'MARIMBA 132', '107.9', 'TROPICAL HOUSE', 132, 48),
     ],
     egee: [
       raceTheme({
@@ -441,16 +450,19 @@
     }),
       track('cyclades-130', 'CYCLADES 130', '96.1', 'CLASSIC HOUSE', 130, 48),
       track('bouzouki-140', 'BOUZOUKI 140', '103.3', 'GREEK TRANCE', 140, 36),
+      track('mistral-137', 'MISTRAL 137', '102.1', 'GYPSY HOUSE', 137, 36),
     ],
     area51: [
       track('drum-and-bass', 'ZONE 51', '95.1', 'ATMOSPHERIC DNB', 174, 36),
       track('hangar-133', 'HANGAR 133', '97.5', 'ELECTRO HOUSE', 133, 32),
       track('radar-145', 'RADAR 145', '102.6', 'ACID TECHNO', 145, 52),
+      track('visiteur-142', 'VISITEUR 142', '93.6', 'ALIEN TRANCE', 142, 48),
     ],
     piliers: [
       track('trance', 'ZENITH 140', '107.4', 'UPLIFTING TRANCE', 140, 36),
       track('summit-142', 'SUMMIT 142', '99.4', 'SUMMIT TRANCE', 142, 32),
       track('dragon-156', 'DRAGON 156', '88.8', 'EUROBEAT', 156, 40),
+      track('altitude-173', 'ALTITUDE 173', '94.6', 'MELODIC DNB', 173, 44),
     ],
     volcan: [
       raceTheme({
@@ -524,6 +536,7 @@
     }),
       track('eruption-134', 'ERUPTION 134', '88.6', 'TRIBAL ELECTRO', 134, 48),
       track('caldera-154', 'CALDERA 154', '96.9', 'HARDSTYLE', 154, 44),
+      track('lave-169', 'LAVE 169', '95.4', 'TRIBAL DNB', 169, 56),
     ],
     lune: [
       track('synthwave', 'ORBITE 164', '94.1', 'SYNTHWAVE', 164, 36),
@@ -610,6 +623,7 @@
       form: "iiaabbccddxxeeccff",
     }),
       track('liftoff-147', 'LIFTOFF 147', '107.1', 'SPACE TRANCE', 147, 40),
+      track('gravite-140', 'GRAVITE 140', '99.6', 'FLOATING TRANCE', 140, 64),
     ],
     autoroute: [
       // 2000s trance: 909 kick, offbeat bass, open hi-hat, sawtooth theme, chopped pad, rising roll; no continuous clap
@@ -621,16 +635,19 @@
         sec: { i: 'd lo', a: 'k0 h0 b0 d gate', b: 'k0 h1 b0 d gate', c: 'k0 h1 b2 l0 d gate', x: 'l1 d P1', u: 'k0 h1 d gate roll P1', e: 'k0 h1 b1 l1 d P1' }, form: 'iabcxucceabc' }),
       track('piston-133', 'PISTON 133', '95.8', 'FRENCH ELECTRO', 133, 41),
       track('sonar-140', 'SONAR 140', '93.7', 'MELODIC TECHNO', 140, 36),
+      track('lagune-135', 'LAGUNE 135', '100.4', 'MELODIC TECHNO', 135, 44),
     ],
     rome: [
       track('gladius', 'GLADIVS 136', '92.3', 'WAR-DRUM BEAT', 136, 40),
       track('arena-140', 'ARENA 140', '98.6', 'GLADIATOR ELECTRO', 140, 32),
       track('circus-150', 'CIRCUS 150', '105.7', 'EUROBEAT', 150, 32),
+      track('vielle-146', 'VIELLE 146', '103.2', 'FOLK TRANCE', 146, 36),
     ],
     mekong: [
       track('synth-pop', 'PALMIERS 156', '98.1', 'SUNNY SYNTH-POP', 156, 36),
       track('sampan-140', 'SAMPAN 140', '94.7', 'RIVER HOUSE', 140, 34),
       track('rapids-154', 'RAPIDS 154', '101.3', 'HARD DANCE', 154, 32),
+      track('jonque-128', 'JONQUE 128', '104.9', 'FLUTE HOUSE', 128, 60),
     ],
     berlin: [
       track('overlord', 'OVERLORD 172', '94.4', 'BRASS DNB', 172, 52),
@@ -658,11 +675,13 @@
         sec: { i: 'k2 h1 a0', a: 'k0 s0 h1 b0 a0', b: 'k3 s0 b0 a0 p0', c: 'k1 s1 h1 b0 l0', x: 'h1 l1 P1', u: 'k0 h0 b0 a1 roll P1', e: 'k1 s1 b0 l1 P1 p1' }, form: 'iabcbxucecbc' }),
       track('chase-140', 'CHASE 140', '97.3', 'CAR CHASE FUNK', 140, 36),
       track('shag-133', 'SHAG 133', '90.7', 'FILTER DISCO', 133, 40),
+      track('cosmos-133', 'COSMOS 133', '105.0', 'SPACE DISCO', 133, 48),
     ],
     dante: [
       track('rock', 'MAGMA 150', '99.9', 'STONER ROCK', 150, 40),
       track('inferno-153', 'INFERNO 153', '66.6', 'INFERNAL SYMPHONY', 153, 40),
       track('abyss-158', 'ABYSS 158', '91.3', 'HORROR SYNTH', 158, 32),
+      track('styx-150', 'STYX 150', '95.5', 'GUITAR SYNTHWAVE', 150, 56),
     ],
     london: [
       // cold wave: dry drum machine, pick-played eighth-note bass up front, muted arpeggio, theme on the electric piano; no pad, nothing held behind, no clap, discreet hi-hat. The theme stays in the octave of a low voice (A3 to A4) and nothing doubles it above:
@@ -675,30 +694,42 @@
         sec: { i: 'b0 a0 lo', a: 'k0 s0 h0 b0 a0', b: 'k0 s0 h0 b0', c: 'k1 s0 h0 b1 l0', x: 'b0 a0 l1 P1', u: 'k1 h0 b1 roll P1', e: 'k1 s1 h0 b1 l1 P1' }, form: 'iabcxuceabcc' }),
       track('smoke-137', 'SMOKE 137', '89.5', 'STEAM BIG BEAT', 137, 40),
       track('fog-170', 'FOG 170', '102.7', 'GOTHIC JUNGLE', 170, 52),
+      track('vesper-146', 'VESPER 146', '92.5', 'PIANO BREAKS', 146, 40),
     ],
     extravaganza: [
-      // clockwork eurobeat: the Tower of Time. Two clicks answer each other all along (tick clave, tock metal), the quarters struck by the bell arpeggio, a galloping octave bass.
-      // The bell is the tune of the verses; it steps back under the theme (sectionMix)
-      raceTheme({ name: 'PENDULE 152', drumset: { sS: 'clap2', cS: 'clap2', hS: 'hhcp', hOo: 'hho' }, mx: { k: 1.7, s: 1.6, h: 4, p: 0.5, b: 1.9, c: 1.2, d: 0.8, a: 0.8, l: 1.3 }, fq: '92.9', vol: 0.56, genre: 'CLOCKWORK EUROBEAT', bpm: 152, scl: 'mineur', key: 60, borrows: 'G', kit: 'k909', eq: [1, 2600, 1, 3], rev: 0.13, echo: [3, 0.2], pump: 0.32, cO: -12,
-        prog: ['Cm Ab Bb Gm Cm Ab Fm G', 'Ab Bb Cm Cm'], k: ['x...x...x...x...'], s: ['....c.......c...', '....c.......c.cc'], h: ['..o...o...o...o.', 'x.o.x.o.x.o.x.oo'], p: ['v...k...v...k...', 'v.v.k...v.v.k.k.'],
-        b: ['bFM', '0 - 12 - 0 - 12 - 0 - 12 - 0 - 12 -', '0 - 12 0 - 0 12 - 0 - 12 0 7 - 12 -'], d: ['strings', 0], c: ['stabM7', 'x..x..x...x..x..', 'x.......x.......'], a: ['bell', '0...2...4...2...', '0.2.4.2.5.4.2.0.'],
-        l: ['ldEuro', '12 . 12 . 19 - - - 15 - 14 - 12 - - - | 12 . 12 . 20 - - - 19 - 15 - 12 - - - | 14 . 14 . 22 - - - 20 - 17 - 14 - - - | 19 - - - 17 - 14 - 10 - - - 14 - 17 - | 12 . 12 . 19 - - - 24 - 22 - 19 - - - | 20 - - - 19 - 15 - 12 - - - 15 - 19 - | 17 . 17 . 20 - - - 24 - 20 - 17 - - - | 19 - - - 23 - - - 26 - - - 23 - 19 -',
-          '15 - - - 20 - - - 24 - - - 20 - - - | 17 - - - 22 - - - 26 - - - 22 - - - | 27 - - - 26 - 24 - 19 - - - 15 - - - | 24 - - - - - - - 19 . 19 . 24 . 24 .'],
-        sec: { i: 'k0 s0 h0 p1 b0 a0 l0', a: 'k0 s0 h1 p0 b0 c0 a1', b: 'k0 s0 h1 p0 b1 c0 a0 d', c: 'k0 s1 h1 p0 b0 c1 a1 l0', x: 'k0 s0 h0 p1 b0 a1 l1 d P1', u: 'k0 s0 h1 p1 b1 c0 a1 roll P1', e: 'k0 s1 h1 p0 b1 c1 d l1 P1' }, form: 'iabcxuceabcc',
-        sectionMix: { a: { a: 1.6 }, b: { a: 1.8 }, c: { a: 0.8 }, x: { a: 0.9 }, u: { a: 1.5 } } }),
       track('bandoneon-140', 'BANDONEON 140', '98.3', 'TANGO TRANCE', 140, 44),
       track('champagne-128', 'CHAMPAGNE 128', '104.3', 'ART DECO HOUSE', 128, 40),
+      track('diamant-152', 'DIAMANT 152', '106.4', 'VIOLIN EUROBEAT', 152, 44),
+      track('masque-140', 'MASQUE 140', '90.8', 'BAROQUE TRANCE', 140, 68),
+      track('rooftop-134', 'ROOFTOP 134', '96.3', 'ELECTRO TANGO', 134, 48),
     ],
     extinction: [
-      // stone age house: pan flute over log drums and toms; the kick keeps the house, the toms run like the herd. No metal but the hi-hat: skin, wood, breath
-      raceTheme({ name: 'SILEX 138', mx: { l: 1.35, p: 0.75 }, fq: '88.1', genre: 'STONE AGE HOUSE', bpm: 138, scl: 'mineur', key: 62, kit: 'k909', eq: [2, 2200, 1, 2], rev: 0.16, echo: [3, 0.2], pump: 0.36, cO: -12,
-        prog: ['Dm C Bb C Dm C Gm Am', 'Bb C Dm Dm'], k: ['x...x...x...x...', 'x...x...x...x.x.'], s: ['....c.......c...', '....c..c....c.cc'], h: ['..x...x...x...x.', 'x.x.x.x.x.x.x.xx'], p: ['3..2..3.1..2..1.', '3.32.13.3.32.211', '3..3..1.3..3.11.'],
-        b: ['bFM', '0 - . 0 . . 0 - . 0 . . 0 - 7 -', '0 . 0 0 . 0 12 . 0 . 0 0 . 0 7 .'], d: ['choir', 0], c: ['pluck', 'x..x..x...x..x..', '..x..x..x..x..x.'], a: ['pizzSeq', '0..2..4.2..0..2.', '0.2.4.2.0.2.5.4.'],
-        l: ['panFluteLd', '12 . 12 10 - 7 - . 10 - 7 - 5 3 0 - | 10 . 10 12 - 10 - . 14 - 10 - 5 - - - | 8 . 12 15 - 12 - . 15 - 12 - 8 - - - | 10 . 14 17 - 14 - . 17 - 14 - 10 - 14 - | 12 . 12 10 - 7 - . 10 - 12 - 15 - 12 - | 14 . 14 17 - 14 - . 19 - 17 - 14 - - - | 12 . 17 20 - 17 - . 20 - 17 - 12 - - - | 19 . 14 10 - 14 - . 19 - - - 14 - 7 -',
-          '20 - - - 15 - - - 12 - 15 - 20 - - - | 22 - - - 17 - - - 14 - 17 - 22 - - - | 24 - - - 19 - - - 15 - 12 - 7 - - - | 12 . 12 . 15 . 12 . 19 . 19 . 12 . . .'],
-        sec: { i: 'k0 s0 h0 p0 b0 l0', a: 'k0 s0 h0 p0 b0 c0 a0', b: 'k0 s0 h1 p1 b1 c1 a1', c: 'k0 s1 h1 p0 b1 c0 l0 d', x: 'k0 s0 h0 p2 b0 a1 l1 d P1', u: 'k1 s1 h1 p1 b1 c1 a1 roll P1', e: 'k0 s1 h1 p1 b1 c0 l1 d P1' }, form: 'iabcxuceabcc' }),
-      track('tyran-133', 'TYRAN 133', '96.6', 'PREDATOR PHONK', 133, 32),
       track('troupeau-145', 'TROUPEAU 145', '100.1', 'STAMPEDE PSYTRANCE', 145, 32),
+      track('aube-137', 'AUBE 137', '94.5', 'PAN FLUTE HOUSE', 137, 32),
+      track('poussiere-142', 'POUSSIERE 142', '100.3', 'DIDGERIDOO TRANCE', 142, 68),
+      track('predateur-133', 'PREDATEUR 133', '105.6', 'MELODIC PHONK', 133, 40),
+      track('cendres-145', 'CENDRES 145', '90.1', 'GUITAR PSYTRANCE', 145, 40),
+    ],
+    orbital: [
+      track('theremin-140', 'THEREMIN 140', '87.7', 'THEREMIN TRANCE', 140, 64),
+      track('plafond-128', 'PLAFOND 128', '92.6', 'FUTURE HOUSE', 128, 40),
+      track('nef-133', 'NEF 133', '98.8', 'COSMIC ORGAN HOUSE', 133, 48),
+      track('perigee-146', 'PERIGEE 146', '104.2', 'RAVE BREAKS', 146, 48),
+      track('talkbox-137', 'TALKBOX 137', '88.7', 'ROBOT ELECTRO', 137, 32),
+    ],
+    whiteout: [
+      track('yodel-156', 'YODEL 156', '101.1', 'YODEL EURODANCE', 156, 72),
+      track('big-air-170', 'BIG AIR 170', '106.5', 'SUNNY DNB', 170, 48),
+      track('alphorn-140', 'ALPHORN 140', '90.9', 'ALPINE TRANCE', 140, 60),
+      track('freeride-170', 'FREERIDE 170', '96.4', 'SKATE PUNK', 170, 48),
+      track('slalom-150', 'SLALOM 150', '102.2', 'EUROBEAT', 150, 48),
+    ],
+    speedland: [
+      track('rouleau-154', 'ROULEAU 154', '98.5', 'SURF ELECTRO', 154, 64),
+      track('violons-134', 'VIOLONS 134', '104.0', 'STRING DISCO', 134, 52),
+      track('clavinet-135', 'CLAVINET 135', '88.5', 'ELECTRO FUNK', 135, 48),
+      track('looping-146', 'LOOPING 146', '93.5', 'GUITAR TRANCE', 146, 40),
+      track('manege-160', 'MANEGE 160', '99.5', 'EUROBEAT', 160, 48),
     ],
   };
   for (const o of Object.values(RADIO).flat()) if (o.form) Object.assign(o, { file: o.name.normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase().replace(/ +/g, '-'), bars: o.form.length * 4 });
@@ -1533,7 +1564,7 @@
         pts: WHITEOUT.pts, len: WHITEOUT.len, bends: WHITEOUT.bends, pipe: WHITEOUT.pipe, edges: WHITEOUT.edges, shapes: WHITEOUT.shapes, obst: WHITEOUT.solid, jumps: [], grav: 15, loft: [1, 1], softLand: 1, fallCam: 1, slides: WHITEOUT.slides, kicks: WHITEOUT.kicks, trough: WHITEOUT.trough, climb: [1, 5], lip: 1, surf: { backdrop: 'snowSurf' }, shoulder: [4, 'snowDeep'],
         // a skier, as the engine sees a car: one gear, a small push, and the slope does the rest
         car: car({ label: 'DOUBLE SPATULE', ratios: [1], final: 6, wheel: 0.33, mass: 600, idle: 300, red: 10500, up: 99999, down: 10, cd: 0.4, area: 2.67, tq: [200, 200, 200, 200, 180, 93, 53, 33, 27], trac: 9, rwd: 0, grip: 0.95, lock: 1.1, engine: 'skis', look: { type: 'skier', team: 'skierWhiteout', col: 0xff6a1c } }),
-        radio: [RADIO.ville[1], RADIO.piliers[1], RADIO.givre[2]], /* shortcut: borrowed stations, until the map has its own */ rivals: ['NILS', 'SÉRAINA', 'TIMÉO'], rivalInks: ['#a4dc28', '#3cb4f0', '#d8243c'],
+        radio: RADIO.whiteout, rivals: ['NILS', 'SÉRAINA', 'TIMÉO'], rivalInks: ['#a4dc28', '#3cb4f0', '#d8243c'],
         th: { small: [], scenery: 'whiteout', ghost: 'ghostWhiteout', bevel: 1, gloss: 0.05, fog: 0xc6d5e6, fogD: [350, 5200], isFar: 9500, sky: [[0, '#3f70ae'], [0.28, '#5f94c8'], [0.42, '#a8c4dc'], [0.47, '#f3cfa6'], [0.495, '#ffd7a0'], [0.5, '#c6d5e6'], [1, '#c6d5e6']], stars: 0,
           orb: { dir: [-0.72, 0.33, 0.61], col: '#fff0c8', shadows: '#ffe0a0', imgSize: 130 }, hemi: [0x9cc0ec, 0xdce6f4, 0.8], sun: [0xffdcae, 0.85], headlights: 0, bloom: 0.03,
           after: { from: 4300, to: 5200, sky: [[0, '#1d3060'], [0.25, '#3a4b80'], [0.38, '#7a6c9c'], [0.45, '#c98ca6'], [0.495, '#f0ac86'], [0.5, '#8796bd'], [1, '#8796bd']], fog: 0x8796bd, fogD: [250, 4200], hemi: [0x7088c4, 0x8c86a8, 0.72], sun: [0xff9c78, 0.2] }, scan: 0.05, dust: [0.94, 0.96, 1],
@@ -1543,7 +1574,7 @@
         segs: [[0, 'S01 LAUNCH BOULEVARD'], [1050, 'S02 THE BOWL'], [2460, 'S03 SPIRAL TOWER'], [3900, 'S04 BIG DARE'], [5162, 'S05 SKYWAY'], [6268, 'S06 VICTORY'], [7188, 'S01 LAUNCH BOULEVARD']],
         pts: SPEEDLAND.pts, real: SPEEDLAND.real, stunts: SPEEDLAND.stunts, mile: SPEEDLAND.mile, evenJump: [60, 2, 0.4], strips: SPEEDLAND.strips, launchers: SPEEDLAND.launchers, jumps: [SPEEDLAND.jump],
         car: car({ label: 'COUPÉ 350', ratios: [2.9, 1.95, 1.42, 1.08], final: 3, wheel: 0.34, mass: 1450, idle: 850, red: 6400, up: 6020, down: 4960, cd: 0.5, area: 2.2, tq: [0, 340, 450, 490, 500, 480, 440, 360, 230], trac: 13, grip: 0.76, lock: 1.35, skid: 1.25, hull: [1.8, 0.76, 0.2], engine: 'v8seventy', look: { type: 'giulia', team: 'speedland', col: 0x2f9a98 } }),
-        radio: Object.values(RADIO).flat().filter(s => ['CHASE 140', 'SHAG 133', 'MAGMA 150'].includes(s.name)), rivals: ['ORANGE PRESSÉE', 'MADAME CHROME', 'LE BOURDON'], rivalInks: ['#ff9a3c', '#b9d4ea', '#f4c54e'], // shortcut: borrowed stations, its own come with the sound of the map
+        radio: RADIO.speedland, rivals: ['ORANGE PRESSÉE', 'MADAME CHROME', 'LE BOURDON'], rivalInks: ['#ff9a3c', '#b9d4ea', '#f4c54e'],
         th: { small: [], scenery: 'speedland', bevel: 1, gloss: 0.06, shadows: { soft: 1 }, fog: 0xecd6b4, fogD: [260, 2400], isFar: 3600, sky: [[0, '#1f5f9e'], [0.25, '#3f86bd'], [0.4, '#9cc4d4'], [0.47, '#ecd6b4'], [0.5, '#f4d3a4'], [1, '#ecd6b4']], stars: 0,
           orb: { dir: [-0.84, 0.41, 0.36], col: '#ffe9bf', shadows: '#ffe9bf', imgSize: 150 }, hemi: [0xcfe2ec, 0xc9a982, 0.85], sun: [0xffdba6, 0.95], headlights: 0, bloom: 0.02, scan: 0.04, dust: [0.75, 0.6, 0.42],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#dd6425', '#e96b27', '#eee3ca', '#eee3ca', '#dd6425', '#dd6425', false], intoWall: ['#eee3ca', '#f4c54e', '#236e99', '#174a68'], startLine: [0x236e99, 0xf4c54e, '#eee3ca', 'startSpeedland'],
@@ -1552,7 +1583,7 @@
         segs: [[0, 'S01 QUAY'], [690, 'S02 GARDENS'], [1750, 'S03 HOMES'], [2680, 'S04 GLASS BAY'], [3600, 'S05 BREACH'], [4440, 'S06 MASS DRIVER'], [5440, 'S01 QUAY']].map(([u, name]) => [ORBITAL.metre(u), name]),
         pts: ORBITAL.pts, real: ORBITAL.real, rail: ORBITAL.rail, obst: ORBITAL.obst, jumps: ORBITAL.jumps, ring: ORBITAL,
         car: car({ label: 'ORBITAL BIN', ratios: [3.1, 2, 1.42, 1.06], final: 2.75, wheel: 0.31, mass: 1500, idle: 900, red: 7000, up: 6580, down: 5425, cd: 1, area: 2.2, tq: [0, 300, 420, 500, 540, 540, 500, 430, 320], trac: 11, rwd: 0, grip: 0.8, lock: 1.35, skid: 1.2, hull: [1.2, 0.95, 0.9], sound: 1.1, engine: 'magnet', look: { type: 'steamloco', team: 'binOrbital', col: 0xf47a1a } }),
-        radio: [RADIO.lune[0], RADIO.area51[0], RADIO.autoroute[0]], rivals: ['TONTON', 'CONSIGNE', 'PILON'], rivalInks: ['#c8c2b2', '#f0c440', '#7cc896'], // shortcut: borrowed stations, its own come with the sound of the map
+        radio: RADIO.orbital, rivals: ['TONTON', 'CONSIGNE', 'PILON'], rivalInks: ['#c8c2b2', '#f0c440', '#7cc896'],
         th: { small: [], scenery: 'orbital', bevel: 1, gloss: 0.02, fog: 0x1c2836, fogD: [1100, 5200], isFar: 3600, sky: [[0, '#020308'], [1, '#020308']], stars: 0,
           orb: { dir: [0.5, -0.3, 0.81], col: '#ffffff', shadows: '#ffffff', imgSize: 60, spokes: 0.4 }, hemi: [0xe4ecf4, 0x8c7c6c, 0.5], sun: [0xfff6ec, 0], headlights: 0, bloom: 0.03, scan: 0.05, dust: [0.62, 0.62, 0.62],
           chev: 0, withoutCones: 1, nObjects: 0, wallH: 0, guardM: 0, withoutRoad: 1, road: ['#8b8378', '#979084', '#cfd9dc', '#cfd9dc', '#8b8378', '#8b8378', false], intoWall: ['#cfd9dc', '#8a949a', '#455762', '#101820'], startLine: [0xff962e, 0x455762, '#eef4f6', 'startLineOrbital'],
